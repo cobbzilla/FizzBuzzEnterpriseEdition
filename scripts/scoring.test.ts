@@ -12,6 +12,8 @@ import {newPortfolio,portfolioStorageKey} from '../web/portfolio-model.ts';
 import type {Discovery} from '../web/discovery-model.ts';
 import {PointGainTracker,pointPopupPose} from '../web/score-popups-model.ts';
 import {scorePopupStyle} from '../web/score-popups-config.ts';
+import {PendingWorkPoints,type PointsEvent} from '../web/scoring-feedback.ts';
+import {heistDebitIntervalMs} from '../web/scoring-service.ts';
 const now='2026-11-20T12:00:00.000Z',policy='factor-resonance-v1';
 const lines=(start:number,count:number)=>Array.from({length:count},(_,i)=>{const n=start+i;return n%15===0?'FizzBuzz':n%3===0?'Fizz':n%5===0?'Buzz':String(n);});
 function evidence(start:number,count:number,mandate:string,rarity:Rarity='Common',paired=false):Discovery[]{
@@ -23,6 +25,62 @@ function fresh(mandate='1000000',storage=new MemoryStorage()){const store=new En
 function packet(start:number,count:number):ScoringEvidence{return {start:String(start),end:String(start+count-1),global:{},cycles:{},closing:{},complete:true};}
 async function disclose(store:EnterpriseScoringService,start:number,count:number,rarity:Rarity|undefined='Common',paired=false){const mandate=store.snapshot().current!.verification.mandate;store.receive(packet(start,count));await store.disclose(String(start),lines(start,count),rarity?policy:undefined,async()=>evidence(start,count,mandate,rarity,paired));}
 const current=(s:EnterpriseScoringService)=>s.snapshot().current!;
+
+test('observed work produces exact pending amounts without mutating or publishing an account',async()=>{
+ const store=fresh('1'),events:PointsEvent[]=[];store.subscribePoints(event=>events.push(event));
+ store.receive({...packet(1,1),cycles:{'1':{ballot:'2',continuation:'1',notary:'1'}}});
+ const before=current(store),event={ordinal:'1',kind:'CONTINUATION',office:'Continuation',finding:'',document:''};
+ store.observeWork(event,'step-1');assert.equal(store.pendingPoints,4n);assert.deepEqual(current(store),before);
+ store.observeWork(event,'step-1');store.observeWork(event,'duplicate-source');assert.equal(store.pendingPoints,4n);
+ store.observeWork({...event,kind:'NOTARY'},'step-2');assert.equal(store.pendingPoints,12n);
+ assert.deepEqual(events.map(e=>[e.kind,e.points]),[['pending',4n],['pending',8n]]);
+ await store.disclose('1',['1'],undefined,async()=>[]);
+ assert.equal(store.pendingPoints,0n);const bank=events.filter(e=>e.kind==='banked');assert.equal(bank.length,1);
+ assert.equal(bank[0].points,netPoints(current(store))-netPoints(before));assert.equal(bank[0].points,20n);
+ const count=events.length;store.observeWork(event,'replayed');assert.equal(events.length,count);
+ assert.equal(new Set(events.map(e=>e.id)).size,events.length);
+});
+test('pending work honors boost factors and receipt bounds, including missing or omitted work',()=>{
+ const pending=new PendingWorkPoints();pending.receive({'251':{classification:'2',witness:'1',acceptedGlyph:'1'}});
+ const event={ordinal:'251',kind:'CLASSIFICATION',office:'',finding:'',document:''};
+ assert.equal(pending.observe(event,'a',cycleAuthority('251').factor),14n);
+ assert.equal(pending.observe(event,'b',2),0n);
+ assert.equal(pending.observe({...event,kind:'GLYPH_ACCEPTED'},'c',2),8n);
+ assert.equal(pending.observe({...event,kind:'GLYPH_ACCEPTED'},'d',2),0n);
+ assert.equal(pending.observe({...event,ordinal:'252'},'e',2),0n);
+ assert.equal(pending.total,22n);pending.settle('251');assert.equal(pending.total,0n);
+});
+test('cancelled previews and old asynchronous disclosures cannot enter a replacement run',async()=>{
+ const store=fresh('1');store.receive({...packet(1,1),cycles:{'1':{notary:'1'}}});
+ store.observeWork({ordinal:'1',kind:'NOTARY',office:'',finding:'',document:''},'one');assert.equal(store.pendingPoints,8n);
+ let resolve!:(value:readonly Discovery[])=>void;const old=store.disclose('1',['1'],policy,()=>new Promise(r=>resolve=r));
+ const oldId=store.runId;store.begin('2',policy);assert.equal(store.pendingPoints,0n);
+ const events:PointsEvent[]=[];store.subscribePoints(e=>events.push(e));const before=current(store);
+ resolve([]);await old;assert.deepEqual(current(store),before);assert.equal(events.length,0);
+ store.observeWork({ordinal:'1',kind:'NOTARY',office:'',finding:'',document:''},'one',oldId);assert.equal(store.pendingPoints,0n);
+});
+test('score events keep theft, recovery and catch awards separate and reconcile half-second debits',async()=>{
+ assert.equal(heistDebitIntervalMs,500);
+ const store=fresh('15');await disclose(store,1,15,'Legendary');store.startIncident('heist','1','15','Legendary');
+ const opening=BigInt(store.incident!.opening),events:PointsEvent[]=[];store.subscribePoints(e=>events.push(e));
+ for(let ms=0;ms<=6500;ms+=heistDebitIntervalMs)store.advanceHeist('1',ms);
+ const debits=events.filter(e=>e.kind==='stolen');assert.equal(debits.length,7);
+ assert.equal(debits.reduce((s,e)=>s+e.points,0n),heistFinancials(opening,6500).stolen);
+ const before=current(store);store.advanceHeist('1',6750,'player');
+ assert.equal(events.filter(e=>e.kind==='recovered').length,1);
+ assert.equal(events.find(e=>e.kind==='recovered')!.points,BigInt(current(store).recovered));
+ assert.equal(events.filter(e=>e.kind==='stolen').reduce((s,e)=>s+e.points,0n),BigInt(current(store).stolen));
+ assert.equal(events.filter(e=>e.kind==='earned').reduce((s,e)=>s+e.points,0n),BigInt(current(store).gross)-BigInt(before.gross));
+ const count=events.length;store.advanceHeist('1',6750,'player');assert.equal(events.length,count);
+});
+test('full heist at half-second intervals reaches the same budget, and early catches show no loss or recovery',async()=>{
+ const store=fresh('15');await disclose(store,1,15,'Legendary');store.startIncident('heist','1','15','Legendary');
+ const events:PointsEvent[]=[];store.subscribePoints(e=>events.push(e));
+ for(let ms=0;ms<=15000;ms+=heistDebitIntervalMs)store.advanceHeist('1',ms);
+ assert.equal(events.filter(e=>e.kind==='stolen').length,24);assert.equal(store.incident!.stolen,store.incident!.budget);
+ store.finishIncident('1',false);store.startIncident('heist','2','15','Legendary');events.length=0;
+ store.advanceHeist('2',2000,'player');assert.ok(events.some(e=>e.kind==='earned'));assert.ok(!events.some(e=>e.kind==='stolen'||e.kind==='recovered'));
+});
 
 test('point effects baseline restored totals, preserve huge gains, and reset between runs',()=>{
  const total=10n**80n,tracker=new PointGainTracker({runId:'restored',total});

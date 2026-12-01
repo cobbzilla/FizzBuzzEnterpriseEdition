@@ -3,7 +3,7 @@ import {officeHeist} from './office-heist';
 import {officeEstate} from './office-estate';
 import {foldMs,cruiseMs,loopMs,type FlightSnapshot,type FlightResolution} from './office-flight-model';
 import type {HeistSnapshot,HeistResolution} from './office-heist-model';
-import type {EnterpriseScoringService} from './scoring-service';
+import {heistDebitIntervalMs,type EnterpriseScoringService} from './scoring-service';
 
 /** Translate completed office facts, never pixels, narration or button-click counts. */
 export class OfficeScoringAdapter {
@@ -45,7 +45,7 @@ export class OfficeScoringAdapter {
   if(!this.scoring.incident)this.scoring.startIncident('heist',id,s.plan.ordinal,rarity,run);
   this.scoring.incidentWork(id,{heistCase:1,heistSuspect:s.plan.actors.length,heistTactic:1,heistFootprints:s.footprints?1:0,heistAlibi:s.alibis.length},run);
   const outcome=s.resolution||resolution,player=outcome==='intercepted'||outcome==='biscuit';
-  const tick=run+'|'+id+'|'+Math.floor(s.chaseElapsed/250)+'|'+outcome;
+  const tick=run+'|'+id+'|'+Math.floor(s.chaseElapsed/heistDebitIntervalMs)+'|'+outcome;
   if(tick!==this.lastHeistTick){this.lastHeistTick=tick;this.scoring.advanceHeist(id,s.chaseElapsed,player?'player':outcome==='automatic'?'automatic':resolution?'cancelled':undefined,run);}
   if(s.elapsed>this.priorElapsed)this.scoring.resumedIncident(id,run);this.priorElapsed=s.elapsed;
   if(resolution){const closed=player||resolution==='automatic';this.scoring.incidentWork(id,{heistReturn:closed?1:0,heistReport:closed?1:0},run);this.seenHeist=s.id;this.scoring.finishIncident(id,closed,undefined,run);this.priorElapsed=0;}

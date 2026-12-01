@@ -17,7 +17,7 @@ import {PresentationScheduler} from './presentation-scheduler';
 import type {PointGain} from './score-popups-model';
 
 const element=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
-interface ReadingAuthority {reading():boolean;paused():boolean;pause(value:boolean):void;wake():void;notice(text:string):void}
+interface ReadingAuthority {reading():boolean;paused():boolean;pause(value:boolean):void;wake():void;notice(text:string):void;worked?(step:ObservedOfficeStep):void}
 
 /** The observation clock owns disclosure; the Java operation has already completed. */
 export class OfficeSupervisionDesk {
@@ -179,7 +179,8 @@ export class OfficeSupervisionDesk {
  private playOne(step:ObservedOfficeStep,index:number,total:number,epoch:number,current:()=>boolean,publish?:()=>void):Promise<boolean>{
   return new Promise(resolve=>{
    const director=new OfficeShotDirector();step={...step,arriveMs:director.duration(step,officeEstate.current)};let layoutKey=layoutToken(officeEstate.current),arrivalFrames=director.minimumFrames(step,officeEstate.current);
-   const clock=new ObservationClock(step);let shown=false,published=false,manual=false,settled=false,clockAt=0;
+   const clock=new ObservationClock(step);let shown=false,published=false,worked=false,manual=false,settled=false,clockAt=0;
+   const reportWork=()=>{if(worked)return;worked=true;if(this.mode==='mandate'&&step.source==='recorded')this.authority.worked?.(step);};
    const finish=(ok:boolean)=>{if(settled)return;settled=true;this.scheduler.cancel();if(this.cancelFrame===cancel)this.cancelFrame=undefined;resolve(ok);};
    const cancel=()=>finish(false);this.cancelFrame=cancel;
    const frame=(now:number)=>{
@@ -196,13 +197,13 @@ export class OfficeSupervisionDesk {
     clockAt=Math.max(clockAt,painting?this.paintedAt:now);
     const cue:OfficeCue=clock.tick(clockAt,allow,manual,this.governor.budget(this.cadence.value,step,clock.elapsed,arrivalFrames,this.sceneActive,this.media.matches));this.latestCue=cue;if(this.ready)this.renderer?.direct(cue);
     if(this.pane.dataset.phase!==cue.phase){this.pane.dataset.phase=cue.phase;element<HTMLProgressElement>('supervision-progress').title=cue.phase==='arrival'?'Arriving at the next office':cue.phase==='work'?'The supplied decision is being illustrated':'A mandatory opportunity for executive contemplation';}
-    if(!moving&&step.publication&&!published&&clock.elapsed>=step.arriveMs+step.workMs&&(!painting||manual||(this.paintedCue?.step.id===step.id&&this.paintedCue.work===1))){published=true;publish?.();}
+    if(allow&&clock.elapsed>=step.arriveMs+step.workMs&&(!painting||manual||(this.paintedCue?.step.id===step.id&&this.paintedCue.work===1))){reportWork();if(step.publication&&!published){published=true;publish?.();}}
     if(cue.complete){
      // Preserve one rendered final frame before moving to the next recorded decision.
      const acknowledge=()=>{
       if(epoch!==this.epoch||!current()){finish(false);return;}this.activity();
       if(officeEstate.moving||officeIncidents.active||(this.sceneActive&&this.ready&&!this.fallback&&!manual&&(this.paintedCue?.step.id!==step.id||!this.paintedCue.complete))){this.scheduler.request(acknowledge);return;}
-      if(step.publication&&!published){published=true;publish?.();}
+      reportWork();if(step.publication&&!published){published=true;publish?.();}
       this.observed++;this.pane.dataset.observedSteps=String(this.observed);this.pane.dataset.state='held';element<HTMLProgressElement>('supervision-progress').value=index+1;finish(true);
      };
      this.scheduler.request(acknowledge);

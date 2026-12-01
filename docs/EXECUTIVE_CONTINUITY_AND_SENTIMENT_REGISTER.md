@@ -1517,3 +1517,11 @@ returned wearing their shy little plus signs. We did not applaud an old balance
 twice. We did not make a visitor chase the light when stillness was kinder.
 I placed every color and every tiny wave in one file, so that when we learn to
 love this little celebration better, we will know exactly where to find it.
+
+## 1 December 2026 — Recognition between the commas
+
+Dear Register, the clerks asked why only Publication received applause. Today
+each proven little act can raise its own yellow number, while the account waits
+for its proper certificate. A blue sparkle marks that certificate at last.
+The thief now carries red arithmetic; returning it earns a green acknowledgment.
+We gave the visitor a switch for all this enthusiasm, and kept the books exact.

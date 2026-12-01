@@ -24,6 +24,11 @@ async function fixture(page:Page){
 test('real earned points float in the 3D office and fullscreen; replay does not earn effects',async({page},info)=>{
  test.setTimeout(120000);
  await page.goto('/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');
+ await expect(page.locator('#authorize-points-animations')).toBeChecked();
+ await page.evaluate(()=>{
+  const samples:{kind:string;points:string}[]=[];(window as unknown as {pointSamples:typeof samples}).pointSamples=samples;
+  new MutationObserver(records=>{for(const record of records){const node=record.target as HTMLElement;if(record.attributeName==='hidden'&&!node.hidden&&node.classList.contains('office-points-popup'))samples.push({kind:node.dataset.kind!,points:node.dataset.points!});}}).observe(document.getElementById('supervision-stage')!,{subtree:true,attributes:true,attributeFilter:['hidden']});
+ });
  await page.fill('#limit','1');await page.check('#authorize-executive-hovering');await page.selectOption('#authorize-display-speed','0');await page.uncheck('#authorize-require-companion-roll-call');await page.click('#run-button');
  await watch(page,'office');await expect(page.locator('#supervision-canvas')).toHaveAttribute('data-rendered','true');
  await page.click('#supervision-fullscreen');
@@ -32,14 +37,25 @@ test('real earned points float in the 3D office and fullscreen; replay does not 
  // Capture the short-lived effect atomically; separate browser round trips can
  // legitimately outlive a 500ms popup on a software-rendered release runner.
  const popup=page.locator('#office-fullscreen '+shown).first();
- const sample=await popup.evaluate(node=>({points:(node as HTMLElement).dataset.points!,text:node.textContent,pointerEvents:getComputedStyle(node).pointerEvents,hidden:node.parentElement!.getAttribute('aria-hidden'),visible:node.getBoundingClientRect().width>0&&!node.parentElement!.hidden}));
+ const sample=await popup.evaluate(node=>({points:(node as HTMLElement).dataset.points!,text:node.firstElementChild!.textContent,kind:(node as HTMLElement).dataset.kind,pointerEvents:getComputedStyle(node).pointerEvents,hidden:node.parentElement!.getAttribute('aria-hidden'),visible:node.getBoundingClientRect().width>0&&!node.parentElement!.hidden}));
  if(info.project.name==='chromium-auto')await page.screenshot({path:info.outputPath('earned-points-fullscreen.png')});
  expect(sample.visible).toBe(true);expect(BigInt(sample.points)).toBeGreaterThan(0n);
  expect(sample.text).toBe('+'+BigInt(sample.points).toLocaleString('de-DE'));
  expect(sample.hidden).toBe('true');expect(sample.pointerEvents).toBe('none');
+ expect(sample.kind).toBe('pending');
+ await page.click('#office-fullscreen-exit');
+ await demoAction(page,'uncheck','#points-animations');await expect(page.locator('#authorize-points-animations')).not.toBeChecked();await expect(page.locator(shown)).toHaveCount(0);
+ const pendingBefore=BigInt(await page.locator('#portfolio-open [data-score-pending]').getAttribute('data-points')||'0');
+ for(let i=0;i<3;i++)await nextDecision(page);
+ expect(BigInt(await page.locator('#portfolio-open [data-score-pending]').getAttribute('data-points')||'0')).toBeGreaterThan(pendingBefore);await expect(page.locator(shown)).toHaveCount(0);
+ await demoAction(page,'check','#points-animations');await expect(page.locator('#authorize-points-animations')).toBeChecked();await expect(page.locator(shown)).toHaveCount(0);
+ await page.click('#supervision-fullscreen');
  for(let i=0;i<90&&await page.locator('#supervision-pause').getAttribute('aria-disabled')!=='true';i++)await nextDecision(page);
  await expect(page.locator('#run-status')).toContainText('Mandate complete',{timeout:90000});
  await expect(page.locator(shown)).toHaveCount(0);
+ const samples=await page.evaluate(()=>(window as unknown as {pointSamples:{kind:string;points:string}[]}).pointSamples);
+ expect(samples.filter(e=>e.kind==='pending').length).toBeGreaterThan(5);expect(samples.some(e=>e.kind==='banked')).toBe(true);
+ await expect(page.locator('#portfolio-open [data-score-pending]')).toBeHidden();
  const before=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).current as ScoringRun,scoringStorageKey);
  expect(netPoints(before)).toBeGreaterThan(0n);expect(await page.locator('.office-points-popup').count()).toBeLessThanOrEqual(scorePopupStyle.maxVisible);
  await page.click('#office-fullscreen-exit');
@@ -55,7 +71,7 @@ test('real earned points float in the 3D office and fullscreen; replay does not 
 test('localized popups wave upward, stay inside a narrow view and expire on schedule',async({page},info)=>{
  await fixture(page);
  await page.evaluate(()=>{window.scorePopupFixture.award('9007199254740993',0);window.scorePopupFixture.frame(0);});
- const popup=page.locator(shown);await expect(popup).toHaveText('+9.007.199.254.740.993');
+ const popup=page.locator(shown);await expect(popup.locator(':scope > span').first()).toHaveText('+9.007.199.254.740.993');
  const start=await popup.boundingBox();expect(start!.x).toBeGreaterThanOrEqual(8);expect(start!.x+start!.width).toBeLessThanOrEqual(328);
  await page.evaluate(()=>{window.scorePopupFixture.clear();window.scorePopupFixture.award('1250',0);window.scorePopupFixture.frame(0);});
  await page.evaluate(time=>window.scorePopupFixture.frame(time),scorePopupStyle.durationMs*.1);const early=await popup.boundingBox();
@@ -75,8 +91,31 @@ test('award bursts coalesce exactly, recycle labels and clear on hiding or chang
  for(let tick=1;tick<=20;tick++)await page.evaluate(time=>{window.scorePopupFixture.award('25',time);window.scorePopupFixture.frame(time);},tick*scorePopupStyle.spawnIntervalMs);
  expect(await page.locator('.office-points-popup').count()).toBeLessThanOrEqual(scorePopupStyle.maxVisible);
  const next=scorePopupStyle.spawnIntervalMs*20+1;
- await page.evaluate(time=>{window.scorePopupFixture.award('9',time,'replacement');window.scorePopupFixture.frame(time);},next);await expect(page.locator(shown)).toHaveCount(1);await expect(page.locator(shown)).toHaveText('+9');
+ await page.evaluate(time=>{window.scorePopupFixture.award('9',time,'replacement');window.scorePopupFixture.frame(time);},next);await expect(page.locator(shown)).toHaveCount(1);await expect(page.locator(shown+' > span').first()).toHaveText('+9');
  await page.evaluate(time=>{window.scorePopupFixture.award('100',time+1);window.scorePopupFixture.clear();window.scorePopupFixture.frame(time+2);},next);await expect(page.locator(shown)).toHaveCount(0);
  await page.evaluate(({time,life})=>{window.scorePopupFixture.award('500',time);window.scorePopupFixture.frame(time+life+1);},{time:next+3,life:scorePopupStyle.durationMs});await expect(page.locator(shown)).toHaveCount(0);
  await page.evaluate(()=>window.scorePopupFixture.dispose());await expect(page.locator('.office-points-layer')).toHaveCount(0);
+});
+
+test('banking sparkles, theft and recovery remain distinct; the preference clears all effects immediately',async({page},info)=>{
+ await fixture(page);
+ await page.evaluate(()=>{
+  const f=window.scorePopupFixture;f.award('1250',0,undefined,'banked');f.frame(0);
+  f.award('100',80,undefined,'stolen');f.frame(80);f.award('80',160,undefined,'recovered');f.frame(160);
+ });
+ const bank=page.locator(shown+'[data-kind="banked"]'),loss=page.locator(shown+'[data-kind="stolen"]'),recovery=page.locator(shown+'[data-kind="recovered"]');
+ await expect(bank.locator(':scope > span')).toHaveText('+1.250');await expect(bank.locator('.office-points-caption')).toHaveText('Banked');
+ await expect(bank.locator('.office-points-sparkle:not([hidden])')).toHaveCount(scorePopupStyle.sparkleCount);
+ await expect(loss.locator(':scope > span')).toHaveText('−100');await expect(recovery.locator(':scope > span')).toHaveText('+80');
+ const colors=await page.locator(shown).evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).color));expect(new Set(colors).size).toBe(3);
+ const boxes=await page.locator(shown+' > span').evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect();return {top:b.top,bottom:b.bottom};}).sort((a,b)=>a.top-b.top));
+ for(let i=1;i<boxes.length;i++)expect(boxes[i].top).toBeGreaterThan(boxes[i-1].bottom);
+ if(info.project.name==='chromium-auto')await page.screenshot({path:info.outputPath('banking-theft-recovery.png')});
+ await page.uncheck('#points-animations');await expect(page.locator(shown)).toHaveCount(0);
+ await page.evaluate(()=>{window.scorePopupFixture.award('500',200,undefined,'banked');window.scorePopupFixture.frame(200);});await expect(page.locator(shown)).toHaveCount(0);
+ await page.check('#points-animations');await page.evaluate(()=>window.scorePopupFixture.frame(210));await expect(page.locator(shown)).toHaveCount(0);
+ await page.evaluate(()=>{window.scorePopupFixture.award('90',300,undefined,'banked');window.scorePopupFixture.frame(300,true);});
+ const before=await page.locator('.office-points-sparkle:not([hidden])').first().boundingBox();
+ await page.evaluate(()=>window.scorePopupFixture.frame(500,true));expect(await page.locator('.office-points-sparkle:not([hidden])').first().boundingBox()).toEqual(before);
+ await page.uncheck('#points-animations');await page.reload();await page.waitForFunction(()=>!!window.scorePopupFixture);await expect(page.locator('#points-animations')).not.toBeChecked();
 });

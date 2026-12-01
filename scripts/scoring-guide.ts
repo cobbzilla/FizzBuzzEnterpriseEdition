@@ -3,7 +3,7 @@ import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
 import {rulesManifest,rulesIdentity,guidePath,validateRules,rarityTables,financialRules,scoringPolicy} from '../web/scoring-rules.ts';
 import {badgeArtwork,badgeSVG} from '../web/scoring-badges.ts';
 import {describe,evaluate} from '../web/scoring-language.ts';
-import {heistFinancials} from '../web/scoring-service.ts';
+import {heistFinancials,heistDebitIntervalMs} from '../web/scoring-service.ts';
 import {pointRates} from '../web/portfolio-model.ts';
 const esc=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const number=(value:bigint|number|string)=>`<span data-score-number="${value}">${BigInt(value).toLocaleString('en-US')}</span>`;
@@ -34,7 +34,7 @@ export async function scoringGuideTemplates():Promise<Array<[string,string]>>{
  try{const old=await readFile(file,'utf8');if(old!==archive)throw Error('Scoring identity collision or modified immutable guide');}catch(error){if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;await writeFile(file,archive);}
  await mkdir('dist/scoring',{recursive:true});await writeFile('dist/scoring/rules.json',json);
  // Add current service guidance without rewriting any immutable scoring edition.
- const liveGuide=html.replace('<nav aria-label="Scoring guide contents">','<p><a href="/high-scores/">Visit the Top 1,000 score register</a>. A live run can qualify before it finishes. Publication is optional and remembered for this browser; a stamp heist can lower its live ranking. All rule editions compete together. Withdraw before clearing cookies if you want a public entry removed.</p><nav aria-label="Scoring guide contents">');
+ const liveGuide=html.replace('<nav aria-label="Scoring guide contents">','<p><a href="/high-scores/">Visit the Top 1,000 score register</a>. A live run can qualify before it finishes. Publication is optional and remembered for this browser; a stamp heist can lower its live ranking. All rule editions compete together. Withdraw before clearing cookies if you want a public entry removed.</p><p>Yellow office notices show receipt-backed work as it finishes. The pending subtotal is excluded from your total and rankings until publication, when a sparkling Banked notice confirms the aggregate credit. This does not award the same points twice. Red notices show actual theft deductions every '+number(heistDebitIntervalMs)+' milliseconds; green notices show recovered points. Catching or ending a heist reconciles its remaining fraction. Show points animations, available before and during a demo, controls these effects without changing scoring.</p><nav aria-label="Scoring guide contents">');
  const templates:Array<[string,string]>=[[liveGuide,'scoring'],[renderLegacyGuide(),'scoring/companion-portfolio-v1']];
  for(const filename of (await readdir(directory)).sort()){
   if(!/^[a-f0-9]{8}\.json$/.test(filename))continue;

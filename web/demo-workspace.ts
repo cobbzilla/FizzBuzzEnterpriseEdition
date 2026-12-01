@@ -21,7 +21,7 @@ export class DemoWorkspace {
  private readonly watch=byId<HTMLSelectElement>('watch-view');
  private readonly mainLinks=document.querySelectorAll<HTMLAnchorElement>('[data-site-main-link]');
  private readonly stage=byId('mandate-output');
- private readonly policyIds=['display-speed','emoji-companions','companion-strategy','require-companion-roll-call','executive-hovering','stamp-heists','paper-flights'];
+ private readonly policyIds=['display-speed','emoji-companions','companion-strategy','require-companion-roll-call','executive-hovering','stamp-heists','paper-flights','points-animations'];
  private activeMandate='';private readonly recent=new RecentAppointments();
  private committed=false;private applying=false;private manualView=false;
  private running=false;private held=false;private activity='mandate';private interruption='';private latestValue?:{ordinal:string;text:string};private bannerAnnouncement='';
@@ -152,14 +152,14 @@ export class DemoWorkspace {
  }
  private input(id:string){return byId<HTMLInputElement>(id);}
  private select(id:string){return byId<HTMLSelectElement>(id);}
- private policy(prefix=''):PresentationPolicy{return {cadence:this.select(prefix+'display-speed').value,companions:this.input(prefix+'emoji-companions').checked,authority:this.select(prefix+'companion-strategy').value,roll:this.input(prefix+'require-companion-roll-call').checked,hovering:this.input(prefix+'executive-hovering').checked,heists:this.input(prefix+'stamp-heists').checked,flights:this.input(prefix+'paper-flights').checked};}
+ private policy(prefix=''):PresentationPolicy{return {cadence:this.select(prefix+'display-speed').value,companions:this.input(prefix+'emoji-companions').checked,authority:this.select(prefix+'companion-strategy').value,roll:this.input(prefix+'require-companion-roll-call').checked,hovering:this.input(prefix+'executive-hovering').checked,heists:this.input(prefix+'stamp-heists').checked,flights:this.input(prefix+'paper-flights').checked,pointsAnimations:this.input(prefix+'points-animations').checked};}
  live(){return this.policy();}
  private copyLiveToDraft(){for(const id of this.policyIds){const source=byId<HTMLInputElement|HTMLSelectElement>(id),draft=byId<HTMLInputElement|HTMLSelectElement>('authorize-'+id);if(source instanceof HTMLInputElement)(draft as HTMLInputElement).checked=source.checked;else draft.value=source.value;}this.draftSummary();}
  commitDraft(mandate:string){
   const policy=this.policy('authorize-');this.applying=true;
   const hover=this.input('executive-hovering');
   this.select('display-speed').value=policy.cadence;this.select('display-speed').dispatchEvent(new Event('change'));
-  for(const [id,value]of [['emoji-companions',policy.companions],['require-companion-roll-call',policy.roll],['stamp-heists',policy.heists],['paper-flights',policy.flights]] as const){const input=this.input(id);if(input.checked!==value){input.checked=value;input.dispatchEvent(new Event('change'));}}
+  for(const [id,value]of [['emoji-companions',policy.companions],['require-companion-roll-call',policy.roll],['stamp-heists',policy.heists],['paper-flights',policy.flights],['points-animations',policy.pointsAnimations??true]] as const){const input=this.input(id);if(input.checked!==value){input.checked=value;input.dispatchEvent(new Event('change'));}}
   const authority=this.select('companion-strategy');if(authority.value!==policy.authority){authority.value=policy.authority;authority.dispatchEvent(new Event('change'));}
   if(hover.checked!==policy.hovering){hover.checked=policy.hovering;hover.dispatchEvent(new Event('change'));}this.applying=false;
   this.activeMandate=mandate;this.recent.clear();this.committed=true;this.manualView=false;
@@ -254,7 +254,7 @@ export class DemoWorkspace {
   try{
    const current=sessionStorage.getItem('slopbuzz:authorization-draft:v3')||sessionStorage.getItem('slopbuzz:authorization-draft:v2');
    const p=JSON.parse(current||sessionStorage.getItem('slopbuzz:authorization-draft:v1')||'null') as PresentationPolicy|null;if(!p)return;
-   for(const [id,value]of [['emoji-companions',p.companions],['require-companion-roll-call',p.roll],['executive-hovering',current?p.hovering:true],['stamp-heists',p.heists],['paper-flights',p.flights]] as const)if(typeof value==='boolean')this.input('authorize-'+id).checked=value;
+   for(const [id,value]of [['emoji-companions',p.companions],['require-companion-roll-call',p.roll],['executive-hovering',current?p.hovering:true],['stamp-heists',p.heists],['paper-flights',p.flights],['points-animations',p.pointsAnimations??true]] as const)if(typeof value==='boolean')this.input('authorize-'+id).checked=value;
    if(['1800','800','225','0'].includes(p.cadence))this.select('authorize-display-speed').value=p.cadence;
    if(!this.preferredAuthority&&typeof p.authority==='string')this.preferredAuthority=p.authority;
   }catch{/* Invalid preferences are discarded, never executed. */}
