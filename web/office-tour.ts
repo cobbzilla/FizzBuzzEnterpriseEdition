@@ -14,6 +14,7 @@ import {saveOfficePack,officePackKey} from './office-pack';
 import type {OfficeRenderer,OfficeSceneState} from './office-renderer.ts';
 import type {ExecutionPacket,Folio} from './chronicle';
 import type {Discovery} from './discovery-model';
+import type {PointGain} from './score-popups-model';
 const byId=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const curiosityKey='slopbuzz:office-curiosities:v1';
 export class OfficeTourDesk {
@@ -94,6 +95,7 @@ export class OfficeTourDesk {
  private playbackLabels(){const empty=routeFor(this.archive.current()).length===0;for(const id of ['office-replay','office-next'])byId(id).setAttribute('aria-disabled',String(empty));byId('office-pause').setAttribute('aria-disabled',String(!this.motion.checked||!this.renderer));byId('office-pause').textContent=!this.renderer?'Use recorded stops':!this.motion.checked?'Animation off':this.paused?'Resume route':'Pause route';byId('office-pause').setAttribute('aria-pressed',String(this.paused));}
  private sceneState():OfficeSceneState{const file=this.archive.current(),d=file?this.archive.companions.get(file.ordinal):undefined;return {room:this.room,route:routeFor(file),ordinal:file?.ordinal||'',text:file?.text||'',emoji:d?.companion.emoji,companionName:d?.companion.name,paused:this.paused,followRoute:byId<HTMLInputElement>('office-follow-route').checked,reducedMotion:!this.motion.checked,quality:byId<HTMLSelectElement>('office-quality').value as 'standard'|'economy',seed:tourSeed(this.archive.mandate),layout:officeEstate.displayed,relocation:officeEstate.relocation,heist:officeHeist.snapshot,flight:officeFlight.snapshot};}
  private syncRenderer(){try{this.renderer?.update(this.sceneState());}catch{this.fallback();}}
+ points(gain:PointGain){if(this.opened)this.renderer?.points?.(gain);}
  private activity(){const rect=byId('office-stage').getBoundingClientRect();this.renderer?.active(this.opened&&rect.height>0&&rect.bottom>-100&&rect.top<innerHeight+100&&!document.hidden);}
  private shareLink(){byId<HTMLInputElement>('office-share-link').value=officeShare(scope,this.archive.mandate,this.room,this.selectedProp?.id,byId<HTMLSelectElement>('companion-strategy').value||'factor-resonance-v1',this.selectedAction,layoutToken(officeEstate.current));}
  private async soundPreference(){const enabled=byId<HTMLInputElement>('office-sound').checked;try{if(enabled){this.audio ||= new AudioContext();await this.audio.resume();this.tone();}else await this.audio?.suspend();}catch{byId<HTMLInputElement>('office-sound').checked=false;this.status('Office sounds are unavailable. All tour dialogue remains readable.');}}

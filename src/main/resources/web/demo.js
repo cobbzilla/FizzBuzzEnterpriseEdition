@@ -3375,6 +3375,9 @@ var OfficeTourDesk = class {
       this.fallback();
     }
   }
+  points(gain) {
+    if (this.opened) this.renderer?.points?.(gain);
+  }
   activity() {
     const rect = byId2("office-stage").getBoundingClientRect();
     this.renderer?.active(this.opened && rect.height > 0 && rect.bottom > -100 && rect.top < innerHeight + 100 && !document.hidden);
@@ -3738,6 +3741,9 @@ var OfficeSupervisionDesk = class {
   }
   get hasStepCredit() {
     return this.credits > 0;
+  }
+  points(gain) {
+    if (this.sceneActive) this.renderer?.points?.(gain);
   }
   disable() {
     officeIncidents.finish("skipped");
@@ -4677,6 +4683,11 @@ var EnterpriseScoringService = class {
   }
   get incident() {
     return this.active?.incident ? structuredClone(this.active.incident) : void 0;
+  }
+  /** Positive account movements only: theft must not hide a simultaneous award. */
+  get positivePoints() {
+    const r = this.current;
+    return r ? { runId: r.id, total: BigInt(r.gross) + BigInt(r.dividend) + BigInt(r.recovered) } : void 0;
   }
   subscribe(listener) {
     this.listeners.add(listener);
@@ -6281,6 +6292,24 @@ var OfficeScoringAdapter = class {
       this.scoring.finishIncident(id, closed, void 0, run);
       this.priorElapsed = 0;
     }
+  }
+};
+
+// web/score-popups-model.ts
+var PointGainTracker = class {
+  previous;
+  constructor(previous) {
+    this.previous = previous;
+  }
+  observe(current) {
+    if (!current) {
+      this.previous = void 0;
+      return;
+    }
+    const prior = this.previous?.runId === current.runId ? this.previous.total : 0n;
+    this.previous = current;
+    const points = current.total - prior;
+    return points > 0n ? { runId: current.runId, points } : void 0;
   }
 };
 
@@ -8605,6 +8634,17 @@ var companions = new CompanionDesk({ remember: (discovery) => {
 var portfolio = new PortfolioDesk();
 highScoreDesk().attach(portfolio);
 new OfficeScoringAdapter(portfolio);
+var pointGains = new PointGainTracker(portfolio.positivePoints);
+var releasePointGains = portfolio.subscribe(() => {
+  const gain = pointGains.observe(portfolio.positivePoints);
+  if (gain) {
+    supervision.points(gain);
+    office.points(gain);
+  }
+});
+window.addEventListener("pagehide", (event) => {
+  if (!event.persisted) releasePointGains();
+});
 var pendingPortfolio = Promise.resolve();
 var currentLimit = "15";
 var receivedPacket;

@@ -1,0 +1,23 @@
+/** The complete art direction for earned-point popups. No scoring rules live here. */
+export const scorePopupStyle = {
+ durationMs: 500,
+ risePx: 58,
+ wavePx: 8,
+ waveCycles: 1.5,
+ headroomPx: 10,
+ fontSizePx: 32,
+ fontWeight: 900,
+ fontFamily: '"Trebuchet MS", system-ui, sans-serif',
+ color: '#fff66b',
+ outlineColor: '#3b2511',
+ outlinePx: 2,
+ glowColor: '#ffbe38',
+ glowPx: 9,
+ shadowColor: 'rgba(22, 25, 38, .8)',
+ shadowBlurPx: 3,
+ entryScale: 1.2,
+ fadeStart: .4,
+ spawnIntervalMs: 80,
+ maxVisible: 8,
+ edgeInsetPx: 8,
+} as const;

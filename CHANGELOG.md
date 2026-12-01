@@ -5,6 +5,16 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-01 — `slopbuzz-airborne-remuneration`
+
+**Transient Visual Remuneration Acknowledgment.** Authorized half-second,
+character-aligned recognition notices for newly earned Enterprise Points.
+Consolidated simultaneous awards into locale-formatted declarations, with
+camera-aware placement, fullscreen continuity and stationary reduced-motion
+accommodation. Centralized all visual policy in one configuration file and
+bounded the notice inventory without allocating new scene geometry. Preserved
+financial custody, replay neutrality and the independence of numerical work.
+
 ## 2026-11-24 — `slopbuzz-rolling-recognition`
 
 **Temporal Competitive Segmentation and Administrative Name Stewardship.**

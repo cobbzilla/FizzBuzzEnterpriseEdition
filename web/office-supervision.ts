@@ -14,6 +14,7 @@ import type {OfficeRenderer,OfficeSceneState,OfficeRenderFrame} from './office-r
 import type {Discovery} from './discovery-model';
 import {playbackIcon} from './playback-controls';
 import {PresentationScheduler} from './presentation-scheduler';
+import type {PointGain} from './score-popups-model';
 
 const element=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 interface ReadingAuthority {reading():boolean;paused():boolean;pause(value:boolean):void;wake():void;notice(text:string):void}
@@ -61,6 +62,7 @@ export class OfficeSupervisionDesk {
  get enabled(){return this.checkbox.checked;}
  get generation(){return this.epoch;}
  get hasStepCredit(){return this.credits>0;}
+ points(gain:PointGain){if(this.sceneActive)this.renderer?.points?.(gain);}
  disable(){officeIncidents.finish('skipped');officeEstate.finish();if(!this.enabled)return;this.checkbox.checked=false;this.applyMode(false);this.authority.wake();}
  private applyMode(user:boolean){
   this.cadence.disabled=false;this.pane.dataset.cadence=this.cadence.value;this.pane.dataset.renderQuality=this.governor.quality;

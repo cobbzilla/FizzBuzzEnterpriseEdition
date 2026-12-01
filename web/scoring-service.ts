@@ -77,6 +77,8 @@ export class EnterpriseScoringService {
  get runId(){return this.active?.id;}
  get through(){return this.active?.verification.through||'0';}
  get incident(){return this.active?.incident?structuredClone(this.active.incident):undefined;}
+ /** Positive account movements only: theft must not hide a simultaneous award. */
+ get positivePoints(){const r=this.current;return r?{runId:r.id,total:BigInt(r.gross)+BigInt(r.dividend)+BigInt(r.recovered)}:undefined;}
  subscribe(listener:()=>void){this.listeners.add(listener);return()=>this.listeners.delete(listener);}
  mergeCabinet(value:unknown,publish=true){
   if(value&&typeof value==='object')for(const badge of badgeRules){const candidate=(value as Record<string,BadgeUnlock>)[badge.id];if(!candidate||!decimal(candidate.tier)||!Number.isFinite(Date.parse(candidate.firstEarned)))continue;const old=this.cabinet[badge.id];this.cabinet[badge.id]={tier:old&&BigInt(old.tier)>BigInt(candidate.tier)?old.tier:candidate.tier,firstEarned:old&&old.firstEarned<candidate.firstEarned?old.firstEarned:candidate.firstEarned};}

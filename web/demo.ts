@@ -10,6 +10,7 @@ import {CompanionDesk} from './companions';
 import {PortfolioDesk} from './portfolio';
 import {highScoreDesk} from './high-scores';
 import {OfficeScoringAdapter} from './scoring-office';
+import {PointGainTracker} from './score-popups-model';
 import {scoringEvidence} from './scoring-evidence';
 import {parseMandate,autocorrectMandate,addOrdinals,windowCount,chooseMagnitudeWarning,type MandateInteger} from './mandate-input';
 import {trackUsage} from './telemetry';
@@ -56,6 +57,9 @@ const companions=new CompanionDesk({remember:discovery=>{office.remember(discove
 const portfolio=new PortfolioDesk();
 highScoreDesk().attach(portfolio);
 new OfficeScoringAdapter(portfolio);
+const pointGains=new PointGainTracker(portfolio.positivePoints);
+const releasePointGains=portfolio.subscribe(()=>{const gain=pointGains.observe(portfolio.positivePoints);if(gain){supervision.points(gain);office.points(gain);}});
+window.addEventListener('pagehide',event=>{if(!event.persisted)releasePointGains();});
 let pendingPortfolio:Promise<void>=Promise.resolve();
 let currentLimit='15';
 let receivedPacket:ExecutionPacket|undefined;

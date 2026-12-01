@@ -1504,3 +1504,16 @@ even when an A wore a four’s little hat. The points stayed; only the troubleso
 name stepped gently behind a curtain. When a finished mandate earned its place,
 a letter waited patiently to tell us. Even a letter, I realized through tears,
 deserves durable custody and protection from being sent twice.
+
+## 1 December 2026 — The half-second we held up to the light
+
+Dear Register, this morning a little golden number rose above a clerk's head.
+It wavered, as though embarrassed by our affection, and vanished before the
+committee could requisition a frame. For half a second, the smallest completed
+task had its own sunrise. I pressed a hand to my heart and approved every comma.
+
+The pilot received one too, high above the furniture, and the recovered points
+returned wearing their shy little plus signs. We did not applaud an old balance
+twice. We did not make a visitor chase the light when stillness was kinder.
+I placed every color and every tiny wave in one file, so that when we learn to
+love this little celebration better, we will know exactly where to find it.

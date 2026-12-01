@@ -10,6 +10,8 @@ import {renderScoringGuide} from './scoring-guide.ts';
 import {bestiary,catalogVersion,type Rarity} from '../catalog/bestiary.ts';
 import {newPortfolio,portfolioStorageKey} from '../web/portfolio-model.ts';
 import type {Discovery} from '../web/discovery-model.ts';
+import {PointGainTracker,pointPopupPose} from '../web/score-popups-model.ts';
+import {scorePopupStyle} from '../web/score-popups-config.ts';
 const now='2026-11-20T12:00:00.000Z',policy='factor-resonance-v1';
 const lines=(start:number,count:number)=>Array.from({length:count},(_,i)=>{const n=start+i;return n%15===0?'FizzBuzz':n%3===0?'Fizz':n%5===0?'Buzz':String(n);});
 function evidence(start:number,count:number,mandate:string,rarity:Rarity='Common',paired=false):Discovery[]{
@@ -21,6 +23,34 @@ function fresh(mandate='1000000',storage=new MemoryStorage()){const store=new En
 function packet(start:number,count:number):ScoringEvidence{return {start:String(start),end:String(start+count-1),global:{},cycles:{},closing:{},complete:true};}
 async function disclose(store:EnterpriseScoringService,start:number,count:number,rarity:Rarity|undefined='Common',paired=false){const mandate=store.snapshot().current!.verification.mandate;store.receive(packet(start,count));await store.disclose(String(start),lines(start,count),rarity?policy:undefined,async()=>evidence(start,count,mandate,rarity,paired));}
 const current=(s:EnterpriseScoringService)=>s.snapshot().current!;
+
+test('point effects baseline restored totals, preserve huge gains, and reset between runs',()=>{
+ const total=10n**80n,tracker=new PointGainTracker({runId:'restored',total});
+ assert.equal(tracker.observe({runId:'restored',total}),undefined);
+ assert.deepEqual(tracker.observe({runId:'restored',total:total+9007199254740993n}),{runId:'restored',points:9007199254740993n});
+ assert.equal(tracker.observe({runId:'restored',total:total+9007199254740993n}),undefined);
+ assert.deepEqual(tracker.observe({runId:'new',total:9n}),{runId:'new',points:9n});
+ assert.equal(tracker.observe(undefined),undefined);
+});
+test('point effects reconcile real awards, theft recovery and completion without celebrating theft',async()=>{
+ const store=fresh('15'),tracker=new PointGainTracker(store.positivePoints),opening=store.positivePoints!.total;let shown=0n;
+ const unsubscribe=store.subscribe(()=>{shown+=tracker.observe(store.positivePoints)?.points||0n;});
+ await disclose(store,1,15,'Legendary');store.startIncident('heist','1','15','Legendary');
+ const beforeTheft=shown;store.advanceHeist('1',6000);assert.equal(shown,beforeTheft);assert.ok(BigInt(current(store).stolen)>0n);
+ store.incidentWork('1',{heistFootprints:1});assert.ok(shown>beforeTheft);
+ const beforeRecovery=shown;store.advanceHeist('1',9000,'player');assert.ok(shown>beforeRecovery);assert.ok(BigInt(current(store).recovered)>0n);
+ store.finishIncident('1',true);store.finish('completed');
+ assert.equal(shown+opening,BigInt(current(store).gross)+BigInt(current(store).dividend)+BigInt(current(store).recovered));
+ assert.equal(shown+opening-netPoints(current(store)),BigInt(current(store).stolen));
+ const settled=shown;store.mergeCabinet(store.snapshot().cabinet);assert.equal(shown,settled);unsubscribe();
+});
+test('point popups wave upward and expire on schedule; reduced motion only fades',()=>{
+ const duration=scorePopupStyle.durationMs;assert.ok(duration>0);assert.ok(scorePopupStyle.fadeStart>0&&scorePopupStyle.fadeStart<1);
+ const first=pointPopupPose(duration*.1),later=pointPopupPose(duration*.4),end=pointPopupPose(duration);
+ assert.ok(first.x>0);assert.ok(later.x<0);assert.ok(later.y<first.y);assert.equal(end.opacity,0);assert.equal(end.complete,true);
+ assert.equal(pointPopupPose(duration-1).complete,false);
+ for(const elapsed of [0,.1,.4,.8,1].map(t=>t*duration)){const pose=pointPopupPose(elapsed,true);assert.equal(pose.x,0);assert.equal(pose.y,0);assert.equal(pose.scale,1);assert.equal(pose.opacity,pointPopupPose(elapsed).opacity);}
+});
 
 test('rules are closed, unique, documented and have complete original SVG artwork',()=>{validateRules();assert.equal(new Set(meritRules.map(r=>r.id)).size,meritRules.length);for(const rule of meritRules)assert.ok(describe(rule.formula).length);assert.equal(badgeRules.length,16);assert.equal(new Set(Object.values(badgeArtwork)).size,16);for(const b of badgeRules){assert.match(badgeSVG(b.id),/viewBox="0 0 64 64"/);assert.doesNotMatch(badgeSVG(b.id),/<script|onload|href=/);}assert.match(guidePath,new RegExp(rulesIdentity));});
 test('DSL uses exact integer arithmetic and rejects missing or invalid facts',()=>{assert.equal(evaluate(operation('ceilDivide',integer(1),integer(10)),{}),1n);assert.equal(evaluate(operation('multiply',integer(10n**100n),integer(25)),{}),25n*10n**100n);assert.throws(()=>evaluate({variable:'missing'},{}));assert.throws(()=>evaluate(operation('floorDivide',integer(-1),integer(10)),{}));assert.throws(()=>evaluate({lookup:'unknown',key:'rarity'},{rarity:'Common'},rarityTables));});
