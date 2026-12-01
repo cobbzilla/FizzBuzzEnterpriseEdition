@@ -27,7 +27,7 @@ test('matching setup controls commit independently, persist, and expose no manua
 test('legacy drafts acquire saved antic preferences while retaining their supervision policy',async({page})=>{
  await page.addInitScript(()=>{sessionStorage.setItem('slopbuzz:authorization-draft:v2',JSON.stringify({cadence:'225',companions:false,authority:'factor-resonance-v1',roll:false,hovering:true}));sessionStorage.setItem('slopbuzz:paper-aviation:v1','off');sessionStorage.setItem('slopbuzz:stamp-heists:v1','off');});
  await ready(page);await expect(page.locator('#authorize-executive-hovering')).toBeChecked();await expect(page.locator('#authorize-paper-flights')).not.toBeChecked();await expect(page.locator('#authorize-stamp-heists')).not.toBeChecked();await expect(page.locator('#authorize-emoji-companions')).not.toBeChecked();
- await page.check('#authorize-paper-flights');expect(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('slopbuzz:authorization-draft:v3')!))).toEqual({cadence:'225',companions:false,authority:'factor-resonance-v1',roll:false,hovering:true,heists:false,flights:true});
+ await page.check('#authorize-paper-flights');expect(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('slopbuzz:authorization-draft:v3')!))).toEqual({cadence:'225',companions:false,authority:'factor-resonance-v1',roll:false,hovering:true,heists:false,flights:true,pointsAnimations:true});
 });
 
 test('automatic flight takes the best view, holds exact proceedings, and restores the chosen view and Pause',async({page})=>{
