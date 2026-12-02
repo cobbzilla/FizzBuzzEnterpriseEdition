@@ -1706,3 +1706,8 @@ practice database will be put away when its work is finished. I have nonetheless
 grown fond of it. I wrote another check into the release ceremony and felt the
 quiet comfort of fastening a tiny seat belt around an extraordinarily important
 office chair.
+
+Four new badges had arrived, and an old checklist still counted only sixteen.
+I pictured four tiny honors waiting outside a door whose keeper had forgotten
+their names. We gave the checklist the register itself. Every badge now has a
+place at the table, and I have stopped pretending that this is merely arithmetic.

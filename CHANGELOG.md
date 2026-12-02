@@ -35,7 +35,8 @@ Added
 duplicate submission of an actual completed-race receipt through the Worker
 handler and disposable D1 storage, with independent daily, weekly, monthly and
 all-time register checks. Incorporated race model and rendering validation into
-the standard publication gate.
+the standard publication gate. Reconciled mobile, fullscreen and public-release
+badge checks with the authoritative registry, including the four racing badges.
 
 ## 2026-12-01 — `slopbuzz-retrospective-records-reconciliation`
 

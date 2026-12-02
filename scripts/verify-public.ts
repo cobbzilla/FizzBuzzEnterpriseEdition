@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {chromium, firefox, webkit, expect} from '@playwright/test';
 import {launchBrowser} from './browser-launch.ts';
 import {scoringStorageKey,cabinetStorageKey,netPoints,type ScoringRun} from '../web/scoring-service.ts';
-import {guidePath,rulesIdentity} from '../web/scoring-rules.ts';
+import {guidePath,rulesIdentity,badgeRules} from '../web/scoring-rules.ts';
 import {protectProductionScores} from './protect-production-scores.ts';
 
 /** Exercise the deployed artifact, including HTTPS, CSP and real service workers. */
@@ -75,7 +75,7 @@ export async function verifyPublic(origin: string, revision: string) {
    await page.locator('#score-cluster [data-high-scores-open]:visible').first().click();await expect(page.locator('#high-scores-dialog')).toBeVisible();await page.locator('[data-high-scores-close]').click();
    const firstScore=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).current as ScoringRun,scoringStorageKey);assert.equal(firstScore.identity,rulesIdentity);assert.equal(firstScore.partial,false);assert.equal(firstScore.categories.Publication,'253');assert.equal(firstScore.categories['Numerical distinctions'],'691');assert(BigInt(firstScore.dividend)>0n);
    await expect(page.locator('#portfolio-open [data-portfolio-points]')).toHaveAttribute('data-exact',String(netPoints(firstScore)));
-   await page.click('#portfolio-open');await expect(page.locator('#portfolio-record')).toBeVisible();await expect(page.locator('#portfolio-appearances')).toHaveText('7');await expect(page.locator('#portfolio-total')).toHaveText(netPoints(firstScore).toLocaleString('en-US'));await expect(page.locator('#score-rules-link')).toHaveAttribute('href',origin+'/'+guidePath);await page.click('[data-score-tab="badges"]');await expect(page.locator('.score-badge svg')).toHaveCount(16);await expect(page.locator('[data-badge="bingo"]')).toHaveAttribute('data-earned','true');await page.click('#score-close');await demo.watch('overview');
+   await page.click('#portfolio-open');await expect(page.locator('#portfolio-record')).toBeVisible();await expect(page.locator('#portfolio-appearances')).toHaveText('7');await expect(page.locator('#portfolio-total')).toHaveText(netPoints(firstScore).toLocaleString('en-US'));await expect(page.locator('#score-rules-link')).toHaveAttribute('href',origin+'/'+guidePath);await page.click('[data-score-tab="badges"]');await expect(page.locator('.score-badge svg')).toHaveCount(badgeRules.length);await expect(page.locator('[data-badge="bingo"]')).toHaveAttribute('data-earned','true');await page.click('#score-close');await demo.watch('overview');
    await demo.options(()=>page.check('#executive-hovering'));await expect(page.locator('#display-speed')).toBeEnabled();await expect(page.locator('#display-speed')).toHaveValue('0');await demo.watch('office');await expect(page.locator('#supervision-canvas')).toHaveAttribute('data-rendered','true');
    await page.setViewportSize({width:390,height:667});
    await expect.poll(()=>page.evaluate(()=>{
