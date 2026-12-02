@@ -14,7 +14,7 @@ export interface ScoringEvidence {start:string;end:string;global:WorkReceipt;cyc
 export interface AwardReceipt {rule:string;quantity:string;factor:string;points:string;at:string;detail:string}
 export interface AwardBucket {quantity:string;points:string;awards:string}
 export interface BadgeUnlock {firstEarned:string;tier:string}
-export interface IncidentAccount {id:string;kind:'flight'|'heist';ordinal:string;rarity:Rarity;boost:number;counts:Record<string,string>;opening:string;budget:string;stolen:string;recovered:string;elapsed:number;settled:boolean;recoveryBasisPoints:string;resumed:boolean}
+export interface IncidentAccount {id:string;kind:'flight'|'heist'|'race';ordinal:string;rarity:Rarity;boost:number;counts:Record<string,string>;opening:string;budget:string;stolen:string;recovered:string;elapsed:number;settled:boolean;recoveryBasisPoints:string;resumed:boolean}
 export interface ScoringRun {
  publicationProtocol?:1;revision?:number;closedHeists?:IncidentAccount[];
  publicationInterrupted?:{revision:number;updatedAt:string;incident?:IncidentAccount;closedHeists?:IncidentAccount[]};
@@ -63,7 +63,7 @@ export class EnterpriseScoringService {
  private listeners=new Set<()=>void>();private storage?:Pick<Storage,'getItem'|'setItem'>;private clock:()=>string;private id:()=>string;
  private publicationStates=new Map<string,string>();
  private pendingWork=new PendingWorkPoints();private pointListeners=new Set<(event:PointsEvent)=>void>();
- private pointSequence=0;private pointQueue:Omit<PointsEvent,'id'>[]=[];
+ private pointActor?:number;private pointSequence=0;private pointQueue:Omit<PointsEvent,'id'>[]=[];
  constructor(storage?:Pick<Storage,'getItem'|'setItem'>,clock=()=>new Date().toISOString(),id=()=>crypto.randomUUID()){
   this.storage=storage;this.clock=clock;this.id=id;this.persistent=!!storage;
   try{
@@ -82,6 +82,7 @@ export class EnterpriseScoringService {
  snapshot():ScoringState{return structuredClone({current:this.current,saved:this.saved,legacy:this.legacy,cabinet:this.cabinet,persistent:this.persistent});}
  get runId(){return this.active?.id;}
  get through(){return this.active?.verification.through||'0';}
+ get partial(){return this.active?.partial??true;}
  get incident(){return this.active?.incident?structuredClone(this.active.incident):undefined;}
  /** Positive account movements only: theft must not hide a simultaneous award. */
  get positivePoints(){const r=this.current;return r?{runId:r.id,total:BigInt(r.gross)+BigInt(r.dividend)+BigInt(r.recovered)}:undefined;}
@@ -96,8 +97,8 @@ export class EnterpriseScoringService {
  }
  private emitPoints(event:Omit<PointsEvent,'id'>){if(event.runId!==this.current?.id)return;const value={...event,id:++this.pointSequence};for(const listener of this.pointListeners)listener(value);}
  private queuePoints(kind:PointsEvent['kind'],points:bigint,runId:string){
-  if(points<=0n)return;const previous=this.pointQueue.find(e=>e.kind===kind&&e.runId===runId);
-  if(previous)previous.points+=points;else this.pointQueue.push({runId,kind,points});
+  if(points<=0n)return;const previous=this.pointQueue.find(e=>e.kind===kind&&e.runId===runId&&e.actorIndex===this.pointActor);
+  if(previous)previous.points+=points;else this.pointQueue.push({runId,kind,points,...(this.pointActor===undefined?{}:{actorIndex:this.pointActor})});
  }
  subscribe(listener:()=>void){this.listeners.add(listener);return()=>this.listeners.delete(listener);}
  mergeCabinet(value:unknown,publish=true){
@@ -169,7 +170,7 @@ export class EnterpriseScoringService {
   const r=this.adjudicating||this.active,rule=ruleById.get(id);if(!r||!rule)return;
   const quantity=BigInt(facts.quantity??1);if(quantity<0n)throw Error('Negative award quantity');
   const multiplier=rule.scope==='flat'?1:factor,points=meritPoints(id,facts,factor);if(points<=0n)return;
-  this.queuePoints(this.adjudicating||rule.category==='Completion dividend'?'banked':'earned',points,r.id);
+  this.queuePoints(this.adjudicating||rule.category==='Completion dividend'||id==='raceCompletion'?'banked':'earned',points,r.id);
   if(rule.category==='Completion dividend')r.dividend=String(BigInt(r.dividend)+points);else r.gross=String(BigInt(r.gross)+points);
   increment(r.categories as Record<string,string>,rule.category,points);
   const key=id+'|'+multiplier,bucket=r.buckets[key]??={quantity:'0',points:'0',awards:'0'};increment(bucket as unknown as Record<string,string>,'quantity',quantity);increment(bucket as unknown as Record<string,string>,'points',points);increment(bucket as unknown as Record<string,string>,'awards',1n);
@@ -183,13 +184,14 @@ export class EnterpriseScoringService {
    const old=this.cabinet[badge.id];this.cabinet[badge.id]={firstEarned:old?.firstEarned||this.clock(),tier:old&&BigInt(old.tier)>tier?old.tier:String(tier)};
   }
  }
- startIncident(kind:'flight'|'heist',id:string,ordinal:string,rarity:Rarity,runId=this.runId){
+ startIncident(kind:'flight'|'heist'|'race',id:string,ordinal:string,rarity:Rarity,runId=this.runId){
   const r=this.active;if(!r||runId!==r.id||r.incident||BigInt(ordinal)>BigInt(r.verification.through)||!rarityTables.rarity[rarity]||BigInt(id)<=BigInt(r.lastIncidents[kind]||'0'))return false;
   r.lastIncidents[kind]=id;const opening=netPoints(r);r.incident={kind,id,ordinal,rarity,boost:cycleAuthority(ordinal).factor,counts:{},opening:String(opening),budget:String(kind==='heist'?heistFinancials(opening,0).budget:0),stolen:'0',recovered:'0',elapsed:0,settled:false,recoveryBasisPoints:'10000',resumed:false};this.publish();return true;
  }
- incidentWork(id:string,work:Readonly<Record<string,number>>,runId=this.runId){
+ incidentWork(id:string,work:Readonly<Record<string,number>>,runId=this.runId,actorIndex?:number){
   const r=this.active,i=r?.incident;if(!r||!i||i.id!==id||r.id!==runId)return;
-  let changed=false;for(const [ruleId,quantity]of Object.entries(work)){const rule=ruleById.get(ruleId);if(!rule||!ruleId.startsWith(i.kind)||!Number.isSafeInteger(quantity)||quantity<0)continue;const count=BigInt(Math.min(quantity,rule.cap??1)),before=BigInt(i.counts[ruleId]||'0');if(count>before){i.counts[ruleId]=String(count);this.award(ruleId,{quantity:count-before},i.boost*Number(rarityTables.rarity[i.rarity]));changed=true;}}
+  if(actorIndex!==undefined&&(i.kind!=='race'||!Number.isInteger(actorIndex)||actorIndex<0||actorIndex>2))return;
+  let changed=false;for(const [ruleId,quantity]of Object.entries(work)){const rule=ruleById.get(ruleId);if(!rule||!ruleId.startsWith(i.kind)||!Number.isSafeInteger(quantity)||quantity<0)continue;const key=actorIndex===undefined?ruleId:ruleId+'_'+actorIndex,total=BigInt(i.counts[ruleId]||'0'),before=BigInt(i.counts[key]||'0'),count=BigInt(Math.min(quantity,rule.cap??1)),remaining=BigInt(rule.cap??1)-total,delta=count-before<remaining?count-before:remaining;if(delta>0n){i.counts[key]=String(before+delta);i.counts[ruleId]=String(total+delta);this.pointActor=actorIndex;try{this.award(ruleId,{quantity:delta},i.boost*Number(rarityTables.rarity[i.rarity]));}finally{this.pointActor=undefined;}changed=true;}}
   if(changed)this.publish();
  }
  advanceHeist(id:string,elapsed:number,resolution?:'player'|'automatic'|'cancelled',runId=this.runId){
@@ -202,11 +204,13 @@ export class EnterpriseScoringService {
   if(resolution){i.settled=true;if(resolution==='player'&&elapsed<scoringPolicy.chaseMs){i.recovered=String(f.recovery);r.recovered=String(BigInt(r.recovered)+f.recovery);this.incidentWork(id,{heistCatch:1},runId);if(f.budget>0n&&f.stolen===0n)this.count('untouched');if(f.recovery>0n)this.count('reappropriation');this.count('heists');}}
   this.publish();
  }
- finishIncident(id:string,successful:boolean,personality?:string,runId=this.runId){
+ finishIncident(id:string,successful:boolean,personality?:string,runId=this.runId,race?:{underdog:boolean;relocated:boolean}){
   const r=this.active,i=r?.incident;if(!r||!i||i.id!==id||r.id!==runId)return;
   if(i.kind==='heist')(r.closedHeists??=[]).push(structuredClone(i));
+  if(i.kind==='race'&&successful){this.count('races');if(race?.underdog)this.count('raceUnderdogs');if(race?.relocated)this.count('raceMoves');}
   if(i.kind==='flight'&&successful){if(personality&&!r.pilots.includes(personality)){r.pilots.push(personality);this.incidentWork(id,{flightFirstPilot:1},runId);this.count('pilots');}this.count('flights');}
-  r.incident=undefined;this.publish();
+  const earned=Object.entries(i.counts).reduce((sum,[rule,quantity])=>sum+(ruleById.has(rule)?meritPoints(rule,{quantity},i.boost*Number(rarityTables.rarity[i.rarity])):0n),0n);
+  r.incident=undefined;this.publish();return earned;
  }
  reorganized(partitions:readonly string[],amenity:boolean,interrupted:boolean,runId=this.runId){
   const r=this.active;if(!r||r.id!==runId||BigInt(r.warrants)<1n)return false;

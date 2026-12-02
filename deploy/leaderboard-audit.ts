@@ -1,10 +1,12 @@
+import {preRaceEdition} from './scoring-pre-race.ts';
+import {racePolicy} from '../web/office-race-policy.ts';
 import {decodeScoringRun,heistFinancials,netPoints,type ScoringRun} from '../web/scoring-service.ts';
 import {evaluate,type Expression} from '../web/scoring-language.ts';
 import {rulesIdentity,rulesManifest,scoringPolicy,rarityTables} from '../web/scoring-rules.ts';
 import type {LeaderboardReceipt} from '../web/leaderboard-model.ts';
 
 // Retain old entries when adding an edition. Never reinterpret a receipt under new prices.
-export const acceptedEditions=new Map([[rulesIdentity,rulesManifest]]);
+export const acceptedEditions=new Map<string,Pick<typeof rulesManifest,'version'|'tables'|'rules'|'badges'>>([[preRaceEdition.identity,preRaceEdition.manifest],[rulesIdentity,rulesManifest]]);
 export class ReceiptError extends Error {}
 const requireFact=(truth:unknown,message:string):void=>{if(!truth)throw new ReceiptError(message);};
 const boundedDecimal=(v:unknown):v is string=>typeof v==='string'&&v.length<=4096&&/^(0|[1-9][0-9]*)$/.test(v);
@@ -87,7 +89,15 @@ export function auditLeaderboardReceipt(value:unknown,previous?:LeaderboardRecei
  requireFact(sum(heists.map(h=>h.stolen))===BigInt(r.stolen)&&sum(heists.map(h=>h.recovered))===BigInt(r.recovered),'Heist ledger does not reconcile.');
  requireFact(qty('heistCase')===BigInt(heists.length),'Heist case count does not match custody.');
  requireFact(qty('flightLanding')===BigInt(r.counters.flights||'0')&&qty('flightFirstPilot')===BigInt(r.pilots.length)&&qty('heistCatch')===BigInt(r.counters.heists||'0'),'Incident achievements do not match their completion counters.');
- for(const rule of edition!.rules.filter(x=>x.scope==='incident'))requireFact(qty(rule.id)<=qty(rule.id.startsWith('flight')?'flightManifest':'heistCase')*BigInt(rule.cap??1),'Incident award exceeds its per-incident cap.');
+ for(const rule of edition!.rules.filter(x=>x.scope==='incident'))requireFact(qty(rule.id)<=qty(rule.id.startsWith('race')?'raceCharter':rule.id.startsWith('flight')?'flightManifest':'heistCase')*BigInt(rule.cap??1),'Incident award exceeds its per-incident cap.');
+ const heats=qty('raceCharter');
+ if(edition!.rules.some(rule=>rule.id==='raceCharter')){
+  const maximum=appointments<BigInt(racePolicy.firstAppointments)?0n:1n+(appointments-BigInt(racePolicy.firstAppointments))/36n;
+  requireFact(heats<=maximum&&heats<=through/30n,'Race admission exceeds its appointment or spacing budget.');
+  requireFact(qty('raceCompletion')===BigInt(r.counters.races||'0')&&qty('racePodium')===qty('raceCompletion')&&qty('raceResults')===qty('raceCompletion'),'Race completion counters do not reconcile.');
+  requireFact(qty('raceFinish')>=2n*qty('raceCompletion')&&qty('raceLeg')>=3n*qty('raceFinish')&&qty('raceHandoff')>=2n*qty('raceFinish'),'Race finish lacks its completed course.');
+  requireFact(BigInt(r.counters.raceUnderdogs||'0')<=qty('raceWinner')&&BigInt(r.counters.raceMoves||'0')<=qty('raceCompletion'),'Race badges exceed completed outcomes.');
+ }
  if(previous){
   const p=previous.run;
   requireFact(p.id===r.id&&p.identity===r.identity&&p.startedAt===r.startedAt&&p.verification.mandate===r.verification.mandate&&p.verification.initialAuthority===r.verification.initialAuthority&&JSON.stringify(p.conditions)===JSON.stringify(r.conditions),'Run properties changed after admission.');

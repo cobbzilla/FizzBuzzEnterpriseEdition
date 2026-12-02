@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import {build} from 'esbuild';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+test('race personalities, tandem chairs and relocated courses reuse a bounded scene inventory',async()=>{
+ const folder=await mkdtemp(join(tmpdir(),'slopbuzz-chair-geometry-'));
+ try{const outfile=join(folder,'fixture.mjs');await build({entryPoints:['scripts/office-race-render.fixture.ts'],outfile,bundle:true,platform:'node',format:'esm',logLevel:'silent'});const fixture=await import(pathToFileURL(outfile).href);fixture.verifyRenderInventory();}finally{await rm(folder,{recursive:true,force:true});}
+});

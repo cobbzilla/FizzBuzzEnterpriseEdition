@@ -2,6 +2,10 @@ import {badgeRules} from './scoring-rules.ts';
 const plane='<path d="m12 28 42-16-15 37-7-15-20-6Zm20 6 22-22M32 34l-3 14 10-9"/>';
 /** Original, script-free line art. All badges share an ink-and-paper 64-unit plate. */
 export const badgeArtwork:Readonly<Record<string,string>>={
+ raceLicense:'<path d="M19 8h23v22H19zM15 30h31v8H15zM30 38v12m-13 0h26M48 7v20m0-20h12v12H48m6-12v12M48 13h12"/><circle cx="17" cy="54" r="4"/><circle cx="43" cy="54" r="4"/>',
+ raceLaurel:'<circle cx="32" cy="32" r="12"/><circle cx="32" cy="32" r="4"/><path d="M21 55C1 43 5 18 17 8M43 55c20-12 16-37 4-47M11 17l9 2M8 29l10 1M10 41l10-3m33-21-9 2m12 10-10 1m8 11-10-3M25 53h14"/>',
+ raceUnderdog:'<circle cx="20" cy="43" r="12"/><circle cx="20" cy="43" r="4"/><path d="m34 29-3-17 9 6 7-13 6 13 8-6-3 17zM9 20h18m-23 7h18M35 48l15-10-10-3m10 3-2 12"/>',
+ raceMove:'<path d="M5 8h34v30H5zM22 25h36v30H22zM16 8v30M5 22h34M34 25v30m-12-16h36"/><circle cx="38" cy="39" r="11"/><path d="m37 32 7 7-7 7m-5-7h12"/>',
  bingo:'<rect x="11" y="11" width="42" height="42" rx="5"/><path d="M32 11v42M11 32h42M16 41l10 10 25-30"/><path d="M20 18v7M39 18h8m-8 0v10m0-5h6"/>',
  century:'<path d="M16 9h32v46H16zM16 17h32M23 9V5m18 4V5"/><rect x="9" y="24" width="46" height="20" rx="4"/><path d="M21 29v10m9-10h6v10h-6zm13 0h6v10h-6zM23 49h18"/>',
  committee:'<path d="m10 17 31-6 8 39-31 6zM19 10h34v39H19z"/><circle cx="35" cy="24" r="5"/><path d="M26 36c1-9 17-9 18 0"/><circle cx="45" cy="46" r="11"/><path d="M41 41v10m5-10h4v10h-4z"/>',

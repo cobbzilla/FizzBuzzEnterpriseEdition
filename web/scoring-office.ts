@@ -1,4 +1,7 @@
 import {officeFlight} from './office-flight';
+import {officeRace} from './office-race';
+import {type RaceSnapshot,type RaceResolution} from './office-race-model';
+import {raceWork,raceOutcome} from './office-race-scoring';
 import {officeHeist} from './office-heist';
 import {officeEstate} from './office-estate';
 import {foldMs,cruiseMs,loopMs,type FlightSnapshot,type FlightResolution} from './office-flight-model';
@@ -9,8 +12,9 @@ import {heistDebitIntervalMs,type EnterpriseScoringService} from './scoring-serv
 export class OfficeScoringAdapter {
  private busy=false;private seenFlight=0;private seenHeist=0;private lastHeistTick='';private priorElapsed=0;private moveRun?:string;private moveHadWork=false;
  private flightOwner?:{id:number;run?:string};private heistOwner?:{id:number;run?:string};
+ private raceOwner?:{id:number;run?:string};private seenRace=0;private raceElapsed=0;
  constructor(private readonly scoring:EnterpriseScoringService){
-  officeFlight.subscribe(()=>this.sync());officeHeist.subscribe(()=>this.sync());scoring.subscribe(()=>this.sync());
+  officeFlight.subscribe(()=>this.sync());officeHeist.subscribe(()=>this.sync());officeRace.subscribe(()=>this.sync());scoring.subscribe(()=>this.sync());
   officeEstate.subscribe(event=>{
    if(event.kind==='staged'){this.moveRun=scoring.runId;this.moveHadWork=!!scoring.runId&&(BigInt(scoring.through)>0n||officeFlight.active||officeHeist.active);}
    if(event.kind==='committed'){scoring.reorganized(event.relocation.to.placements.map(p=>p.partition).filter(p=>p!=='classic'),!!event.relocation.to.amenity,this.moveHadWork,this.moveRun);this.moveRun=undefined;}
@@ -20,12 +24,23 @@ export class OfficeScoringAdapter {
  private sync(){
   if(this.busy)return;this.busy=true;
   try{
+   const race=officeRace.snapshot;
+   if(race&&this.raceOwner?.id!==race.id)this.raceOwner={id:race.id,run:this.scoring.runId};
+   if(race)this.race(race);else {const ended=officeRace.records.at(-1);if(ended&&ended.id>this.seenRace)this.race(ended.snapshot,ended.resolution);}
    const flight=officeFlight.snapshot,heist=officeHeist.snapshot;
    if(flight&&this.flightOwner?.id!==flight.id)this.flightOwner={id:flight.id,run:this.scoring.runId};
    if(heist&&this.heistOwner?.id!==heist.id)this.heistOwner={id:heist.id,run:this.scoring.runId};
    if(flight)this.flight(flight);else {const ended=officeFlight.records.at(-1);if(ended&&ended.id>this.seenFlight)this.flight(ended.snapshot,ended.resolution);}
    if(heist)this.heist(heist);else {const ended=officeHeist.records.at(-1);if(ended&&ended.id>this.seenHeist)this.heist(ended.snapshot,ended.resolution);}
   }finally{this.busy=false;}
+ }
+ private race(s:RaceSnapshot,resolution?:RaceResolution){
+  const run=this.scoring.runId,id=String(s.id);if(!run||this.raceOwner?.run!==run){if(resolution)this.seenRace=s.id;return;}if(BigInt(s.plan.ordinal)>BigInt(this.scoring.through))return;
+  if(!this.scoring.incident)this.scoring.startIncident('race',id,s.plan.ordinal,s.plan.host.rarity,run);
+  const finished=resolution==='finished';
+  for(const work of raceWork(s,resolution))this.scoring.incidentWork(id,work.counts,run,work.actorIndex);
+  if(s.elapsed>this.raceElapsed)this.scoring.resumedIncident(id,run);this.raceElapsed=s.elapsed;
+  if(resolution){this.seenRace=s.id;const points=this.scoring.finishIncident(id,finished,undefined,run,raceOutcome(s));if(points!==undefined)officeRace.recordPoints(s.id,points);this.raceElapsed=0;}
  }
  private flight(s:FlightSnapshot,resolution?:FlightResolution){
   if(s.plan.source!=='encounter'){if(resolution)this.seenFlight=s.id;return;}

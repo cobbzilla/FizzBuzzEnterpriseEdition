@@ -2,7 +2,7 @@ import {scorePopupStyle} from './score-popups-config.ts';
 import type {PointsKind} from './scoring-feedback.ts';
 
 export interface PositivePoints {runId:string;total:bigint}
-export interface PointGain {runId:string;points:bigint;kind?:PointsKind|'reset'}
+export interface PointGain {runId:string;points:bigint;kind?:PointsKind|'reset';actorIndex?:number}
 
 /** Baseline restored accounts; only new positive movements become effects. */
 export class PointGainTracker {

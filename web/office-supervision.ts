@@ -1,3 +1,4 @@
+import {officeRace,actOnRace} from './office-race';
 import {releaseAsset} from './release-assets';
 import {OfficeShotDirector,rebaseObservation} from './office-direction';
 import {layoutToken} from './office-layout';
@@ -39,7 +40,7 @@ export class OfficeSupervisionDesk {
  private folio?:Folio;private published=false;private companion?:Discovery;private mandate='15';private mode='mandate';private observed=0;
 
  constructor(private readonly authority:ReadingAuthority){
-  officeHeist.subscribe(()=>this.updateScene());officeFlight.subscribe(()=>this.updateScene());
+  officeHeist.subscribe(()=>this.updateScene());officeFlight.subscribe(()=>this.updateScene());officeRace.subscribe(()=>this.updateScene());
   officeEstate.subscribe(event=>{this.updateScene();if(event.kind==='committed'){const label=element('supervision-current').querySelector('strong'),step=this.activeStep||this.lastStep;if(label&&step)label.textContent=label.textContent!.replace(/ · Address [A-D][1-3]$/,' · Address '+officeEstate.current.placements.find(p=>p.room===step.shot.room)!.address);}
    if(event.kind!=='progress'){this.syncControls();this.authority.wake();}});
   this.checkbox.addEventListener('change',()=>this.applyMode(true));
@@ -84,6 +85,7 @@ export class OfficeSupervisionDesk {
   const button=element<HTMLButtonElement>('supervision-pause');playbackIcon(button,paused?'play':'pause',paused?'Resume':'Pause');button.setAttribute('aria-disabled',String(!reading));button.setAttribute('aria-pressed',String(paused));
   element('supervision-next').setAttribute('aria-disabled',String(!reading||!paused||officeEstate.moving||officeIncidents.active));
   if(officeEstate.moving&&reading)this.authority.notice('Facilities has suspended disclosure while all eight departments reconsider their addresses. Your pause and current decision are retained.');
+  else if(officeIncidents.kind==='race'&&reading)this.authority.notice('The Grand Prix holds proceedings at this completed number. Your Pause setting is retained.');
   else if(officeIncidents.kind==='flight'&&reading)this.authority.notice('Paperwork is airborne. Proceedings will resume here after landing. Your Pause setting is retained.');
   else if(officeIncidents.active&&reading)this.authority.notice('The approval stamp is missing. Proceedings will resume at this decision when the chase resolves. Your Pause setting is retained.');
  }
@@ -118,7 +120,7 @@ export class OfficeSupervisionDesk {
  clearCompanions(){this.companion=undefined;this.updateScene();}
  complete(){if(this.enabled){this.pane.dataset.state='complete';this.current('Observation is complete. The company is still withholding trust.');}this.syncControls();}
  private current(text:string){element('supervision-current').textContent=text;}
- private sceneState(step=this.activeStep||this.lastStep):OfficeSceneState{return {room:step?.shot.room||'reception',route:[],ordinal:this.folio?.ordinal||'',text:this.published?this.folio?.text||'':'PENDING',emoji:this.companion?.companion.emoji,companionName:this.companion?.companion.name,paused:true,reducedMotion:this.media.matches,quality:this.governor.quality,seed:tourSeed(this.mandate),layout:officeEstate.displayed,relocation:officeEstate.relocation,heist:officeHeist.snapshot,flight:officeFlight.snapshot};}
+ private sceneState(step=this.activeStep||this.lastStep):OfficeSceneState{return {room:step?.shot.room||'reception',route:[],ordinal:this.folio?.ordinal||'',text:this.published?this.folio?.text||'':'PENDING',emoji:this.companion?.companion.emoji,companionName:this.companion?.companion.name,paused:true,reducedMotion:this.media.matches,quality:this.governor.quality,seed:tourSeed(this.mandate),layout:officeEstate.displayed,relocation:officeEstate.relocation,heist:officeHeist.snapshot,flight:officeFlight.snapshot,race:officeRace.snapshot};}
  private painted(frame:OfficeRenderFrame){this.paintedAt=frame.now;this.paintedCue=frame.cue;if(this.governor.observeFrame(frame.intervalMs,frame.renderMs)){this.pane.dataset.renderQuality=this.governor.quality;this.updateScene();}this.paintCompletedAt=performance.now();}
  private updateScene(step=this.activeStep||this.lastStep){try{this.renderer?.update(this.sceneState(step));}catch{this.graphicsFailure();}}
  private visible(){
@@ -145,7 +147,7 @@ export class OfficeSupervisionDesk {
     this.module ||= import(releaseAsset('office-world.js').href) as Promise<typeof import('./office-world')>;
     const module=await this.module;if(!this.enabled)return;
     this.canvas.hidden=false;this.canvas.dataset.module=releaseAsset('office-world.js').href;this.canvas.dataset.renderer='babylon';
-    this.renderer=module.createOffice({canvas:this.canvas,state:this.sceneState(),interactive:false,onRoom:()=>{},onProp:()=>{},onStep:()=>{},onView:()=>{},onHeistSuspect:(index,id)=>actOnHeist(()=>officeHeist.intercept(index,id)),onHeistFootprint:()=>actOnHeist(()=>officeHeist.follow()),onFlightFan:(index,id)=>officeFlight.turn(index,id),onFlightRunway:(room,id)=>officeFlight.destination(room,id),onFrame:frame=>this.painted(frame),onReady:()=>{this.ready=true;if(this.latestCue)this.renderer?.direct(this.latestCue);clearTimeout(this.readiness);const loading=element('supervision-loading'),focused=loading.contains(document.activeElement);loading.hidden=true;if(focused)element('supervision-title').focus({preventScroll:true});},onProblem:()=>this.graphicsFailure()});
+    this.renderer=module.createOffice({canvas:this.canvas,state:this.sceneState(),interactive:false,onRoom:()=>{},onProp:()=>{},onStep:()=>{},onView:()=>{},onRaceRacer:(index,id)=>actOnRace(()=>officeRace.support(index,id)),onRaceChoice:(index,id)=>actOnRace(()=>{const r=officeRace.snapshot;if(!r||r.id!==id)return;if(index===0)officeRace.chooseRoute(r.route==='direct'?'smooth':'direct',id);else officeRace.chooseHandoff(r.handoff==='stop'?'rolling':'stop',id);}),onHeistSuspect:(index,id)=>actOnHeist(()=>officeHeist.intercept(index,id)),onHeistFootprint:()=>actOnHeist(()=>officeHeist.follow()),onFlightFan:(index,id)=>officeFlight.turn(index,id),onFlightRunway:(room,id)=>officeFlight.destination(room,id),onFrame:frame=>this.painted(frame),onReady:()=>{this.ready=true;if(this.latestCue)this.renderer?.direct(this.latestCue);clearTimeout(this.readiness);const loading=element('supervision-loading'),focused=loading.contains(document.activeElement);loading.hidden=true;if(focused)element('supervision-title').focus({preventScroll:true});},onProblem:()=>this.graphicsFailure()});
     this.sceneActive=!this.visible();this.activity();this.renderer.resize();this.armReadiness();
    }catch{this.module=undefined;this.graphicsFailure();}
   })().finally(()=>{this.loading=undefined;});return this.loading;

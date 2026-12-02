@@ -1,4 +1,5 @@
 import {officeEstate} from './office-estate';
+import {ChairRaceDesk,setRacePaused} from './office-race';
 import {officeIncidents} from './office-incidents';
 import {PaperAviationDesk} from './office-flight';
 import {StampHeistDesk,setHeistPaused} from './office-heist';
@@ -50,11 +51,12 @@ new PremisesDesk();
 let workspace:DemoWorkspace|undefined;
 let heists:StampHeistDesk|undefined;
 let aviation:PaperAviationDesk|undefined;
+let races:ChairRaceDesk|undefined;
 const office=new OfficeTourDesk();
 const supervision=new OfficeSupervisionDesk({reading:()=>reading,paused:()=>paused,pause:setReadingPaused,wake:()=>{wakeReading?.();readingControls();},notice:text=>setText('run-status',text),worked:step=>{if(productionActive&&activityMode==='mandate')portfolio.observeWork(step.event,step.id);}});
 officeEstate.subscribe(event=>{if(event.kind!=='progress'){wakeReading?.();}});
 const reorganizationPanels=[new ReorganizationPanel(byId('supervision-reorganization')),new ReorganizationPanel(byId('office-reorganization'))];
-const companions=new CompanionDesk({remember:discovery=>{office.remember(discovery);supervision.remember(discovery);workspace?.remember(discovery);aviation?.remember(discovery);heists?.remember(discovery);},clearCompanions:()=>{office.clearCompanions();supervision.clearCompanions();workspace?.clearCompanions();heists?.clear();aviation?.clear();},authorityHeld:()=>officeIncidents.active||officeEstate.moving,subscribeAuthority:listener=>{officeIncidents.subscribe(listener);officeEstate.subscribe(event=>{if(event.kind!=='progress')listener();});}});
+const companions=new CompanionDesk({remember:discovery=>{office.remember(discovery);supervision.remember(discovery);workspace?.remember(discovery);aviation?.remember(discovery);heists?.remember(discovery);},clearCompanions:()=>{office.clearCompanions();supervision.clearCompanions();workspace?.clearCompanions();heists?.clear();aviation?.clear();races?.clear();},authorityHeld:()=>officeIncidents.active||officeEstate.moving,subscribeAuthority:listener=>{officeIncidents.subscribe(listener);officeEstate.subscribe(event=>{if(event.kind!=='progress')listener();});}});
 const portfolio=new PortfolioDesk();
 highScoreDesk().attach(portfolio);
 new OfficeScoringAdapter(portfolio);
@@ -70,20 +72,32 @@ const personnel=new PersonnelProceedings({rehearse:()=>{},replay:()=>void replay
 new PersonnelExperiment();
 heists=new StampHeistDesk(()=>reading&&productionActive&&supervision.enabled&&!revealAll,()=>{wakeReading?.();readingControls();});
 aviation=new PaperAviationDesk(()=>reading&&productionActive&&supervision.enabled&&!revealAll);
+races=new ChairRaceDesk(()=>reading&&productionActive&&supervision.enabled&&!revealAll);
 workspace=new DemoWorkspace({placeChronicle:target=>chronicle.place(target)});
 initializePointsPreference();
 officeIncidents.subscribe(()=>{wakeReading?.();readingControls();});
-function discloseLines(start:string,lines:readonly string[]){const authority=companions.scoringAuthority(),mandate=currentLimit;pendingPortfolio=portfolio.disclose(start,lines,authority,()=>companions.scoringEvidence(start,lines,mandate,authority!));companions.disclose(start,lines);const folios=chronicle.disclose(start,lines);office.disclose(currentLimit,folios);workspace?.disclosed(folios.at(-1));lastPlayback={kind:'mandate',folios:chronicle.records,limit:currentLimit,personnel:personnel.record,packet:receivedPacket};personnel.setPlaybackAvailable(true);}
+function discloseLines(start:string,lines:readonly string[]){
+ const authority=companions.scoringAuthority(),mandate=currentLimit,owner=portfolio.runId;
+ let finds:Awaited<ReturnType<typeof companions.scoringEvidence>>=[];
+ pendingPortfolio=portfolio.disclose(start,lines,authority,async()=>{finds=await companions.scoringEvidence(start,lines,mandate,authority!);return finds;}).then(()=>{
+  if(owner!==portfolio.runId||portfolio.partial)return;
+  for(const d of finds)if(BigInt(d.assignment.ordinal)<=BigInt(portfolio.through))races?.remember(d);
+ });
+ companions.disclose(start,lines);const folios=chronicle.disclose(start,lines);office.disclose(currentLimit,folios);workspace?.disclosed(folios.at(-1));lastPlayback={kind:'mandate',folios:chronicle.records,limit:currentLimit,personnel:personnel.record,packet:receivedPacket};personnel.setPlaybackAvailable(true);
+}
 const immediate=()=>revealAll||(!supervision.enabled&&Number(speedControl.value)===0);
 async function observeLine(folio:Folio,sequence:number,publish:()=>void){
  let published=false;const release=()=>{if(published||sequence!==mandateSequence)return;published=true;publish();};
  while(supervision.enabled&&!revealAll){const generation=supervision.generation;await supervision.observe(folio,()=>sequence===mandateSequence,release);if(sequence!==mandateSequence)return false;if(generation===supervision.generation||!supervision.enabled)break;}
  if(sequence!==mandateSequence)return false;
  while((officeEstate.moving||officeIncidents.active||paused&&!supervision.enabled)&&sequence===mandateSequence)await waitForPace();
- if(sequence!==mandateSequence)return false;release();await pendingPortfolio;return sequence===mandateSequence;
+ if(sequence!==mandateSequence)return false;release();await pendingPortfolio;
+ if(sequence!==mandateSequence)return false;races?.boundary(folio.ordinal);
+ while(officeIncidents.active&&sequence===mandateSequence)await waitForPace();
+ return sequence===mandateSequence;
 }
 function readingControls() {
-  workspace?.runActivity(productionActive||reading,reading&&paused,activityMode,officeIncidents.kind==='flight'?'Paperwork airborne · proceedings held':officeIncidents.active?'Approval stamp missing · proceedings held':'');
+  workspace?.runActivity(productionActive||reading,reading&&paused,activityMode,officeIncidents.kind==='race'?'Chair Grand Prix · proceedings held':officeIncidents.kind==='flight'?'Paperwork airborne · proceedings held':officeIncidents.active?'Approval stamp missing · proceedings held':'');
   for(const panel of reorganizationPanels)panel.setReading(reading);
   stopButton.setAttribute('aria-disabled', String(!reading));
   revealButton.textContent = activityMode==='replay'?'Reveal completed proceedings':streaming ? 'Waive disclosure delays' : 'Reveal complete output';
@@ -99,6 +113,7 @@ function setReadingPaused(value:boolean){
   if(paused===value)return;
   paused = value;
   setHeistPaused(value);
+  setRacePaused(value);
   const office=supervision.enabled?byId('supervision-current').querySelector('strong')?.textContent:undefined;
   setText('run-status', office?'Observation '+(paused?'paused':'resumed')+' · '+office:paused ? 'Ceremonial reading paused. Resume or reveal the complete output when ready.' : 'Ceremonial reading resumed.');
   readingControls();
@@ -108,13 +123,13 @@ pauseButton.addEventListener('click',()=>setReadingPaused(!paused));
 revealButton.addEventListener('click', () => {
   if (!reading) return;
   supervision.disable();
-  revealAll = true; paused = false;setHeistPaused(false); wakeReading?.();
+  revealAll = true; paused = false;setHeistPaused(false);setRacePaused(false); wakeReading?.();
 });
 speedControl.addEventListener('change', () => wakeReading?.());
 function followLatest() { if (followOutput.checked) byId('output').scrollTop = byId('output').scrollHeight; }
 followOutput.addEventListener('change', followLatest);
 readingControls();
-function finishProduction(status:'completed'|'stopped'|'interrupted'='completed'){productionActive=false;portfolio.finish(status);companions.completeRun();heists?.complete();aviation?.complete();}
+function finishProduction(status:'completed'|'stopped'|'interrupted'='completed'){productionActive=false;portfolio.finish(status);companions.completeRun();heists?.complete();aviation?.complete();races?.complete();}
 
 
 const autocorrect = byId<HTMLInputElement>('numeric-autocorrect');
@@ -148,7 +163,7 @@ function validateLimit() {
 }
 stopButton.addEventListener('click',()=>{
  if(!reading)return;
- heists?.cancel();aviation?.cancel();
+ heists?.cancel();aviation?.cancel();races?.cancel();
  (officeEstate.finish(),++mandateSequence);reading=false;streaming=false;paused=false;finishProduction('stopped');wakeReading?.();readingControls();
  supervision.interrupt();
  runButton.removeAttribute('aria-disabled');byId('output').removeAttribute('aria-busy');
@@ -293,12 +308,12 @@ async function runMandate(event: Event) {
   const limit = validateLimit();
   if (limit === null) return;
   const sequence = ++mandateSequence;
-  heists?.cancel();aviation?.cancel();officeEstate.finish();
+  heists?.cancel();aviation?.cancel();races?.cancel();officeEstate.finish();
   if(productionActive)companions.withdrawRun();
   workspace!.commitDraft(String(limit));
-  portfolio.begin(String(limit),byId<HTMLSelectElement>('companion-strategy').value||'factor-resonance-v1',{runtime:config.mode,engine:config.engine||'auto',companions:String(byId<HTMLInputElement>('emoji-companions').checked),flights:String(byId<HTMLInputElement>('paper-flights').checked),heists:String(byId<HTMLInputElement>('stamp-heists').checked)});pendingPortfolio=Promise.resolve();setHeistPaused(false);
+  portfolio.begin(String(limit),byId<HTMLSelectElement>('companion-strategy').value||'factor-resonance-v1',{runtime:config.mode,engine:config.engine||'auto',companions:String(byId<HTMLInputElement>('emoji-companions').checked),flights:String(byId<HTMLInputElement>('paper-flights').checked),heists:String(byId<HTMLInputElement>('stamp-heists').checked),races:String(byId<HTMLInputElement>('chair-races').checked)});pendingPortfolio=Promise.resolve();setHeistPaused(false);setRacePaused(false);
   companions.beginRun(String(limit));productionActive=true;
-  officeIncidents.begin(String(limit));heists?.begin(String(limit));aviation?.begin(String(limit));
+  officeIncidents.begin(String(limit));heists?.begin(String(limit));aviation?.begin(String(limit));races?.begin(String(limit));
   wakeReading?.(); reading = false; streaming=false;activityMode='mandate';manualStep=false;inspection=undefined;lastPlayback=undefined;receivedPacket=undefined;currentLimit=String(limit);supervision.begin(currentLimit);readingControls();personnel.setPlaybackAvailable(false);personnel.loading();chronicle.begin(currentLimit);office.begin(currentLimit);
   precedent.waiting(typeof limit==='bigint'||limit>1000);
   byId('output').setAttribute('aria-busy', 'true');
@@ -352,7 +367,7 @@ async function runMandate(event: Event) {
 }
 
 function beginPersonnelActivity(mode:'replay'|'inspection'){
- heists?.cancel();aviation?.cancel();
+ heists?.cancel();aviation?.cancel();races?.cancel();
  finishProduction('stopped');
  workspace?.beginDisclosure();
  const sequence=++mandateSequence;wakeReading?.();supervision.interrupt();activityMode=mode;manualStep=mode==='inspection';reading=mode!=='inspection';streaming=false;paused=false;revealAll=false;

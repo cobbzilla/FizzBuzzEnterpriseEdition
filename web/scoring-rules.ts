@@ -1,4 +1,5 @@
 import {integer as n,field as v,operation as op,product as mul,sum,clamp,lookup,validateExpression,type Expression} from './scoring-language.ts';
+import {racePolicy} from './office-race-policy.ts';
 export const scoringVersion='enterprise-v2';
 export type Category='Procedural work'|'Publication'|'Numerical distinctions'|'Companions'|'Extraordinary operations'|'Office literacy'|'Achievements'|'Completion dividend';
 export type Scope='cycle'|'incident'|'flat';
@@ -33,6 +34,7 @@ export const meritRules:readonly MeritRule[]=[
  {id:'appointment',title:'Companion salary and supplements',category:'Companions',scope:'cycle',formula:sum(mul(lookup('rarity','rarity'),sum(lookup('salary','rarity'),mul(n(250),v('paired')),mul(n(500),v('loyalty')))),mul(n(1000),v('first'))),eligibility:'Every genuine appointment, including repeats. Pair supplement once per appointment; loyalty every tenth appointment of the identity; first identity once per run.'},
  {id:'entrance',title:'Legendary or Mythic entrance grant',category:'Companions',scope:'flat',formula:lookup('entrance','rarity'),eligibility:'Every genuine appointment, including repeats. Never multiplied.'},
  ...rates('Extraordinary operations','incident',[
+ ['raceCharter','Grand Prix charter registered',100],['raceEntrant','Actual racer registered',50,'Two or three actually appointed companions; no extra salary.',3],['raceInspection','Caster inspection completed',25,undefined,3],['raceStart','Race started',200],['raceLeg','Racing leg completed',100,'Three actual legs per racer.',9],['raceHandoff','Departmental handoff completed',150,'Two actual handoffs per racer.',6],['raceSignature','Signature racing maneuver',200,undefined,3],['raceRoute','Effective route instruction used',150,'One non-default visitor instruction actually completed.'],['raceExchange','Effective handoff instruction used',150,'One non-default visitor exchange actually completed.'],['raceFinish','Racer crossed the finish',300,undefined,3],['racePodium','Podium certified',500],['raceResults','Results filed',250],['raceCompletion','Heat completed',1000],['raceClean','Clean stewardship',250,'Both effective instructions improved the supported racer’s default execution.'],['raceWinner','Supported racer won',500,'Support locks at the start; default support goes to the host.'],
  ['flightManifest','Flight manifest registered',100],['flightCrew','Actual crew boarded',50,'Actual crew only; no companion appointment awarded.',3],['flightFold','Aircraft folded',200],['flightDeparture','Departure completed',300],['flightCheckpoint','Fan checkpoint passed',100,undefined,3],['flightLoop','Authorized holding loop completed',150,undefined,3],['flightPersonality','Signature personality maneuver completed',300],['flightApproach','Final approach',200],['flightLanding','Landing completed',1000],['flightFinding','Delivery finding recorded',500],['flightDelivery','Successful direct, courier or expedited delivery',500],['flightFan','Final effective non-default fan policy',100,'Once per fan; repeated adjustment does not repay.',3],['flightDestination','Non-default destination actually served',200],['flightFirstPilot','First completed flight by this personality',500,'Once per personality per run.'],['flightResume','Flight continued after reorganization',500,'Once per flight, after actual progress resumes.'],
  ['heistCase','Heist case registered',100],['heistSuspect','Actual suspect registered',50,undefined,3],['heistTactic','Signature tactic identified',300,'Once at identification; waiting for escape earns nothing.'],['heistFootprints','Footprints inspected',200,'Once per case.'],['heistAlibi','Distinct innocent alibi',100,undefined,2],['heistCatch','Successful player interception or amnesty',1000,'No award for automatic return, skip, disable or cancellation.'],['heistReturn','Stamp returned',500],['heistReport','Case report filed',250],['heistResume','Heist continued after reorganization',500,'Once per case, after actual progress resumes.']
  ]),
@@ -51,6 +53,10 @@ export const meritRules:readonly MeritRule[]=[
 export const ruleById=new Map(meritRules.map(rule=>[rule.id,rule]));
 export interface BadgeRule {id:string;title:string;counter:string;target:string;repeat:boolean;award?:string;description:string}
 export const badgeRules:readonly BadgeRule[]=[
+ {id:'raceLicense',title:'Licensed to Sit',counter:'races',target:'1',repeat:false,description:'Complete a natural Grand Prix heat.'},
+ {id:'raceLaurel',title:'No Standing Ovation',counter:'races',target:'5',repeat:false,description:'Complete five natural Grand Prix heats.'},
+ {id:'raceUnderdog',title:'Against Bureaucratic Odds',counter:'raceUnderdogs',target:'1',repeat:false,description:'Support a Common winner against a Legendary or Mythic entrant.'},
+ {id:'raceMove',title:'Reclassified While Rolling',counter:'raceMoves',target:'1',repeat:false,description:'Finish a heat that resumed after an office reorganization.'},
  {id:'bingo',title:'Bureaucratic Bingo',counter:'bingo',target:'1',repeat:true,award:'bingo',description:'Complete a fresh set of numeral, Fizz, Buzz and FizzBuzz.'},
  {id:'century',title:'Century of Consequences',counter:'lines',target:'100',repeat:true,award:'century',description:'Disclose a century of output lines.'},
  {id:'committee',title:'Appointment Committee',counter:'appointments',target:'10',repeat:true,award:'committee',description:'Appoint ten companions. Repeats count.'},
@@ -68,7 +74,7 @@ export const badgeRules:readonly BadgeRule[]=[
  {id:'legendary',title:'Legendary Appointment',counter:'legendary',target:'1',repeat:false,description:'Receive a Legendary appointment. Recognition only.'},
  {id:'mythic',title:'Mythic Appointment',counter:'mythic',target:'1',repeat:false,description:'Receive a Mythic appointment. Recognition only.'}
 ];
-export const rulesManifest={version:scoringVersion,tables:rarityTables,boosts:boostSchedule,policy:scoringPolicy,financial:financialRules,rules:meritRules,badges:badgeRules};
+export const rulesManifest={version:scoringVersion,tables:rarityTables,boosts:boostSchedule,policy:scoringPolicy,racing:racePolicy,financial:financialRules,rules:meritRules,badges:badgeRules};
 export function validateRules(){
  if(ruleById.size!==meritRules.length||new Set(badgeRules.map(b=>b.id)).size!==badgeRules.length)throw Error('Duplicate rule or badge');
  for(const rule of meritRules){validateExpression(rule.formula,rarityTables);if(!rule.eligibility||!rule.title||rule.cap!==undefined&&rule.cap<1)throw Error('Incomplete rule');}

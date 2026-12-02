@@ -75,6 +75,9 @@ function validateExpression(e, tables) {
   for (const arg of e.args) validateExpression(arg, tables);
 }
 
+// web/office-race-policy.ts
+var racePolicy = { version: "chair-grand-prix-v1", firstAppointments: 24, appointmentIntervals: [36, 42, 48, 54, 60], recentAppointments: 12, entrants: 3, assemblyMs: 3e3, startMs: 5e3, routeLockMs: 8e3, handoffLockMs: 12e3, podiumMs: 3e3, maxMs: 3e4 };
+
 // web/scoring-rules.ts
 var scoringVersion = "enterprise-v2";
 var rates = (category, scope2, items) => items.map(([id, title, rate, eligibility, cap]) => ({ id, title, category, scope: scope2, formula: product(integer(rate), field("quantity")), eligibility: eligibility || "Each actual completed occurrence, once per unique receipt.", ...cap === void 0 ? {} : { cap } }));
@@ -158,6 +161,21 @@ var meritRules = [
   { id: "appointment", title: "Companion salary and supplements", category: "Companions", scope: "cycle", formula: sum(product(lookup("rarity", "rarity"), sum(lookup("salary", "rarity"), product(integer(250), field("paired")), product(integer(500), field("loyalty")))), product(integer(1e3), field("first"))), eligibility: "Every genuine appointment, including repeats. Pair supplement once per appointment; loyalty every tenth appointment of the identity; first identity once per run." },
   { id: "entrance", title: "Legendary or Mythic entrance grant", category: "Companions", scope: "flat", formula: lookup("entrance", "rarity"), eligibility: "Every genuine appointment, including repeats. Never multiplied." },
   ...rates("Extraordinary operations", "incident", [
+    ["raceCharter", "Grand Prix charter registered", 100],
+    ["raceEntrant", "Actual racer registered", 50, "Two or three actually appointed companions; no extra salary.", 3],
+    ["raceInspection", "Caster inspection completed", 25, void 0, 3],
+    ["raceStart", "Race started", 200],
+    ["raceLeg", "Racing leg completed", 100, "Three actual legs per racer.", 9],
+    ["raceHandoff", "Departmental handoff completed", 150, "Two actual handoffs per racer.", 6],
+    ["raceSignature", "Signature racing maneuver", 200, void 0, 3],
+    ["raceRoute", "Effective route instruction used", 150, "One non-default visitor instruction actually completed."],
+    ["raceExchange", "Effective handoff instruction used", 150, "One non-default visitor exchange actually completed."],
+    ["raceFinish", "Racer crossed the finish", 300, void 0, 3],
+    ["racePodium", "Podium certified", 500],
+    ["raceResults", "Results filed", 250],
+    ["raceCompletion", "Heat completed", 1e3],
+    ["raceClean", "Clean stewardship", 250, "Both effective instructions improved the supported racer\u2019s default execution."],
+    ["raceWinner", "Supported racer won", 500, "Support locks at the start; default support goes to the host."],
     ["flightManifest", "Flight manifest registered", 100],
     ["flightCrew", "Actual crew boarded", 50, "Actual crew only; no companion appointment awarded.", 3],
     ["flightFold", "Aircraft folded", 200],
@@ -217,6 +235,10 @@ var meritRules = [
 ];
 var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
 var badgeRules = [
+  { id: "raceLicense", title: "Licensed to Sit", counter: "races", target: "1", repeat: false, description: "Complete a natural Grand Prix heat." },
+  { id: "raceLaurel", title: "No Standing Ovation", counter: "races", target: "5", repeat: false, description: "Complete five natural Grand Prix heats." },
+  { id: "raceUnderdog", title: "Against Bureaucratic Odds", counter: "raceUnderdogs", target: "1", repeat: false, description: "Support a Common winner against a Legendary or Mythic entrant." },
+  { id: "raceMove", title: "Reclassified While Rolling", counter: "raceMoves", target: "1", repeat: false, description: "Finish a heat that resumed after an office reorganization." },
   { id: "bingo", title: "Bureaucratic Bingo", counter: "bingo", target: "1", repeat: true, award: "bingo", description: "Complete a fresh set of numeral, Fizz, Buzz and FizzBuzz." },
   { id: "century", title: "Century of Consequences", counter: "lines", target: "100", repeat: true, award: "century", description: "Disclose a century of output lines." },
   { id: "committee", title: "Appointment Committee", counter: "appointments", target: "10", repeat: true, award: "committee", description: "Appoint ten companions. Repeats count." },
@@ -234,7 +256,7 @@ var badgeRules = [
   { id: "legendary", title: "Legendary Appointment", counter: "legendary", target: "1", repeat: false, description: "Receive a Legendary appointment. Recognition only." },
   { id: "mythic", title: "Mythic Appointment", counter: "mythic", target: "1", repeat: false, description: "Receive a Mythic appointment. Recognition only." }
 ];
-var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, financial: financialRules, rules: meritRules, badges: badgeRules };
+var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, financial: financialRules, rules: meritRules, badges: badgeRules };
 function validateRules() {
   if (ruleById.size !== meritRules.length || new Set(badgeRules.map((b) => b.id)).size !== badgeRules.length) throw Error("Duplicate rule or badge");
   for (const rule of meritRules) {

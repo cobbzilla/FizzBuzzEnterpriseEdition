@@ -5,6 +5,28 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-02 — `slopbuzz-office-chair-grand-prix`
+
+**Competitive Seated Mobility and Caster Governance.** Established naturally
+scheduled office-chair heats among two or three recently appointed companions.
+Twenty-four appointments establish initial eligibility; subsequent mandate-seeded
+intervals admit further heats without a lifetime quota. Shared incident custody
+prevents simultaneous aviation, stamp recovery and racing obligations. Each heat
+holds numerical proceedings at a completed-number boundary and returns custody
+after its bounded ceremony.
+
+Ratified thirteen driving personalities, supported-entrant selection, alternative
+routes, paperwork handoffs and the Golden Caster. Integrated automatic camera
+coverage, keyboard controls, reduced-motion presentation and synchronized race
+preferences into existing demonstration surfaces. Facilities may relocate the
+course while preserving elapsed progress, accepted choices and completed work.
+
+Extended the scoring charter with individually credited race operations, four
+recognition badges and an exact, locale-formatted heat receipt. The published
+guide derives its award tables from the same rules as the ledger and Worker.
+Previously issued scoring receipts retain their original valuation. Waived
+ceremonies retain completed work without manufacturing finish or podium awards.
+
 ## 2026-12-01 — `slopbuzz-retrospective-records-reconciliation`
 
 **Historical Delivery Reconciliation and Sentiment Coverage Assurance.**

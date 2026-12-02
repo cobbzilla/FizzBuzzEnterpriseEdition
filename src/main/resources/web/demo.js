@@ -443,6 +443,180 @@ officeEstate.subscribe((event) => {
   }
 });
 
+// web/office-race-policy.ts
+var racePolicy = { version: "chair-grand-prix-v1", firstAppointments: 24, appointmentIntervals: [36, 42, 48, 54, 60], recentAppointments: 12, entrants: 3, assemblyMs: 3e3, startMs: 5e3, routeLockMs: 8e3, handoffLockMs: 12e3, podiumMs: 3e3, maxMs: 3e4 };
+function raceHash(value) {
+  let hash3 = 2166136261;
+  for (const c of value) hash3 = Math.imul(hash3 ^ c.charCodeAt(0), 16777619) >>> 0;
+  return hash3;
+}
+function raceInterval(mandate, sequence) {
+  return BigInt(racePolicy.appointmentIntervals[raceHash(`${racePolicy.version}|${mandate}|${sequence}`) % racePolicy.appointmentIntervals.length]);
+}
+
+// web/office-race-model.ts
+var racePersonalities = [
+  { id: "snail", glyphs: ["\u{1F40C}"], name: "Advance-Permission Specialist", hint: "Slow rolling; preapproved handoffs. Prefer the smooth lane and a rolling exchange.", pace: 600, corner: 1100, paper: 0, mishap: 0, quip: "The snail submitted this application last Tuesday." },
+  { id: "cat", glyphs: ["\u{1F408}", "\u{1F431}"], name: "Discretionary Seating Inspector", hint: "Excellent corners; the smooth detour contains a suspiciously comfortable box. Stop to stamp.", pace: 0, corner: 0, paper: 100, mishap: 900, quip: "The cat is reassessing the box as a potential headquarters." },
+  { id: "dog", glyphs: ["\u{1F415}", "\u{1F436}", "\u{1F9AE}", "\u{1F429}"], name: "Director of Accelerated Fetch", hint: "Fast straights; rolling exchanges may become fetch contracts. Stop to stamp.", pace: 0, corner: 1e3, paper: 100, mishap: 1e3, quip: "The dog has retrieved the document it just handed over." },
+  { id: "penguin", glyphs: ["\u{1F427}"], name: "Seated Ice-Breaker", hint: "Polished detours suit the belly-slide. A rolling exchange keeps momentum.", pace: 100, corner: 1e3, paper: 100, mishap: 0, quip: "The penguin has delegated sitting to the chair." },
+  { id: "octopus", glyphs: ["\u{1F419}", "\u{1F991}"], name: "Eight-Way Steering Committee", hint: "Rapid handoffs, conflicting corners. Prefer the smooth lane and rolling exchange.", pace: 200, corner: 1e3, paper: 0, mishap: 100, quip: "Seven arms approve the turn. The eighth has filed an appeal." },
+  { id: "crab", glyphs: ["\u{1F980}", "\u{1F99E}"], name: "Lateral Velocity Consultant", hint: "Narrow turns are a specialty. Forward progress requires patience.", pace: 500, corner: 0, paper: 150, mishap: 300, quip: "Sideways remains a valid strategic direction." },
+  { id: "turtle", glyphs: ["\u{1F422}"], name: "Mobile Document Tray", hint: "Reliable turns; stop to keep the papers in their shell-approved order.", pace: 450, corner: 100, paper: 100, mishap: 700, quip: "The shell has retained all supporting documentation." },
+  { id: "fox", glyphs: ["\u{1F98A}"], name: "Shortcut Procurement Officer", hint: "Direct routes are fast, but rolling shortcuts invite an authorization check.", pace: 100, corner: 0, paper: 200, mishap: 750, quip: "The shortcut has acquired its own authorization desk." },
+  { id: "owl", glyphs: ["\u{1F989}"], name: "Peer-Reviewed Cornering Fellow", hint: "Careful corners and tidy rolling exchanges. The finish line has been cited.", pace: 300, corner: 200, paper: 0, mishap: 0, quip: "The owl requests the primary source for the finish line." },
+  { id: "bee", glyphs: ["\u{1F41D}"], name: "Buzz Mobility", hint: "Quick starts and rolling exchanges; wide turns accommodate six-sided inspection.", pace: 0, corner: 850, paper: 50, mishap: 100, quip: "The racing line has passed its hexagonal inspection." },
+  { id: "cautious", glyphs: [], name: "Cautious Clerk", hint: "Measured corners; stop-and-stamp preserves confidence.", pace: 400, corner: 200, paper: 150, mishap: 700, quip: "All four wheels have received written reassurance." },
+  { id: "novice", glyphs: [], name: "Enthusiastic Novice", hint: "Quick starts; smooth lanes and stopped exchanges help with the enthusiasm.", pace: 0, corner: 1e3, paper: 150, mishap: 800, quip: "The novice has exceeded expectations concerning direction." },
+  { id: "perfectionist", glyphs: [], name: "Procedural Perfectionist", hint: "Careful driving and faultless rolling paperwork.", pace: 350, corner: 300, paper: 0, mishap: 0, quip: "The receipt for the receipt is already prepared." }
+];
+function racePersonality(actor) {
+  return racePersonalities.find((p) => p.glyphs.some((g) => actor.emoji.includes(g))) || racePersonalities[10 + raceHash(actor.id) % 3];
+}
+function planRace(mandate, ordinal, actors) {
+  if (!/^[1-9][0-9]*$/.test(mandate) || !/^[1-9][0-9]*$/.test(ordinal) || BigInt(ordinal) > BigInt(mandate) || actors.length < 2 || actors.length > 3 || new Set(actors.map((a) => a.id)).size !== actors.length || actors.some((a) => !a.id || !a.name || !a.emoji || !["Common", "Uncommon", "Rare", "Legendary", "Mythic"].includes(a.rarity))) throw Error("A heat requires two or three distinct, actually appointed companions and a disclosed ordinal.");
+  const sealed = Object.freeze(actors.map((a) => Object.freeze({ ...a }))), key2 = [racePolicy.version, mandate, ordinal, ...actors.map((a) => a.id)].join("|");
+  return Object.freeze({ key: key2, mandate, ordinal, actors: sealed, host: sealed[0] });
+}
+function raceDurations(plan, index, route, handoff) {
+  const actor = plan.actors[index], p = racePersonality(actor), variation = raceHash(plan.key + "|" + actor.id) % 451;
+  return [4100 + p.pace + variation, 350 + p.paper, route === "direct" ? 4200 + p.corner : 4700 + (p.id === "cat" ? 700 : 0), handoff === "stop" ? 600 + p.paper : 300 + p.mishap, 4100 + p.pace + variation];
+}
+function racer(plan, index, elapsed, route, handoff) {
+  const actor = plan.actors[index], durations = raceDurations(plan, index, route, handoff), finishAt = racePolicy.startMs + durations.reduce((a, b) => a + b, 0);
+  let remaining = elapsed - racePolicy.startMs, legs = 0, handoffs = 0, signature = false, leg = 0, progress = 0, stage = remaining < 0 ? "waiting" : "rolling";
+  for (let i = 0; i < durations.length && remaining >= 0; i++) {
+    if (i === 2 && remaining >= durations[i] / 2) signature = true;
+    if (remaining >= durations[i]) {
+      if (i % 2 === 0) legs++;
+      else handoffs++;
+      remaining -= durations[i];
+      continue;
+    }
+    leg = Math.floor(i / 2);
+    progress = i % 2 === 0 ? remaining / durations[i] : 1;
+    stage = i % 2 === 0 ? "rolling" : "handoff";
+    break;
+  }
+  const finished = elapsed >= finishAt;
+  if (finished) {
+    leg = 2;
+    progress = 1;
+    stage = "finished";
+  }
+  return { index, actor, personality: racePersonality(actor).id, leg, progress, legs, handoffs, signature, finished, finishAt, stage };
+}
+var RaceCoordinator = class {
+  serial = 0;
+  lease;
+  last;
+  allowed = false;
+  listeners = /* @__PURE__ */ new Set();
+  pending;
+  records = [];
+  gate;
+  constructor(gate) {
+    this.gate = gate;
+    gate?.register("race", (reason) => this.finish(reason));
+  }
+  get active() {
+    return !!this.pending;
+  }
+  /** Display metadata supplied by the ledger; this never creates an award. */
+  recordPoints(id, points) {
+    const record = this.records.find((r) => r.id === id);
+    if (record && points >= 0n) record.points = String(points);
+  }
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  notify() {
+    for (const listener of this.listeners) listener();
+  }
+  get snapshot() {
+    const p = this.pending;
+    if (!p) return;
+    const racers = p.plan.actors.map((_, i) => racer(p.plan, i, p.elapsed, i === p.supported ? p.route : "direct", i === p.supported ? p.handoff : "stop"));
+    const endAt = Math.max(...racers.map((r) => r.finishAt)) + racePolicy.podiumMs;
+    const phase = p.elapsed < racePolicy.assemblyMs ? "assembly" : p.elapsed < racePolicy.startMs ? "countdown" : p.elapsed < endAt - racePolicy.podiumMs ? "racing" : "podium";
+    const order = racers.slice().sort((a, b) => a.finished && b.finished ? a.finishAt - b.finishAt || a.actor.id.localeCompare(b.actor.id) : Number(b.finished) - Number(a.finished) || b.legs + (b.stage === "rolling" ? b.progress * 0.8 : b.stage === "handoff" ? -0.05 : 0) - (a.legs + (a.stage === "rolling" ? a.progress * 0.8 : a.stage === "handoff" ? -0.05 : 0)) || a.index - b.index).map((r) => r.index);
+    const actual = raceDurations(p.plan, p.supported, p.route, p.handoff), baseline = raceDurations(p.plan, p.supported, "direct", "stop");
+    const routeUsed = racers[p.supported].legs >= 2 && p.route !== "direct", handoffUsed = racers[p.supported].handoffs >= 2 && p.handoff !== "stop";
+    const announcement2 = phase === "assembly" ? "Unscheduled Seated Mobility Exercise. Choose your entrant." : phase === "countdown" ? "PROPOSED \u2192 REVIEWED \u2192 REGRETTABLY APPROVED" : phase === "podium" ? p.plan.actors[order[0]].name + " receives the Golden Caster." : racePersonality(racers[order[0]].actor).quip;
+    return Object.freeze({ ...p, phase, racers, order, endAt, routeUsed, handoffUsed, clean: routeUsed && handoffUsed && actual[2] < baseline[2] && actual[3] < baseline[3], announcement: announcement2 });
+  }
+  start(plan) {
+    if (this.active) return false;
+    if (this.gate) {
+      this.lease = this.gate.acquire("race");
+      if (this.lease === void 0) return false;
+    }
+    this.pending = { id: ++this.serial, plan, elapsed: 0, supported: 0, route: "direct", handoff: "stop", resumed: false };
+    this.last = void 0;
+    this.allowed = false;
+    this.notify();
+    return true;
+  }
+  advance(now, allow, id = this.pending?.id) {
+    const p = this.pending;
+    if (!p || p.id !== id) return;
+    if (!Number.isFinite(now)) throw Error("Race clock must be finite.");
+    const delta = this.last === void 0 || !this.allowed || !allow ? 0 : Math.max(0, now - this.last);
+    this.last = Math.max(this.last ?? now, now);
+    this.allowed = allow;
+    if (!delta) return;
+    p.elapsed = Math.min(racePolicy.maxMs, p.elapsed + delta);
+    const end = this.snapshot.endAt;
+    if (p.elapsed >= end) {
+      p.elapsed = end;
+      this.finish("finished");
+    } else this.notify();
+  }
+  support(index, id = this.pending?.id) {
+    const p = this.pending;
+    if (!p || p.id !== id || p.elapsed >= racePolicy.startMs || !Number.isInteger(index) || !p.plan.actors[index]) return false;
+    p.supported = index;
+    this.notify();
+    return true;
+  }
+  chooseRoute(route, id = this.pending?.id) {
+    const p = this.pending;
+    if (!p || p.id !== id || p.elapsed >= racePolicy.routeLockMs || !["direct", "smooth"].includes(route)) return false;
+    p.route = route;
+    this.notify();
+    return true;
+  }
+  chooseHandoff(handoff, id = this.pending?.id) {
+    const p = this.pending;
+    if (!p || p.id !== id || p.elapsed >= racePolicy.handoffLockMs || !["stop", "rolling"].includes(handoff)) return false;
+    p.handoff = handoff;
+    this.notify();
+    return true;
+  }
+  relocated() {
+    if (this.pending) {
+      this.pending.resumed = true;
+      this.last = void 0;
+      this.allowed = false;
+      this.notify();
+    }
+  }
+  finish(resolution = "skipped") {
+    const s = this.snapshot;
+    if (!s) return;
+    const finding = resolution === "finished" ? s.plan.actors[s.order[0]].name + " won. The remaining chairs have been encouraged to pursue leadership opportunities." : "The remaining ceremony was waived. Completed race work retains its credit.";
+    this.records.push({ id: s.id, plan: s.plan, snapshot: s, resolution, finding });
+    if (this.records.length > 10) this.records.shift();
+    this.pending = void 0;
+    this.last = void 0;
+    this.allowed = false;
+    if (this.lease !== void 0) this.gate?.release("race", this.lease);
+    this.lease = void 0;
+    this.notify();
+  }
+};
+
 // web/office-incident-model.ts
 function flightInterval(mandate, sequence) {
   let hash3 = 2166136261;
@@ -460,6 +634,15 @@ var OfficeIncidentCoordinator = class {
   mandate = "15";
   nextFlight = 30n;
   flightsAvailable = false;
+  raceWaiting = false;
+  raceYielded = false;
+  requestRace() {
+    this.raceWaiting = true;
+  }
+  cancelRace() {
+    this.raceWaiting = false;
+    this.raceYielded = false;
+  }
   get active() {
     return !!this.owner;
   }
@@ -494,6 +677,7 @@ var OfficeIncidentCoordinator = class {
   }
   begin(mandate = "15") {
     this.finish();
+    this.cancelRace();
     this.heists = 0;
     this.flights = 0n;
     this.last = 0n;
@@ -505,19 +689,313 @@ var OfficeIncidentCoordinator = class {
     if (ordinal.trim() !== ordinal || !/^[1-9][0-9]*$/.test(ordinal) || this.active) return false;
     const n = BigInt(ordinal);
     if (n - this.last < 30n) return false;
+    if (kind === "race") return this.raceWaiting && (this.raceYielded || !this.flightsAvailable || n < this.nextFlight);
+    if (this.raceWaiting && this.raceYielded) return false;
     return kind === "flight" ? ordinal.endsWith("0") && n >= this.nextFlight : this.heists < 3 && (!this.flightsAvailable || n < this.nextFlight);
   }
   record(kind, ordinal) {
     this.last = BigInt(ordinal);
-    if (kind === "flight") {
-      this.flights++;
-      this.nextFlight = this.last + flightInterval(this.mandate, this.flights);
-    } else this.heists++;
+    if (kind === "race") this.cancelRace();
+    else {
+      if (this.raceWaiting) this.raceYielded = true;
+      if (kind === "flight") {
+        this.flights++;
+        this.nextFlight = this.last + flightInterval(this.mandate, this.flights);
+      } else this.heists++;
+    }
   }
 };
 
 // web/office-incidents.ts
 var officeIncidents = new OfficeIncidentCoordinator();
+
+// web/presentation-scheduler.ts
+var PresentationScheduler = class {
+  constructor(visible3) {
+    this.visible = visible3;
+  }
+  visible;
+  frame;
+  timer;
+  callback;
+  painting = false;
+  serial = 0;
+  request(callback) {
+    this.cancel();
+    this.callback = callback;
+    this.arm();
+  }
+  cancel() {
+    this.clear();
+    this.callback = void 0;
+  }
+  refresh() {
+    if (this.callback) {
+      this.clear();
+      this.arm();
+    }
+  }
+  canPaint() {
+    return !document.hidden && this.visible();
+  }
+  clear() {
+    this.serial++;
+    if (this.frame !== void 0) cancelAnimationFrame(this.frame);
+    clearTimeout(this.timer);
+    this.frame = void 0;
+    this.timer = void 0;
+  }
+  arm() {
+    this.painting = this.canPaint();
+    const serial = this.serial;
+    const run = (now) => {
+      if (serial !== this.serial) return;
+      this.clear();
+      const callback = this.callback;
+      this.callback = void 0;
+      callback?.(now);
+    };
+    if (this.painting) this.frame = requestAnimationFrame(run);
+    this.timer = setTimeout(() => run(performance.now()), this.painting ? 100 : 50);
+  }
+};
+
+// web/companion-story.ts
+function node(tag, text2) {
+  const n = document.createElement(tag);
+  if (text2) n.textContent = text2;
+  return n;
+}
+function characterStory(c) {
+  const fragment = document.createDocumentFragment();
+  const glyph = node("span", c.emoji);
+  glyph.className = "companion-glyph";
+  glyph.setAttribute("aria-hidden", "true");
+  fragment.append(glyph, node("p", (c.kind === "pair" ? "Themed emoji pair" : "Single emoji") + " \xB7 " + c.category + " \xB7 " + c.rarity + " \xB7 target frequency: " + c.weight.toLocaleString() + " of 1,000,000,000 tickets."));
+  const dl = node("dl");
+  for (const [label, value] of [["Personality", c.personality], ["Previously in this extraordinary career", c.backstory], ["Motivating energy", c.energy], ["Ultimate goal", c.goal]]) dl.append(node("dt", label), node("dd", value));
+  fragment.append(dl);
+  return fragment;
+}
+
+// web/office-race.ts
+var officeRace = new RaceCoordinator(officeIncidents);
+var paused = false;
+var visible = () => !document.hidden && document.body.dataset.sitePage === "demo" && !document.querySelector("dialog[open]:not(#office-fullscreen)") && [...document.querySelectorAll(".race-panel[data-active]")].some((p) => {
+  const r = p.getBoundingClientRect();
+  return !p.closest("[inert]") && r.width > 0 && r.bottom > 0 && r.top < innerHeight;
+});
+var scheduler = new PresentationScheduler(visible);
+function setRacePaused(value) {
+  officeRace.advance(performance.now(), false);
+  paused = value;
+  scheduler.refresh();
+}
+function actOnRace(action) {
+  if (!officeEstate.moving && visible()) action();
+}
+function tick(now) {
+  officeRace.advance(now, !paused && !officeEstate.moving && visible());
+  if (officeRace.active) scheduler.request(tick);
+}
+officeRace.subscribe(() => {
+  if (officeRace.active) scheduler.request(tick);
+  else scheduler.cancel();
+});
+officeEstate.subscribe((event) => {
+  if (event.kind === "staged") officeRace.advance(performance.now(), false);
+  if (event.kind === "committed") officeRace.relocated();
+});
+for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "office-fullscreen-change", "score-dialog-change"]) document.addEventListener(event, () => {
+  officeRace.advance(performance.now(), false);
+  scheduler.refresh();
+});
+addEventListener("pagehide", () => {
+  scheduler.cancel();
+  officeRace.finish("cancelled");
+}, { once: true });
+var ChairRaceDesk = class {
+  constructor(mayInterrupt) {
+    this.mayInterrupt = mayInterrupt;
+    try {
+      this.enabled = sessionStorage.getItem("slopbuzz:chair-races:v1") !== "off";
+    } catch {
+    }
+    for (const input of document.querySelectorAll("[data-race-enabled]")) {
+      input.checked = this.enabled;
+      input.addEventListener("change", () => {
+        this.enabled = input.checked;
+        for (const other of document.querySelectorAll("[data-race-enabled]")) other.checked = this.enabled;
+        try {
+          sessionStorage.setItem("slopbuzz:chair-races:v1", this.enabled ? "on" : "off");
+        } catch {
+        }
+        if (!this.enabled) {
+          this.pending = void 0;
+          officeIncidents.cancelRace();
+          officeRace.finish("disabled");
+        }
+      });
+    }
+    for (const prefix of ["office", "supervision"]) new RacePanel(prefix);
+    let key2 = "";
+    officeRace.subscribe(() => {
+      const signature = officeRace.records.map((r) => r.id + ":" + r.resolution + ":" + r.points).join("|");
+      if (signature === key2) return;
+      key2 = signature;
+      document.getElementById("race-records")?.replaceChildren(...officeRace.records.slice().reverse().map((r) => node("li", `Heat at ${r.plan.ordinal}: ${r.finding}${r.points === void 0 ? "" : " " + BigInt(r.points).toLocaleString() + " points earned."}`)));
+    });
+  }
+  mayInterrupt;
+  mandate = "";
+  active = false;
+  enabled = true;
+  latest = 0n;
+  appointments = 0n;
+  next = BigInt(racePolicy.firstAppointments);
+  sequence = 0n;
+  recent = [];
+  pending;
+  begin(mandate) {
+    this.cancel();
+    this.mandate = mandate;
+    this.active = true;
+    this.latest = 0n;
+    this.appointments = 0n;
+    this.next = BigInt(racePolicy.firstAppointments);
+    this.sequence = 0n;
+    this.recent = [];
+  }
+  complete() {
+    this.active = false;
+    this.pending = void 0;
+    officeIncidents.cancelRace();
+  }
+  cancel() {
+    this.complete();
+    officeRace.finish("cancelled");
+  }
+  clear() {
+    this.recent = [];
+    this.pending = void 0;
+    officeIncidents.cancelRace();
+    officeRace.finish("cancelled");
+  }
+  remember(d) {
+    if (!this.active || d.mandate !== this.mandate || BigInt(d.assignment.ordinal) <= this.latest) return;
+    this.latest = BigInt(d.assignment.ordinal);
+    this.appointments++;
+    this.recent.push(d);
+    if (this.recent.length > racePolicy.recentAppointments) this.recent.shift();
+    if (this.pending || !this.enabled || !this.mayInterrupt() || this.appointments < this.next) return;
+    const cast = [d, ...this.recent.slice().reverse()].filter((p, i, all) => p.strategy === d.strategy && all.findIndex((a) => a.companion.id === p.companion.id) === i).slice(0, 3).map((p) => p.companion);
+    if (cast.length < 2) return;
+    this.pending = cast;
+    officeIncidents.requestRace();
+  }
+  boundary(ordinal) {
+    if (!this.active || !this.enabled || !this.pending || !this.mayInterrupt() || officeEstate.moving || !officeIncidents.admits("race", ordinal)) return;
+    if (officeRace.start(planRace(this.mandate, ordinal, this.pending))) {
+      officeIncidents.record("race", ordinal);
+      this.pending = void 0;
+      this.sequence++;
+      this.next = this.appointments + raceInterval(this.mandate, this.sequence);
+    }
+  }
+};
+var RacePanel = class {
+  constructor(prefix) {
+    this.prefix = prefix;
+    this.root.id = prefix + "-race";
+    this.root.className = "flight-panel race-panel";
+    this.root.hidden = true;
+    this.root.setAttribute("aria-label", "Office Chair Grand Prix");
+    this.notice.setAttribute("role", "status");
+    this.notice.setAttribute("aria-live", "polite");
+    this.cast.className = "race-cast";
+    this.cast.setAttribute("role", "group");
+    this.cast.setAttribute("aria-label", "Support a racer");
+    this.hint.className = "race-hint";
+    this.standings.className = "race-standings";
+    const controls = node("div");
+    controls.className = "race-controls";
+    for (const [select, id, label, values] of [[this.route, "route", "Route", [["direct", "Direct \xB7 tight turns"], ["smooth", "Smooth \xB7 polished detour"]]], [this.handoff, "handoff", "Handoff", [["stop", "Stop and stamp"], ["rolling", "Rolling exchange"]]]]) {
+      select.id = prefix + "-race-" + id;
+      const caption = node("label", label);
+      caption.htmlFor = select.id;
+      for (const [value, text2] of values) {
+        const option = node("option", text2);
+        option.value = value;
+        select.append(option);
+      }
+      controls.append(caption, select);
+    }
+    this.route.addEventListener("change", () => actOnRace(() => officeRace.chooseRoute(this.route.value)));
+    this.handoff.addEventListener("change", () => actOnRace(() => officeRace.chooseHandoff(this.handoff.value)));
+    this.skip.type = "button";
+    this.skip.addEventListener("click", () => actOnRace(() => officeRace.finish("skipped")));
+    this.root.append(this.title, this.notice, this.cast, this.hint, this.standings, controls, this.skip);
+    document.getElementById(prefix + "-stage").append(this.root);
+    officeRace.subscribe(() => this.render());
+    officeEstate.subscribe((e) => {
+      if (e.kind !== "progress") this.render();
+    });
+  }
+  prefix;
+  root = node("section");
+  title = node("strong", "Office Chair Grand Prix");
+  notice = node("p");
+  cast = node("div");
+  standings = node("p");
+  hint = node("p");
+  route = node("select");
+  handoff = node("select");
+  skip = node("button", "Skip ceremony");
+  signature = 0;
+  render() {
+    const s = officeRace.snapshot;
+    if (!s) {
+      if (this.root.contains(document.activeElement)) document.getElementById(document.getElementById("office-fullscreen").open ? "office-fullscreen-exit" : this.prefix === "office" ? "office-close" : "supervision-pause")?.focus({ preventScroll: true });
+      this.root.hidden = true;
+      delete this.root.dataset.active;
+      return;
+    }
+    this.root.hidden = false;
+    this.root.dataset.active = "true";
+    this.root.dataset.raceId = String(s.id);
+    this.root.dataset.phase = s.phase;
+    this.root.dataset.elapsed = String(Math.floor(s.elapsed));
+    this.root.dataset.order = s.order.join(",");
+    this.title.textContent = "Office Chair Grand Prix \xB7 " + s.plan.ordinal;
+    const notice = officeEstate.moving ? "Chairs secured. Facilities is moving the course." : s.announcement;
+    if (this.notice.textContent !== notice) this.notice.textContent = notice;
+    if (this.signature !== s.id) {
+      this.signature = s.id;
+      this.cast.replaceChildren(...s.plan.actors.map((a, i) => {
+        const b = node("button", a.emoji);
+        b.type = "button";
+        b.title = a.name;
+        b.setAttribute("aria-label", "Support " + a.name);
+        b.dataset.racer = String(i);
+        b.addEventListener("click", () => actOnRace(() => officeRace.support(i, s.id)));
+        return b;
+      }));
+    }
+    for (const [i, b] of [...this.cast.querySelectorAll("button")].entries()) {
+      b.setAttribute("aria-pressed", String(i === s.supported));
+      b.setAttribute("aria-disabled", String(s.elapsed >= racePolicy.startMs || officeEstate.moving));
+    }
+    const p = racePersonality(s.plan.actors[s.supported]);
+    this.hint.textContent = p.name + " \xB7 " + p.hint;
+    const standings = s.order.map((i, place) => `${place + 1}. ${s.plan.actors[i].emoji} ${s.racers[i].finished ? "Finished" : s.racers[i].stage === "handoff" ? "Stamping" : "Leg " + (s.racers[i].leg + 1)}`).join(" \xB7 ");
+    if (this.standings.textContent !== standings) this.standings.textContent = standings;
+    this.route.value = s.route;
+    this.handoff.value = s.handoff;
+    this.route.disabled = s.elapsed >= racePolicy.routeLockMs || officeEstate.moving;
+    this.handoff.disabled = s.elapsed >= racePolicy.handoffLockMs || officeEstate.moving;
+    this.skip.disabled = officeEstate.moving;
+  }
+};
 
 // web/office-flight-model.ts
 var flightPersonalities = [
@@ -687,89 +1165,20 @@ var FlightCoordinator = class {
   }
 };
 
-// web/presentation-scheduler.ts
-var PresentationScheduler = class {
-  constructor(visible2) {
-    this.visible = visible2;
-  }
-  visible;
-  frame;
-  timer;
-  callback;
-  painting = false;
-  serial = 0;
-  request(callback) {
-    this.cancel();
-    this.callback = callback;
-    this.arm();
-  }
-  cancel() {
-    this.clear();
-    this.callback = void 0;
-  }
-  refresh() {
-    if (this.callback) {
-      this.clear();
-      this.arm();
-    }
-  }
-  canPaint() {
-    return !document.hidden && this.visible();
-  }
-  clear() {
-    this.serial++;
-    if (this.frame !== void 0) cancelAnimationFrame(this.frame);
-    clearTimeout(this.timer);
-    this.frame = void 0;
-    this.timer = void 0;
-  }
-  arm() {
-    this.painting = this.canPaint();
-    const serial = this.serial;
-    const run = (now) => {
-      if (serial !== this.serial) return;
-      this.clear();
-      const callback = this.callback;
-      this.callback = void 0;
-      callback?.(now);
-    };
-    if (this.painting) this.frame = requestAnimationFrame(run);
-    this.timer = setTimeout(() => run(performance.now()), this.painting ? 100 : 50);
-  }
-};
-
-// web/companion-story.ts
-function node(tag, text2) {
-  const n = document.createElement(tag);
-  if (text2) n.textContent = text2;
-  return n;
-}
-function characterStory(c) {
-  const fragment = document.createDocumentFragment();
-  const glyph = node("span", c.emoji);
-  glyph.className = "companion-glyph";
-  glyph.setAttribute("aria-hidden", "true");
-  fragment.append(glyph, node("p", (c.kind === "pair" ? "Themed emoji pair" : "Single emoji") + " \xB7 " + c.category + " \xB7 " + c.rarity + " \xB7 target frequency: " + c.weight.toLocaleString() + " of 1,000,000,000 tickets."));
-  const dl = node("dl");
-  for (const [label, value] of [["Personality", c.personality], ["Previously in this extraordinary career", c.backstory], ["Motivating energy", c.energy], ["Ultimate goal", c.goal]]) dl.append(node("dt", label), node("dd", value));
-  fragment.append(dl);
-  return fragment;
-}
-
 // web/office-flight.ts
 var officeFlight = new FlightCoordinator(officeIncidents);
-var scheduler = new PresentationScheduler(() => !document.hidden && document.body.dataset.sitePage === "demo");
-function tick(now) {
+var scheduler2 = new PresentationScheduler(() => !document.hidden && document.body.dataset.sitePage === "demo");
+function tick2(now) {
   officeFlight.advance(now, !officeEstate.moving);
-  if (officeFlight.active) scheduler.request(tick);
+  if (officeFlight.active) scheduler2.request(tick2);
 }
 officeFlight.subscribe(() => {
-  if (officeFlight.active) scheduler.request(tick);
-  else scheduler.cancel();
+  if (officeFlight.active) scheduler2.request(tick2);
+  else scheduler2.cancel();
 });
-for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "office-fullscreen-change"]) document.addEventListener(event, () => scheduler.refresh());
+for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "office-fullscreen-change"]) document.addEventListener(event, () => scheduler2.refresh());
 addEventListener("pagehide", () => {
-  scheduler.cancel();
+  scheduler2.cancel();
   officeFlight.finish("cancelled");
 }, { once: true });
 var PaperAviationDesk = class {
@@ -1129,6 +1538,21 @@ var meritRules = [
   { id: "appointment", title: "Companion salary and supplements", category: "Companions", scope: "cycle", formula: sum(product(lookup("rarity", "rarity"), sum(lookup("salary", "rarity"), product(integer(250), field("paired")), product(integer(500), field("loyalty")))), product(integer(1e3), field("first"))), eligibility: "Every genuine appointment, including repeats. Pair supplement once per appointment; loyalty every tenth appointment of the identity; first identity once per run." },
   { id: "entrance", title: "Legendary or Mythic entrance grant", category: "Companions", scope: "flat", formula: lookup("entrance", "rarity"), eligibility: "Every genuine appointment, including repeats. Never multiplied." },
   ...rates("Extraordinary operations", "incident", [
+    ["raceCharter", "Grand Prix charter registered", 100],
+    ["raceEntrant", "Actual racer registered", 50, "Two or three actually appointed companions; no extra salary.", 3],
+    ["raceInspection", "Caster inspection completed", 25, void 0, 3],
+    ["raceStart", "Race started", 200],
+    ["raceLeg", "Racing leg completed", 100, "Three actual legs per racer.", 9],
+    ["raceHandoff", "Departmental handoff completed", 150, "Two actual handoffs per racer.", 6],
+    ["raceSignature", "Signature racing maneuver", 200, void 0, 3],
+    ["raceRoute", "Effective route instruction used", 150, "One non-default visitor instruction actually completed."],
+    ["raceExchange", "Effective handoff instruction used", 150, "One non-default visitor exchange actually completed."],
+    ["raceFinish", "Racer crossed the finish", 300, void 0, 3],
+    ["racePodium", "Podium certified", 500],
+    ["raceResults", "Results filed", 250],
+    ["raceCompletion", "Heat completed", 1e3],
+    ["raceClean", "Clean stewardship", 250, "Both effective instructions improved the supported racer\u2019s default execution."],
+    ["raceWinner", "Supported racer won", 500, "Support locks at the start; default support goes to the host."],
     ["flightManifest", "Flight manifest registered", 100],
     ["flightCrew", "Actual crew boarded", 50, "Actual crew only; no companion appointment awarded.", 3],
     ["flightFold", "Aircraft folded", 200],
@@ -1188,6 +1612,10 @@ var meritRules = [
 ];
 var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
 var badgeRules = [
+  { id: "raceLicense", title: "Licensed to Sit", counter: "races", target: "1", repeat: false, description: "Complete a natural Grand Prix heat." },
+  { id: "raceLaurel", title: "No Standing Ovation", counter: "races", target: "5", repeat: false, description: "Complete five natural Grand Prix heats." },
+  { id: "raceUnderdog", title: "Against Bureaucratic Odds", counter: "raceUnderdogs", target: "1", repeat: false, description: "Support a Common winner against a Legendary or Mythic entrant." },
+  { id: "raceMove", title: "Reclassified While Rolling", counter: "raceMoves", target: "1", repeat: false, description: "Finish a heat that resumed after an office reorganization." },
   { id: "bingo", title: "Bureaucratic Bingo", counter: "bingo", target: "1", repeat: true, award: "bingo", description: "Complete a fresh set of numeral, Fizz, Buzz and FizzBuzz." },
   { id: "century", title: "Century of Consequences", counter: "lines", target: "100", repeat: true, award: "century", description: "Disclose a century of output lines." },
   { id: "committee", title: "Appointment Committee", counter: "appointments", target: "10", repeat: true, award: "committee", description: "Appoint ten companions. Repeats count." },
@@ -1205,7 +1633,7 @@ var badgeRules = [
   { id: "legendary", title: "Legendary Appointment", counter: "legendary", target: "1", repeat: false, description: "Receive a Legendary appointment. Recognition only." },
   { id: "mythic", title: "Mythic Appointment", counter: "mythic", target: "1", repeat: false, description: "Receive a Mythic appointment. Recognition only." }
 ];
-var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, financial: financialRules, rules: meritRules, badges: badgeRules };
+var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, financial: financialRules, rules: meritRules, badges: badgeRules };
 function validateRules() {
   if (ruleById.size !== meritRules.length || new Set(badgeRules.map((b) => b.id)).size !== badgeRules.length) throw Error("Duplicate rule or badge");
   for (const rule of meritRules) {
@@ -1860,15 +2288,15 @@ var CompanionDesk = class {
       if (resume) this.render();
     });
     document.addEventListener("demo-watch-layout", () => {
-      const visible2 = this.scroller.getClientRects().length > 0;
-      if (visible2 && !this.rollVisible) {
+      const visible3 = this.scroller.getClientRects().length > 0;
+      if (visible3 && !this.rollVisible) {
         this.restoringRoll = true;
         this.scroller.scrollTop = this.following ? this.scroller.scrollHeight : this.rollScroll;
         requestAnimationFrame(() => {
           this.restoringRoll = false;
         });
       }
-      this.rollVisible = visible2;
+      this.rollVisible = visible3;
     });
     this.latest.addEventListener("click", () => {
       this.following = true;
@@ -1986,11 +2414,11 @@ var CompanionDesk = class {
       this.version = catalog.version;
     }
     const entries = this.entries;
-    const visible2 = new Map(lines2.map((line, i) => [String(BigInt(start) + BigInt(i)), line]));
+    const visible3 = new Map(lines2.map((line, i) => [String(BigInt(start) + BigInt(i)), line]));
     const starts = /* @__PURE__ */ new Set();
-    for (const [ordinal, line] of visible2) if (/^(Fizz|Buzz|FizzBuzz)$/.test(line)) starts.add(String((BigInt(ordinal) - 1n) / 100n * 100n + 1n));
+    for (const [ordinal, line] of visible3) if (/^(Fizz|Buzz|FizzBuzz)$/.test(line)) starts.add(String((BigInt(ordinal) - 1n) / 100n * 100n + 1n));
     const finds = [];
-    for (const window2 of starts) for (const a of await this.appointments(window2, mandate, policy, catalog.version)) if (visible2.get(a.ordinal) === a.flavor && entries.has(a.companionId)) finds.push({ ...this.discovery(a, entries.get(a.companionId), mandate, policy), catalogVersion: catalog.version });
+    for (const window2 of starts) for (const a of await this.appointments(window2, mandate, policy, catalog.version)) if (visible3.get(a.ordinal) === a.flavor && entries.has(a.companionId)) finds.push({ ...this.discovery(a, entries.get(a.companionId), mandate, policy), catalogVersion: catalog.version });
     return finds;
   }
   async refresh() {
@@ -2069,7 +2497,7 @@ var CompanionDesk = class {
 
 // web/office-heist.ts
 var officeHeist = new HeistCoordinator(officeIncidents);
-var scheduler2 = new PresentationScheduler(() => !document.hidden && document.body.dataset.sitePage === "demo");
+var scheduler3 = new PresentationScheduler(() => !document.hidden && document.body.dataset.sitePage === "demo");
 var userPaused = false;
 function controlsVisible() {
   if (document.hidden || document.body.dataset.sitePage !== "demo" || officeEstate.moving) return false;
@@ -2085,31 +2513,31 @@ function controlsVisible() {
     });
   });
 }
-function setHeistPaused(paused2) {
+function setHeistPaused(paused3) {
   officeHeist.advance(performance.now(), false);
-  userPaused = paused2;
-  scheduler2.refresh();
+  userPaused = paused3;
+  scheduler3.refresh();
 }
 function actOnHeist(action) {
   if (!controlsVisible()) return;
   officeHeist.advance(performance.now(), !userPaused);
   action();
 }
-function tick2(now) {
+function tick3(now) {
   const rehearsal = officeHeist.snapshot?.plan.source === "rehearsal";
   officeHeist.advance(now, !officeEstate.moving && (rehearsal || !userPaused && controlsVisible()));
-  if (officeHeist.active) scheduler2.request(tick2);
+  if (officeHeist.active) scheduler3.request(tick3);
 }
 officeHeist.subscribe(() => {
-  if (officeHeist.active) scheduler2.request(tick2);
-  else scheduler2.cancel();
+  if (officeHeist.active) scheduler3.request(tick3);
+  else scheduler3.cancel();
 });
 for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "office-fullscreen-change", "score-dialog-change"]) document.addEventListener(event, () => {
   officeHeist.advance(performance.now(), false);
-  scheduler2.refresh();
+  scheduler3.refresh();
 });
 addEventListener("pagehide", () => {
-  scheduler2.cancel();
+  scheduler3.cancel();
   officeHeist.finish("cancelled");
 }, { once: true });
 var StampHeistDesk = class {
@@ -2801,6 +3229,7 @@ var OfficeTourDesk = class {
   directory = /* @__PURE__ */ new Map();
   constructor() {
     officeHeist.subscribe(() => this.syncRenderer());
+    officeRace.subscribe(() => this.syncRenderer());
     officeFlight.subscribe(() => this.syncRenderer());
     officeEstate.subscribe((event) => {
       this.syncRenderer();
@@ -3111,7 +3540,12 @@ var OfficeTourDesk = class {
       let readiness;
       this.canvas.removeAttribute("data-rendered");
       this.canvas.dataset.module = releaseAsset("office-world.js").href;
-      this.renderer = module.createOffice({ canvas: this.canvas, state: this.sceneState(), onHeistSuspect: (index, id) => actOnHeist(() => officeHeist.intercept(index, id)), onHeistFootprint: () => actOnHeist(() => officeHeist.follow()), onFlightFan: (index, id) => officeFlight.turn(index, id), onFlightRunway: (room, id) => officeFlight.destination(room, id), onRoom: (id) => this.select(id), onAmenity: () => document.dispatchEvent(new CustomEvent("office-amenity", { detail: "office" })), onProp: (room, prop2) => {
+      this.renderer = module.createOffice({ canvas: this.canvas, state: this.sceneState(), onRaceRacer: (index, id) => actOnRace(() => officeRace.support(index, id)), onRaceChoice: (index, id) => actOnRace(() => {
+        const r = officeRace.snapshot;
+        if (!r || r.id !== id) return;
+        if (index === 0) officeRace.chooseRoute(r.route === "direct" ? "smooth" : "direct", id);
+        else officeRace.chooseHandoff(r.handoff === "stop" ? "rolling" : "stop", id);
+      }), onHeistSuspect: (index, id) => actOnHeist(() => officeHeist.intercept(index, id)), onHeistFootprint: () => actOnHeist(() => officeHeist.follow()), onFlightFan: (index, id) => officeFlight.turn(index, id), onFlightRunway: (room, id) => officeFlight.destination(room, id), onRoom: (id) => this.select(id), onAmenity: () => document.dispatchEvent(new CustomEvent("office-amenity", { detail: "office" })), onProp: (room, prop2) => {
         this.select(room);
         const p = roomById(room)?.props.find((x) => x.id === prop2);
         if (p) this.inspectProp(p);
@@ -3366,7 +3800,7 @@ var OfficeTourDesk = class {
   }
   sceneState() {
     const file = this.archive.current(), d = file ? this.archive.companions.get(file.ordinal) : void 0;
-    return { room: this.room, route: routeFor(file), ordinal: file?.ordinal || "", text: file?.text || "", emoji: d?.companion.emoji, companionName: d?.companion.name, paused: this.paused, followRoute: byId2("office-follow-route").checked, reducedMotion: !this.motion.checked, quality: byId2("office-quality").value, seed: tourSeed(this.archive.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot };
+    return { room: this.room, route: routeFor(file), ordinal: file?.ordinal || "", text: file?.text || "", emoji: d?.companion.emoji, companionName: d?.companion.name, paused: this.paused, followRoute: byId2("office-follow-route").checked, reducedMotion: !this.motion.checked, quality: byId2("office-quality").value, seed: tourSeed(this.archive.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot };
   }
   syncRenderer() {
     try {
@@ -3640,6 +4074,7 @@ var OfficeSupervisionDesk = class {
     this.authority = authority;
     officeHeist.subscribe(() => this.updateScene());
     officeFlight.subscribe(() => this.updateScene());
+    officeRace.subscribe(() => this.updateScene());
     officeEstate.subscribe((event) => {
       this.updateScene();
       if (event.kind === "committed") {
@@ -3775,13 +4210,14 @@ var OfficeSupervisionDesk = class {
     if (user) this.authority.wake();
   }
   syncControls() {
-    const reading2 = this.authority.reading(), paused2 = this.authority.paused();
+    const reading2 = this.authority.reading(), paused3 = this.authority.paused();
     const button = element("supervision-pause");
-    playbackIcon(button, paused2 ? "play" : "pause", paused2 ? "Resume" : "Pause");
+    playbackIcon(button, paused3 ? "play" : "pause", paused3 ? "Resume" : "Pause");
     button.setAttribute("aria-disabled", String(!reading2));
-    button.setAttribute("aria-pressed", String(paused2));
-    element("supervision-next").setAttribute("aria-disabled", String(!reading2 || !paused2 || officeEstate.moving || officeIncidents.active));
+    button.setAttribute("aria-pressed", String(paused3));
+    element("supervision-next").setAttribute("aria-disabled", String(!reading2 || !paused3 || officeEstate.moving || officeIncidents.active));
     if (officeEstate.moving && reading2) this.authority.notice("Facilities has suspended disclosure while all eight departments reconsider their addresses. Your pause and current decision are retained.");
+    else if (officeIncidents.kind === "race" && reading2) this.authority.notice("The Grand Prix holds proceedings at this completed number. Your Pause setting is retained.");
     else if (officeIncidents.kind === "flight" && reading2) this.authority.notice("Paperwork is airborne. Proceedings will resume here after landing. Your Pause setting is retained.");
     else if (officeIncidents.active && reading2) this.authority.notice("The approval stamp is missing. Proceedings will resume at this decision when the chase resolves. Your Pause setting is retained.");
   }
@@ -3891,7 +4327,7 @@ var OfficeSupervisionDesk = class {
     element("supervision-current").textContent = text2;
   }
   sceneState(step = this.activeStep || this.lastStep) {
-    return { room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot };
+    return { room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot };
   }
   painted(frame) {
     this.paintedAt = frame.now;
@@ -3963,7 +4399,12 @@ var OfficeSupervisionDesk = class {
         }, onProp: () => {
         }, onStep: () => {
         }, onView: () => {
-        }, onHeistSuspect: (index, id) => actOnHeist(() => officeHeist.intercept(index, id)), onHeistFootprint: () => actOnHeist(() => officeHeist.follow()), onFlightFan: (index, id) => officeFlight.turn(index, id), onFlightRunway: (room, id) => officeFlight.destination(room, id), onFrame: (frame) => this.painted(frame), onReady: () => {
+        }, onRaceRacer: (index, id) => actOnRace(() => officeRace.support(index, id)), onRaceChoice: (index, id) => actOnRace(() => {
+          const r = officeRace.snapshot;
+          if (!r || r.id !== id) return;
+          if (index === 0) officeRace.chooseRoute(r.route === "direct" ? "smooth" : "direct", id);
+          else officeRace.chooseHandoff(r.handoff === "stop" ? "rolling" : "stop", id);
+        }), onHeistSuspect: (index, id) => actOnHeist(() => officeHeist.intercept(index, id)), onHeistFootprint: () => actOnHeist(() => officeHeist.follow()), onFlightFan: (index, id) => officeFlight.turn(index, id), onFlightRunway: (room, id) => officeFlight.destination(room, id), onFrame: (frame) => this.painted(frame), onReady: () => {
           this.ready = true;
           if (this.latestCue) this.renderer?.direct(this.latestCue);
           clearTimeout(this.readiness);
@@ -4081,9 +4522,9 @@ var OfficeSupervisionDesk = class {
           this.updateScene(step);
         }
         this.activity();
-        const moving = officeEstate.moving || officeIncidents.active, paused2 = this.authority.paused();
+        const moving = officeEstate.moving || officeIncidents.active, paused3 = this.authority.paused();
         if (!shown) {
-          if (!moving && (!paused2 || this.credits > 0)) {
+          if (!moving && (!paused3 || this.credits > 0)) {
             shown = true;
             this.show(step, index, total);
           } else {
@@ -4091,11 +4532,11 @@ var OfficeSupervisionDesk = class {
             return;
           }
         }
-        if (!moving && paused2 && this.credits > 0) {
+        if (!moving && paused3 && this.credits > 0) {
           this.credits = 0;
           manual = true;
         }
-        const allow = !moving && (!paused2 || manual);
+        const allow = !moving && (!paused3 || manual);
         const painting = this.sceneActive && this.ready && !this.fallback;
         clockAt = Math.max(clockAt, painting ? this.paintedAt : now);
         const cue = clock.tick(clockAt, allow, manual, this.governor.budget(this.cadence.value, step, clock.elapsed, arrivalFrames, this.sceneActive, this.media.matches));
@@ -4144,7 +4585,7 @@ var OfficeSupervisionDesk = class {
 
 // web/office-relocation.ts
 var reduced = matchMedia("(prefers-reduced-motion: reduce)");
-function visible() {
+function visible2() {
   if (document.hidden) return false;
   if (document.querySelector("dialog[open]:not(#office-modal):not(#office-fullscreen)")) return false;
   return ["office-stage", "supervision-stage"].some((id) => {
@@ -4154,26 +4595,26 @@ function visible() {
     return r.width > 0 && Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > Math.min(60, r.height * 0.2);
   });
 }
-var scheduler3 = new PresentationScheduler(visible);
-function tick3(now) {
+var scheduler4 = new PresentationScheduler(visible2);
+function tick4(now) {
   if (!officeEstate.moving) return;
   if (reduced.matches || document.getElementById("office-motion")?.checked === false) {
     officeEstate.finish();
     return;
   }
   officeEstate.advance(now, true);
-  if (officeEstate.moving) scheduler3.request(tick3);
+  if (officeEstate.moving) scheduler4.request(tick4);
 }
 officeEstate.subscribe((event) => {
-  if (event.kind === "staged") scheduler3.request(tick3);
-  else if (event.kind === "committed" || event.kind === "cancelled") scheduler3.cancel();
+  if (event.kind === "staged") scheduler4.request(tick4);
+  else if (event.kind === "committed" || event.kind === "cancelled") scheduler4.cancel();
 });
-for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "demo-watch-layout", "office-fullscreen-change"]) document.addEventListener(event, () => scheduler3.refresh());
+for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "demo-watch-layout", "office-fullscreen-change"]) document.addEventListener(event, () => scheduler4.refresh());
 reduced.addEventListener("change", () => {
   if (reduced.matches) officeEstate.finish();
 });
 addEventListener("pagehide", () => {
-  scheduler3.cancel();
+  scheduler4.cancel();
   officeEstate.finish();
 }, { once: true });
 function requestReorganization() {
@@ -4746,6 +5187,7 @@ var EnterpriseScoringService = class {
   publicationStates = /* @__PURE__ */ new Map();
   pendingWork = new PendingWorkPoints();
   pointListeners = /* @__PURE__ */ new Set();
+  pointActor;
   pointSequence = 0;
   pointQueue = [];
   constructor(storage, clock = () => (/* @__PURE__ */ new Date()).toISOString(), id = () => crypto.randomUUID()) {
@@ -4783,6 +5225,9 @@ var EnterpriseScoringService = class {
   get through() {
     return this.active?.verification.through || "0";
   }
+  get partial() {
+    return this.active?.partial ?? true;
+  }
   get incident() {
     return this.active?.incident ? structuredClone(this.active.incident) : void 0;
   }
@@ -4815,9 +5260,9 @@ var EnterpriseScoringService = class {
   }
   queuePoints(kind, points, runId) {
     if (points <= 0n) return;
-    const previous = this.pointQueue.find((e) => e.kind === kind && e.runId === runId);
+    const previous = this.pointQueue.find((e) => e.kind === kind && e.runId === runId && e.actorIndex === this.pointActor);
     if (previous) previous.points += points;
-    else this.pointQueue.push({ runId, kind, points });
+    else this.pointQueue.push({ runId, kind, points, ...this.pointActor === void 0 ? {} : { actorIndex: this.pointActor } });
   }
   subscribe(listener) {
     this.listeners.add(listener);
@@ -4994,7 +5439,7 @@ var EnterpriseScoringService = class {
     if (quantity < 0n) throw Error("Negative award quantity");
     const multiplier = rule.scope === "flat" ? 1 : factor, points = meritPoints(id, facts, factor);
     if (points <= 0n) return;
-    this.queuePoints(this.adjudicating || rule.category === "Completion dividend" ? "banked" : "earned", points, r.id);
+    this.queuePoints(this.adjudicating || rule.category === "Completion dividend" || id === "raceCompletion" ? "banked" : "earned", points, r.id);
     if (rule.category === "Completion dividend") r.dividend = String(BigInt(r.dividend) + points);
     else r.gross = String(BigInt(r.gross) + points);
     increment(r.categories, rule.category, points);
@@ -5026,17 +5471,24 @@ var EnterpriseScoringService = class {
     this.publish();
     return true;
   }
-  incidentWork(id, work, runId = this.runId) {
+  incidentWork(id, work, runId = this.runId, actorIndex) {
     const r = this.active, i = r?.incident;
     if (!r || !i || i.id !== id || r.id !== runId) return;
+    if (actorIndex !== void 0 && (i.kind !== "race" || !Number.isInteger(actorIndex) || actorIndex < 0 || actorIndex > 2)) return;
     let changed = false;
     for (const [ruleId, quantity] of Object.entries(work)) {
       const rule = ruleById.get(ruleId);
       if (!rule || !ruleId.startsWith(i.kind) || !Number.isSafeInteger(quantity) || quantity < 0) continue;
-      const count = BigInt(Math.min(quantity, rule.cap ?? 1)), before = BigInt(i.counts[ruleId] || "0");
-      if (count > before) {
-        i.counts[ruleId] = String(count);
-        this.award(ruleId, { quantity: count - before }, i.boost * Number(rarityTables.rarity[i.rarity]));
+      const key2 = actorIndex === void 0 ? ruleId : ruleId + "_" + actorIndex, total = BigInt(i.counts[ruleId] || "0"), before = BigInt(i.counts[key2] || "0"), count = BigInt(Math.min(quantity, rule.cap ?? 1)), remaining = BigInt(rule.cap ?? 1) - total, delta = count - before < remaining ? count - before : remaining;
+      if (delta > 0n) {
+        i.counts[key2] = String(before + delta);
+        i.counts[ruleId] = String(total + delta);
+        this.pointActor = actorIndex;
+        try {
+          this.award(ruleId, { quantity: delta }, i.boost * Number(rarityTables.rarity[i.rarity]));
+        } finally {
+          this.pointActor = void 0;
+        }
         changed = true;
       }
     }
@@ -5066,10 +5518,15 @@ var EnterpriseScoringService = class {
     }
     this.publish();
   }
-  finishIncident(id, successful, personality2, runId = this.runId) {
+  finishIncident(id, successful, personality2, runId = this.runId, race) {
     const r = this.active, i = r?.incident;
     if (!r || !i || i.id !== id || r.id !== runId) return;
     if (i.kind === "heist") (r.closedHeists ??= []).push(structuredClone(i));
+    if (i.kind === "race" && successful) {
+      this.count("races");
+      if (race?.underdog) this.count("raceUnderdogs");
+      if (race?.relocated) this.count("raceMoves");
+    }
     if (i.kind === "flight" && successful) {
       if (personality2 && !r.pilots.includes(personality2)) {
         r.pilots.push(personality2);
@@ -5078,8 +5535,10 @@ var EnterpriseScoringService = class {
       }
       this.count("flights");
     }
+    const earned = Object.entries(i.counts).reduce((sum2, [rule, quantity]) => sum2 + (ruleById.has(rule) ? meritPoints(rule, { quantity }, i.boost * Number(rarityTables.rarity[i.rarity])) : 0n), 0n);
     r.incident = void 0;
     this.publish();
+    return earned;
   }
   reorganized(partitions, amenity, interrupted, runId = this.runId) {
     const r = this.active;
@@ -5146,6 +5605,10 @@ var scoreCategories = [...new Set(meritRules.map((r) => r.category))];
 // web/scoring-badges.ts
 var plane = '<path d="m12 28 42-16-15 37-7-15-20-6Zm20 6 22-22M32 34l-3 14 10-9"/>';
 var badgeArtwork = {
+  raceLicense: '<path d="M19 8h23v22H19zM15 30h31v8H15zM30 38v12m-13 0h26M48 7v20m0-20h12v12H48m6-12v12M48 13h12"/><circle cx="17" cy="54" r="4"/><circle cx="43" cy="54" r="4"/>',
+  raceLaurel: '<circle cx="32" cy="32" r="12"/><circle cx="32" cy="32" r="4"/><path d="M21 55C1 43 5 18 17 8M43 55c20-12 16-37 4-47M11 17l9 2M8 29l10 1M10 41l10-3m33-21-9 2m12 10-10 1m8 11-10-3M25 53h14"/>',
+  raceUnderdog: '<circle cx="20" cy="43" r="12"/><circle cx="20" cy="43" r="4"/><path d="m34 29-3-17 9 6 7-13 6 13 8-6-3 17zM9 20h18m-23 7h18M35 48l15-10-10-3m10 3-2 12"/>',
+  raceMove: '<path d="M5 8h34v30H5zM22 25h36v30H22zM16 8v30M5 22h34M34 25v30m-12-16h36"/><circle cx="38" cy="39" r="11"/><path d="m37 32 7 7-7 7m-5-7h12"/>',
   bingo: '<rect x="11" y="11" width="42" height="42" rx="5"/><path d="M32 11v42M11 32h42M16 41l10 10 25-30"/><path d="M20 18v7M39 18h8m-8 0v10m0-5h6"/>',
   century: '<path d="M16 9h32v46H16zM16 17h32M23 9V5m18 4V5"/><rect x="9" y="24" width="46" height="20" rx="4"/><path d="M21 29v10m9-10h6v10h-6zm13 0h6v10h-6zM23 49h18"/>',
   committee: '<path d="m10 17 31-6 8 39-31 6zM19 10h34v39H19z"/><circle cx="35" cy="24" r="5"/><path d="M26 36c1-9 17-9 18 0"/><circle cx="45" cy="46" r="11"/><path d="M41 41v10m5-10h4v10h-4z"/>',
@@ -5348,9 +5811,9 @@ var PortfolioDesk = class extends EnterpriseScoringService {
       finance.textContent = activity;
       panel.dataset.scoreHeist = incident?.kind === "heist" ? incident.id : "";
       const live = panel.querySelector("[data-heist-announcement]"), rect = panel.getBoundingClientRect();
-      const visible2 = !financialAnnouncer && !panel.hidden && (!modal || modal.contains(panel)) && rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight;
-      live.setAttribute("aria-live", visible2 ? "polite" : "off");
-      if (visible2) financialAnnouncer = live;
+      const visible3 = !financialAnnouncer && !panel.hidden && (!modal || modal.contains(panel)) && rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight;
+      live.setAttribute("aria-live", visible3 ? "polite" : "off");
+      if (visible3) financialAnnouncer = live;
     }
     if (incident?.kind === "heist" && financialAnnouncer) {
       const stage = incident.settled ? "settled" : incident.elapsed < scoringPolicy.graceMs ? "grace" : Number(incident.recoveryBasisPoints) <= 1e3 ? "minimum" : Number(incident.recoveryBasisPoints) <= 5e3 ? "half" : "theft", key2 = incident.id + "|" + stage;
@@ -5534,10 +5997,10 @@ var LeaderboardClient = class {
   send;
   now;
   visible;
-  constructor(send = fetch, storage, now = Date.now, visible2 = () => !document.hidden) {
+  constructor(send = fetch, storage, now = Date.now, visible3 = () => !document.hidden) {
     this.send = (input, init) => send(input, init);
     this.now = now;
-    this.visible = visible2;
+    this.visible = visible3;
     this.store = storage;
     try {
       const choice = storage?.getItem(participationKey);
@@ -6194,7 +6657,7 @@ var HighScoreDesk = class {
       }
       let standing = "";
       for (const host of document.querySelectorAll("[data-scoreboard-strip]")) {
-        let visible2 = 0;
+        let visible3 = 0;
         for (const b of scoreboards) {
           const e = state.personal?.standings?.[b.id] ?? (b.id === "all-time" ? entry : null), estimate = qualification?.runId === current?.id ? qualification?.standings?.[b.id] ?? (b.id === "all-time" ? qualification : null) : null;
           const expired = !!e && b.duration > 0 && Date.parse(e.attainedAt) + b.duration <= Date.now() + this.serverClockOffset;
@@ -6211,7 +6674,7 @@ var HighScoreDesk = class {
           }
           button.hidden = !rank;
           if (!rank) continue;
-          visible2++;
+          visible3++;
           const text2 = number(rank), label = button.querySelector("[data-high-score-standing]");
           if (label.textContent !== text2) label.textContent = text2;
           const description = b.label + ", " + b.window + ", " + (e ? "rank " : "estimated rank ") + text2 + (e ? " \xB7 " + number(e.score) + " points" + (current && e.runId !== current.id ? " \xB7 earlier run" : "") : " \xB7 not yet recorded") + (state.stale || e?.stale ? " \xB7 last confirmed standing" : "");
@@ -6220,9 +6683,9 @@ var HighScoreDesk = class {
           button.classList.toggle("leaderboard-stale", state.stale || !!e?.stale);
           standing += (standing ? " \xB7 " : "") + b.label + " #" + text2;
         }
-        host.dataset.placed = String(visible2);
+        host.dataset.placed = String(visible3);
         const fallback = host.querySelector("[data-high-scores-open]:not([data-scoreboard])");
-        if (fallback) fallback.hidden = visible2 > 0;
+        if (fallback) fallback.hidden = visible3 > 0;
       }
       if (this.qualifiesForInvitation() && this.dialog.open && this.mode === "board" && this.trophyOfferRun === current?.id) {
         this.rendering = false;
@@ -6321,12 +6784,24 @@ function highScoreDesk() {
 }
 highScoreDesk();
 
+// web/office-race-scoring.ts
+function raceWork(s, resolution) {
+  const work = [{ counts: { raceCharter: 1, raceStart: s.elapsed >= racePolicy.startMs ? 1 : 0, raceRoute: s.routeUsed ? 1 : 0, raceExchange: s.handoffUsed ? 1 : 0 } }];
+  for (const r of s.racers) work.push({ actorIndex: r.index, counts: { raceEntrant: 1, raceInspection: s.elapsed >= (r.index + 1) * 700 ? 1 : 0, raceLeg: r.legs, raceHandoff: r.handoffs, raceSignature: r.signature ? 1 : 0, raceFinish: r.finished ? 1 : 0 } });
+  if (resolution === "finished") work.push({ counts: { racePodium: 1, raceResults: 1, raceCompletion: 1, raceClean: s.clean ? 1 : 0, raceWinner: s.order[0] === s.supported ? 1 : 0 } });
+  return work;
+}
+function raceOutcome(s) {
+  return { underdog: s.order[0] === s.supported && s.plan.actors[s.supported].rarity === "Common" && s.plan.actors.some((a) => a.rarity === "Legendary" || a.rarity === "Mythic"), relocated: s.resumed };
+}
+
 // web/scoring-office.ts
 var OfficeScoringAdapter = class {
   constructor(scoring) {
     this.scoring = scoring;
     officeFlight.subscribe(() => this.sync());
     officeHeist.subscribe(() => this.sync());
+    officeRace.subscribe(() => this.sync());
     scoring.subscribe(() => this.sync());
     officeEstate.subscribe((event) => {
       if (event.kind === "staged") {
@@ -6350,10 +6825,20 @@ var OfficeScoringAdapter = class {
   moveHadWork = false;
   flightOwner;
   heistOwner;
+  raceOwner;
+  seenRace = 0;
+  raceElapsed = 0;
   sync() {
     if (this.busy) return;
     this.busy = true;
     try {
+      const race = officeRace.snapshot;
+      if (race && this.raceOwner?.id !== race.id) this.raceOwner = { id: race.id, run: this.scoring.runId };
+      if (race) this.race(race);
+      else {
+        const ended = officeRace.records.at(-1);
+        if (ended && ended.id > this.seenRace) this.race(ended.snapshot, ended.resolution);
+      }
       const flight = officeFlight.snapshot, heist = officeHeist.snapshot;
       if (flight && this.flightOwner?.id !== flight.id) this.flightOwner = { id: flight.id, run: this.scoring.runId };
       if (heist && this.heistOwner?.id !== heist.id) this.heistOwner = { id: heist.id, run: this.scoring.runId };
@@ -6369,6 +6854,25 @@ var OfficeScoringAdapter = class {
       }
     } finally {
       this.busy = false;
+    }
+  }
+  race(s, resolution) {
+    const run = this.scoring.runId, id = String(s.id);
+    if (!run || this.raceOwner?.run !== run) {
+      if (resolution) this.seenRace = s.id;
+      return;
+    }
+    if (BigInt(s.plan.ordinal) > BigInt(this.scoring.through)) return;
+    if (!this.scoring.incident) this.scoring.startIncident("race", id, s.plan.ordinal, s.plan.host.rarity, run);
+    const finished = resolution === "finished";
+    for (const work of raceWork(s, resolution)) this.scoring.incidentWork(id, work.counts, run, work.actorIndex);
+    if (s.elapsed > this.raceElapsed) this.scoring.resumedIncident(id, run);
+    this.raceElapsed = s.elapsed;
+    if (resolution) {
+      this.seenRace = s.id;
+      const points = this.scoring.finishIncident(id, finished, void 0, run, raceOutcome(s));
+      if (points !== void 0) officeRace.recordPoints(s.id, points);
+      this.raceElapsed = 0;
     }
   }
   flight(s, resolution) {
@@ -6420,9 +6924,9 @@ var OfficeScoringAdapter = class {
     if (!this.scoring.incident) this.scoring.startIncident("heist", id, s.plan.ordinal, rarity, run);
     this.scoring.incidentWork(id, { heistCase: 1, heistSuspect: s.plan.actors.length, heistTactic: 1, heistFootprints: s.footprints ? 1 : 0, heistAlibi: s.alibis.length }, run);
     const outcome = s.resolution || resolution, player = outcome === "intercepted" || outcome === "biscuit";
-    const tick4 = run + "|" + id + "|" + Math.floor(s.chaseElapsed / heistDebitIntervalMs) + "|" + outcome;
-    if (tick4 !== this.lastHeistTick) {
-      this.lastHeistTick = tick4;
+    const tick5 = run + "|" + id + "|" + Math.floor(s.chaseElapsed / heistDebitIntervalMs) + "|" + outcome;
+    if (tick5 !== this.lastHeistTick) {
+      this.lastHeistTick = tick5;
       this.scoring.advanceHeist(id, s.chaseElapsed, player ? "player" : outcome === "automatic" ? "automatic" : resolution ? "cancelled" : void 0, run);
     }
     if (s.elapsed > this.priorElapsed) this.scoring.resumedIncident(id, run);
@@ -8272,6 +8776,7 @@ var DemoWorkspace = class {
     byId("desk-observe").append(arrival);
     officeFlight.subscribe(() => this.flightSpotlight());
     officeHeist.subscribe(() => this.flightSpotlight());
+    officeRace.subscribe(() => this.flightSpotlight());
     byId("supervision-fullscreen").addEventListener("click", () => immersive.open("observe", byId("supervision-fullscreen")));
     document.querySelectorAll("[data-desk-link]").forEach((link) => link.addEventListener("click", (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -8416,7 +8921,7 @@ var DemoWorkspace = class {
     if (hash3.startsWith("#precedent")) this.select("evidence-view").value = "precedent";
     if (hash3.startsWith("#personnel")) this.select("evidence-view").value = "personnel";
     if (hash3.startsWith("#premises")) this.select("experiment-view").value = "premises";
-    for (const id of ["stamp-heists", "paper-flights"]) this.input("authorize-" + id).checked = this.input(id).checked;
+    for (const id of ["stamp-heists", "paper-flights", "chair-races"]) this.input("authorize-" + id).checked = this.input(id).checked;
     this.restoreDraft();
     this.draftSummary();
     this.sections("experiment");
@@ -8428,7 +8933,7 @@ var DemoWorkspace = class {
   watch = byId("watch-view");
   mainLinks = document.querySelectorAll("[data-site-main-link]");
   stage = byId("mandate-output");
-  policyIds = ["display-speed", "emoji-companions", "companion-strategy", "require-companion-roll-call", "executive-hovering", "stamp-heists", "paper-flights", "points-animations"];
+  policyIds = ["display-speed", "emoji-companions", "companion-strategy", "require-companion-roll-call", "executive-hovering", "stamp-heists", "paper-flights", "chair-races", "points-animations"];
   activeMandate = "";
   recent = new RecentAppointments();
   committed = false;
@@ -8448,7 +8953,7 @@ var DemoWorkspace = class {
     return onDemoPage() && this.desk === "observe";
   }
   flightSpotlight() {
-    const flight = officeFlight.snapshot || officeHeist.snapshot, kind = officeFlight.snapshot ? "flight" : "heist";
+    const flight = officeFlight.snapshot || officeHeist.snapshot || officeRace.snapshot, kind = officeFlight.snapshot ? "flight" : officeHeist.snapshot ? "heist" : "race";
     if (flight) {
       if (this.flightView || !this.committed || !onDemoPage()) return;
       this.flightView = { id: flight.id, kind, desk: this.desk, watch: this.watch.value, manual: this.manualView, settings: !byId("watch-settings").hidden, x: scrollX, y: scrollY, focus: document.activeElement, positions: ["output", "chronicle-scroll", "companion-scroll", "watch-prose"].map((id) => {
@@ -8501,11 +9006,20 @@ var DemoWorkspace = class {
           notice.hidden = true;
         }, 4500);
       }
+      const heat = saved.kind === "race" ? officeRace.records.find((r) => r.id === saved.id) : void 0;
+      if (heat) {
+        const notice = byId("flight-arrival-notice");
+        notice.textContent = heat.finding + (heat.points === void 0 ? "" : " " + BigInt(heat.points).toLocaleString() + " points earned.");
+        notice.hidden = false;
+        this.arrivalTimer = setTimeout(() => {
+          notice.hidden = true;
+        }, 6500);
+      }
     }
   }
-  runActivity(active, paused2 = false, mode = "mandate", interruption = "") {
+  runActivity(active, paused3 = false, mode = "mandate", interruption = "") {
     this.running = active;
-    this.held = paused2;
+    this.held = paused3;
     this.activity = mode;
     this.interruption = interruption;
     const warning = byId("mandate-collision-warning");
@@ -8520,19 +9034,19 @@ var DemoWorkspace = class {
     this.updateRunBanner();
   }
   updateRunBanner() {
-    const banner = byId("active-run-banner"), visible2 = this.running && !this.observing, focused = banner.contains(document.activeElement);
+    const banner = byId("active-run-banner"), visible3 = this.running && !this.observing, focused = banner.contains(document.activeElement);
     const state = this.held ? "Executive hold remains in force" : this.interruption || (this.activity === "replay" ? "Retained proceedings under review" : "Authorized production continues");
     const value = this.latestValue ? this.latestValue.text + " \xB7 certified ordinal " + this.latestValue.ordinal : "Awaiting the first certified value";
     for (const [id, text2] of [["active-run-state", state], ["active-run-value", value]]) if (byId(id).textContent !== text2) byId(id).textContent = text2;
     byId("active-run-value").title = value;
     banner.dataset.latestOrdinal = this.latestValue?.ordinal || "";
-    banner.hidden = !visible2;
-    const announcement2 = visible2 ? state + ". Use the running mandate bar to return to Observe." : "";
+    banner.hidden = !visible3;
+    const announcement2 = visible3 ? state + ". Use the running mandate bar to return to Observe." : "";
     if (announcement2 !== this.bannerAnnouncement) {
       this.bannerAnnouncement = announcement2;
       byId("active-run-announcement").textContent = announcement2;
     }
-    if (!visible2 && focused) {
+    if (!visible3 && focused) {
       const target = !onDemoPage() ? byId("main") : byId("office-fullscreen").open ? byId("office-fullscreen-exit") : byId("desk-" + this.desk).querySelector("h1");
       target?.focus({ preventScroll: true });
     }
@@ -8544,7 +9058,7 @@ var DemoWorkspace = class {
     return byId(id);
   }
   policy(prefix = "") {
-    return { cadence: this.select(prefix + "display-speed").value, companions: this.input(prefix + "emoji-companions").checked, authority: this.select(prefix + "companion-strategy").value, roll: this.input(prefix + "require-companion-roll-call").checked, hovering: this.input(prefix + "executive-hovering").checked, heists: this.input(prefix + "stamp-heists").checked, flights: this.input(prefix + "paper-flights").checked, pointsAnimations: this.input(prefix + "points-animations").checked };
+    return { cadence: this.select(prefix + "display-speed").value, companions: this.input(prefix + "emoji-companions").checked, authority: this.select(prefix + "companion-strategy").value, roll: this.input(prefix + "require-companion-roll-call").checked, hovering: this.input(prefix + "executive-hovering").checked, heists: this.input(prefix + "stamp-heists").checked, flights: this.input(prefix + "paper-flights").checked, races: this.input(prefix + "chair-races").checked, pointsAnimations: this.input(prefix + "points-animations").checked };
   }
   live() {
     return this.policy();
@@ -8563,7 +9077,7 @@ var DemoWorkspace = class {
     const hover = this.input("executive-hovering");
     this.select("display-speed").value = policy.cadence;
     this.select("display-speed").dispatchEvent(new Event("change"));
-    for (const [id, value] of [["emoji-companions", policy.companions], ["require-companion-roll-call", policy.roll], ["stamp-heists", policy.heists], ["paper-flights", policy.flights], ["points-animations", policy.pointsAnimations ?? true]]) {
+    for (const [id, value] of [["emoji-companions", policy.companions], ["require-companion-roll-call", policy.roll], ["stamp-heists", policy.heists], ["paper-flights", policy.flights], ["chair-races", policy.races ?? true], ["points-animations", policy.pointsAnimations ?? true]]) {
       const input = this.input(id);
       if (input.checked !== value) {
         input.checked = value;
@@ -8727,7 +9241,7 @@ var DemoWorkspace = class {
       const current = sessionStorage.getItem("slopbuzz:authorization-draft:v3") || sessionStorage.getItem("slopbuzz:authorization-draft:v2");
       const p = JSON.parse(current || sessionStorage.getItem("slopbuzz:authorization-draft:v1") || "null");
       if (!p) return;
-      for (const [id, value] of [["emoji-companions", p.companions], ["require-companion-roll-call", p.roll], ["executive-hovering", current ? p.hovering : true], ["stamp-heists", p.heists], ["paper-flights", p.flights], ["points-animations", p.pointsAnimations ?? true]]) if (typeof value === "boolean") this.input("authorize-" + id).checked = value;
+      for (const [id, value] of [["emoji-companions", p.companions], ["require-companion-roll-call", p.roll], ["executive-hovering", current ? p.hovering : true], ["stamp-heists", p.heists], ["paper-flights", p.flights], ["chair-races", p.races ?? true], ["points-animations", p.pointsAnimations ?? true]]) if (typeof value === "boolean") this.input("authorize-" + id).checked = value;
       if (["1800", "800", "225", "0"].includes(p.cadence)) this.select("authorize-display-speed").value = p.cadence;
       if (!this.preferredAuthority && typeof p.authority === "string") this.preferredAuthority = p.authority;
     } catch {
@@ -8851,7 +9365,7 @@ var streaming = false;
 var followOutput = byId("follow-output");
 var reading = false;
 var productionActive = false;
-var paused = false;
+var paused2 = false;
 var revealAll = false;
 var wakeReading;
 var activityMode = "mandate";
@@ -8864,8 +9378,9 @@ new PremisesDesk();
 var workspace;
 var heists;
 var aviation;
+var races;
 var office = new OfficeTourDesk();
-var supervision = new OfficeSupervisionDesk({ reading: () => reading, paused: () => paused, pause: setReadingPaused, wake: () => {
+var supervision = new OfficeSupervisionDesk({ reading: () => reading, paused: () => paused2, pause: setReadingPaused, wake: () => {
   wakeReading?.();
   readingControls();
 }, notice: (text2) => setText("run-status", text2), worked: (step) => {
@@ -8889,6 +9404,7 @@ var companions = new CompanionDesk({ remember: (discovery) => {
   workspace?.clearCompanions();
   heists?.clear();
   aviation?.clear();
+  races?.clear();
 }, authorityHeld: () => officeIncidents.active || officeEstate.moving, subscribeAuthority: (listener) => {
   officeIncidents.subscribe(listener);
   officeEstate.subscribe((event) => {
@@ -8923,6 +9439,7 @@ heists = new StampHeistDesk(() => reading && productionActive && supervision.ena
   readingControls();
 });
 aviation = new PaperAviationDesk(() => reading && productionActive && supervision.enabled && !revealAll);
+races = new ChairRaceDesk(() => reading && productionActive && supervision.enabled && !revealAll);
 workspace = new DemoWorkspace({ placeChronicle: (target) => chronicle.place(target) });
 initializePointsPreference();
 officeIncidents.subscribe(() => {
@@ -8930,8 +9447,15 @@ officeIncidents.subscribe(() => {
   readingControls();
 });
 function discloseLines(start, lines2) {
-  const authority = companions.scoringAuthority(), mandate = currentLimit;
-  pendingPortfolio = portfolio.disclose(start, lines2, authority, () => companions.scoringEvidence(start, lines2, mandate, authority));
+  const authority = companions.scoringAuthority(), mandate = currentLimit, owner = portfolio.runId;
+  let finds = [];
+  pendingPortfolio = portfolio.disclose(start, lines2, authority, async () => {
+    finds = await companions.scoringEvidence(start, lines2, mandate, authority);
+    return finds;
+  }).then(() => {
+    if (owner !== portfolio.runId || portfolio.partial) return;
+    for (const d of finds) if (BigInt(d.assignment.ordinal) <= BigInt(portfolio.through)) races?.remember(d);
+  });
   companions.disclose(start, lines2);
   const folios = chronicle.disclose(start, lines2);
   office.disclose(currentLimit, folios);
@@ -8954,41 +9478,46 @@ async function observeLine(folio, sequence, publish) {
     if (generation === supervision.generation || !supervision.enabled) break;
   }
   if (sequence !== mandateSequence) return false;
-  while ((officeEstate.moving || officeIncidents.active || paused && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
+  while ((officeEstate.moving || officeIncidents.active || paused2 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
   if (sequence !== mandateSequence) return false;
   release();
   await pendingPortfolio;
+  if (sequence !== mandateSequence) return false;
+  races?.boundary(folio.ordinal);
+  while (officeIncidents.active && sequence === mandateSequence) await waitForPace();
   return sequence === mandateSequence;
 }
 function readingControls() {
-  workspace?.runActivity(productionActive || reading, reading && paused, activityMode, officeIncidents.kind === "flight" ? "Paperwork airborne \xB7 proceedings held" : officeIncidents.active ? "Approval stamp missing \xB7 proceedings held" : "");
+  workspace?.runActivity(productionActive || reading, reading && paused2, activityMode, officeIncidents.kind === "race" ? "Chair Grand Prix \xB7 proceedings held" : officeIncidents.kind === "flight" ? "Paperwork airborne \xB7 proceedings held" : officeIncidents.active ? "Approval stamp missing \xB7 proceedings held" : "");
   for (const panel of reorganizationPanels) panel.setReading(reading);
   stopButton.setAttribute("aria-disabled", String(!reading));
   revealButton.textContent = activityMode === "replay" ? "Reveal completed proceedings" : streaming ? "Waive disclosure delays" : "Reveal complete output";
   pauseButton.setAttribute("aria-disabled", String(!reading));
   revealButton.setAttribute("aria-disabled", String(!reading));
-  playbackIcon(pauseButton, paused ? "play" : "pause", paused ? "Resume reading" : "Pause reading");
-  pauseButton.setAttribute("aria-pressed", String(paused));
+  playbackIcon(pauseButton, paused2 ? "play" : "pause", paused2 ? "Resume reading" : "Pause reading");
+  pauseButton.setAttribute("aria-pressed", String(paused2));
   if (supervision.enabled) revealButton.textContent = "Restore autonomy and reveal output";
   supervision.syncControls();
 }
 function setReadingPaused(value) {
   if (!reading) return;
-  if (paused === value) return;
-  paused = value;
+  if (paused2 === value) return;
+  paused2 = value;
   setHeistPaused(value);
+  setRacePaused(value);
   const office2 = supervision.enabled ? byId("supervision-current").querySelector("strong")?.textContent : void 0;
-  setText("run-status", office2 ? "Observation " + (paused ? "paused" : "resumed") + " \xB7 " + office2 : paused ? "Ceremonial reading paused. Resume or reveal the complete output when ready." : "Ceremonial reading resumed.");
+  setText("run-status", office2 ? "Observation " + (paused2 ? "paused" : "resumed") + " \xB7 " + office2 : paused2 ? "Ceremonial reading paused. Resume or reveal the complete output when ready." : "Ceremonial reading resumed.");
   readingControls();
   wakeReading?.();
 }
-pauseButton.addEventListener("click", () => setReadingPaused(!paused));
+pauseButton.addEventListener("click", () => setReadingPaused(!paused2));
 revealButton.addEventListener("click", () => {
   if (!reading) return;
   supervision.disable();
   revealAll = true;
-  paused = false;
+  paused2 = false;
   setHeistPaused(false);
+  setRacePaused(false);
   wakeReading?.();
 });
 speedControl.addEventListener("change", () => wakeReading?.());
@@ -9003,6 +9532,7 @@ function finishProduction(status = "completed") {
   companions.completeRun();
   heists?.complete();
   aviation?.complete();
+  races?.complete();
 }
 var autocorrect = byId("numeric-autocorrect");
 var warnedValue = "";
@@ -9062,10 +9592,11 @@ stopButton.addEventListener("click", () => {
   if (!reading) return;
   heists?.cancel();
   aviation?.cancel();
+  races?.cancel();
   officeEstate.finish(), ++mandateSequence;
   reading = false;
   streaming = false;
-  paused = false;
+  paused2 = false;
   finishProduction("stopped");
   wakeReading?.();
   readingControls();
@@ -9113,7 +9644,7 @@ async function revealOutput(text2, sequence, serviceMillis) {
   if (supervision.enabled) await supervision.prelude(() => sequence === mandateSequence);
   for (let index = 0; index < lines2.length; index++) {
     if (sequence !== mandateSequence) return;
-    while ((officeEstate.moving || officeIncidents.active || paused && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
+    while ((officeEstate.moving || officeIncidents.active || paused2 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
     if (sequence !== mandateSequence) return;
     if (immediate()) {
       discloseLines(String(index + 1), lines2.slice(index));
@@ -9154,7 +9685,7 @@ async function streamMandate(limit, sequence, started) {
   let first = true;
   streaming = true;
   reading = true;
-  paused = false;
+  paused2 = false;
   revealAll = false;
   readingControls();
   const output = byId("output");
@@ -9178,7 +9709,7 @@ async function streamMandate(limit, sequence, started) {
     setText("output-count", `${disclosed} of ${bound} lines \xB7 latest ${Math.min(1e3, output.childNodes.length)} retained`);
   }
   while (sequence === mandateSequence) {
-    while ((officeIncidents.active || officeEstate.moving || paused && (!supervision.enabled || !supervision.hasStepCredit)) && sequence === mandateSequence) await waitForPace();
+    while ((officeIncidents.active || officeEstate.moving || paused2 && (!supervision.enabled || !supervision.hasStepCredit)) && sequence === mandateSequence) await waitForPace();
     if (sequence !== mandateSequence) return;
     const count = windowCount(next, limit);
     const answer = await proclamation(`/fizzbuzz/window?start=${next}&count=${count}`);
@@ -9210,7 +9741,7 @@ async function streamMandate(limit, sequence, started) {
     }
     if (!answer.ok) throw new Error(`Extended proclamation desk returned ${answer.status}.`);
     for (let i = 0; i < lines2.length; ) {
-      while ((officeIncidents.active || officeEstate.moving || paused && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
+      while ((officeIncidents.active || officeEstate.moving || paused2 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
       if (sequence !== mandateSequence) return;
       if (immediate()) {
         append(lines2.slice(i));
@@ -9249,17 +9780,20 @@ async function runMandate(event) {
   const sequence = ++mandateSequence;
   heists?.cancel();
   aviation?.cancel();
+  races?.cancel();
   officeEstate.finish();
   if (productionActive) companions.withdrawRun();
   workspace.commitDraft(String(limit));
-  portfolio.begin(String(limit), byId("companion-strategy").value || "factor-resonance-v1", { runtime: config.mode, engine: config.engine || "auto", companions: String(byId("emoji-companions").checked), flights: String(byId("paper-flights").checked), heists: String(byId("stamp-heists").checked) });
+  portfolio.begin(String(limit), byId("companion-strategy").value || "factor-resonance-v1", { runtime: config.mode, engine: config.engine || "auto", companions: String(byId("emoji-companions").checked), flights: String(byId("paper-flights").checked), heists: String(byId("stamp-heists").checked), races: String(byId("chair-races").checked) });
   pendingPortfolio = Promise.resolve();
   setHeistPaused(false);
+  setRacePaused(false);
   companions.beginRun(String(limit));
   productionActive = true;
   officeIncidents.begin(String(limit));
   heists?.begin(String(limit));
   aviation?.begin(String(limit));
+  races?.begin(String(limit));
   wakeReading?.();
   reading = false;
   streaming = false;
@@ -9308,7 +9842,7 @@ async function runMandate(event) {
     runButton.removeAttribute("aria-disabled");
     byId("output").removeAttribute("aria-busy");
     reading = true;
-    paused = false;
+    paused2 = false;
     revealAll = false;
     readingControls();
     const record = personnel2.responseRecord(answer);
@@ -9344,6 +9878,7 @@ async function runMandate(event) {
 function beginPersonnelActivity(mode) {
   heists?.cancel();
   aviation?.cancel();
+  races?.cancel();
   finishProduction("stopped");
   workspace?.beginDisclosure();
   const sequence = ++mandateSequence;
@@ -9353,7 +9888,7 @@ function beginPersonnelActivity(mode) {
   manualStep = mode === "inspection";
   reading = mode !== "inspection";
   streaming = false;
-  paused = false;
+  paused2 = false;
   revealAll = false;
   runButton.removeAttribute("aria-disabled");
   byId("output").removeAttribute("aria-busy");
@@ -9382,7 +9917,7 @@ async function replayPersonnel() {
     if (supervision.enabled) await supervision.prelude(() => sequence === mandateSequence);
   }
   for (let i = 0; i < saved.folios.length; ) {
-    while ((officeIncidents.active || officeEstate.moving || paused && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
+    while ((officeIncidents.active || officeEstate.moving || paused2 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
     if (sequence !== mandateSequence) return;
     const batch = immediate() ? saved.folios.slice(i) : saved.folios.slice(i, i + 1), shown = i + batch.length;
     const publish = () => {
