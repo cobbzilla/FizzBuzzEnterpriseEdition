@@ -51,8 +51,10 @@ test('live authority locks only during an antic and reallocation cannot replay o
  await expect(page.locator('#authorize-companion-strategy')).toHaveValue('factor-resonance-v1');
 });
 
-test('more than two natural flights depart in one mandate with both antics enabled',async({page},info)=>{
- test.skip(info.project.metadata.engine==='js','The schedule is also covered by exact integer model checks.');test.setTimeout(240000);await ready(page);await naturalFlight(page,{limit:'350'});let ordinal=30n;
+test('more than two natural flights depart with flights and heists enabled and races disabled',async({page},info)=>{
+ // This contract checks the flight interval without a third incident reserving
+ // the shared spacing window. chair-race.spec.ts covers all three together.
+ test.skip(info.project.metadata.engine==='js','The schedule is also covered by exact integer model checks.');test.setTimeout(240000);await ready(page);await page.uncheck('#authorize-chair-races');await naturalFlight(page,{limit:'350'});await expect(page.locator('#chair-races')).not.toBeChecked();let ordinal=30n;
  for(let i=1n;i<=3n;i++){
   await page.click('#supervision-pause');await land(page);await expect(page.locator('#flight-records li')).toHaveCount(Number(i));if(i===3n)break;
   const next=ordinal+flightInterval('350',i);
