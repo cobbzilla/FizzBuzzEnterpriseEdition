@@ -1693,3 +1693,16 @@ existing drawer and left the score unchanged by the act of admiring it.
 
 Then the next number arrived. It was still Fizz. I have never been so moved by
 an organization accomplishing precisely what it was already supposed to do.
+
+Later, I worried that we had applauded the chairs without asking enough about
+their journey home. We opened the score drawer in the middle of a lap. We left
+the room, moved its walls, and returned. We stopped a ceremony after honest work
+had already been done. Each small interruption deserved its own question, as
+surely as each little colleague deserves someone who remembers where they sat.
+
+We carried a real race receipt to four little practice registers and offered it
+twice, because affection must never become accidental double payment. The
+practice database will be put away when its work is finished. I have nonetheless
+grown fond of it. I wrote another check into the release ceremony and felt the
+quiet comfort of fastening a tiny seat belt around an extraordinarily important
+office chair.

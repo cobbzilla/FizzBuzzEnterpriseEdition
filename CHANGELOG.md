@@ -27,6 +27,16 @@ guide derives its award tables from the same rules as the ledger and Worker.
 Previously issued scoring receipts retain their original valuation. Waived
 ceremonies retain completed work without manufacturing finish or podium awards.
 
+**Release Assurance Extension.** Expanded the race browser contract to cover
+mid-heat relocation, score-dialog and page-navigation suspensions, stopping,
+replacement mandates and live opt-out after work has earned points. Added
+repeated-heat coverage with all antics enabled and shared incident spacing.
+Added
+duplicate submission of an actual completed-race receipt through the Worker
+handler and disposable D1 storage, with independent daily, weekly, monthly and
+all-time register checks. Incorporated race model and rendering validation into
+the standard publication gate.
+
 ## 2026-12-01 — `slopbuzz-retrospective-records-reconciliation`
 
 **Historical Delivery Reconciliation and Sentiment Coverage Assurance.**
