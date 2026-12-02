@@ -9,7 +9,7 @@ test.beforeEach(async({page},info)=>{
 });
 test.afterEach(async({page})=>expect(errors.get(page)||[]).toEqual([]));
 async function ready(page:Page){await page.goto('/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');}
-async function paced(page:Page){await demoNavigator(page).desk('authorize');await page.uncheck('#authorize-executive-hovering');await page.selectOption('#authorize-display-speed','225');await page.fill('#limit','1000');await page.click('#run-button');}
+async function paced(page:Page,limit='1000'){await demoNavigator(page).desk('authorize');await page.uncheck('#authorize-executive-hovering');await page.selectOption('#authorize-display-speed','225');await page.fill('#limit',limit);await page.click('#run-button');}
 const ids=(page:Page)=>page.locator('#discovery-list li').evaluateAll(items=>items.map(item=>(item as HTMLElement).dataset.companion!));
 
 test('mobile saved finds are absent when empty, collapsed when present, and expandable without losing biography access',async({page},info)=>{
@@ -55,10 +55,21 @@ test('mobile replacement honors reduced motion and reclaims an emptied footer im
 test('another reading tab removes withdrawn appointments without resurrecting them from its cached register',async({page,context},info)=>{
  test.skip(info.project.metadata.engine==='js','Shared cross-tab register is covered once per browser.');await ready(page);await demoNavigator(page).run('3');await expect(page.locator('#discovery-list li')).toHaveCount(1);const baseline=await ids(page),reader=await context.newPage();
  try{
-  await reader.goto('/about/');await expect(reader.locator('#discovery-list li')).toHaveCount(1);await paced(page);await expect.poll(async()=>(await ids(reader)).some(id=>!baseline.includes(id))).toBe(true);
+  // A short, paused mandate supplies real provisional finds without retaining
+  // a thousand-line numerical record alongside the second tab's runtime.
+  await reader.goto('/about/');await expect(reader.locator('#discovery-list li')).toHaveCount(1);await paced(page,'100');await expect.poll(async()=>(await ids(reader)).some(id=>!baseline.includes(id))).toBe(true);await page.click('#pause-reading');
   const newId=(await ids(reader)).find(id=>!baseline.includes(id))!;
+  await reader.bringToFront();
   await reader.locator('#discovery-list li').evaluateAll((items,id)=>{(items.find(item=>(item as HTMLElement).dataset.companion===id)!.querySelector('button') as HTMLButtonElement).focus();},newId);
-  await demoNavigator(page).desk('authorize');await page.fill('#limit','0');await page.click('#run-button');await expect(page.locator('#run-status')).toContainText('Mandate complete');await expect.poll(()=>ids(reader)).toEqual(baseline);await expect(reader.locator('#discovery-list button').first()).toBeFocused();
+  await expect(reader.locator(`#discovery-list button[data-companion="${newId}"]`)).toBeFocused();
+  await page.bringToFront();await demoNavigator(page).desk('authorize');await page.fill('#limit','0');await page.click('#run-button');await expect(page.locator('#run-status')).toContainText('Mandate complete');await expect.poll(()=>ids(reader)).toEqual(baseline);
+  // Preserve the reader's active element while another tab owns window focus.
+  // toBeFocused also requires document.hasFocus(), so return before asserting it.
+  const remaining=reader.locator('#discovery-list button').first();
+  await expect.poll(()=>remaining.evaluate(button=>document.activeElement===button)).toBe(true);
+  await reader.bringToFront();await expect(remaining).toBeFocused();
+  await reader.keyboard.press('Enter');await expect(reader.locator('#companion-dialog')).toBeVisible();
+  await reader.keyboard.press('Escape');await expect(remaining).toBeFocused();
   await reader.reload();await expect.poll(()=>ids(reader)).toEqual(baseline);await expect.poll(()=>ids(page)).toEqual(baseline);
  }finally{await reader.close();}
 });
