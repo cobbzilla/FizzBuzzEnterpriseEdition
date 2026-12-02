@@ -5,25 +5,77 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-01 — `slopbuzz-retrospective-records-reconciliation`
+
+**Historical Delivery Reconciliation and Sentiment Coverage Assurance.**
+Reconciled eleven implementation and qualification commits dated November 24
+through December 1 against the public improvement ledger and its executive
+companion. Entered omitted release-assurance measures retrospectively and
+expanded the enrollment, notification and visual-recognition accounts. Preserved
+implementation dates, identified later recordkeeping, and distinguished the
+initial credited-point notices from subsequent recognition of pending work.
+Restored corresponding emotional custody for each change group. This investment
+updates the two source documents rendered on the public website; application
+behavior and document ordering retain their existing authority.
+
 ## 2026-12-01 — `slopbuzz-continuous-recognition`
 
 **Incremental Recognition and Visible Financial Misconduct.** Recognized
-receipt-backed work while each office deliberation finishes, with a pending
-subtotal and a sparkling confirmation when earnings enter the account. Assigned
-separate red theft and green recovery notices, and consolidated theft deductions
-into half-second intervals without changing the overall loss rate. Established
-synchronized animation controls before and during mandates, retaining exact
-accounting, replay neutrality and centralized visual policy.
+receipt-backed work as individual office deliberations finish, issuing yellow
+half-second notices and a compact pending subtotal before Publication completes
+the accounting ceremony. Ratified cyan recognition, white sparkles and a brief
+counter highlight when the aggregate enters the account. Pending recognition
+remains outside stored balances and public score submissions; banking reconciles
+the preview without paying for the same work twice.
+
+Assigned separate red deductions to stamp theft and green acknowledgments to
+recovery, preserving their identities alongside ordinary catch rewards.
+Consolidated deductions into half-second intervals, with elapsed-time accounting
+and final catch or expiry reconciliation preserving total exposure, grace and
+recovery obligations. Theft may now submit fewer expense reports without
+acquiring a smaller expense account.
+
+Established a checked-by-default **Show points animations** permission in both
+authorization and running-mandate controls. Changes take effect immediately,
+remain synchronized and persist within the tab; reset restores the default.
+Disabling celebration leaves accounting and the pending subtotal operational.
+Retained locale-specific number formatting, stationary reduced-motion treatment,
+bounded notice reuse and one visual-policy configuration file. Qualification
+covers live previews, banking, distinct loss and recovery, replay neutrality,
+fullscreen operation, preference restoration and cancellation of obsolete effects.
+Aligned the legacy-draft assertion with the new default permission.
 
 ## 2026-12-01 — `slopbuzz-airborne-remuneration`
 
-**Transient Visual Remuneration Acknowledgment.** Authorized half-second,
-character-aligned recognition notices for newly earned Enterprise Points.
-Consolidated simultaneous awards into locale-formatted declarations, with
-camera-aware placement, fullscreen continuity and stationary reduced-motion
-accommodation. Centralized all visual policy in one configuration file and
-bounded the notice inventory without allocating new scene geometry. Preserved
-financial custody, replay neutrality and the independence of numerical work.
+**Transient Visual Remuneration Acknowledgment.** Authorized bright golden
+recognition notices above office characters for new positive movements in the
+Enterprise Points account. This initial commission celebrated credited awards,
+completion dividends and recovered points as they reached the account. The later
+continuous-recognition commission extended that visibility to pending work.
+
+Required each notice to rise with a small sideways wave and disappear within
+half a second. Consolidated simultaneous awards into locale-formatted declarations,
+with camera-aware placement, fullscreen continuity and stationary reduced-motion
+accommodation. Centralized typography, color, glow, movement and timing in one
+configuration file. Bounded and recycled the notice inventory without allocating
+new scene geometry or an additional animation loop. Restored balances and retained
+replays receive no historical applause; financial custody and numerical work
+remain independent of the ceremony.
+
+## 2026-11-25 — `slopbuzz-production-recognition-custody`
+
+*Retrospective entry recorded December 1, 2026; implementation dated November 25.*
+
+**Production Recognition Integrity During Release Assurance.** Established
+shared protection for public-site and analytics verification so rehearsed
+mandates cannot publish synthetic scores to the live registers. Verification
+withholds score-changing requests before transmission and checks that none
+escape, while retaining real public reads. Replaced network interception for
+this safeguard with an application-level fetch boundary, allowing Firefox's
+actual service worker and offline navigation to remain part of qualification.
+Preserved the distinction between demonstrating a working trophy and entering
+the competition for one. No existing leaderboard entries were removed by this
+change.
 
 ## 2026-11-24 — `slopbuzz-rolling-recognition`
 
@@ -36,6 +88,32 @@ notification custody for finalized qualifying achievements, with durable deliver
 reconciliation and bounded retry obligations. Preserved exact balances, rolling
 fallback eligibility and uninterrupted production during downstream failures.
 
+**Notification Follow-up and Stable Correspondence.** Extended the same day's
+delivery policy to retry temporary concurrent-idempotency conflicts and provider
+throttling, honoring both numeric and date-form retry instructions. Each retry
+retains its original message and idempotency key, including when the entrant
+subsequently changes their name. Incompatible payload conflicts stop for explicit
+failure handling. The Board has declined to rebrand a delayed congratulation as
+a new congratulation merely to improve the correspondence throughput figures.
+
+## 2026-11-24 — `slopbuzz-patient-release-qualification`
+
+*Retrospective entry recorded December 1, 2026; implementation dated November 24.*
+
+**Resource-Bounded Acceptance Continuity and Cold-Start Patience.** Extended
+test allowances for long proceedings, naturally occurring heists and the complete
+thirty-two-scene office tour on capped, software-rendering browsers. Required a
+renewed owned browser server to report actual readiness within thirty seconds
+before proceeding. Revised the supervision transition check to hold and verify
+the exact output prefix reached, accommodating slow navigation without assuming
+that the first line would wait indefinitely for the inspector.
+
+Retained serial execution, browser ownership checks, resource ceilings and the
+existing behavioral assertions. Additional waiting time commissions neither extra
+browsers nor reduced inspection coverage. Management has accepted that a thorough
+tour of thirty-two absurdities may require more time than dismissing them from
+the reception desk.
+
 ## 2026-11-24 — `slopbuzz-compact-recognition`
 
 **Reduced Recognition Footprint and Discreet Enrollment Assurance.** Replaced
@@ -46,6 +124,11 @@ A first qualifying trophy request now reaches enrollment directly while prior
 declines retain precedence. Migrated the dedicated Turnstile widget to invisible
 verification without replacing its credentials, and documented the associated
 privacy arrangements. Numerical production continues throughout recognition.
+
+**Privacy Disclosure Qualification.** Updated the About-page checks to require
+the high-score privacy section, its direct navigation link, the explanation of
+invisible verification and the provider's privacy-addendum link. Quiet admission
+checks retain a visible account of their purpose and obligations.
 
 ## 2026-11-23 — `slopbuzz-live-high-scores`
 

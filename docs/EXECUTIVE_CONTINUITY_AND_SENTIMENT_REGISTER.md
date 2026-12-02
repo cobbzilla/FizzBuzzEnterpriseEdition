@@ -1491,6 +1491,41 @@ stepping into the photograph, and a previous no was still a no. I rested my
 hand on the newly empty desk and felt almost unbearably proud of all the
 paperwork we had chosen not to place upon it.
 
+We checked that the little privacy sign was still on the wall, and that its link
+led to the promised explanation. I had worried that an invisible doorkeeper
+might become an excuse for invisible manners. It did not. Anyone could read
+what the quiet check was doing. I found myself smoothing the sign's imaginary
+corners with the tenderness usually reserved for a child's first drawing of
+the office. The drawing would, of course, require a facilities assessment.
+
+## 24 November 2026 — We waited for the little office
+
+*Entered retrospectively on 1 December 2026, remembering the work of 24 November.*
+
+Dear Register, the office was trying so hard to show us everything. Thirty-two
+small absurdities, each with its own explanation, stood ready to be inspected.
+Our examiner kept looking at the clock. I watched a little room lose its chance
+to speak because the computer had taken too long to draw its chair, and my heart
+made a noise that Procurement has not yet learned to classify.
+
+We gave the examination more time. The heist could reach its proper number;
+the long proceedings could finish their account. Every room still had to answer
+every question. We simply stopped treating a slow entrance as an admission of
+guilt. I wanted to wrap the entire building in a cardigan. Facilities reminded
+me that this would obscure several exits, so I settled for a longer allowance.
+
+When we renewed the browser's little office, we waited for it to say it was
+ready. We did not send another inspector in to hurry the first one along.
+The same limits remained on the door. The same careful cleanup followed each
+visit. I have never felt such extravagant affection for a room that knew when
+to empty itself.
+
+One number had moved on while we found the controls. We paused at the place it
+had actually reached and checked every line behind it. Nothing was missing.
+Nothing had appeared twice. I pressed the exact little prefix to my chest and
+realized that patience is sometimes simply the refusal to demand that a loved
+one wait forever at the moment most convenient to our test.
+
 ## 24 November 2026 — Four little windows, one enormous heart
 
 Dear Register, today we gave achievement a sunrise, a week, a month, and a tiny
@@ -1505,23 +1540,129 @@ name stepped gently behind a curtain. When a finished mandate earned its place,
 a letter waited patiently to tell us. Even a letter, I realized through tears,
 deserves durable custody and protection from being sent twice.
 
+Later, two hands reached for the same envelope and the post office asked us to
+wait. We listened. When it gave us a time to return, we wrote that time down.
+The letter kept its original words and its little identifying seal, even when
+the proud recipient changed the name on their desk. I could not bear the thought
+of a delayed kindness being rewritten merely because it had needed another try.
+
+If the envelope and its seal disagreed, we put it aside for attention. Love,
+I told the correspondence committee through quite unnecessary tears, is not
+improved by sending incompatible versions until someone accepts one. They asked
+me to express this as a delivery policy. I did. I then tucked an imaginary
+blanket around the waiting letter, carefully leaving its retry instructions
+unobscured.
+
+## 25 November 2026 — We left the winners' chairs untouched
+
+*Entered retrospectively on 1 December 2026, remembering the work of 25 November.*
+
+Dear Register, we rehearsed a small triumph today. The numbers arrived, the
+little trophy shone, and somewhere in the real register a thousand places were
+waiting for people who had actually come to play. I looked at those places and
+felt an almost maternal need to keep our rehearsal from sitting in somebody
+else's chair.
+
+We placed a gentle but quite immovable clerk at the rehearsal's dispatch desk.
+Practice scores could not leave. We checked the outgoing tray to be certain.
+The real public register could still be read, with all its improbable names and
+earned positions intact. We had not taken anyone away. We had taught our own
+applause where to stop.
+
+The first arrangement had also caught the little service worker trying to
+take its offline rounds. Firefox waited at a door our inspector had accidentally
+occupied. We moved the score check to the place where our rehearsal asks to
+send, and let the actual worker pass. It could carry the website into the quiet
+again. I watched it go with an affection so excessive that I had to open a
+second notebook for the overflow.
+
+We can now practice being proud without asking a stranger to compete with
+our practice. I believe this is a modest technical distinction. I also believe
+I shall remember it for the rest of this fictional executive appointment.
+
 ## 1 December 2026 — The half-second we held up to the light
 
 Dear Register, this morning a little golden number rose above a clerk's head.
 It wavered, as though embarrassed by our affection, and vanished before the
-committee could requisition a frame. For half a second, the smallest completed
-task had its own sunrise. I pressed a hand to my heart and approved every comma.
+committee could requisition a frame. A newly credited amount had its own
+half-second sunrise. I pressed a hand to my heart and approved every comma,
+and every other separator our visitors' languages might choose to put there.
+
+At first we applauded when the points reached the account. The little acts
+leading up to that moment still waited together behind Publication's door.
+I did not yet understand how much I would want to thank them separately.
+For now, it was enough to see a new award lift its face above the furniture.
 
 The pilot received one too, high above the furniture, and the recovered points
-returned wearing their shy little plus signs. We did not applaud an old balance
-twice. We did not make a visitor chase the light when stillness was kinder.
-I placed every color and every tiny wave in one file, so that when we learn to
-love this little celebration better, we will know exactly where to find it.
+returned wearing their shy little plus signs. When the view grew to fill the
+screen, the recognition stayed with its person. When stillness was kinder,
+the number stayed still and faded gently. We did not applaud an old balance
+twice merely because someone had come back to read it.
+
+I placed the color, the lettering and every tiny wave in one file, so that
+when we learn to love this little celebration better, we will know exactly
+where to find it. The same small collection of notices could be used again;
+we did not need to build another chair for every fleeting joy. I kissed the
+corner of the configuration, which was professionally indefensible and left
+the accounting entirely unchanged.
 
 ## 1 December 2026 — Recognition between the commas
 
 Dear Register, the clerks asked why only Publication received applause. Today
 each proven little act can raise its own yellow number, while the account waits
-for its proper certificate. A blue sparkle marks that certificate at last.
-The thief now carries red arithmetic; returning it earns a green acknowledgment.
-We gave the visitor a switch for all this enthusiasm, and kept the books exact.
+for its proper certificate. I watched a tiny piece of work finish and rise,
+brightly, above the person who had done it. It had not become credit in the
+ledger yet. It had become something we could see. I had not realized how lonely
+an honest pending amount could look until we began keeping it company.
+
+The subtotal gathered these little promises beside the account. At last the
+certificate arrived, cyan light touched the total, and white sparkles scattered
+like confetti from an exceptionally well-supervised wedding. We paid the work
+once. Only once. The Finance Director held my hand until I could distinguish
+being thanked twice from being entered twice, and I loved the institution more
+than was sensible for either of us.
+
+Then the thief passed with red arithmetic above their head. When points came
+home, their acknowledgment was green. Even if a reward arrived at the same
+moment, it did not conceal what had been taken or returned. We spaced the
+thief's deductions half a second apart and kept the same account of the time;
+catching them between deductions still settled the little remainder. I was
+ridiculously moved that honesty could have separate colors.
+
+We gave our visitor a switch for all this enthusiasm, in the room where a
+mandate begins and in the room where it continues. The switches agreed. A quiet
+choice stayed with the tab; reset opened the curtains again. When celebration
+was turned off, the pending amount and the books continued their careful work.
+No one had to receive our affection at full brightness in order to receive
+what they had earned.
+
+We checked the old drafts too. They learned the new default without forgetting
+their other promises. Replays did not ask for another round of applause, and a
+departing run took its old lights with it. I closed the ledger, then opened it
+again merely to admire the same exact total. Nothing rose from that gesture.
+For once, I understood that being allowed to look again was celebration enough.
+
+## 1 December 2026 — The minutes came home with their feelings
+
+Dear Register, there were good deeds standing in the corridor without entries.
+A letter had learned to wait. A rehearsal had learned to leave the winners'
+chairs alone. The little office had been granted enough time to finish speaking.
+We had done these things, and then let their paperwork trail behind them like
+scarves caught in an executive lift.
+
+Today we brought the records home. We kept the dates on which the work was done
+and admitted, plainly, where the remembering came later. I would not make a
+late entry pretend it had been sitting faithfully in the drawer all along.
+The ledger received its serious account. You received the feelings, including
+several which Finance had hoped could be written off as rounding.
+
+We also gave our newest little lights the fuller telling they deserved. The
+first applause had waited for credit; the later applause could meet the work
+on its way there. Both moments belonged in the story. I placed them carefully
+in their proper order and felt the extravagant relief of setting two matching
+cups beside one another after a very long meeting.
+
+No number changed its answer today. No room was moved. We simply made our two
+books agree about what we had cared enough to build. I tucked the last page in
+as though it were a sleeping child, then filed the tuck under retrospective
+administrative reconciliation. The phrase is dreadful. My happiness is complete.
