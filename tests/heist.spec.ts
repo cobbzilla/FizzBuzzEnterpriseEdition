@@ -86,6 +86,10 @@ test('reorganization suspends a pursuit and releases it into the new layout',asy
 
 test('mobile full-screen keeps named controls usable and reduced motion retains a stationary chase',async({page},info)=>{
  test.skip(info.project.metadata.engine==='js','Shared mobile and motion behavior is covered once per browser.');await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await ready(page);await office(page);await rehearse(page,'🐙');await page.click('#office-fullscreen-enter');await expect(page.locator('#office-fullscreen')).toBeVisible();await expect(page.locator('#office-heist')).toBeVisible();
+ // Native fullscreen can resize after the dialog appears. Observe the stationary
+ // chase after its initial framing, rather than sampling across that resize.
+ await expect.poll(()=>page.evaluate(()=>!!document.fullscreenElement||document.querySelector('#office-fullscreen-status')!.textContent!.includes('unavailable')||!document.fullscreenEnabled)).toBe(true);
+ await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
  const before=await scene(page);await page.waitForTimeout(250);const after=await scene(page);expect(after.camera).toEqual(before.camera);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  const result=await new AxeBuilder({page}).include('#office-heist').withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();expect(result.violations).toEqual([]);
  await page.locator('#office-heist').getByRole('button',{name:'Offer an amnesty biscuit'}).focus();await page.keyboard.press('Enter');await expect(page.locator('#office-heist')).toBeHidden();await page.keyboard.press('Escape');await expect(page.locator('#office-fullscreen')).not.toBeVisible();
