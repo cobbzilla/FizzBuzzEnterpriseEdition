@@ -112,13 +112,11 @@ var soundEffects = soundDefinitions.map(([id, group, description, recipe, durati
   duration: duration2,
   file: `${group}/${id}.wav`,
   gain: id.endsWith("-loop") ? 0.18 : quietGroups.includes(group) ? 0.38 : group === "controls" ? 0.4 : 0.65,
-  priority: quietGroups.includes(group) || id === "points-pending" ? 1 : group === "controls" ? 2 : /(mythic|legendary|badge-unlocked|completed|golden-caster|qualified|heist-caught)/.test(id) ? 4 : 3,
-  cooldownMs: group === "production" ? 180 : group === "output" ? 200 : group === "recognition" ? 650 : group === "controls" ? 70 : 400,
   loop: id.endsWith("-loop")
 }));
 var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
 var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
-var audioPolicy = { maxVoices: 6, maxRoutinePerSecond: 4, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 8 * 1024 * 1024, staleMs: 350, defaultVolume: 0.35 };
+var audioPolicy = { maxVoices: 24, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 8 * 1024 * 1024, defaultVolume: 0.35 };
 
 // web/sound-policy.ts
 var soundPreferenceKey = "slopbuzz:sound:v1";
@@ -132,12 +130,8 @@ function readSoundPreference(raw) {
 }
 var SoundAdmission = class {
   seen = /* @__PURE__ */ new Set();
-  groups = /* @__PURE__ */ new Map();
-  routines = [];
   reset() {
     this.seen.clear();
-    this.groups.clear();
-    this.routines = [];
   }
   admit(effect, now, key2, eligible = true) {
     if (key2) {
@@ -145,15 +139,7 @@ var SoundAdmission = class {
       this.seen.add(key2);
       while (this.seen.size > 1024) this.seen.delete(this.seen.values().next().value);
     }
-    if (!eligible || !Number.isFinite(now)) return false;
-    if (effect.loop) return true;
-    const group = effect.priority <= 1 ? effect.group : effect.id;
-    if (now - (this.groups.get(group) ?? -Infinity) < effect.cooldownMs) return false;
-    this.routines = this.routines.filter((t) => now - t < 1e3);
-    if (effect.priority <= 1 && this.routines.length >= audioPolicy.maxRoutinePerSecond) return false;
-    this.groups.set(group, now);
-    if (effect.priority <= 1) this.routines.push(now);
-    return true;
+    return eligible && Number.isFinite(now);
   }
   get retainedIdentities() {
     return this.seen.size;
@@ -179,6 +165,9 @@ function soundLoop(id, scope2) {
 function stopSoundScope(scope2) {
   if (typeof window !== "undefined") window[audioSymbol]?.stopScope(scope2);
 }
+function finishSoundScope(scope2) {
+  if (typeof window !== "undefined") window[audioSymbol]?.finishScope(scope2);
+}
 function demoSound() {
   return window[audioSymbol];
 }
@@ -186,7 +175,7 @@ var DemoSound = class {
   preference;
   context;
   master;
-  routine;
+  mix;
   admission = new SoundAdmission();
   voices = /* @__PURE__ */ new Set();
   buffers = /* @__PURE__ */ new Map();
@@ -199,7 +188,10 @@ var DemoSound = class {
   paused = false;
   disposed = false;
   unavailable = false;
-  bulk = false;
+  // Count repeated cues instead of allocating a node or closure for each queued award.
+  queued = /* @__PURE__ */ new Map();
+  lastStart = /* @__PURE__ */ new Map();
+  drainTimer;
   downloads = /* @__PURE__ */ new Set();
   downloadGeneration = 0;
   leaving = false;
@@ -222,17 +214,23 @@ var DemoSound = class {
     };
     listen(document, "pointerdown", activate);
     listen(document, "keydown", activate);
-    const activity = () => {
-      this.epoch++;
-      this.stopAll();
-      if (!this.eligible()) void this.context?.suspend().catch(() => {
+    const activity = (event) => {
+      const away = !this.eligible();
+      if (away || event && ["site-page-change", "demo-desk-change", "score-dialog-change"].includes(event.type)) {
+        this.epoch++;
+        this.stopAll();
+      }
+      if (away) void this.context?.suspend().catch(() => {
       });
-      else if (this.context?.state === "suspended") void this.context.resume().then(() => this.refreshLoops()).catch(() => {
+      else if (this.context?.state === "suspended") void this.context.resume().then(() => {
+        this.drain();
+        this.refreshLoops();
+      }).catch(() => {
       });
       else this.refreshLoops();
       this.sync();
     };
-    for (const name of ["visibilitychange", "site-page-change", "demo-desk-change", "office-fullscreen-change", "score-dialog-change"]) listen(document, name, activity);
+    for (const name of ["visibilitychange", "site-page-change", "demo-desk-change", "score-dialog-change"]) listen(document, name, activity);
     for (const name of ["blur", "focus"]) listen(window, name, activity);
     listen(window, "pageshow", () => {
       this.leaving = false;
@@ -282,15 +280,22 @@ var DemoSound = class {
       if (!this.context) {
         this.context = new AudioContext({ latencyHint: "interactive" });
         this.master = this.context.createGain();
-        this.routine = this.context.createGain();
+        this.mix = this.context.createDynamicsCompressor();
+        this.mix.threshold.value = -12;
+        this.mix.knee.value = 12;
+        this.mix.ratio.value = 8;
+        this.mix.attack.value = 3e-3;
+        this.mix.release.value = 0.12;
         this.master.gain.value = this.preference.volume;
-        this.routine.connect(this.master);
+        this.mix.connect(this.master);
         this.master.connect(this.context.destination);
       }
       this.preload(["ui-button-click", "ui-toggle-on", "ui-toggle-off", "mandate-authorized", "mandate-paused", "mandate-resumed", "mandate-stopped", "mandate-completed", "output-number", "output-fizz", "output-buzz", "output-fizzbuzz"]);
+      this.preloadGroup("recognition");
       await this.context.resume();
       this.unavailable = false;
       this.sync();
+      this.drain();
       this.refreshLoops();
     } catch {
       this.unavailable = true;
@@ -365,19 +370,59 @@ var DemoSound = class {
   async play(id, key2, scope2 = "demo", loop = false) {
     const effect = soundById.get(id);
     const at = performance.now(), epoch = this.epoch, generation = this.scopes.get(scope2) || 0;
-    const eligible = this.eligible() && this.sceneEligible(scope2) && this.context?.state === "running" && (!this.paused || scope2 === "ui") && (!this.bulk || effect.priority > 1);
+    const eligible = this.eligible() && this.sceneEligible(scope2) && this.context?.state === "running" && (!this.paused || scope2 === "ui");
     if (!this.admission.admit(effect, at, key2, !!eligible)) return;
+    if (!loop) {
+      const queueKey = scope2 + "\0" + id, queued = this.queued.get(queueKey);
+      if (queued) {
+        queued.count++;
+        this.drain();
+        return;
+      }
+      const cue = { id, scope: scope2, count: 1 };
+      this.queued.set(queueKey, cue);
+      this.syncDiagnostics();
+      const buffer2 = await this.buffer(id);
+      if (this.queued.get(queueKey) !== cue) return;
+      if (!buffer2) {
+        this.queued.delete(queueKey);
+        this.syncDiagnostics();
+        return;
+      }
+      cue.buffer = buffer2;
+      this.drain();
+      return;
+    }
     const buffer = await this.buffer(id);
-    if (!buffer || epoch !== this.epoch || generation !== (this.scopes.get(scope2) || 0) || !this.eligible() || !this.sceneEligible(scope2) || this.paused && scope2 !== "ui" || this.context?.state !== "running" || !loop && performance.now() - at > audioPolicy.staleMs) return;
-    if (loop && this.loops.get(scope2) !== id) return;
-    if (this.voices.size >= audioPolicy.maxVoices) {
-      const lowest = [...this.voices].sort((a, b) => a.priority - b.priority)[0];
-      if (lowest.priority >= effect.priority) return;
-      this.stopVoice(lowest);
+    if (!buffer || epoch !== this.epoch || generation !== (this.scopes.get(scope2) || 0) || !this.eligible() || !this.sceneEligible(scope2) || this.paused || this.context?.state !== "running" || this.loops.get(scope2) !== id) return;
+    for (const voice of this.voices) if (voice.loop) this.stopVoice(voice);
+    this.startVoice(id, scope2, buffer, true, this.context.currentTime);
+  }
+  drain() {
+    clearTimeout(this.drainTimer);
+    this.drainTimer = void 0;
+    if (!this.eligible() || this.context?.state !== "running") return;
+    const now = this.context.currentTime;
+    let next = Infinity;
+    for (const [key2, cue] of [...this.queued]) {
+      if ([...this.voices].filter((voice) => !voice.loop).length >= audioPolicy.maxVoices - 1) break;
+      if (!cue.buffer || this.paused && cue.scope !== "ui") continue;
+      const when = Math.max(now, (this.lastStart.get(cue.id) ?? -Infinity) + audioPolicy.retriggerGapMs / 1e3);
+      if (when > now + 0.02) {
+        next = Math.min(next, when);
+        continue;
+      }
+      this.queued.delete(key2);
+      if (--cue.count) this.queued.set(key2, cue);
+      this.lastStart.set(cue.id, when);
+      this.startVoice(cue.id, cue.scope, cue.buffer, false, when);
+      if (cue.count) next = Math.min(next, when + audioPolicy.retriggerGapMs / 1e3);
     }
-    if (loop) {
-      for (const voice of this.voices) if (voice.loop) this.stopVoice(voice);
-    }
+    if (Number.isFinite(next) && [...this.voices].filter((voice) => !voice.loop).length < audioPolicy.maxVoices - 1) this.drainTimer = setTimeout(() => this.drain(), Math.max(1, (next - now - 0.02) * 1e3));
+    this.syncDiagnostics();
+  }
+  startVoice(id, scope2, buffer, loop, when) {
+    const effect = soundById.get(id);
     let started;
     try {
       const source = this.context.createBufferSource(), gain = this.context.createGain();
@@ -385,25 +430,21 @@ var DemoSound = class {
       source.loop = loop;
       gain.gain.value = effect.gain;
       source.connect(gain);
-      gain.connect(effect.priority <= 1 || loop ? this.routine : this.master);
-      const voice = { source, gain, priority: effect.priority, loop, id, scope: scope2 };
+      gain.connect(this.mix);
+      const voice = { source, gain, loop, id, scope: scope2 };
       started = voice;
       this.voices.add(voice);
       source.onended = () => {
         source.disconnect();
         gain.disconnect();
         this.voices.delete(voice);
+        document.dispatchEvent(new CustomEvent("sound-ended", { detail: { id, scope: scope2, loop, interrupted: false } }));
+        this.drain();
         this.syncDiagnostics();
       };
-      if (effect.priority >= 4) {
-        const now = this.context.currentTime;
-        this.routine.gain.cancelScheduledValues(now);
-        this.routine.gain.setValueAtTime(0.25, now);
-        this.routine.gain.setTargetAtTime(1, now + effect.duration, 0.1);
-      }
-      source.start();
+      source.start(when);
       this.syncDiagnostics();
-      document.dispatchEvent(new CustomEvent("sound-played", { detail: { id, scope: scope2, loop } }));
+      document.dispatchEvent(new CustomEvent("sound-played", { detail: { id, scope: scope2, loop, when } }));
     } catch {
       if (started) this.stopVoice(started);
     }
@@ -428,12 +469,18 @@ var DemoSound = class {
       if (epoch !== this.epoch || this.loops.get(scope2) !== id) this.refreshLoops();
     });
   }
+  finishScope(scope2) {
+    this.loop(void 0, scope2);
+  }
   stopScope(scope2) {
     this.scopes.set(scope2, (this.scopes.get(scope2) || 0) + 1);
     this.loops.delete(scope2);
+    for (const [key2, cue] of this.queued) if (cue.scope === scope2) this.queued.delete(key2);
     for (const voice of [...this.voices]) if (voice.scope === scope2) this.stopVoice(voice);
+    this.drain();
   }
   stopVoice(voice) {
+    voice.source.onended = null;
     try {
       voice.source.stop();
     } catch {
@@ -441,10 +488,16 @@ var DemoSound = class {
     voice.source.disconnect();
     voice.gain.disconnect();
     this.voices.delete(voice);
+    document.dispatchEvent(new CustomEvent("sound-ended", { detail: { id: voice.id, scope: voice.scope, loop: voice.loop, interrupted: true } }));
     this.syncDiagnostics();
   }
   stopAll() {
+    clearTimeout(this.drainTimer);
+    this.drainTimer = void 0;
+    this.queued.clear();
+    this.lastStart.clear();
     for (const voice of [...this.voices]) this.stopVoice(voice);
+    this.syncDiagnostics();
   }
   setPaused(value) {
     if (this.paused === value) return;
@@ -453,17 +506,16 @@ var DemoSound = class {
     this.stopAll();
     if (!value) this.refreshLoops();
   }
-  setBulk(value) {
-    this.bulk = value;
-  }
-  begin() {
+  stop() {
     this.epoch++;
     this.stopAll();
     this.loops.clear();
+  }
+  begin() {
+    this.stop();
     this.scopes.clear();
     this.admission.reset();
     this.paused = false;
-    this.bulk = false;
   }
   setEnabled(enabled) {
     this.preference.enabled = enabled;
@@ -475,12 +527,16 @@ var DemoSound = class {
       localStorage.setItem(soundPreferenceKey, JSON.stringify(this.preference));
     } catch {
     }
-    this.epoch++;
-    this.stopAll();
     if (this.master && this.context) this.master.gain.setValueAtTime(this.preference.volume, this.context.currentTime);
-    if (!this.preference.enabled || !this.preference.volume) void this.context?.suspend().catch(() => {
-    });
-    else if (this.context && this.eligible()) void this.context.resume().then(() => this.refreshLoops()).catch(() => {
+    if (!this.preference.enabled || !this.preference.volume) {
+      this.epoch++;
+      this.stopAll();
+      void this.context?.suspend().catch(() => {
+      });
+    } else if (this.context && this.eligible()) void this.context.resume().then(() => {
+      this.drain();
+      this.refreshLoops();
+    }).catch(() => {
     });
     this.sync();
   }
@@ -534,6 +590,7 @@ var DemoSound = class {
   syncDiagnostics() {
     document.documentElement.dataset.soundState = this.disposed ? "closed" : !this.preference.enabled ? "muted" : this.unavailable ? "unavailable" : this.context?.state === "running" ? "running" : "waiting";
     document.documentElement.dataset.soundVoices = String(this.voices.size);
+    document.documentElement.dataset.soundQueued = String([...this.queued.values()].reduce((count, cue) => count + cue.count, 0));
   }
   dispose() {
     this.disposed = true;
@@ -3381,8 +3438,10 @@ function installOfficeSounds() {
       emit(flightSounds(flight, next), "flight");
     } else if (flight) {
       const record = officeFlight.records.at(-1);
-      stopSoundScope("flight");
-      if (record && ["landed", "redirected", "expedited"].includes(record.resolution)) emit(["flight-land"], "office-completion");
+      if (record && ["landed", "redirected", "expedited"].includes(record.resolution)) {
+        finishSoundScope("flight");
+        emit(["flight-land"], "office-completion");
+      } else stopSoundScope("flight");
     }
     flight = next;
     soundLoop(next && !officeEstate.moving ? next.phase === "cruise" ? "flight-glide-loop" : next.phase === "holding" ? "flight-holding-loop" : void 0 : void 0, "flight");
@@ -3394,8 +3453,10 @@ function installOfficeSounds() {
       emit(heistSounds(heist, next), "heist");
     } else if (heist) {
       const record = officeHeist.records.at(-1);
-      stopSoundScope("heist");
-      if (record && ["biscuit", "intercepted", "automatic"].includes(record.resolution)) emit(["heist-stamp-returned"], "office-completion");
+      if (record && ["biscuit", "intercepted", "automatic"].includes(record.resolution)) {
+        finishSoundScope("heist");
+        emit(["heist-stamp-returned"], "office-completion");
+      } else stopSoundScope("heist");
     }
     heist = next;
     soundLoop(next && !next.returning && !officeEstate.moving ? "heist-sneak-loop" : void 0, "heist");
@@ -3405,7 +3466,10 @@ function installOfficeSounds() {
     if (next) {
       if (!race || race.id !== next.id) demoSound().preloadGroup("racing");
       emit(raceSounds(race, next), "race");
-    } else if (race) stopSoundScope("race");
+    } else if (race) {
+      if (officeRace.records.at(-1)?.resolution === "finished") finishSoundScope("race");
+      else stopSoundScope("race");
+    }
     race = next;
     soundLoop(next?.phase === "racing" && !officeEstate.moving ? "race-casters-loop" : void 0, "race");
   };
@@ -3419,10 +3483,10 @@ function installOfficeSounds() {
       relocationPhase2 = event.relocation.phase;
       emit([{ packing: "relocation-box-tape", moving: "relocation-furniture-slide", unpacking: "relocation-unpack", returning: "relocation-wall-click" }[relocationPhase2]], "relocation");
     }
-    if (event.kind === "committed" || event.kind === "cancelled") {
-      stopSoundScope("relocation");
-      if (event.kind === "committed") emit(["relocation-complete"], "relocation");
-    }
+    if (event.kind === "committed") {
+      finishSoundScope("relocation");
+      emit(["relocation-complete"], "relocation");
+    } else if (event.kind === "cancelled") stopSoundScope("relocation");
     if (event.kind !== "progress") {
       flightUpdate();
       heistUpdate();
@@ -10204,7 +10268,6 @@ officeIncidents.subscribe(() => {
   readingControls();
 });
 function discloseLines(start, lines2) {
-  demoSound().setBulk(immediate() || lines2.length > 1);
   if (lines2.length === 1 && !immediate()) soundCue(lines2[0] === "Fizz" ? "output-fizz" : lines2[0] === "Buzz" ? "output-buzz" : lines2[0] === "FizzBuzz" ? "output-fizzbuzz" : "output-number", portfolio.runId + ":output:" + start, "output");
   const authority = companions.scoringAuthority(), mandate = currentLimit, owner = portfolio.runId;
   let finds = [];
@@ -10277,7 +10340,6 @@ revealButton.addEventListener("click", () => {
   if (!reading) return;
   supervision.disable();
   demoSound().setPaused(false);
-  demoSound().setBulk(true);
   revealAll = true;
   paused2 = false;
   setHeistPaused(false);
@@ -10293,6 +10355,7 @@ readingControls();
 function finishProduction(status = "completed") {
   const wasActive = productionActive;
   demoSound().setPaused(false);
+  if (status !== "completed") demoSound().stop();
   productionActive = false;
   if (wasActive) soundCue(status === "completed" ? currentLimit === "0" ? "mandate-zero-completed" : "mandate-completed" : status === "stopped" ? "mandate-stopped" : "runtime-request-failed", portfolio.runId + ":finish", "ui");
   portfolio.finish(status);

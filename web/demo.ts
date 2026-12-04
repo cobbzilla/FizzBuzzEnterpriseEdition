@@ -85,7 +85,6 @@ initializePointsPreference();
 installOfficeSounds();installControlSounds();
 officeIncidents.subscribe(()=>{wakeReading?.();readingControls();});
 function discloseLines(start:string,lines:readonly string[]){
- demoSound().setBulk(immediate()||lines.length>1);
  if(lines.length===1&&!immediate())soundCue(lines[0]==='Fizz'?'output-fizz':lines[0]==='Buzz'?'output-buzz':lines[0]==='FizzBuzz'?'output-fizzbuzz':'output-number',portfolio.runId+':output:'+start,'output');
  const authority=companions.scoringAuthority(),mandate=currentLimit,owner=portfolio.runId;
  let finds:Awaited<ReturnType<typeof companions.scoringEvidence>>=[];
@@ -135,14 +134,14 @@ pauseButton.addEventListener('click',()=>setReadingPaused(!paused));
 revealButton.addEventListener('click', () => {
   if (!reading) return;
   supervision.disable();
-  demoSound().setPaused(false);demoSound().setBulk(true);
+  demoSound().setPaused(false);
   revealAll = true; paused = false;setHeistPaused(false);setRacePaused(false); wakeReading?.();
 });
 speedControl.addEventListener('change', () => wakeReading?.());
 function followLatest() { if (followOutput.checked) byId('output').scrollTop = byId('output').scrollHeight; }
 followOutput.addEventListener('change', followLatest);
 readingControls();
-function finishProduction(status:'completed'|'stopped'|'interrupted'='completed'){const wasActive=productionActive;demoSound().setPaused(false);productionActive=false;if(wasActive)soundCue(status==='completed'?(currentLimit==='0'?'mandate-zero-completed':'mandate-completed'):status==='stopped'?'mandate-stopped':'runtime-request-failed',portfolio.runId+':finish','ui');portfolio.finish(status);companions.completeRun();heists?.complete();aviation?.complete();races?.complete();}
+function finishProduction(status:'completed'|'stopped'|'interrupted'='completed'){const wasActive=productionActive;demoSound().setPaused(false);if(status!=='completed')demoSound().stop();productionActive=false;if(wasActive)soundCue(status==='completed'?(currentLimit==='0'?'mandate-zero-completed':'mandate-completed'):status==='stopped'?'mandate-stopped':'runtime-request-failed',portfolio.runId+':finish','ui');portfolio.finish(status);companions.completeRun();heists?.complete();aviation?.complete();races?.complete();}
 
 
 const autocorrect = byId<HTMLInputElement>('numeric-autocorrect');

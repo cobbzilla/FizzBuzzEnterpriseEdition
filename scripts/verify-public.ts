@@ -7,6 +7,7 @@ import {launchBrowser} from './browser-launch.ts';
 import {scoringStorageKey,cabinetStorageKey,netPoints,type ScoringRun} from '../web/scoring-service.ts';
 import {guidePath,rulesIdentity,badgeRules} from '../web/scoring-rules.ts';
 import {protectProductionScores} from './protect-production-scores.ts';
+import type {DemoSound} from '../web/sound.ts';
 
 /** Exercise the deployed artifact, including HTTPS, CSP and real service workers. */
 export async function verifyPublic(origin: string, revision: string) {
@@ -76,6 +77,17 @@ export async function verifyPublic(origin: string, revision: string) {
    // Playwright assertions have their own timeout; honor the runtime's cold-start budget.
    await expect(page.locator('#health-value')).toHaveText('LIVE',{timeout:60000});
    const mute=page.locator('.demo-navigation [data-sound-toggle]');await expect(mute).toHaveAccessibleName('Mute sound');await mute.click();await expect(mute).toHaveAccessibleName('Unmute sound');
+   await mute.click();await expect(page.locator('html')).toHaveAttribute('data-sound-state','running');
+   const burst=await page.evaluate(()=>new Promise<{completed:number;peak:number}>((resolve,reject)=>{
+    const audio=(window as unknown as Record<symbol,DemoSound>)[Symbol.for('slopbuzz.audio.v1')];let completed=0,peak=0;
+    const cleanup=()=>{clearTimeout(timer);document.removeEventListener('sound-played',started);document.removeEventListener('sound-ended',ended);};
+    const started=(event:Event)=>{if((event as CustomEvent).detail.scope==='public-audio-burst')peak=Math.max(peak,Number(document.documentElement.dataset.soundVoices));};
+    const ended=(event:Event)=>{const detail=(event as CustomEvent).detail;if(detail.scope!=='public-audio-burst')return;if(detail.interrupted){cleanup();reject(Error('A public score sound was cut short'));return;}if(++completed===12){cleanup();resolve({completed,peak});}};
+    const timer=setTimeout(()=>{cleanup();reject(Error('The public score burst did not finish every sound'));},15000);
+    document.addEventListener('sound-played',started);document.addEventListener('sound-ended',ended);
+    for(let i=0;i<12;i++)void audio.play('points-banked','public-burst:'+i,'public-audio-burst');
+   }));
+   assert.equal(burst.completed,12);assert(burst.peak>1);assert(burst.peak<=24);await mute.click();await expect(mute).toHaveAccessibleName('Unmute sound');
    await page.reload();await expect(page.locator('#health-value')).toHaveText('LIVE',{timeout:60000});await expect(mute).toHaveAccessibleName('Unmute sound');
    const stylesheet = new URL(await page.locator('link[rel=stylesheet]').first().getAttribute('href') || '', page.url());
    assert.equal(stylesheet.pathname, '/' + config.assets + 'site.css', 'Page must use its release-specific stylesheet');

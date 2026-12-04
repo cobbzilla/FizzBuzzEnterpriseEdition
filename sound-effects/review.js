@@ -112,13 +112,11 @@ var soundEffects = soundDefinitions.map(([id, group2, description, recipe, durat
   duration,
   file: `${group2}/${id}.wav`,
   gain: id.endsWith("-loop") ? 0.18 : quietGroups.includes(group2) ? 0.38 : group2 === "controls" ? 0.4 : 0.65,
-  priority: quietGroups.includes(group2) || id === "points-pending" ? 1 : group2 === "controls" ? 2 : /(mythic|legendary|badge-unlocked|completed|golden-caster|qualified|heist-caught)/.test(id) ? 4 : 3,
-  cooldownMs: group2 === "production" ? 180 : group2 === "output" ? 200 : group2 === "recognition" ? 650 : group2 === "controls" ? 70 : 400,
   loop: id.endsWith("-loop")
 }));
 var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
 var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
-var audioPolicy = { maxVoices: 6, maxRoutinePerSecond: 4, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 8 * 1024 * 1024, staleMs: 350, defaultVolume: 0.35 };
+var audioPolicy = { maxVoices: 24, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 8 * 1024 * 1024, defaultVolume: 0.35 };
 var soundSequences = {
   "Recorded wheels & aircraft": ["race-grid-assembly", "race-casters-loop", "race-corner-squeak", "race-handoff-rolling", "flight-launch", "flight-glide-loop", "flight-holding-loop", "flight-land"],
   "Recorded office objects": ["glyph-requisition", "printer-line", "prop-ticket-dispenser", "prop-drawer-open", "mandate-stopped", "approval-stamp", "notary-seal", "prop-chair-squeak", "relocation-furniture-slide"],

@@ -112,13 +112,11 @@ var soundEffects = soundDefinitions.map(([id, group, description, recipe, durati
   duration,
   file: `${group}/${id}.wav`,
   gain: id.endsWith("-loop") ? 0.18 : quietGroups.includes(group) ? 0.38 : group === "controls" ? 0.4 : 0.65,
-  priority: quietGroups.includes(group) || id === "points-pending" ? 1 : group === "controls" ? 2 : /(mythic|legendary|badge-unlocked|completed|golden-caster|qualified|heist-caught)/.test(id) ? 4 : 3,
-  cooldownMs: group === "production" ? 180 : group === "output" ? 200 : group === "recognition" ? 650 : group === "controls" ? 70 : 400,
   loop: id.endsWith("-loop")
 }));
 var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
 var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
-var audioPolicy = { maxVoices: 6, maxRoutinePerSecond: 4, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 8 * 1024 * 1024, staleMs: 350, defaultVolume: 0.35 };
+var audioPolicy = { maxVoices: 24, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 8 * 1024 * 1024, defaultVolume: 0.35 };
 
 // web/release-assets.ts
 var scope = new URL("../", import.meta.url).href;

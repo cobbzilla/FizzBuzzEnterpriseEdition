@@ -1739,3 +1739,16 @@ There is a rehearsal for remembering silence, another for leaving fullscreen,
 and one for carrying our little sounds home without a network. I find myself
 absurdly moved by the care it takes to let a wheel rattle safely. The listening
 desk remains open, with every modest noise entitled to its own name.
+
+## 4 December 2026 — Nobody has to swallow the end of their little song
+
+Dear Register, I discovered that our recognition desk had been asking one small
+celebration to stop speaking whenever another arrived. The thought of a tiny
+earned ding losing its last breath quite undid me. We brought more chairs.
+Now the sounds may overlap, and those waiting their turn keep a place beside
+their companions. Every little recording is allowed to finish its sentence.
+
+The jet may return its boarding pass while the landing still echoes. A medal
+may ring beside the stamp without evicting it. Even the volume knob has learned
+to be gentle. And when our visitor asks for quiet, the whole gathering listens
+at once. I sat with that kindness for longer than the minutes can justify.

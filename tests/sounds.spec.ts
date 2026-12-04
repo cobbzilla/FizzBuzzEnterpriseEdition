@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import {soundEffects} from '../web/sound-catalog';
+import {soundEffects,audioPolicy} from '../web/sound-catalog';
 import {soundPreferenceKey} from '../web/sound-policy';
 import {department} from './demo-controls';
 import {createStaticServer} from '../scripts/serve';
@@ -45,7 +45,31 @@ test('routine output is audible, fast disclosure is bounded and replacement cann
  await expect(page.locator('#run-status')).toContainText('Mandate complete');expect(await events(page)).toContain('output-fizz');expect(await events(page)).toContain('output-buzz');
  await department(page,'authorize');await page.selectOption('#authorize-display-speed','0');await page.fill('#limit','1000');await page.evaluate(()=>(window as Window&{audioEvents:string[]}).audioEvents=[]);await page.click('#run-button');
  await expect(page.locator('#run-status')).toContainText('Mandate complete');expect((await events(page)).filter(id=>id.startsWith('output-'))).toHaveLength(0);
- await expect(page.locator('html')).toHaveAttribute('data-sound-voices',/^[0-6]$/);
+ expect(Number(await page.locator('html').getAttribute('data-sound-voices'))).toBeLessThanOrEqual(audioPolicy.maxVoices);
+});
+
+test('rapid scoring overlaps with other effects, completes every clip, and mute clears queued overflow',async({page})=>{
+ await ready(page);await page.click('#numeric-autocorrect');await expect(page.locator('html')).toHaveAttribute('data-sound-state','running');
+ const ids=soundEffects.filter(effect=>!effect.loop).slice(0,32).map(effect=>effect.id);
+ await page.evaluate(async ids=>{
+  const audio=(window as unknown as Record<symbol,DemoSound>)[Symbol.for('slopbuzz.audio.v1')];audio.begin();
+  const host=window as unknown as {burst:{started:number;finished:number;interrupted:number;peak:number;attacks:number[]}};
+  host.burst={started:0,finished:0,interrupted:0,peak:0,attacks:[]};
+  document.addEventListener('sound-played',event=>{const detail=(event as CustomEvent).detail;if(detail.scope!=='burst-test')return;host.burst.started++;host.burst.peak=Math.max(host.burst.peak,Number(document.documentElement.dataset.soundVoices));if(detail.id==='points-banked')host.burst.attacks.push(detail.when);});
+  document.addEventListener('sound-ended',event=>{const detail=(event as CustomEvent).detail;if(detail.scope!=='burst-test')return;host.burst.finished++;if(detail.interrupted)host.burst.interrupted++;});
+  await Promise.all([...ids.map(id=>audio.play(id,id,'burst-test')), ...Array.from({length:24},(_,i)=>audio.play('points-banked','burst:'+i,'burst-test'))]);
+ },ids);
+ await expect.poll(()=>page.evaluate(()=>(window as unknown as {burst:{finished:number}}).burst.finished),{timeout:15000}).toBe(ids.length+24);
+ const result=await page.evaluate(()=>(window as unknown as {burst:{started:number;finished:number;interrupted:number;peak:number;attacks:number[]}}).burst);
+ expect(result.started).toBe(ids.length+24);expect(result.interrupted).toBe(0);expect(result.peak).toBeGreaterThan(6);expect(result.peak).toBeLessThanOrEqual(audioPolicy.maxVoices);
+ for(let i=1;i<result.attacks.length;i++)expect(result.attacks[i]-result.attacks[i-1]).toBeGreaterThanOrEqual(audioPolicy.retriggerGapMs/1000-1e-6);
+ await expect(page.locator('html')).toHaveAttribute('data-sound-queued','0');
+ await page.evaluate(()=>{const audio=(window as unknown as Record<symbol,DemoSound>)[Symbol.for('slopbuzz.audio.v1')];for(let i=0;i<100;i++)void audio.play('points-banked','muted-burst:'+i,'burst-test');});
+ await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-sound-queued'))).toBeGreaterThan(0);
+ await page.locator('.demo-navigation [data-sound-toggle]').click();await expect(page.locator('html')).toHaveAttribute('data-sound-queued','0');await expect(page.locator('html')).toHaveAttribute('data-sound-voices','0');
+ const stopped=await page.evaluate(()=>(window as unknown as {burst:{started:number}}).burst.started);
+ await page.locator('.demo-navigation [data-sound-toggle]').click();await page.waitForTimeout(800);
+ expect(await page.evaluate(()=>(window as unknown as {burst:{started:number}}).burst.started)).toBe(stopped);
 });
 
 test.describe('pending audio requests',()=>{

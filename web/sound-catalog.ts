@@ -105,18 +105,16 @@ export const soundDefinitions = [
 export type SoundId = typeof soundDefinitions[number][0];
 export type SoundGroup = typeof soundDefinitions[number][1];
 export type SoundRecipe = typeof soundDefinitions[number][3];
-export interface SoundEffect {id:SoundId;group:SoundGroup;description:string;recipe:SoundRecipe;duration:number;file:string;gain:number;priority:number;cooldownMs:number;loop:boolean}
+export interface SoundEffect {id:SoundId;group:SoundGroup;description:string;recipe:SoundRecipe;duration:number;file:string;gain:number;loop:boolean}
 const quietGroups:readonly SoundGroup[]=['production','output'];
 export const soundEffects:readonly SoundEffect[]=soundDefinitions.map(([id,group,description,recipe,duration])=>({
  id,group,description,recipe,duration,file:`${group}/${id}.wav`,
  gain:id.endsWith('-loop')?.18:quietGroups.includes(group)?.38:group==='controls'?.4:.65,
- priority:quietGroups.includes(group)||id==='points-pending'?1:group==='controls'?2:/(mythic|legendary|badge-unlocked|completed|golden-caster|qualified|heist-caught)/.test(id)?4:3,
- cooldownMs:group==='production'?180:group==='output'?200:group==='recognition'?650:group==='controls'?70:400,
  loop:id.endsWith('-loop'),
 }));
 export const soundById=new Map<SoundId,SoundEffect>(soundEffects.map(effect=>[effect.id,effect]));
 export const soundGroups=[...new Set(soundEffects.map(effect=>effect.group))];
-export const audioPolicy={maxVoices:6,maxRoutinePerSecond:4,maxBufferBytes:16*1024*1024,maxPackBytes:8*1024*1024,staleMs:350,defaultVolume:.35} as const;
+export const audioPolicy={maxVoices:24,retriggerGapMs:60,maxBufferBytes:16*1024*1024,maxPackBytes:8*1024*1024,defaultVolume:.35} as const;
 export const soundSequences:Record<string,readonly SoundId[]>={
  'Recorded wheels & aircraft':['race-grid-assembly','race-casters-loop','race-corner-squeak','race-handoff-rolling','flight-launch','flight-glide-loop','flight-holding-loop','flight-land'],
  'Recorded office objects':['glyph-requisition','printer-line','prop-ticket-dispenser','prop-drawer-open','mandate-stopped','approval-stamp','notary-seal','prop-chair-squeak','relocation-furniture-slide'],

@@ -2,19 +2,23 @@ import {audioPolicy,soundById,soundEffects,type SoundId,type SoundGroup} from '.
 import {SoundAdmission,readSoundPreference,soundPreferenceKey,type SoundPreference} from './sound-policy.ts';
 import {releaseAsset} from './release-assets.ts';
 
-interface Voice {source:AudioBufferSourceNode;gain:GainNode;priority:number;loop:boolean;id:SoundId;scope:string}
+interface Voice {source:AudioBufferSourceNode;gain:GainNode;loop:boolean;id:SoundId;scope:string}
+interface QueuedCue {id:SoundId;scope:string;count:number;buffer?:AudioBuffer}
 const audioSymbol=Symbol.for('slopbuzz.audio.v1');
 type AudioHost=Window&{[audioSymbol]?:DemoSound};
 export function soundCue(id:SoundId,key?:string,scope='demo'){if(typeof window!=='undefined')void (window as AudioHost)[audioSymbol]?.play(id,key,scope);}
 export function soundLoop(id:SoundId|undefined,scope:string){if(typeof window!=='undefined')(window as AudioHost)[audioSymbol]?.loop(id,scope);}
 export function stopSoundScope(scope:string){if(typeof window!=='undefined')(window as AudioHost)[audioSymbol]?.stopScope(scope);}
+export function finishSoundScope(scope:string){if(typeof window!=='undefined')(window as AudioHost)[audioSymbol]?.finishScope(scope);}
 export function demoSound(){return (window as AudioHost)[audioSymbol]!;}
 
 /** One context and one bounded mixer for all retained demo surfaces. */
 export class DemoSound {
- preference:SoundPreference;private context?:AudioContext;private master?:GainNode;private routine?:GainNode;
+ preference:SoundPreference;private context?:AudioContext;private master?:GainNode;private mix?:DynamicsCompressorNode;
  private admission=new SoundAdmission();private voices=new Set<Voice>();private buffers=new Map<SoundId,AudioBuffer>();private pending=new Map<SoundId,Promise<AudioBuffer|undefined>>();
- private loaders=0;private waiting:(()=>void)[]=[];private bytes=0;private epoch=0;private scopes=new Map<string,number>();private paused=false;private disposed=false;private unavailable=false;private bulk=false;
+ private loaders=0;private waiting:(()=>void)[]=[];private bytes=0;private epoch=0;private scopes=new Map<string,number>();private paused=false;private disposed=false;private unavailable=false;
+ // Count repeated cues instead of allocating a node or closure for each queued award.
+ private queued=new Map<string,QueuedCue>();private lastStart=new Map<SoundId,number>();private drainTimer?:ReturnType<typeof setTimeout>;
  private downloads=new Set<AbortController>();private downloadGeneration=0;private leaving=false;
  private loops=new Map<string,SoundId>();private loopStarting=new Set<string>();private listeners:(()=>void)[]=[];
  constructor(){
@@ -22,8 +26,8 @@ export class DemoSound {
   const listen=(target:EventTarget,name:string,fn:EventListener)=>{target.addEventListener(name,fn);this.listeners.push(()=>target.removeEventListener(name,fn));};
   const activate=(event:Event)=>{if(event.isTrusted&&this.visible()&&this.preference.enabled)void this.unlock();};
   listen(document,'pointerdown',activate);listen(document,'keydown',activate);
-  const activity=()=>{this.epoch++;this.stopAll();if(!this.eligible())void this.context?.suspend().catch(()=>{});else if(this.context?.state==='suspended')void this.context.resume().then(()=>this.refreshLoops()).catch(()=>{});else this.refreshLoops();this.sync();};
-  for(const name of ['visibilitychange','site-page-change','demo-desk-change','office-fullscreen-change','score-dialog-change'])listen(document,name,activity);
+  const activity=(event?:Event)=>{const away=!this.eligible();if(away||event&&['site-page-change','demo-desk-change','score-dialog-change'].includes(event.type)){this.epoch++;this.stopAll();}if(away)void this.context?.suspend().catch(()=>{});else if(this.context?.state==='suspended')void this.context.resume().then(()=>{this.drain();this.refreshLoops();}).catch(()=>{});else this.refreshLoops();this.sync();};
+  for(const name of ['visibilitychange','site-page-change','demo-desk-change','score-dialog-change'])listen(document,name,activity);
   for(const name of ['blur','focus'])listen(window,name,activity);
   listen(window,'pageshow',()=>{this.leaving=false;activity();});
   // WebKit may tear down fetch access before pagehide reaches this document.
@@ -45,10 +49,11 @@ export class DemoSound {
  private async unlock(){
   if(!this.eligible())return;
   try{
-   if(!this.context){this.context=new AudioContext({latencyHint:'interactive'});this.master=this.context.createGain();this.routine=this.context.createGain();this.master.gain.value=this.preference.volume;this.routine.connect(this.master);this.master.connect(this.context.destination);}
+   if(!this.context){this.context=new AudioContext({latencyHint:'interactive'});this.master=this.context.createGain();this.mix=this.context.createDynamicsCompressor();this.mix.threshold.value=-12;this.mix.knee.value=12;this.mix.ratio.value=8;this.mix.attack.value=.003;this.mix.release.value=.12;this.master.gain.value=this.preference.volume;this.mix.connect(this.master);this.master.connect(this.context.destination);}
    // Fetch during the interaction; resume may settle after navigation has begun.
    this.preload(['ui-button-click','ui-toggle-on','ui-toggle-off','mandate-authorized','mandate-paused','mandate-resumed','mandate-stopped','mandate-completed','output-number','output-fizz','output-buzz','output-fizzbuzz']);
-   await this.context.resume();this.unavailable=false;this.sync();this.refreshLoops();
+   this.preloadGroup('recognition');
+   await this.context.resume();this.unavailable=false;this.sync();this.drain();this.refreshLoops();
   }catch{this.unavailable=true;this.sync();}
  }
  private async buffer(id:SoundId):Promise<AudioBuffer|undefined>{
@@ -80,21 +85,48 @@ export class DemoSound {
  preloadGroup(group:SoundGroup){this.preload(soundEffects.filter(s=>s.group===group).map(s=>s.id));}
  async play(id:SoundId,key?:string,scope='demo',loop=false){
   const effect=soundById.get(id)!;const at=performance.now(),epoch=this.epoch,generation=this.scopes.get(scope)||0;
-  const eligible=this.eligible()&&this.sceneEligible(scope)&&this.context?.state==='running'&&(!this.paused||scope==='ui')&&(!this.bulk||effect.priority>1);
+  const eligible=this.eligible()&&this.sceneEligible(scope)&&this.context?.state==='running'&&(!this.paused||scope==='ui');
   if(!this.admission.admit(effect,at,key,!!eligible))return;
+  if(!loop){
+   const queueKey=scope+'\0'+id,queued=this.queued.get(queueKey);
+   if(queued){queued.count++;this.drain();return;}
+   const cue:QueuedCue={id,scope,count:1};this.queued.set(queueKey,cue);this.syncDiagnostics();
+   const buffer=await this.buffer(id);
+   if(this.queued.get(queueKey)!==cue)return;
+   if(!buffer){this.queued.delete(queueKey);this.syncDiagnostics();return;}
+   cue.buffer=buffer;this.drain();return;
+  }
   const buffer=await this.buffer(id);
-  if(!buffer||epoch!==this.epoch||generation!==(this.scopes.get(scope)||0)||!this.eligible()||!this.sceneEligible(scope)||this.paused&&scope!=='ui'||this.context?.state!=='running'||!loop&&performance.now()-at>audioPolicy.staleMs)return;
-  if(loop&&this.loops.get(scope)!==id)return;
-  if(this.voices.size>=audioPolicy.maxVoices){const lowest=[...this.voices].sort((a,b)=>a.priority-b.priority)[0];if(lowest.priority>=effect.priority)return;this.stopVoice(lowest);}
-  if(loop)for(const voice of this.voices)if(voice.loop)this.stopVoice(voice);
+  if(!buffer||epoch!==this.epoch||generation!==(this.scopes.get(scope)||0)||!this.eligible()||!this.sceneEligible(scope)||this.paused||this.context?.state!=='running'||this.loops.get(scope)!==id)return;
+  for(const voice of this.voices)if(voice.loop)this.stopVoice(voice);
+  this.startVoice(id,scope,buffer,true,this.context.currentTime);
+ }
+ private drain(){
+  clearTimeout(this.drainTimer);this.drainTimer=undefined;
+  if(!this.eligible()||this.context?.state!=='running')return;
+  const now=this.context.currentTime;let next=Infinity;
+  for(const [key,cue]of [...this.queued]){
+   // Reserve one of the bounded voices for the current movement loop.
+   if([...this.voices].filter(voice=>!voice.loop).length>=audioPolicy.maxVoices-1)break;
+   if(!cue.buffer||this.paused&&cue.scope!=='ui')continue;
+   const when=Math.max(now,(this.lastStart.get(cue.id)??-Infinity)+audioPolicy.retriggerGapMs/1000);
+   if(when>now+.02){next=Math.min(next,when);continue;}
+   this.queued.delete(key);if(--cue.count)this.queued.set(key,cue);
+   this.lastStart.set(cue.id,when);this.startVoice(cue.id,cue.scope,cue.buffer,false,when);
+   if(cue.count)next=Math.min(next,when+audioPolicy.retriggerGapMs/1000);
+  }
+  if(Number.isFinite(next)&&[...this.voices].filter(voice=>!voice.loop).length<audioPolicy.maxVoices-1)this.drainTimer=setTimeout(()=>this.drain(),Math.max(1,(next-now-.02)*1000));
+  this.syncDiagnostics();
+ }
+ private startVoice(id:SoundId,scope:string,buffer:AudioBuffer,loop:boolean,when:number){
+  const effect=soundById.get(id)!;
   let started:Voice|undefined;
   try{
-  const source=this.context.createBufferSource(),gain=this.context.createGain();source.buffer=buffer;source.loop=loop;gain.gain.value=effect.gain;
-  source.connect(gain);gain.connect(effect.priority<=1||loop?this.routine!:this.master!);
-  const voice:Voice={source,gain,priority:effect.priority,loop,id,scope};started=voice;this.voices.add(voice);
-  source.onended=()=>{source.disconnect();gain.disconnect();this.voices.delete(voice);this.syncDiagnostics();};
-  if(effect.priority>=4){const now=this.context.currentTime;this.routine!.gain.cancelScheduledValues(now);this.routine!.gain.setValueAtTime(.25,now);this.routine!.gain.setTargetAtTime(1,now+effect.duration,.1);}
-  source.start();this.syncDiagnostics();document.dispatchEvent(new CustomEvent('sound-played',{detail:{id,scope,loop}}));
+  const source=this.context!.createBufferSource(),gain=this.context!.createGain();source.buffer=buffer;source.loop=loop;gain.gain.value=effect.gain;
+  source.connect(gain);gain.connect(this.mix!);
+  const voice:Voice={source,gain,loop,id,scope};started=voice;this.voices.add(voice);
+  source.onended=()=>{source.disconnect();gain.disconnect();this.voices.delete(voice);document.dispatchEvent(new CustomEvent('sound-ended',{detail:{id,scope,loop,interrupted:false}}));this.drain();this.syncDiagnostics();};
+  source.start(when);this.syncDiagnostics();document.dispatchEvent(new CustomEvent('sound-played',{detail:{id,scope,loop,when}}));
   }catch{if(started)this.stopVoice(started);}
  }
  loop(id:SoundId|undefined,scope:string){
@@ -108,17 +140,18 @@ export class DemoSound {
   if(!this.sceneEligible(scope)||this.loopStarting.has(scope)||[...this.voices].some(v=>v.loop&&v.id===id&&v.scope===scope))return;
   const epoch=this.epoch;this.loopStarting.add(scope);void this.play(id,undefined,scope,true).finally(()=>{this.loopStarting.delete(scope);if(epoch!==this.epoch||this.loops.get(scope)!==id)this.refreshLoops();});
  }
- stopScope(scope:string){this.scopes.set(scope,(this.scopes.get(scope)||0)+1);this.loops.delete(scope);for(const voice of [...this.voices])if(voice.scope===scope)this.stopVoice(voice);}
- private stopVoice(voice:Voice){try{voice.source.stop();}catch{}voice.source.disconnect();voice.gain.disconnect();this.voices.delete(voice);this.syncDiagnostics();}
- private stopAll(){for(const voice of [...this.voices])this.stopVoice(voice);}
+ finishScope(scope:string){this.loop(undefined,scope);}
+ stopScope(scope:string){this.scopes.set(scope,(this.scopes.get(scope)||0)+1);this.loops.delete(scope);for(const [key,cue]of this.queued)if(cue.scope===scope)this.queued.delete(key);for(const voice of [...this.voices])if(voice.scope===scope)this.stopVoice(voice);this.drain();}
+ private stopVoice(voice:Voice){voice.source.onended=null;try{voice.source.stop();}catch{}voice.source.disconnect();voice.gain.disconnect();this.voices.delete(voice);document.dispatchEvent(new CustomEvent('sound-ended',{detail:{id:voice.id,scope:voice.scope,loop:voice.loop,interrupted:true}}));this.syncDiagnostics();}
+ private stopAll(){clearTimeout(this.drainTimer);this.drainTimer=undefined;this.queued.clear();this.lastStart.clear();for(const voice of [...this.voices])this.stopVoice(voice);this.syncDiagnostics();}
  setPaused(value:boolean){if(this.paused===value)return;this.paused=value;this.epoch++;this.stopAll();if(!value)this.refreshLoops();}
- setBulk(value:boolean){this.bulk=value;}
- begin(){this.epoch++;this.stopAll();this.loops.clear();this.scopes.clear();this.admission.reset();this.paused=false;this.bulk=false;}
+ stop(){this.epoch++;this.stopAll();this.loops.clear();}
+ begin(){this.stop();this.scopes.clear();this.admission.reset();this.paused=false;}
  setEnabled(enabled:boolean){this.preference.enabled=enabled;this.applyPreference();if(enabled)void this.unlock();}
  private applyPreference(save=true){
   if(save)try{localStorage.setItem(soundPreferenceKey,JSON.stringify(this.preference));}catch{}
-  this.epoch++;this.stopAll();if(this.master&&this.context)this.master.gain.setValueAtTime(this.preference.volume,this.context.currentTime);
-  if(!this.preference.enabled||!this.preference.volume)void this.context?.suspend().catch(()=>{});else if(this.context&&this.eligible())void this.context.resume().then(()=>this.refreshLoops()).catch(()=>{});this.sync();
+  if(this.master&&this.context)this.master.gain.setValueAtTime(this.preference.volume,this.context.currentTime);
+  if(!this.preference.enabled||!this.preference.volume){this.epoch++;this.stopAll();void this.context?.suspend().catch(()=>{});}else if(this.context&&this.eligible())void this.context.resume().then(()=>{this.drain();this.refreshLoops();}).catch(()=>{});this.sync();
  }
  private controls(){
   const createButton=(host:Element)=>{const button=document.createElement('button');button.type='button';button.className='sound-toggle';button.dataset.soundToggle='';button.addEventListener('click',()=>this.setEnabled(!this.preference.enabled));host.append(button);};
@@ -135,7 +168,7 @@ export class DemoSound {
   const old=document.getElementById('office-sound') as HTMLInputElement|null;if(old)old.checked=this.preference.enabled;
   for(const input of document.querySelectorAll<HTMLInputElement>('[data-sound-volume]'))input.value=String(this.preference.volume*100);this.syncDiagnostics();
  }
- private syncDiagnostics(){document.documentElement.dataset.soundState=this.disposed?'closed':!this.preference.enabled?'muted':this.unavailable?'unavailable':this.context?.state==='running'?'running':'waiting';document.documentElement.dataset.soundVoices=String(this.voices.size);}
+ private syncDiagnostics(){document.documentElement.dataset.soundState=this.disposed?'closed':!this.preference.enabled?'muted':this.unavailable?'unavailable':this.context?.state==='running'?'running':'waiting';document.documentElement.dataset.soundVoices=String(this.voices.size);document.documentElement.dataset.soundQueued=String([...this.queued.values()].reduce((count,cue)=>count+cue.count,0));}
  dispose(){this.disposed=true;this.cancelDownloads();this.epoch++;this.stopAll();this.loops.clear();this.buffers.clear();this.bytes=0;for(const remove of this.listeners)remove();this.listeners=[];void this.context?.close().catch(()=>{});this.sync();}
 }
 export function initializeSound(){const host=window as AudioHost;return host[audioSymbol]??=new DemoSound();}

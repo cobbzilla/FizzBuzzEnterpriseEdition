@@ -31,7 +31,7 @@ independent preference. The confiscated BEL remains a visual joke.
 ## Audio custody
 
 `web/sound-catalog.ts` names every asset and defines its individual gain,
-priority, cooldown, duration and loop status. Revision 4 replaces 26 effects
+duration and loop status. Revision 4 replaces 26 effects
 with edits of 10 CC0 recordings: rolling chair casters, airliner approach and
 Embraer takeoff/climb, electric fan, chair on tile, laser printer, typewriter
 keys and wooden drawers. Stamp Foley uses a recorded wooden impact, while the
@@ -55,12 +55,24 @@ one preview player. It stops on navigation and never autoplays. Static releases
 also publish `/sound-effects/`, using immutable release-addressed assets.
 
 The runtime uses one lazily created AudioContext, at most three concurrent loads,
-an LRU decoded-buffer budget of 16 MiB, at most six simultaneous voices and one
-movement loop. Routine events share a four-per-second ceiling and category
-cooldowns. Important awards duck routine audio. The entire PCM library is below
-8 MiB and enters the existing offline release cache. The JVM adapter serves the
-same files with audio/wav MIME. Failing downloads and decode failures are silent;
-an asset arriving more than 350 milliseconds after its one-shot event is stale.
+an LRU decoded-buffer budget of 16 MiB and at most 24 simultaneous voices,
+including a reserved movement-loop voice. Every eligible, distinct event is
+admitted. Repeated cues have attacks at least 60 ms apart, so rapid awards can be
+heard separately while their tails overlap. Saturation queues remaining cues;
+no playing clip is stolen and no event is rejected by a cooldown or rate quota.
+The queue stores one count per sound and activity scope, rather than one audio
+node or retained event identity per waiting award. A shared compressor controls
+the combined level before the visitor's volume setting. Each source plays its
+complete buffer and releases its nodes on its natural `ended` event.
+
+Normal activity completion stops its movement loop while allowing queued and
+playing one-shots to finish. Mute, pause, Stop, replacement and leaving the active
+view cancel both voices and pending cues; unmuting cannot replay that backlog.
+Volume adjustments and fullscreen changes preserve playing clips. A successful
+download may still serve its queued event after 350 ms; activity cancellation
+continues to invalidate that event. Failing downloads and decode failures remain
+silent. The entire PCM library is below 8 MiB and enters the existing offline
+release cache. The JVM adapter serves the same files with audio/wav MIME.
 
 Logical coordinators supply flight, heist, race and relocation transitions.
 Neither GPU scene owns an independent audio subscription. Scoring notifications
@@ -75,12 +87,15 @@ repeat procedural Foley without repeating financial or discovery recognition.
 start/end silence, hash, unique contents and reproducibility, including source
 integrity, published provenance and waveform correlation with real recordings.
 It also exercises
-preference corruption, muted-event consumption, cooldowns, bounded deduplication,
-loop resumption and actual incident transitions, including rejected actions.
+preference corruption, muted-event consumption, bounded deduplication,
+overlapping bursts, natural clip completion, queue cancellation, loop resumption
+and actual incident transitions, including rejected actions.
 
 `tests/sounds.spec.ts` covers browser decoding of all 100 files, gallery playback,
 saved mute, default-on control, exact FizzBuzz output while muted, bulk playback,
-active-loop cancellation, late downloads, fullscreen mute, offline assets and mobile keyboard access. It uses the
+active-loop cancellation, late downloads, fullscreen mute, offline assets and
+mobile keyboard access. A real-browser burst verifies every queued clip's natural
+completion, concurrent voices, separate repeated attacks and immediate mute. It uses the
 existing guarded serial browser harness. Native browser qualification waits when
 the host reports warning or critical memory pressure. The established bounded
 release profile permits warning pressure with a verified 1.5 GiB browser
