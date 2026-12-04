@@ -200,6 +200,9 @@ var DemoSound = class {
   disposed = false;
   unavailable = false;
   bulk = false;
+  downloads = /* @__PURE__ */ new Set();
+  downloadGeneration = 0;
+  leaving = false;
   loops = /* @__PURE__ */ new Map();
   loopStarting = /* @__PURE__ */ new Set();
   listeners = [];
@@ -230,7 +233,17 @@ var DemoSound = class {
       this.sync();
     };
     for (const name of ["visibilitychange", "site-page-change", "demo-desk-change", "office-fullscreen-change", "score-dialog-change"]) listen(document, name, activity);
-    for (const name of ["blur", "focus", "pageshow"]) listen(window, name, activity);
+    for (const name of ["blur", "focus"]) listen(window, name, activity);
+    listen(window, "pageshow", () => {
+      this.leaving = false;
+      activity();
+    });
+    listen(window, "beforeunload", () => {
+      this.leaving = true;
+      this.cancelDownloads();
+      this.epoch++;
+      this.stopAll();
+    });
     listen(window, "storage", (event) => {
       if (event.key === soundPreferenceKey) {
         this.preference = readSoundPreference(event.newValue);
@@ -238,6 +251,7 @@ var DemoSound = class {
       }
     });
     listen(window, "pagehide", (event) => {
+      this.cancelDownloads();
       if (event.persisted) {
         this.epoch++;
         this.stopAll();
@@ -252,7 +266,7 @@ var DemoSound = class {
     return !document.hidden && document.hasFocus() && document.body.dataset.sitePage === "demo";
   }
   eligible() {
-    return !this.disposed && this.visible() && this.preference.enabled && this.preference.volume > 0;
+    return !this.disposed && !this.leaving && this.visible() && this.preference.enabled && this.preference.volume > 0;
   }
   sceneEligible(scope2) {
     if (scope2 === "ui") return true;
@@ -273,10 +287,10 @@ var DemoSound = class {
         this.routine.connect(this.master);
         this.master.connect(this.context.destination);
       }
+      this.preload(["ui-button-click", "ui-toggle-on", "ui-toggle-off", "mandate-authorized", "mandate-paused", "mandate-resumed", "mandate-stopped", "mandate-completed", "output-number", "output-fizz", "output-buzz", "output-fizzbuzz"]);
       await this.context.resume();
       this.unavailable = false;
       this.sync();
-      this.preload(["ui-button-click", "ui-toggle-on", "ui-toggle-off", "mandate-authorized", "mandate-paused", "mandate-resumed", "mandate-stopped", "mandate-completed", "output-number", "output-fizz", "output-buzz", "output-fizzbuzz"]);
       this.refreshLoops();
     } catch {
       this.unavailable = true;
@@ -292,17 +306,22 @@ var DemoSound = class {
     }
     if (this.pending.has(id)) return this.pending.get(id);
     if (!this.context || this.disposed) return;
+    const generation = this.downloadGeneration;
     const task = (async () => {
       if (this.loaders >= 3) await new Promise((resolve) => this.waiting.push(resolve));
       this.loaders++;
+      const controller = new AbortController();
+      let timeout;
       try {
-        if (this.disposed) return;
-        const response = await fetch(releaseAsset("sounds/" + soundById.get(id).file), { signal: AbortSignal.timeout(8e3) });
+        if (this.disposed || this.leaving || generation !== this.downloadGeneration) return;
+        this.downloads.add(controller);
+        timeout = setTimeout(() => controller.abort(), 8e3);
+        const response = await fetch(releaseAsset("sounds/" + soundById.get(id).file), { signal: controller.signal });
         if (!response.ok) return;
         const bytes = await response.arrayBuffer();
         if (bytes.byteLength > 512 * 1024) return;
         const buffer = await this.context.decodeAudioData(bytes);
-        if (this.disposed) return;
+        if (this.disposed || generation !== this.downloadGeneration) return;
         const size = buffer.length * buffer.numberOfChannels * 4;
         while (this.bytes + size > audioPolicy.maxBufferBytes && this.buffers.size) {
           const oldest = this.buffers.keys().next().value;
@@ -316,8 +335,11 @@ var DemoSound = class {
         }
         return buffer;
       } catch {
+        if (generation === this.downloadGeneration) this.cancelDownloads();
         return void 0;
       } finally {
+        clearTimeout(timeout);
+        this.downloads.delete(controller);
         this.loaders--;
         this.waiting.shift()?.();
       }
@@ -328,6 +350,10 @@ var DemoSound = class {
     } finally {
       this.pending.delete(id);
     }
+  }
+  cancelDownloads() {
+    this.downloadGeneration++;
+    for (const controller of this.downloads) controller.abort();
   }
   preload(ids) {
     if (!this.eligible() || !this.context) return;
@@ -511,6 +537,7 @@ var DemoSound = class {
   }
   dispose() {
     this.disposed = true;
+    this.cancelDownloads();
     this.epoch++;
     this.stopAll();
     this.loops.clear();

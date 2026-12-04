@@ -44,6 +44,9 @@ Public release checks now inspect the gallery and wheel/aircraft assets in every
 supported browser engine. Resource limits and exact-artifact release gates apply.
 Preserved the compact playback bar on short screens while retaining a full
 44-pixel hit area around the mute control; verified its edges in all three browsers.
+Retired queued audio requisitions at navigation commencement, including WebKit's
+early request cancellation, and verified that returning pages can load sounds
+without reviving abandoned requests.
 
 ## 2026-12-02 — `slopbuzz-office-chair-grand-prix`
 

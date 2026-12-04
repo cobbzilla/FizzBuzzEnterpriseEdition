@@ -4,17 +4,23 @@ import {DemoSound,initializeSound} from '../web/sound.ts';
 import {soundById,type SoundId} from '../web/sound-catalog.ts';
 
 /** Exercise lifecycle/cancellation against an instrumented audio device, without launching a browser. */
-async function harness(run:(h:{audio:DemoSound;document:EventTarget&{hidden:boolean;body:{dataset:Record<string,string>};documentElement:{dataset:Record<string,string>}};contexts:Device[];played:string[];advance(ms:number):void;hold(id:SoundId):()=>void;settle():Promise<void>})=>Promise<void>){
+async function harness(run:(h:{audio:DemoSound;document:EventTarget&{hidden:boolean;body:{dataset:Record<string,string>};documentElement:{dataset:Record<string,string>}};contexts:Device[];played:string[];requests:{id:string;signal:AbortSignal}[];advance(ms:number):void;hold(id:SoundId):()=>void;fail(id:SoundId):()=>void;settle():Promise<void>})=>Promise<void>){
  const originals=new Map<string,PropertyDescriptor|undefined>();let time=0;
  const set=(name:string,value:unknown)=>{originals.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{value,configurable:true,writable:true});};
  const doc=Object.assign(new EventTarget(),{hidden:false,body:{dataset:{sitePage:'demo',desk:'observe'} as Record<string,string>},documentElement:{dataset:{} as Record<string,string>},hasFocus:()=>true,querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null});
  const host=new EventTarget(),stored=new Map<string,string>(),contexts:Device[]=[],played:string[]=[],holds=new Map<string,Promise<void>>();
+ const requests:{id:string;signal:AbortSignal}[]=[];
  class Context extends Device {constructor(){super();contexts.push(this);}}
  set('window',host);set('document',doc);set('localStorage',{getItem:(key:string)=>stored.get(key)||null,setItem:(key:string,value:string)=>stored.set(key,value)});set('performance',{now:()=>time});set('AudioContext',Context);
- set('fetch',async(input:URL)=>{const id=input.pathname.split('/').at(-1)!.replace('.wav','');await holds.get(id);const body=new ArrayBuffer(4);new DataView(body).setFloat32(0,soundById.get(id as SoundId)!.duration);return new Response(body);});
+ set('fetch',async(input:URL,{signal}:{signal:AbortSignal})=>{
+  const id=input.pathname.split('/').at(-1)!.replace('.wav','');requests.push({id,signal});signal.throwIfAborted();
+  let abort:()=>void=()=>{};
+  try{await Promise.race([holds.get(id),new Promise<never>((_,reject)=>{abort=()=>reject(signal.reason);signal.addEventListener('abort',abort,{once:true});})]);}finally{signal.removeEventListener('abort',abort);}
+  const body=new ArrayBuffer(4);new DataView(body).setFloat32(0,soundById.get(id as SoundId)!.duration);return new Response(body);
+ });
  doc.addEventListener('sound-played',event=>played.push((event as CustomEvent).detail.id));
  const audio=initializeSound();const settle=async()=>{for(let i=0;i<4;i++)await new Promise<void>(resolve=>setImmediate(resolve));};
- try{audio.setEnabled(true);await settle();await run({audio,document:doc,contexts,played,advance(ms){time+=ms;},hold(id){let release!:()=>void;holds.set(id,new Promise<void>(resolve=>{release=resolve;}));return release;},settle});}
+ try{audio.setEnabled(true);await settle();await run({audio,document:doc,contexts,played,requests,advance(ms){time+=ms;},hold(id){let release!:()=>void;holds.set(id,new Promise<void>(resolve=>{release=resolve;}));return release;},fail(id){let reject!:(reason:Error)=>void;holds.set(id,new Promise<void>((_,fail)=>{reject=fail;}));return ()=>{holds.delete(id);reject(new TypeError('Load failed'));};},settle});}
  finally{audio.dispose();await settle();for(const [name,descriptor]of originals){if(descriptor)Object.defineProperty(globalThis,name,descriptor);else Reflect.deleteProperty(globalThis,name);}}
 }
 class Device {
@@ -60,6 +66,20 @@ test('reading another department suppresses production but retains direct user f
 }));
 test('dispose stops sources, closes the device and prevents future playback',()=>harness(async h=>{
  await h.audio.play('output-fizz','fizz','output');h.audio.dispose();assert.equal(h.contexts[0].state,'closed');assert.equal(h.document.documentElement.dataset.soundVoices,'0');h.advance(1000);await h.audio.play('output-buzz','buzz','output');assert.deepEqual(h.played,['output-fizz']);
+}));
+test('a cancelled navigation request retires queued preloads and a later interaction can fetch again',()=>harness(async h=>{
+ const ids:SoundId[]=['prop-coffee-pour','prop-whiteboard-scribble','prop-gavel-tap','heist-caught','flight-land'];
+ const fail=h.fail(ids[0]),releaseSecond=h.hold(ids[1]),releaseThird=h.hold(ids[2]);h.requests.length=0;
+ h.audio.preload(ids);await h.settle();assert.equal(h.requests.length,3);fail();await h.settle();
+ assert.equal(h.requests.length,3,'Cancelled batches must not start more requests against a departing document');assert(h.requests.every(request=>request.signal.aborted));
+ releaseSecond();releaseThird();h.audio.preload(ids);await h.settle();assert.equal(h.requests.length,8);await h.audio.play('flight-land','arrival','office-completion');assert.deepEqual(h.played,['flight-land']);
+}));
+test('navigation aborts active downloads before pagehide and restored pages can load again',()=>harness(async h=>{
+ const ids:SoundId[]=['prop-coffee-pour','prop-whiteboard-scribble','prop-gavel-tap','heist-caught'];for(const id of ids.slice(0,3))h.hold(id);h.requests.length=0;
+ h.audio.preload(ids);await h.settle();window.dispatchEvent(new Event('beforeunload'));h.audio.preload(['flight-land']);await h.settle();
+ assert.equal(h.requests.length,3);assert(h.requests.every(request=>request.signal.aborted));assert.deepEqual(h.played,[]);
+ window.dispatchEvent(new Event('pageshow'));await h.settle();await h.audio.play('flight-land','restored','office-completion');assert.deepEqual(h.played,['flight-land']);
+ window.dispatchEvent(new Event('pagehide'));assert.equal(h.contexts[0].state,'closed');
 }));
 test('incident completion remains audible after its panel closes, only in office departments',()=>harness(async h=>{
  await h.audio.play('flight-land','arrival','office-completion');assert.deepEqual(h.played,['flight-land']);
