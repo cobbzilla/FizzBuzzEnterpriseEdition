@@ -145,6 +145,7 @@ export async function verifyPublic(origin: string, revision: string) {
    await demo.run('1001');await expect(page.locator('#run-status')).toContainText('Mandate complete. 1001 lines disclosed');
    await demo.desk('authorize');await page.fill('#limit','9007199254740993');await expect(page.locator('#magnitude-warning')).toBeVisible();await page.click('#run-button');await expect(page.locator('#output-count')).toContainText('of 9007199254740993 lines');await page.click('#stop-reading');await expect(page.locator('#run-status')).toContainText('Proceedings stopped');
    await page.goto(origin+'/#operations');
+   await expect(page.locator('#operations-health-value')).toHaveText('LIVE',{timeout:60000});
    await page.click('#procurement-button');
    await expect(page.locator('#procurement-status')).toContainText('8 separate line items');
    await expect(page.locator('#procurement-items li')).toHaveCount(8);
@@ -188,6 +189,7 @@ export async function verifyPublic(origin: string, revision: string) {
    await demo.experiment('precedent');await page.selectOption('#experiment-precedent-scenario','wrong-mandate');await page.click('#experiment-precedent-submit');await expect(page.locator('#experiment-precedent-status')).toContainText('Reuse rejected by Mandate Jurisdiction Chamber');
    await demo.experiment('premises');await page.selectOption('#premises-scenario','bell');await page.click('#premises-submit');await expect(page.locator('#premises-status')).toContainText('U+0007');await page.selectOption('#premises-scenario','borrowed-lease');await page.click('#premises-submit');await expect(page.locator('#premises-status')).toContainText('Occupancy refused');await expect(page.locator('#premises-result')).toContainText('Reinspection confirmed 0 characters');
    await page.goto(origin+'/#operations');
+   await expect(page.locator('#operations-health-value')).toHaveText('LIVE',{timeout:60000});
    await page.click('#procurement-button');
    await expect(page.locator('#procurement-status')).toContainText('8 separate line items');
    await page.goto(origin+'/demo/');await page.locator('#authorize-companion-help a').click();await expect(page).toHaveURL(/\/bestiary\/$/);await expect(page.locator('#bestiary-status')).toContainText('3200 companions');await page.selectOption('#bestiary-kind','single');await page.fill('#bestiary-search','unicorn');await expect(page.locator('#bestiary-results article')).toHaveCount(1);
