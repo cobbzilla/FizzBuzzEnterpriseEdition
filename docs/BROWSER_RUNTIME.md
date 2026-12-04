@@ -47,6 +47,21 @@ that exact container after completion or failure; the host guard owns only its
 local process tree. This also avoids stale macOS GUI sessions after a desktop
 restart. Do not remove unrelated containers or browser sessions.
 
+The audio gate needs a functioning output device, and Firefox's 3D checks need
+a display. `deploy/Dockerfile.browser-test` adds PulseAudio to the matching
+Playwright image; build it with an empty build context:
+
+```sh
+docker build -t slopbuzz-browser-audio:v1.64.1 - < deploy/Dockerfile.browser-test
+```
+
+Mount the checkout read-only at `/work` when starting the bounded container,
+then run `node scripts/browser-server.ts`. That TypeScript entry point starts
+a virtual audio sink and Xvfb before the browser server, including after each
+container restart. Keep the existing memory, swap, CPU, process and loopback-port
+limits. The sink lets the real AudioContext advance without playing through host
+speakers. Audio checks retain the browser's normal user-gesture and autoplay rules.
+
 The 3,200-row appointment register keeps every row present during accessibility
 audits. Its axe checks run eight rules at a time, using the single-document
 execution path after asserting that no frames exist. This avoids transporting

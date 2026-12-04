@@ -724,7 +724,7 @@ html:has(.demo-page[data-desk=authorize]) { scroll-padding-bottom: calc(var(--di
 .observe-desk #run-status { height: 2.8em; min-height: 2.8em; max-height: 2.8em; }
 @media(max-height:500px) { .observe-desk #run-status { min-height: 0; height: 1px; } }
 /* The transport keeps one readable, labelled 44px target for each action. */
-.demo-page .watch-transport button.playback-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; min-width: 44px; padding: 0; }
+.demo-page .watch-transport button:is(.playback-icon,.sound-toggle) { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; min-width: 44px; padding: 0; }
 .playback-icon svg { display: block; width: 22px; height: 22px; pointer-events: none; }
 .demo-page .watch-transport { flex-wrap: wrap; gap: 6px; }
 .observe-desk:has([data-office=true]) .watch-transport #pause-reading.playback-icon { display: none; }
@@ -738,9 +738,9 @@ html:has(.demo-page[data-desk=authorize]) { scroll-padding-bottom: calc(var(--di
 .active-run-action { display: flex; align-items: center; gap: 6px; flex: none; font-size: .75rem; font-weight: 750; }
 @media(max-width:700px), (max-height:500px) {
  .demo-page .watch-transport { gap: 12px; min-height: 44px; padding-block: 4px; }
- .demo-page .watch-transport button.playback-icon { position: relative; width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
- .demo-page .watch-transport button.playback-icon::before { content: ''; position: absolute; inset: -4px; }
- .demo-page .watch-transport button.playback-icon svg { width: 18px; height: 18px; }
+ .demo-page .watch-transport button:is(.playback-icon,.sound-toggle) { position: relative; width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+ .demo-page .watch-transport button:is(.playback-icon,.sound-toggle)::before { content: ''; position: absolute; inset: -5px; }
+ .demo-page .watch-transport button:is(.playback-icon,.sound-toggle) svg { width: 18px; height: 18px; }
 }
 @media(max-width:700px) {
  .active-run-copy { display: flex; flex-direction: column; align-items: stretch; gap: 1px; }

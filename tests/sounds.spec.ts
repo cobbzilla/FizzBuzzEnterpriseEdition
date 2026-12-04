@@ -71,6 +71,13 @@ test('narrow layouts keep the mute control keyboard accessible with a full touch
  const button=page.locator('.demo-navigation [data-sound-toggle]'),bounds=await button.boundingBox();expect(bounds!.width).toBeGreaterThanOrEqual(44);expect(bounds!.height).toBeGreaterThanOrEqual(44);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await button.focus();await page.keyboard.press('Space');await expect(button).toHaveAccessibleName('Unmute sound');
  await page.screenshot({path:test.info().outputPath('sound-control-mobile.png')});
+ await page.uncheck('#authorize-executive-hovering');await page.selectOption('#authorize-display-speed','0');await page.click('#run-button');await expect(page.locator('#run-status')).toContainText('Mandate complete');
+ const compact=page.locator('.watch-transport [data-sound-toggle]'),box=(await compact.boundingBox())!;
+ // Compact artwork keeps a 44px hit region, including outside its painted border.
+ for(const point of [{x:box.x-3,y:box.y+box.height/2},{x:box.x+box.width+3,y:box.y+box.height/2},{x:box.x+box.width/2,y:box.y-3},{x:box.x+box.width/2,y:box.y+box.height+3}]){
+  expect(await compact.evaluate((button,point)=>button.contains(document.elementFromPoint(point.x,point.y)),point)).toBe(true);
+ }
+ await page.mouse.click(box.x-3,box.y+box.height/2);await expect(compact).toHaveAccessibleName('Mute sound');
 });
 
 test('fullscreen carries the shared mute control and restores its saved state',async({page})=>{
