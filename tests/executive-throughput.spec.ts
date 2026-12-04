@@ -36,10 +36,11 @@ test('mobile playback uses compact spaced icons, full touch targets and a single
  for(const [width,height]of [[390,667],[320,568],[844,390]]){
   await page.setViewportSize({width,height});
   const geometry=await page.evaluate(()=>{
-   const notice=document.querySelector<HTMLElement>('#run-status')!,bar=document.querySelector('.watch-transport')!,buttons=[...bar.querySelectorAll<HTMLButtonElement>('button.playback-icon')].filter(button=>button.getClientRects().length),rects=buttons.map(button=>button.getBoundingClientRect());
-   return {notice:notice.getBoundingClientRect().height,line:parseFloat(getComputedStyle(notice).lineHeight),widths:rects.map(rect=>rect.width),heights:rects.map(rect=>rect.height),gaps:rects.slice(1).map((rect,i)=>rect.left-rects[i].right),touch:buttons.map(button=>getComputedStyle(button,'::before').inset)};
+   const notice=document.querySelector<HTMLElement>('#run-status')!,bar=document.querySelector('.watch-transport')!,buttons=[...bar.querySelectorAll<HTMLButtonElement>('button.playback-icon,button.sound-toggle')].filter(button=>button.getClientRects().length),rects=buttons.map(button=>button.getBoundingClientRect());
+   const touch=buttons.map((button,i)=>{const r=rects[i],x=r.left+r.width/2,y=r.top+r.height/2;return [[x-21.75,y],[x+21.75,y],[x,y-21.75],[x,y+21.75]].every(([px,py])=>button.contains(document.elementFromPoint(px,py)));});
+   return {notice:notice.getBoundingClientRect().height,line:parseFloat(getComputedStyle(notice).lineHeight),widths:rects.map(rect=>rect.width),heights:rects.map(rect=>rect.height),gaps:rects.slice(1).map((rect,i)=>rect.left-rects[i].right),touch};
   });
-  expect(geometry.notice).toBeLessThanOrEqual(geometry.line+1);expect(geometry.widths.every(n=>n===36)).toBe(true);expect(geometry.heights.every(n=>n===36)).toBe(true);expect(geometry.gaps.every(n=>n>=12)).toBe(true);expect(geometry.touch.every(n=>n==='-4px')).toBe(true);
+  expect(geometry.notice).toBeLessThanOrEqual(geometry.line+1);expect(geometry.widths.every(n=>n===36)).toBe(true);expect(geometry.heights.every(n=>n===36)).toBe(true);expect(geometry.gaps.every(n=>n>=12)).toBe(true);expect(geometry.touch.every(Boolean),'Every control must receive input across its 44px target').toBe(true);
  }
  await page.setViewportSize({width:390,height:667});await page.screenshot({path:info.outputPath('compact-fullscreen-mobile.png')});expect((await new AxeBuilder({page}).include('#office-fullscreen').withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa','best-practice']).analyze()).violations).toEqual([]);
  const button=(await page.locator('#watch-settings-toggle').boundingBox())!;await page.mouse.click(button.x-3,button.y+button.height/2);await expect(page.locator('#watch-settings')).toBeVisible();await page.click('#watch-settings-close');await page.click('#office-fullscreen-exit');await expect(page.locator('#stop-reading')).toHaveCSS('width','36px');await page.click('#stop-reading');

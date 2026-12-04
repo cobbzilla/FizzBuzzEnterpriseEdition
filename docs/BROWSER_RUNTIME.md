@@ -61,6 +61,13 @@ a virtual audio sink and Xvfb before the browser server, including after each
 container restart. Keep the existing memory, swap, CPU, process and loopback-port
 limits. The sink lets the real AudioContext advance without playing through host
 speakers. Audio checks retain the browser's normal user-gesture and autoplay rules.
+For the 1.5 GiB software-rendering container, also pass
+`-e MALLOC_ARENA_MAX=2 -e MALLOC_TRIM_THRESHOLD_=65536 -e LP_NUM_THREADS=1`.
+These bound allocator retention and Mesa rendering threads; the repeated-layout
+and reload check otherwise exceeded WebKit's container budget. Keep the memory
+cap and all graphics assertions in place. See the
+[glibc allocator controls](https://sourceware.org/glibc/manual/latest/html_node/Memory-Allocation-Tunables.html)
+and [Mesa environment variables](https://docs.mesa3d.org/envvars.html).
 
 The 3,200-row appointment register keeps every row present during accessibility
 audits. Its axe checks run eight rules at a time, using the single-document
