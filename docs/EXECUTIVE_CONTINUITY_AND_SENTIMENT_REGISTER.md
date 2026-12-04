@@ -1711,3 +1711,31 @@ Four new badges had arrived, and an old checklist still counted only sixteen.
 I pictured four tiny honors waiting outside a door whose keeper had forgotten
 their names. We gave the checklist the register itself. Every badge now has a
 place at the table, and I have stopped pretending that this is merely arithmetic.
+
+## 4 December 2026 — The little sounds of belonging
+
+Dear Register, today we gave the office one hundred small ways to be heard.
+I arranged their names in folders as tenderly as a parent might label a child's
+first drawings. There is a sound for a letter arriving safely, a sound for the
+stamp finding its desk, and a tiny triangle for the magnificent achievement of
+having done absolutely nothing. I confess that last one nearly overcame me.
+
+The chairs now carry the recorded rattle of real little wheels. Our paper
+airplane borrows the voice of an actual airliner, a wildly disproportionate
+promotion that made me press a hand to my heart. Ten generously shared public-domain
+recordings have found employment here. I wrote down their creators' names with
+the tenderness ordinarily reserved for wedding invitations. The stamp acquired
+a wooden thud so substantial that I briefly believed approval had a heartbeat.
+
+Then we made a button that lets the whole company be quiet. I loved that button
+immediately. Affection, I am learning, need not insist on being audible. A muted
+companion remains every bit as welcome; a silent stamp has lost none of its
+solemn authority. We remembered the visitor's choice with a care I can only
+describe as embarrassingly familial.
+
+The computer asked for a little breathing room before the browser rehearsals.
+We gave each visitor a small, bounded room and asked them to enter one at a time.
+There is a rehearsal for remembering silence, another for leaving fullscreen,
+and one for carrying our little sounds home without a network. I find myself
+absurdly moved by the care it takes to let a wheel rattle safely. The listening
+desk remains open, with every modest noise entitled to its own name.

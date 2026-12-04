@@ -1,3 +1,4 @@
+import {soundCue} from './sound';
 import {request} from './runtime';
 import type {Companion} from '../catalog/bestiary';
 import {node} from './companion-story';
@@ -50,7 +51,7 @@ export class CompanionDesk {
   void companionPolicies().then(policies=>{const selected=new URL(location.href).searchParams.get('authority')||this.policy.value;this.policy.replaceChildren(...policies.map(p=>{const option=node('option',p.name);option.value=p.id;return option;}));if(policies.some(p=>p.id===selected))this.policy.value=selected;this.selectedPolicy=this.policy.value;this.policy.dataset.registryReady='true';this.updateAuthority();}).catch(error=>{this.status.textContent='Companion policy registry unavailable: '+error.message;});
  }
  beginRun(mandate:string){this.reset(mandate);this.discoveryRun=discoveryStore().beginRun();}
- completeRun(){this.discoveryRun?.complete();}
+ completeRun(){if(this.discoveryRun&&this.assigned.size)soundCue('companion-retained','retained:'+this.generation,'companions');this.discoveryRun?.complete();}
  withdrawRun(){this.generation++;this.discoveryRun?.withdraw();this.discoveryRun=undefined;}
  reset(mandate:string){this.completeRun();this.discoveryRun=undefined;this.mandate=mandate;this.generation++;this.visible.clear();this.assigned.clear();this.batches.clear();this.list.replaceChildren();this.lastSignature='';this.following=true;this.latest.hidden=true;this.status.textContent=this.enabled.checked?'Awaiting the first disclosed Fizz, Buzz or FizzBuzz.':'Companions are disabled.';}
  disclose(start:string,lines:readonly string[]){for(let i=0;i<lines.length;i++){this.visible.set((BigInt(start)+BigInt(i)).toString(),lines[i]);}while(this.visible.size>1000)this.visible.delete(this.visible.keys().next().value!);if(this.enabled.checked)void this.refresh();}

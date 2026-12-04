@@ -1,3 +1,5 @@
+import {soundCue} from './sound';
+import {productionSound} from './sound-office-model';
 import {officeRace,actOnRace} from './office-race';
 import {releaseAsset} from './release-assets';
 import {OfficeShotDirector,rebaseObservation} from './office-direction';
@@ -182,7 +184,7 @@ export class OfficeSupervisionDesk {
   return new Promise(resolve=>{
    const director=new OfficeShotDirector();step={...step,arriveMs:director.duration(step,officeEstate.current)};let layoutKey=layoutToken(officeEstate.current),arrivalFrames=director.minimumFrames(step,officeEstate.current);
    const clock=new ObservationClock(step);let shown=false,published=false,worked=false,manual=false,settled=false,clockAt=0;
-   const reportWork=()=>{if(worked)return;worked=true;if(this.mode==='mandate'&&step.source==='recorded')this.authority.worked?.(step);};
+   const reportWork=()=>{if(worked)return;worked=true;soundCue(productionSound(step),this.epoch+':'+step.id,'production');if(this.mode==='mandate'&&step.source==='recorded')this.authority.worked?.(step);};
    const finish=(ok:boolean)=>{if(settled)return;settled=true;this.scheduler.cancel();if(this.cancelFrame===cancel)this.cancelFrame=undefined;resolve(ok);};
    const cancel=()=>finish(false);this.cancelFrame=cancel;
    const frame=(now:number)=>{

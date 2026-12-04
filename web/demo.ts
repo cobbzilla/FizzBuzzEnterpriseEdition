@@ -1,3 +1,7 @@
+import {initializeSound,demoSound,soundCue} from './sound';
+import {installOfficeSounds} from './sound-office';
+import {installControlSounds} from './sound-controls';
+import {SoundRecognition} from './sound-recognition';
 import {officeEstate} from './office-estate';
 import {ChairRaceDesk,setRacePaused} from './office-race';
 import {officeIncidents} from './office-incidents';
@@ -26,6 +30,8 @@ import {DemoWorkspace} from './demo-workspace';
 import {PersonnelExperiment} from './personnel-experiment';
 import {playbackIcon} from './playback-controls';
 import {onDemoPage} from './site-navigation';
+initializeSound();
+let recognition:SoundRecognition|undefined;
 const runForm = byId<HTMLFormElement>('run-form');
 const limitInput = byId<HTMLInputElement>('limit');
 const speedControl = byId<HTMLSelectElement>('display-speed');
@@ -56,12 +62,13 @@ const office=new OfficeTourDesk();
 const supervision=new OfficeSupervisionDesk({reading:()=>reading,paused:()=>paused,pause:setReadingPaused,wake:()=>{wakeReading?.();readingControls();},notice:text=>setText('run-status',text),worked:step=>{if(productionActive&&activityMode==='mandate')portfolio.observeWork(step.event,step.id);}});
 officeEstate.subscribe(event=>{if(event.kind!=='progress'){wakeReading?.();}});
 const reorganizationPanels=[new ReorganizationPanel(byId('supervision-reorganization')),new ReorganizationPanel(byId('office-reorganization'))];
-const companions=new CompanionDesk({remember:discovery=>{office.remember(discovery);supervision.remember(discovery);workspace?.remember(discovery);aviation?.remember(discovery);heists?.remember(discovery);},clearCompanions:()=>{office.clearCompanions();supervision.clearCompanions();workspace?.clearCompanions();heists?.clear();aviation?.clear();races?.clear();},authorityHeld:()=>officeIncidents.active||officeEstate.moving,subscribeAuthority:listener=>{officeIncidents.subscribe(listener);officeEstate.subscribe(event=>{if(event.kind!=='progress')listener();});}});
+const companions=new CompanionDesk({remember:discovery=>{if(productionActive&&activityMode==='mandate')recognition?.remember(discovery);office.remember(discovery);supervision.remember(discovery);workspace?.remember(discovery);aviation?.remember(discovery);heists?.remember(discovery);},clearCompanions:()=>{office.clearCompanions();supervision.clearCompanions();workspace?.clearCompanions();heists?.clear();aviation?.clear();races?.clear();},authorityHeld:()=>officeIncidents.active||officeEstate.moving,subscribeAuthority:listener=>{officeIncidents.subscribe(listener);officeEstate.subscribe(event=>{if(event.kind!=='progress')listener();});}});
 const portfolio=new PortfolioDesk();
+recognition=new SoundRecognition(portfolio);
 highScoreDesk().attach(portfolio);
 new OfficeScoringAdapter(portfolio);
 const scoreFeedback=new ScoreFeedbackView(portfolio);
-const releasePointGains=portfolio.subscribePoints(event=>{scoreFeedback.event(event);supervision.points(event);office.points(event);});
+const releasePointGains=portfolio.subscribePoints(event=>{recognition?.points(event);scoreFeedback.event(event);supervision.points(event);office.points(event);});
 window.addEventListener('pagehide',event=>{if(!event.persisted){releasePointGains();scoreFeedback.dispose();}});
 let pendingPortfolio:Promise<void>=Promise.resolve();
 let currentLimit='15';
@@ -75,8 +82,11 @@ aviation=new PaperAviationDesk(()=>reading&&productionActive&&supervision.enable
 races=new ChairRaceDesk(()=>reading&&productionActive&&supervision.enabled&&!revealAll);
 workspace=new DemoWorkspace({placeChronicle:target=>chronicle.place(target)});
 initializePointsPreference();
+installOfficeSounds();installControlSounds();
 officeIncidents.subscribe(()=>{wakeReading?.();readingControls();});
 function discloseLines(start:string,lines:readonly string[]){
+ demoSound().setBulk(immediate()||lines.length>1);
+ if(lines.length===1&&!immediate())soundCue(lines[0]==='Fizz'?'output-fizz':lines[0]==='Buzz'?'output-buzz':lines[0]==='FizzBuzz'?'output-fizzbuzz':'output-number',portfolio.runId+':output:'+start,'output');
  const authority=companions.scoringAuthority(),mandate=currentLimit,owner=portfolio.runId;
  let finds:Awaited<ReturnType<typeof companions.scoringEvidence>>=[];
  pendingPortfolio=portfolio.disclose(start,lines,authority,async()=>{finds=await companions.scoringEvidence(start,lines,mandate,authority!);return finds;}).then(()=>{
@@ -97,6 +107,7 @@ async function observeLine(folio:Folio,sequence:number,publish:()=>void){
  return sequence===mandateSequence;
 }
 function readingControls() {
+  demoSound().setPaused(reading&&paused);
   workspace?.runActivity(productionActive||reading,reading&&paused,activityMode,officeIncidents.kind==='race'?'Chair Grand Prix · proceedings held':officeIncidents.kind==='flight'?'Paperwork airborne · proceedings held':officeIncidents.active?'Approval stamp missing · proceedings held':'');
   for(const panel of reorganizationPanels)panel.setReading(reading);
   stopButton.setAttribute('aria-disabled', String(!reading));
@@ -112,6 +123,7 @@ function setReadingPaused(value:boolean){
   if (!reading) return;
   if(paused===value)return;
   paused = value;
+  demoSound().setPaused(value);soundCue(value?'mandate-paused':'mandate-resumed',undefined,'ui');
   setHeistPaused(value);
   setRacePaused(value);
   const office=supervision.enabled?byId('supervision-current').querySelector('strong')?.textContent:undefined;
@@ -123,13 +135,14 @@ pauseButton.addEventListener('click',()=>setReadingPaused(!paused));
 revealButton.addEventListener('click', () => {
   if (!reading) return;
   supervision.disable();
+  demoSound().setPaused(false);demoSound().setBulk(true);
   revealAll = true; paused = false;setHeistPaused(false);setRacePaused(false); wakeReading?.();
 });
 speedControl.addEventListener('change', () => wakeReading?.());
 function followLatest() { if (followOutput.checked) byId('output').scrollTop = byId('output').scrollHeight; }
 followOutput.addEventListener('change', followLatest);
 readingControls();
-function finishProduction(status:'completed'|'stopped'|'interrupted'='completed'){productionActive=false;portfolio.finish(status);companions.completeRun();heists?.complete();aviation?.complete();races?.complete();}
+function finishProduction(status:'completed'|'stopped'|'interrupted'='completed'){const wasActive=productionActive;demoSound().setPaused(false);productionActive=false;if(wasActive)soundCue(status==='completed'?(currentLimit==='0'?'mandate-zero-completed':'mandate-completed'):status==='stopped'?'mandate-stopped':'runtime-request-failed',portfolio.runId+':finish','ui');portfolio.finish(status);companions.completeRun();heists?.complete();aviation?.complete();races?.complete();}
 
 
 const autocorrect = byId<HTMLInputElement>('numeric-autocorrect');
@@ -157,6 +170,7 @@ autocorrect.addEventListener('change',()=>{inspectMagnitude();limitInput.removeA
 function validateLimit() {
  const limit=inspectMagnitude();
  if(limit===null) {
+  soundCue('mandate-rejected',undefined,'ui');
   limitInput.setAttribute('aria-invalid','true');setText('limit-error','Enter a non-negative whole number using digits 0–9.');limitInput.focus();return null;
  }
  limitInput.removeAttribute('aria-invalid');setText('limit-error','');return limit;
@@ -308,6 +322,7 @@ async function runMandate(event: Event) {
   const limit = validateLimit();
   if (limit === null) return;
   const sequence = ++mandateSequence;
+  demoSound().begin();
   heists?.cancel();aviation?.cancel();races?.cancel();officeEstate.finish();
   if(productionActive)companions.withdrawRun();
   workspace!.commitDraft(String(limit));
@@ -315,6 +330,8 @@ async function runMandate(event: Event) {
   companions.beginRun(String(limit));productionActive=true;
   officeIncidents.begin(String(limit));heists?.begin(String(limit));aviation?.begin(String(limit));races?.begin(String(limit));
   wakeReading?.(); reading = false; streaming=false;activityMode='mandate';manualStep=false;inspection=undefined;lastPlayback=undefined;receivedPacket=undefined;currentLimit=String(limit);supervision.begin(currentLimit);readingControls();personnel.setPlaybackAvailable(false);personnel.loading();chronicle.begin(currentLimit);office.begin(currentLimit);
+  soundCue('mandate-authorized',portfolio.runId+':start','ui');
+  demoSound().preloadGroup('production');demoSound().preloadGroup('companions');demoSound().preloadGroup('recognition');
   precedent.waiting(typeof limit==='bigint'||limit>1000);
   byId('output').setAttribute('aria-busy', 'true');
   setText('run-status', supervision.enabled&&String(limit).length>24?`The committee is considering a ${String(limit).length}-digit mandate…`:`The committee is considering ${limit} numbers…`);
@@ -334,6 +351,7 @@ async function runMandate(event: Event) {
     if (sequence !== mandateSequence) return;
     receivedPacket=packet;portfolio.receive(scoringEvidence(packet.work,'1',text?text.trimEnd().split(/\r?\n/).length:0,currentLimit));chronicle.receive(packet);office.receive(packet);supervision.receive(packet,'1',text?text.trimEnd().split(/\r?\n/).length:0);
     precedent.mandate(packet.precedent,packet.cache);
+    if(packet.cache==='HIT')soundCue('runtime-cache-hit',portfolio.runId+':cache','production');
     setText('latency', `${Math.round(elapsed)} ms`);
     setText('cache-result', answer.headers.get('X-SlopBuzz-Cache') || 'UNKNOWN');
     setText('trace-result', answer.headers.get('X-SlopBuzz-Trace-Id') || 'UNAVAILABLE');

@@ -1,0 +1,214 @@
+{
+  "sampleRate": 48000,
+  "channels": 1,
+  "bits": 16,
+  "sources": [
+    {
+      "id": "rolling-chair",
+      "author": "slugore",
+      "title": "ROLLING CHAIR.wav",
+      "url": "https://freesound.org/people/slugore/sounds/94640/",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://cdn.freesound.org/previews/94/94640_1339305-hq.mp3",
+      "downloadFormat": "Public high-quality MP3 preview",
+      "downloadSha256": "327a2a340d9e5582fe222f7d270543f9d93c9cb5ecd3c3a49590ba47f46dafa0",
+      "retrieved": "2026-12-04",
+      "file": "rolling-chair.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 15,
+        "gain": 0.8998717239933947
+      },
+      "sha256": "536d30d6ba84bf70be56c881b1df0b918afcdb99127784603beac636ae854c42",
+      "bytes": 1440044
+    },
+    {
+      "id": "airliner-approach",
+      "author": "Heigh-hoo",
+      "title": "airliner_approach_1.aif",
+      "url": "https://freesound.org/people/Heigh-hoo/sounds/51490/",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://cdn.freesound.org/previews/51/51490_21830-hq.mp3",
+      "downloadFormat": "Public high-quality MP3 preview",
+      "downloadSha256": "47d9379ba2f6ca1c683030d0c882d376c24828b323b0a7bdc7f7b381d361a1d4",
+      "retrieved": "2026-12-04",
+      "file": "airliner-approach.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 16,
+        "gain": 0.697598193795795
+      },
+      "sha256": "92c0ed27b28cafc60648d12edf7207e097903b766ff3a8f87cb6cf942f17d866",
+      "bytes": 1536044
+    },
+    {
+      "id": "airliner-takeoff",
+      "author": "flood-mix",
+      "title": "Embraer 175: Take off and climb (more engine)",
+      "url": "https://freesound.org/people/flood-mix/sounds/504723/",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://cdn.freesound.org/previews/504/504723_7723777-hq.mp3",
+      "downloadFormat": "Public high-quality MP3 preview",
+      "downloadSha256": "ef7b09ccb83a03831ae3deed89ec10fec0fcf6b61d94dc7b43e94d566865d431",
+      "retrieved": "2026-12-04",
+      "file": "airliner-takeoff.wav",
+      "sourceExcerpt": {
+        "start": 10,
+        "duration": 13,
+        "gain": 0.8316191479980902
+      },
+      "sha256": "3422db48ec8ebe71e37fd056f343225661ab2bfecb9902430d98d2c3b2179728",
+      "bytes": 1248044
+    },
+    {
+      "id": "electric-fan",
+      "author": "Joseph SARDIN",
+      "title": "Electric fan #1",
+      "url": "https://bigsoundbank.com/electric-fan-1-s0078.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "https://bigsoundbank.com/licenses.html",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/bwf-en/0078.wav",
+      "downloadFormat": "Original BWF/WAV recording",
+      "downloadSha256": "719a268f568863167537c9ea4cd97601a0a0679ae7dd5f84082009ae8da80c94",
+      "retrieved": "2026-12-04",
+      "file": "electric-fan.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 3,
+        "gain": 1
+      },
+      "sha256": "e552a01e4f31c307668d3aefbee86a7318151cd0cd5d18b27d79ead5780788dd",
+      "bytes": 288044
+    },
+    {
+      "id": "laser-printer",
+      "author": "Joseph SARDIN",
+      "title": "Laser printer start",
+      "url": "https://bigsoundbank.com/laser-printer-start-s0394.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "https://bigsoundbank.com/licenses.html",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/bwf-en/0394.wav",
+      "downloadFormat": "Original BWF/WAV recording",
+      "downloadSha256": "44f8bc7da9570b0032f0c4fd53d856333bd5f08865469a0c837143c4f48786d5",
+      "retrieved": "2026-12-04",
+      "file": "laser-printer.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 12,
+        "gain": 1
+      },
+      "sha256": "eadf6669ca0b0ef5b509efdf5efcd72b8181e242d373f16f6cb5e6cb60c822fa",
+      "bytes": 1152044
+    },
+    {
+      "id": "chair-on-tile",
+      "author": "Joseph SARDIN",
+      "title": "Chair",
+      "url": "https://bigsoundbank.com/chair-s0666.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "https://bigsoundbank.com/licenses.html",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/bwf-en/0666.wav",
+      "downloadFormat": "Original BWF/WAV recording",
+      "downloadSha256": "13abaf29fc0e189d760b9307a465a2f2f59ac898efa3693561d2bd1d65512988",
+      "retrieved": "2026-12-04",
+      "file": "chair-on-tile.wav",
+      "sourceExcerpt": {
+        "start": 43,
+        "duration": 9.5,
+        "gain": 1
+      },
+      "sha256": "5d38188e2f65b03a6b9d3840c915c785b6d72923716547e5a97ea9740ae1ca8b",
+      "bytes": 912044
+    },
+    {
+      "id": "typewriter-typing",
+      "author": "Joseph SARDIN",
+      "title": "Typewriter #1",
+      "url": "https://bigsoundbank.com/typewriter-s1065.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "https://bigsoundbank.com/licenses.html",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/bwf-en/1065.wav",
+      "downloadFormat": "Original BWF/WAV recording",
+      "downloadSha256": "7b841e2b0b7fd3ec3b8545271647f45b5611b336a4c83c2049a7b91b2bd69ad6",
+      "retrieved": "2026-12-04",
+      "file": "typewriter-typing.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 4,
+        "gain": 0.95
+      },
+      "sha256": "a89c167b4bb13c120b3bcae702ba9bcb4dcc3099485ec12596d7c986e6f2e09a",
+      "bytes": 384044
+    },
+    {
+      "id": "drawer-open",
+      "author": "Joseph SARDIN",
+      "title": "Wooden drawer, opening",
+      "url": "https://bigsoundbank.com/wooden-drawer-opening-s1499.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "https://bigsoundbank.com/licenses.html",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/bwf-en/1499.wav",
+      "downloadFormat": "Original BWF/WAV recording",
+      "downloadSha256": "773b4f1bbc16abf5e1cec240ee69ecc87d35ea54e7d17cebc68a33ce2e8a515b",
+      "retrieved": "2026-12-04",
+      "file": "drawer-open.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 1.12,
+        "gain": 0.9500001132488385
+      },
+      "sha256": "60f950929f08028270b15dc79b85d59a6920e732874353c1f92737351a5ceadb",
+      "bytes": 107564
+    },
+    {
+      "id": "drawer-close",
+      "author": "Joseph SARDIN",
+      "title": "Wooden drawer, closing",
+      "url": "https://bigsoundbank.com/wooden-drawer-closing-s1500.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "https://bigsoundbank.com/licenses.html",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/bwf-en/1500.wav",
+      "downloadFormat": "Original BWF/WAV recording",
+      "downloadSha256": "dd13396875e76471ada2b4f5ac124646ab9bb85cd2c592b0eedc54942e4d3f0a",
+      "retrieved": "2026-12-04",
+      "file": "drawer-close.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 1.33,
+        "gain": 0.9500001132488385
+      },
+      "sha256": "3bb5de421d1b2091ca15c3691ecb88ff0555bc0766fa15e77d02fb0b7644165d",
+      "bytes": 127724
+    },
+    {
+      "id": "typewriter-key",
+      "author": "Joseph SARDIN",
+      "title": "Typewriter, Key",
+      "url": "https://bigsoundbank.com/typewriter-key-s2842.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "https://bigsoundbank.com/licenses.html",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/bwf-en/2842.wav",
+      "downloadFormat": "Original BWF/WAV recording",
+      "downloadSha256": "62e1b661fc6ef01afbe296d51a574e9d84951fb5f9799b06fcbd9430b809f4e3",
+      "retrieved": "2026-12-04",
+      "file": "typewriter-key.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 1,
+        "gain": 0.9500951385398356
+      },
+      "sha256": "ca27e4aabde7724482db4e7a57ed1d4378006fc956e8ea51b16511fba5a03a2e",
+      "bytes": 96044
+    }
+  ]
+}

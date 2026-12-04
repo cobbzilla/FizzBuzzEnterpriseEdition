@@ -26,6 +26,15 @@ repeatable checks and remaining assistive-technology testing.
 
 See [Audience Measurement](docs/ANALYTICS.md) for optional PostHog configuration and dashboards.
 
+The demo includes 100 sound effects, including 26 edited from CC0 recordings,
+enabled by default after the first
+browser interaction. Speaker buttons in the demo and fullscreen share one saved
+mute setting; Options includes volume. Review the named WAV files in
+[`sound-effects/`](sound-effects/README.md), run `pnpm sounds:preview` to listen at
+http://localhost:18091/, or visit `/sound-effects/` in a built static release.
+The [audio decision](docs/ADR-0049-audible-business.md) documents playback limits,
+offline assets and verification. `pnpm test:sounds` validates the library.
+
 ## FizzBuzz
 
 FizzBuzz is a game that has gained in popularity as a programming assignment to

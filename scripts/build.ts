@@ -7,6 +7,8 @@ import {generateCompanions} from './generate-companions.ts';
 import {analyticsConfig} from './analytics-config.ts';
 import {sourceIdentity} from './source-identity.ts';
 import {scoringGuideTemplates} from './scoring-guide.ts';
+import {generateSounds} from './generate-sounds.ts';
+await generateSounds();
 await generateCompanions();
 const analytics = await analyticsConfig();
 const run = (command: string, args: string[]) => execFileSync(command, args, {stdio:'inherit'});
@@ -29,6 +31,10 @@ await mkdir('dist/assets', {recursive:true});
 await mkdir('dist/reset',{recursive:true});
 await cp('src/main/resources/web/reset.js','dist/reset/reset.js');
 const assets = `assets/${identity}/`;
+await cp('sound-effects',`dist/${assets}sounds`,{recursive:true});
+await mkdir('dist/sound-effects',{recursive:true});
+const soundReview=(await readFile('sound-effects/review.html','utf8')).replace('<html lang="en">',`<html lang="en" data-sound-base="../${assets}sounds/">`).replace('href="review.css"',`href="../${assets}sounds/review.css"`).replace('src="review.js"',`src="../${assets}sounds/review.js"`).replace('href="manifest.json"',`href="../${assets}sounds/manifest.json"`);
+await writeFile('dist/sound-effects/index.html',soundReview);
 await cp('browser/target/gate/wasm', `dist/${assets}wasm`, {recursive:true});
 await cp('browser/target/gate/js', `dist/${assets}js`, {recursive:true});
 const officeBytes=await readFile('src/main/resources/web/office-world.js');
@@ -92,7 +98,7 @@ async function files(directory: string): Promise<string[]> {
   } return result;
 }
 const paths = await files('dist');
-paths.push('high-scores/','department-of-improbable-appointments/', 'bestiary/', '', 'demo/', 'api/', 'changelog/', 'continuity-register/', 'response/', 'validation/', 'about/', 'company-history/', 'accessibility/');
+paths.push('sound-effects/','high-scores/','department-of-improbable-appointments/', 'bestiary/', '', 'demo/', 'api/', 'changelog/', 'continuity-register/', 'response/', 'validation/', 'about/', 'company-history/', 'accessibility/');
 paths.push(...scoringPages.map(([,folder])=>folder+'/'));
 // Evidence can arrive after the first preview of the same source revision.
 // Give that complete bundle a new cache so installed previews receive the sealed report.

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sound Effects · Department of Audible Business</title><link rel="stylesheet" href="review.css"></head><body><main>
+<header><p class="eyebrow">SlopFizzBuzz · Department of Audible Business · Revision 4</p><h1>Real wheels. Real jets. A very small office.</h1><p>26 effects now use 10 public-domain recordings: chair casters, jet airliners, a laser printer, a fan, typewriter keys and wooden drawers. Start with Recorded wheels &amp; aircraft, then Recorded office objects. The remaining effects retain paper sounds, comic surprises and musical rewards. Every filename is a downloadable WAV; recorded effects include source and license links.</p></header>
+<section class="controls" aria-label="Listening controls">
+<label>Find a sound<input id="search" type="search" placeholder="Try stamp, chair, coffee…"></label>
+<label>Department<select id="group"><option value="">All departments</option></select></label>
+<label>Playback level<select id="mode"><option value="demo">In-demo mix</option><option value="raw">Raw recording</option></select></label>
+<label>Review volume<input id="volume" type="range" min="0" max="100" value="35"></label>
+<button id="play-group" type="button">Play matching sounds</button><button id="stop" type="button">Stop listening</button></section>
+<section class="sequences" aria-label="Example sequences"><strong>Hear a sequence</strong><div id="sequences"></div></section>
+<p id="status" role="status" aria-live="polite">Choose a sound to begin. Nothing plays automatically.</p><p id="count"></p>
+<div class="table-scroll"><table><caption>100 WAV files · 26 from recordings · 74 synthesized · 48 kHz mono</caption><thead><tr><th scope="col">Effect</th><th scope="col">What you will hear</th><th scope="col">Length</th><th scope="col">Listen</th></tr></thead><tbody id="effects"></tbody></table></div>
+<footer><p>Playback is separate from the demo’s mute preference. Only one review sound plays at once. Sequence previews use deliberate pauses; the live demo also limits repetitive sounds and cancels stale events.</p><a href="manifest.json">Download the complete catalogue</a> · <a id="source-credits" href="SOURCES.md">Recording credits and edits</a></footer>
+</main><script type="module" src="review.js"></script></body></html>

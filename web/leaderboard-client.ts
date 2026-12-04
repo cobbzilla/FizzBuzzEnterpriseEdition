@@ -101,6 +101,7 @@ export class LeaderboardClient {
       this.attempted.add(receipt.run.id);this.persistFinals();
       const result=await this.request<SubmissionResult>('/runs/'+receipt.run.id,'PUT',receipt);
       if(epoch!==this.epoch)return;
+      if(!this.accepted.has(receipt.run.id)&&!this.restored.has(receipt.run.id)&&receipt.run.id===this.state.current?.id&&typeof document!=='undefined')document.dispatchEvent(new CustomEvent('leaderboard-sound',{detail:{kind:'submitted',run:receipt.run.id}}));
       this.accepted.set(receipt.run.id,result.acceptedSequence);this.apply(result);
       if((this.queue.get(receipt.run.id)?.sequence||0)<=result.acceptedSequence)this.queue.delete(receipt.run.id);
       if(!this.queue.has(receipt.run.id)&&(receipt.run.status!=='active'||this.restored.has(receipt.run.id))){this.attempted.delete(receipt.run.id);this.restored.delete(receipt.run.id);}
@@ -117,7 +118,7 @@ export class LeaderboardClient {
     if(receipt){
      if(now-this.lastCheck>=5000||this.state.qualification?.runId!==current?.id){
       const result=await this.request<QualificationResult>('/check','POST',receipt);this.lastCheck=now;
-      if(this.state.current?.id===result.runId&&this.state.current.revision===result.sequence){this.state.qualification=result;if((result.qualifiesAny??result.qualifies)&&this.state.choice==='undecided')this.state.invitation=true;}
+      if(this.state.current?.id===result.runId&&this.state.current.revision===result.sequence){if((result.qualifiesAny??result.qualifies)&&!(this.state.qualification?.qualifiesAny??this.state.qualification?.qualifies)&&typeof document!=='undefined')document.dispatchEvent(new CustomEvent('leaderboard-sound',{detail:{kind:'qualified',run:result.runId}}));this.state.qualification=result;if((result.qualifiesAny??result.qualifies)&&this.state.choice==='undecided')this.state.invitation=true;}
      }
     }
    }

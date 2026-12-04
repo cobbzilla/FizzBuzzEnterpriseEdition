@@ -24,6 +24,10 @@ final class StaticSiteHandler implements HttpHandler {
 
 	StaticSiteHandler() {
 		final Map<String, Asset> loaded = new HashMap<String, Asset>();
+        final String soundFiles = new String(asset("/web/sounds/files.txt", "text/plain", false).bytes, StandardCharsets.UTF_8);
+        for (String sound : soundFiles.split("\n")) {
+            if (sound.matches("[a-z-]+/[a-z-]+\\.wav")) loaded.put("/assets/sounds/" + sound, asset("/web/sounds/" + sound, "audio/wav", false));
+        }
         final String token = System.getenv("POSTHOG_TOKEN");
         final boolean analyticsEnabled = "true".equals(System.getenv("SLOPBUZZ_ANALYTICS_ENABLED")) && token != null && token.matches("phc_[A-Za-z0-9_-]+");
         final String release = System.getenv("SLOPBUZZ_RELEASE_SHA");

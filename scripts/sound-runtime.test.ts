@@ -1,0 +1,71 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DemoSound,initializeSound} from '../web/sound.ts';
+import {soundById,type SoundId} from '../web/sound-catalog.ts';
+
+/** Exercise lifecycle/cancellation against an instrumented audio device, without launching a browser. */
+async function harness(run:(h:{audio:DemoSound;document:EventTarget&{hidden:boolean;body:{dataset:Record<string,string>};documentElement:{dataset:Record<string,string>}};contexts:Device[];played:string[];advance(ms:number):void;hold(id:SoundId):()=>void;settle():Promise<void>})=>Promise<void>){
+ const originals=new Map<string,PropertyDescriptor|undefined>();let time=0;
+ const set=(name:string,value:unknown)=>{originals.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{value,configurable:true,writable:true});};
+ const doc=Object.assign(new EventTarget(),{hidden:false,body:{dataset:{sitePage:'demo',desk:'observe'} as Record<string,string>},documentElement:{dataset:{} as Record<string,string>},hasFocus:()=>true,querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null});
+ const host=new EventTarget(),stored=new Map<string,string>(),contexts:Device[]=[],played:string[]=[],holds=new Map<string,Promise<void>>();
+ class Context extends Device {constructor(){super();contexts.push(this);}}
+ set('window',host);set('document',doc);set('localStorage',{getItem:(key:string)=>stored.get(key)||null,setItem:(key:string,value:string)=>stored.set(key,value)});set('performance',{now:()=>time});set('AudioContext',Context);
+ set('fetch',async(input:URL)=>{const id=input.pathname.split('/').at(-1)!.replace('.wav','');await holds.get(id);const body=new ArrayBuffer(4);new DataView(body).setFloat32(0,soundById.get(id as SoundId)!.duration);return new Response(body);});
+ doc.addEventListener('sound-played',event=>played.push((event as CustomEvent).detail.id));
+ const audio=initializeSound();const settle=async()=>{for(let i=0;i<4;i++)await new Promise<void>(resolve=>setImmediate(resolve));};
+ try{audio.setEnabled(true);await settle();await run({audio,document:doc,contexts,played,advance(ms){time+=ms;},hold(id){let release!:()=>void;holds.set(id,new Promise<void>(resolve=>{release=resolve;}));return release;},settle});}
+ finally{audio.dispose();await settle();for(const [name,descriptor]of originals){if(descriptor)Object.defineProperty(globalThis,name,descriptor);else Reflect.deleteProperty(globalThis,name);}}
+}
+class Device {
+ state='suspended';currentTime=0;destination={};sources:Source[]=[];
+ resume(){this.state='running';return Promise.resolve();}suspend(){this.state='suspended';return Promise.resolve();}close(){this.state='closed';return Promise.resolve();}
+ createGain(){return {gain:{value:1,setValueAtTime(){},setTargetAtTime(){},cancelScheduledValues(){}},connect(){},disconnect(){}};}
+ createBufferSource(){const source=new Source();this.sources.push(source);return source;}
+ decodeAudioData(bytes:ArrayBuffer){const duration=new DataView(bytes).getFloat32(0);return Promise.resolve({length:Math.round(duration*48000),numberOfChannels:1,duration});}
+}
+class Source {buffer:unknown;loop=false;onended?:()=>void;started=false;stopped=false;connect(){}disconnect(){}start(){this.started=true;}stop(){this.stopped=true;this.onended?.();}}
+
+test('one shared context starts a loop, mute stops it immediately and unmute resumes only the current loop',()=>harness(async h=>{
+ assert.equal(initializeSound(),h.audio);assert.equal(h.contexts.length,1);
+ h.audio.loop('office-footsteps-loop','walking');await h.settle();assert.deepEqual(h.played,['office-footsteps-loop']);
+ h.audio.setEnabled(false);assert.equal(h.document.documentElement.dataset.soundVoices,'0');assert(h.contexts[0].sources.every(s=>s.stopped));
+ h.audio.setEnabled(true);await h.settle();assert.deepEqual(h.played,['office-footsteps-loop','office-footsteps-loop']);
+ h.audio.stopScope('walking');assert.equal(h.document.documentElement.dataset.soundVoices,'0');
+}));
+test('muting or replacing an activity invalidates its in-flight download',()=>harness(async h=>{
+ const release=h.hold('prop-coffee-pour');const playing=h.audio.play('prop-coffee-pour','late','tour');await h.settle();h.audio.setEnabled(false);release();await playing;assert.deepEqual(h.played,[]);
+ h.audio.setEnabled(true);await h.settle();const nextRelease=h.hold('prop-whiteboard-scribble'),next=h.audio.play('prop-whiteboard-scribble','replacement','tour');await h.settle();h.audio.begin();nextRelease();await next;assert.deepEqual(h.played,[]);
+}));
+test('a stale recording never sounds late and cannot accumulate a playback backlog',()=>harness(async h=>{
+ const release=h.hold('prop-coffee-pour'),pending=h.audio.play('prop-coffee-pour','stale','tour');await h.settle();h.advance(351);release();await pending;assert.deepEqual(h.played,[]);
+ await h.audio.play('output-fizz','next','output');assert.deepEqual(h.played,['output-fizz']);
+}));
+test('pause and hidden-page transitions stop all scene voices without replaying missed events',()=>harness(async h=>{
+ await h.audio.play('output-fizz','first','output');h.audio.setPaused(true);assert.equal(h.document.documentElement.dataset.soundVoices,'0');
+ await h.audio.play('output-buzz','paused','output');h.audio.setPaused(false);h.advance(1000);await h.audio.play('output-buzz','paused','output');assert.deepEqual(h.played,['output-fizz']);
+ h.document.hidden=true;h.document.dispatchEvent(new Event('visibilitychange'));await h.audio.play('badge-unlocked','hidden','recognition');
+ h.document.hidden=false;h.document.dispatchEvent(new Event('visibilitychange'));await h.settle();await h.audio.play('badge-unlocked','hidden','recognition');assert.deepEqual(h.played,['output-fizz']);
+}));
+test('six voices is a hard limit and a major award can replace a routine voice',()=>harness(async h=>{
+ const ids:SoundId[]=['output-fizz','ui-panel-open','ui-panel-close','mandate-authorized','prop-gavel-tap','heist-caught'];
+ for(const id of ids)await h.audio.play(id,id,'ui');assert.equal(h.document.documentElement.dataset.soundVoices,'6');
+ await h.audio.play('badge-unlocked','badge','ui');assert.equal(h.document.documentElement.dataset.soundVoices,'6');assert(h.played.includes('badge-unlocked'));assert.equal(h.contexts[0].sources.filter(s=>s.started&&!s.stopped).length,6);
+}));
+test('bulk presentation suppresses ordinary output while completion remains audible',()=>harness(async h=>{
+ h.audio.setBulk(true);await h.audio.play('output-number','one','output');await h.audio.play('mandate-completed','done','ui');assert.deepEqual(h.played,['mandate-completed']);
+}));
+test('reading another department suppresses production but retains direct user feedback',()=>harness(async h=>{
+ h.document.body.dataset.desk='evidence';await h.audio.play('printer-line','print','production');await h.audio.play('ui-paper-inspect','inspect','ui');assert.deepEqual(h.played,['ui-paper-inspect']);
+}));
+test('dispose stops sources, closes the device and prevents future playback',()=>harness(async h=>{
+ await h.audio.play('output-fizz','fizz','output');h.audio.dispose();assert.equal(h.contexts[0].state,'closed');assert.equal(h.document.documentElement.dataset.soundVoices,'0');h.advance(1000);await h.audio.play('output-buzz','buzz','output');assert.deepEqual(h.played,['output-fizz']);
+}));
+test('incident completion remains audible after its panel closes, only in office departments',()=>harness(async h=>{
+ await h.audio.play('flight-land','arrival','office-completion');assert.deepEqual(h.played,['flight-land']);
+ h.document.body.dataset.desk='evidence';h.advance(1000);await h.audio.play('heist-stamp-returned','return','office-completion');assert.deepEqual(h.played,['flight-land']);
+}));
+test('a device failure cannot reject business playback or leave a voice behind',()=>harness(async h=>{
+ h.contexts[0].createBufferSource=()=>{throw new Error('Audio device disconnected');};
+ await assert.doesNotReject(h.audio.play('output-fizz','device-failure','output'));assert.deepEqual(h.played,[]);assert.equal(h.document.documentElement.dataset.soundVoices,'0');
+}));

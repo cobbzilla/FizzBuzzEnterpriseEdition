@@ -5,6 +5,44 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-04 — `slopbuzz-audible-business`
+
+**Enterprise Acoustic Capability and Discretionary Silence Governance.**
+Established a catalogue of one hundred individually named audio assets
+covering numerical proceedings, companion appointments, financial recognition,
+extraordinary office operations and stakeholder interaction. Furnished a local
+listening gallery with category selection, file downloads, comparative playback
+levels and representative operating sequences. Issued reproducible source
+recipes and a complete asset integrity manifest.
+
+Recommissioned the acoustic catalogue following stakeholder listening review:
+assigned material-specific impacts, paper handling, mechanisms, engine noise,
+comic effects and selective musical recognition to their respective operations.
+Ratified substantive stamp thuds, disproportionate jet propulsion for paper
+aircraft and a brass celebration for successful thief interception. Added focused
+listening sequences while preserving established asset names.
+
+Replaced twenty-six effects with edits of ten CC0 field recordings following
+further listening review: actual chair casters, jet airliners, printers, fans,
+typewriters and drawers. Based stamp thuds on recorded wooden impacts. Pinned
+source excerpts, creator credits, licenses, download hashes and edit instructions;
+added direct source links and focused recording sequences to the gallery.
+
+Consolidated acoustic authority into one default-enabled service, with a
+persistent mute election, configurable volume and synchronized controls across
+the demonstration and fullscreen facilities. Ratified browser interaction
+admission, finite concurrent voices, routine-event quotas, incident ownership,
+stale-notice refusal and suspension of offscreen activity. Preserved numerical
+correctness and earned-point custody independently of audio availability.
+
+Integrated immutable static distribution, offline caching and optional JVM asset
+delivery. Expanded automated qualification to inspect all waveforms,
+preference handling, event admission and incident transitions. Extended serial
+browser qualification to cover actual audio decoding, persistent silence,
+fullscreen controls, delayed-download cancellation and offline recordings.
+Public release checks now inspect the gallery and wheel/aircraft assets in every
+supported browser engine. Resource limits and exact-artifact release gates apply.
+
 ## 2026-12-02 — `slopbuzz-office-chair-grand-prix`
 
 **Competitive Seated Mobility and Caster Governance.** Established naturally

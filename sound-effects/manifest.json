@@ -1,0 +1,1812 @@
+{
+  "schema": "slopbuzz-sound-library/v1",
+  "designRevision": 4,
+  "sampleRate": 48000,
+  "channels": 1,
+  "bits": 16,
+  "provenance": "26 effects edited from 10 CC0 recordings; 74 original synthesized effects. See sources.json and SOURCES.md for creators, licenses, source downloads and edits.",
+  "totalBytes": 7124720,
+  "effects": [
+    {
+      "id": "ui-button-click",
+      "group": "controls",
+      "description": "Accepted action: recorded typewriter key click",
+      "recipe": "key",
+      "duration": 0.12,
+      "file": "controls/ui-button-click.wav",
+      "gain": 0.4,
+      "priority": 2,
+      "cooldownMs": 70,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "typewriter-key",
+            "start": 0.145,
+            "length": 0.12
+          }
+        ],
+        "note": "Shortened recording of a mechanical key."
+      },
+      "bytes": 11564,
+      "sha256": "4b700adbdfa6ef8fdb0140c9d791f74cb7bcc4e94c7822e5a18809d5e5c430d5"
+    },
+    {
+      "id": "ui-toggle-on",
+      "group": "controls",
+      "description": "Enable an option: upward switch",
+      "recipe": "switch-up",
+      "duration": 0.16,
+      "file": "controls/ui-toggle-on.wav",
+      "gain": 0.4,
+      "priority": 2,
+      "cooldownMs": 70,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 15404,
+      "sha256": "df1851d0833871924191165bb1e0e7bce36843cf1314b6e4b70a896e4d469903"
+    },
+    {
+      "id": "ui-toggle-off",
+      "group": "controls",
+      "description": "Disable an option: downward switch",
+      "recipe": "switch-down",
+      "duration": 0.16,
+      "file": "controls/ui-toggle-off.wav",
+      "gain": 0.4,
+      "priority": 2,
+      "cooldownMs": 70,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 15404,
+      "sha256": "b3c1bab7bc1d51ba91f03fa0aabfcc251007c90b7b6b882ad4da86f13f38016d"
+    },
+    {
+      "id": "ui-panel-open",
+      "group": "controls",
+      "description": "Open a panel: brief folder rustle",
+      "recipe": "paper",
+      "duration": 0.28,
+      "file": "controls/ui-panel-open.wav",
+      "gain": 0.4,
+      "priority": 2,
+      "cooldownMs": 70,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 26924,
+      "sha256": "07b34598ee0650bafbdc07685f20236a967e42a91ebb435604c584412f270fb4"
+    },
+    {
+      "id": "ui-panel-close",
+      "group": "controls",
+      "description": "Close a panel: soft cardboard flap",
+      "recipe": "flap",
+      "duration": 0.2,
+      "file": "controls/ui-panel-close.wav",
+      "gain": 0.4,
+      "priority": 2,
+      "cooldownMs": 70,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 19244,
+      "sha256": "adf7d3cdc40a11e499e2cc88dcee1e346fe7ad2c220e605fee5b0b413893dab6"
+    },
+    {
+      "id": "ui-department-change",
+      "group": "controls",
+      "description": "Change department: index cards shuffled and tapped flat",
+      "recipe": "shuffle",
+      "duration": 0.32,
+      "file": "controls/ui-department-change.wav",
+      "gain": 0.4,
+      "priority": 2,
+      "cooldownMs": 70,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 30764,
+      "sha256": "294eb0bd13256f37ba3b1973e142b96e73f057d29d0b1bbef198df9e1ba5bdc8"
+    },
+    {
+      "id": "ui-paper-inspect",
+      "group": "controls",
+      "description": "Inspect evidence: crisp page turn and fingertip contact",
+      "recipe": "paper",
+      "duration": 0.4,
+      "file": "controls/ui-paper-inspect.wav",
+      "gain": 0.4,
+      "priority": 2,
+      "cooldownMs": 70,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 38444,
+      "sha256": "05ae81b5039d1aea472575533d8d4504f74bd88a9366124866cd1225f347b467"
+    },
+    {
+      "id": "ui-copy-confirmed",
+      "group": "controls",
+      "description": "Copy succeeded: recorded mechanical key and return",
+      "recipe": "key",
+      "duration": 0.25,
+      "file": "controls/ui-copy-confirmed.wav",
+      "gain": 0.4,
+      "priority": 2,
+      "cooldownMs": 70,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "typewriter-key",
+            "start": 0.145,
+            "length": 0.22,
+            "rate": 0.92
+          }
+        ],
+        "note": "Mechanical key and its return; slightly slowed."
+      },
+      "bytes": 24044,
+      "sha256": "a49672235f60bfc6c5641d6ee3433eb98e1c1db7533da3251f68b04d89b9028d"
+    },
+    {
+      "id": "mandate-authorized",
+      "group": "mandates",
+      "description": "Start a mandate: lever ratchet and decisive stamp thud",
+      "recipe": "authorize",
+      "duration": 0.8,
+      "file": "mandates/mandate-authorized.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 76844,
+      "sha256": "57adee88cb0e37e292f09f69ca2d0d87c13e47a46bee8d309445b413b98d564c"
+    },
+    {
+      "id": "mandate-paused",
+      "group": "mandates",
+      "description": "Pause: mechanism settling",
+      "recipe": "switch-down",
+      "duration": 0.25,
+      "file": "mandates/mandate-paused.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 24044,
+      "sha256": "50a537343ad66c353786976811e8b1fb4ea2b31de282b9055ae69e2cacb46349"
+    },
+    {
+      "id": "mandate-resumed",
+      "group": "mandates",
+      "description": "Resume: mechanism engaging",
+      "recipe": "switch-up",
+      "duration": 0.25,
+      "file": "mandates/mandate-resumed.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 24044,
+      "sha256": "3db5bc4448c6a13713b5793b21c1896f244d5f53b4d869e53bfc2fbf4d94c98b"
+    },
+    {
+      "id": "mandate-stopped",
+      "group": "mandates",
+      "description": "Stop: recorded wooden drawer closing with a thud",
+      "recipe": "drawer",
+      "duration": 0.95,
+      "file": "mandates/mandate-stopped.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "drawer-close",
+            "start": 0.22,
+            "length": 0.95
+          }
+        ],
+        "note": "Actual wooden drawer closing, including the final thud."
+      },
+      "bytes": 91244,
+      "sha256": "971437f775c3fb4889a1ff8d9957305e3154c7104963235456aa66480645676d"
+    },
+    {
+      "id": "mandate-completed",
+      "group": "mandates",
+      "description": "Complete: miniature corporate fanfare",
+      "recipe": "fanfare",
+      "duration": 1.4,
+      "file": "mandates/mandate-completed.wav",
+      "gain": 0.65,
+      "priority": 4,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 134444,
+      "sha256": "bc1db8103e603efa506b08e34de7cc3e3aa9306c5212f73518bbf0b0a66d04ca"
+    },
+    {
+      "id": "mandate-zero-completed",
+      "group": "mandates",
+      "description": "Produce nothing: one dignified triangle",
+      "recipe": "triangle",
+      "duration": 1.1,
+      "file": "mandates/mandate-zero-completed.wav",
+      "gain": 0.65,
+      "priority": 4,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 105644,
+      "sha256": "c2717c97ef491551885b29b3f47af80a7e9400bfbf2c226cb86b35294a7fc76d"
+    },
+    {
+      "id": "mandate-rejected",
+      "group": "mandates",
+      "description": "Invalid mandate: questioning wooden knocks",
+      "recipe": "objection",
+      "duration": 0.4,
+      "file": "mandates/mandate-rejected.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 38444,
+      "sha256": "1c663cb27091020160723e7d4e0ce698f7adc4c21261001e63cce7a23be61bab"
+    },
+    {
+      "id": "runtime-cache-hit",
+      "group": "mandates",
+      "description": "Reuse approved work: archive mechanism and one receipt bell",
+      "recipe": "memory",
+      "duration": 0.7,
+      "file": "mandates/runtime-cache-hit.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 67244,
+      "sha256": "b0998efdef09621601ec10538734d6bd503cd30d9aba9c41c5f7a751d982516c"
+    },
+    {
+      "id": "runtime-request-failed",
+      "group": "mandates",
+      "description": "Operation failed: subdued descending cue",
+      "recipe": "descending",
+      "duration": 0.6,
+      "file": "mandates/runtime-request-failed.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 57644,
+      "sha256": "608bb0a0743e776f2b7ccf565264d232293f81362ae285223dcdbcafada5f74c"
+    },
+    {
+      "id": "file-arrives",
+      "group": "production",
+      "description": "File reaches desk: short envelope slide and tray slap",
+      "recipe": "mail-pop",
+      "duration": 0.3,
+      "file": "production/file-arrives.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 180,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 28844,
+      "sha256": "10b810e65f182ff3e2b17077e060d51623ef0f83bd08467326bd862f01590973"
+    },
+    {
+      "id": "committee-vote",
+      "group": "production",
+      "description": "Ballot decision: wooden voting click",
+      "recipe": "wood",
+      "duration": 0.12,
+      "file": "production/committee-vote.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 180,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 11564,
+      "sha256": "b5e30c1bcc2c2567459839ff58b11b15effa5dc6fa2abf5174e082ccc001246e"
+    },
+    {
+      "id": "approval-stamp",
+      "group": "production",
+      "description": "Approval: stamp THUD made from a recorded wooden impact",
+      "recipe": "stamp",
+      "duration": 0.28,
+      "file": "production/approval-stamp.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 180,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "drawer-close",
+            "start": 0.92,
+            "length": 0.19,
+            "rate": 0.82,
+            "lowpassHz": 1400
+          }
+        ],
+        "note": "Recorded wooden closure thud, slowed and darkened for stamp Foley."
+      },
+      "bytes": 26924,
+      "sha256": "ef32cb10d8c71b15c1c872af1a6004f2532121df1e05a2c338f8f5ec69cf2391"
+    },
+    {
+      "id": "rejection-stamp",
+      "group": "production",
+      "description": "Rejection: two impatient recorded impact thuds",
+      "recipe": "reject",
+      "duration": 0.48,
+      "file": "production/rejection-stamp.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 180,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "drawer-close",
+            "start": 0.92,
+            "length": 0.17,
+            "rate": 0.9,
+            "lowpassHz": 1400
+          },
+          {
+            "source": "drawer-close",
+            "start": 0.92,
+            "length": 0.19,
+            "at": 0.21,
+            "rate": 0.82,
+            "lowpassHz": 1400
+          }
+        ],
+        "note": "Two edits of a recorded wooden impact, used as impatient stamp Foley."
+      },
+      "bytes": 46124,
+      "sha256": "5153195049c4ebb90ff7d12fe7b0e584584c15f0aec3ee6d03f6733c7be2a7d7"
+    },
+    {
+      "id": "personnel-hired",
+      "group": "production",
+      "description": "Number One hired: badge clip and warm welcome",
+      "recipe": "welcome",
+      "duration": 0.8,
+      "file": "production/personnel-hired.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 180,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 76844,
+      "sha256": "a9aa881bc617c942eb4bbbd3ff35d879469caaf28a5bcff12494a0c70dc389e0"
+    },
+    {
+      "id": "premises-survey",
+      "group": "production",
+      "description": "Survey premises: tape-measure ratchet and metal end stop",
+      "recipe": "tape",
+      "duration": 0.35,
+      "file": "production/premises-survey.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 180,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 33644,
+      "sha256": "325fcc045f090745efcb8d781656da5aad3ef523ddc9646aa68ce1e9dbe7a5a5"
+    },
+    {
+      "id": "premises-tenant-found",
+      "group": "production",
+      "description": "Invisible tenant found: curious plink",
+      "recipe": "curious",
+      "duration": 0.32,
+      "file": "production/premises-tenant-found.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 180,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 30764,
+      "sha256": "5c174e20a94aca62f9f41e148c98ee3b567a2a1a7b843047413e0eed8e5c4d53"
+    },
+    {
+      "id": "premises-eviction",
+      "group": "production",
+      "description": "Evict tenant: springy boing and departing whistle",
+      "recipe": "evict",
+      "duration": 0.45,
+      "file": "production/premises-eviction.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 180,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 43244,
+      "sha256": "d06490685207d90aeea6d78bd28e96912749b792f6dca54682338d50ed584e2d"
+    },
+    {
+      "id": "premises-lease",
+      "group": "production",
+      "description": "Issue lease: key jingle and paper seal",
+      "recipe": "lease",
+      "duration": 0.5,
+      "file": "production/premises-lease.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 180,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 48044,
+      "sha256": "a0acdd19346f1c104d19a9f00be640f457779fff509c25f12396129564f462ce"
+    },
+    {
+      "id": "glyph-requisition",
+      "group": "production",
+      "description": "Request letters: real mechanical typewriter clatter",
+      "recipe": "typewriter",
+      "duration": 0.7,
+      "file": "production/glyph-requisition.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 180,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "typewriter-typing",
+            "start": 2.1,
+            "length": 0.7
+          }
+        ],
+        "note": "Actual mechanical typing with its original uneven rhythm."
+      },
+      "bytes": 67244,
+      "sha256": "da00c3b988a95c0ff715c28cf1e8805c82f0b5bf99a39af99713fc2ffa775e51"
+    },
+    {
+      "id": "glyph-delivery",
+      "group": "production",
+      "description": "Receive letters: heavy cardboard crate lands and settles",
+      "recipe": "crate",
+      "duration": 0.3,
+      "file": "production/glyph-delivery.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 180,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 28844,
+      "sha256": "6288a15a10cdaa5f192836c84f80c9923814a70b8c90f0dfe701eac0605475b6"
+    },
+    {
+      "id": "glyph-accepted",
+      "group": "production",
+      "description": "Accept glyph: inspection tick",
+      "recipe": "wood",
+      "duration": 0.1,
+      "file": "production/glyph-accepted.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 180,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 9644,
+      "sha256": "8bfd07a2ed64049589c55173595c4f27bb9c43f628f7fd6bd2d036b3254ed067"
+    },
+    {
+      "id": "glyph-assembled",
+      "group": "production",
+      "description": "Assemble word: irregular plastic snap-fit clicks",
+      "recipe": "assembly",
+      "duration": 0.45,
+      "file": "production/glyph-assembled.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 180,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 43244,
+      "sha256": "c0f2391114c159f829c9e3078411a05e41974f0d88943b18e04c7b6c9084a79f"
+    },
+    {
+      "id": "notary-seal",
+      "group": "production",
+      "description": "Notarize output: recorded mechanism click and heavy wooden thud",
+      "recipe": "seal",
+      "duration": 0.45,
+      "file": "production/notary-seal.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 180,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "typewriter-key",
+            "start": 0.145,
+            "length": 0.15,
+            "gain": 0.16
+          },
+          {
+            "source": "drawer-close",
+            "start": 0.92,
+            "length": 0.19,
+            "at": 0.14,
+            "rate": 0.75,
+            "lowpassHz": 1100
+          }
+        ],
+        "note": "Recorded mechanical click and weighted wooden impact, used as seal-press Foley."
+      },
+      "bytes": 43244,
+      "sha256": "2e16826e9dc98ea227925220f6e12700ffdb358b0e0d7295f2157b8c3aa12c55"
+    },
+    {
+      "id": "printer-line",
+      "group": "production",
+      "description": "Print completed line: actual Epson laser-printer mechanism",
+      "recipe": "printer",
+      "duration": 1.1,
+      "file": "production/printer-line.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 180,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "laser-printer",
+            "start": 7.1,
+            "length": 1.1
+          }
+        ],
+        "note": "Epson laser-printer mechanism; natural pitch and speed."
+      },
+      "bytes": 105644,
+      "sha256": "d6815b57b7886e5d35ef2538343c431c8c0b0e0bde0ea2b17e244710f3cccebf"
+    },
+    {
+      "id": "audit-filed",
+      "group": "production",
+      "description": "Append audit: recorded drawer travel and latch",
+      "recipe": "file",
+      "duration": 0.35,
+      "file": "production/audit-filed.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 180,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "drawer-close",
+            "start": 0.8,
+            "length": 0.35
+          }
+        ],
+        "note": "The final travel and latch of the recorded wooden drawer."
+      },
+      "bytes": 33644,
+      "sha256": "33715b25e70c0f6ed8e7dabc9718fd393f10051bb964ba247550b187cf0ecc02"
+    },
+    {
+      "id": "output-number",
+      "group": "output",
+      "description": "Disclose numeral: recorded Hermes typewriter strike",
+      "recipe": "key",
+      "duration": 0.14,
+      "file": "output/output-number.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 200,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "typewriter-key",
+            "start": 0.145,
+            "length": 0.14
+          }
+        ],
+        "note": "Recorded Hermes Precisa 305 key strike."
+      },
+      "bytes": 13484,
+      "sha256": "e295a47351c205b955308d865115eaf3792b1dccb3288e9581b01af87dd8b6dd"
+    },
+    {
+      "id": "output-fizz",
+      "group": "output",
+      "description": "Disclose Fizz: three rising bubble pops",
+      "recipe": "fizz",
+      "duration": 0.25,
+      "file": "output/output-fizz.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 200,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 24044,
+      "sha256": "1a8269c23b76ef555e2ccc4967a99d13aae8c06d5b99115f5f06df253e55f2dc"
+    },
+    {
+      "id": "output-buzz",
+      "group": "output",
+      "description": "Disclose Buzz: friendly rounded reed",
+      "recipe": "buzz",
+      "duration": 0.24,
+      "file": "output/output-buzz.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 200,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 23084,
+      "sha256": "d2b099b5481074f432b5796aad98c623b24fb7540b3634cc3f07e25af19d9532"
+    },
+    {
+      "id": "output-fizzbuzz",
+      "group": "output",
+      "description": "Disclose FizzBuzz: soda bubbles around a brief buzzy flutter",
+      "recipe": "fizzbuzz",
+      "duration": 0.42,
+      "file": "output/output-fizzbuzz.wav",
+      "gain": 0.38,
+      "priority": 1,
+      "cooldownMs": 200,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 40364,
+      "sha256": "5862f5ccbb6fbc8a3239ee7ad5251941613f34df67c16a4f0f0091433ff6d798"
+    },
+    {
+      "id": "companion-common",
+      "group": "companions",
+      "description": "Common appointment: friendly wooden pop",
+      "recipe": "wood",
+      "duration": 0.18,
+      "file": "companions/companion-common.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 17324,
+      "sha256": "5b5f6bea14993818beaffc9ed495cf0ce8e559168503af83a4cb5fb30812630d"
+    },
+    {
+      "id": "companion-uncommon",
+      "group": "companions",
+      "description": "Uncommon appointment: two mallet notes",
+      "recipe": "double",
+      "duration": 0.4,
+      "file": "companions/companion-uncommon.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 38444,
+      "sha256": "9c34857a0771de4fb92114f0daeb90d043e379ed99a050ace20d100a45d7b9d6"
+    },
+    {
+      "id": "companion-rare",
+      "group": "companions",
+      "description": "Rare appointment: sparkling flourish",
+      "recipe": "sparkle",
+      "duration": 0.7,
+      "file": "companions/companion-rare.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 67244,
+      "sha256": "aec4561c0acdebca8462aa0557d7486636b1eb7c6ce9ab286276caab7309d99a"
+    },
+    {
+      "id": "companion-legendary",
+      "group": "companions",
+      "description": "Legendary appointment: miniature brass and bells",
+      "recipe": "fanfare",
+      "duration": 1.2,
+      "file": "companions/companion-legendary.wav",
+      "gain": 0.65,
+      "priority": 4,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 115244,
+      "sha256": "9e1a456c40307db8035b3963088cce0da9a04355ea0a688c634dfde75f39f19c"
+    },
+    {
+      "id": "companion-mythic",
+      "group": "companions",
+      "description": "Mythic appointment: improbably grand celestial flourish",
+      "recipe": "celestial",
+      "duration": 1.9,
+      "file": "companions/companion-mythic.wav",
+      "gain": 0.65,
+      "priority": 4,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 182444,
+      "sha256": "4595c08432d36c871e824c0ec1ee1e3af572783682ec1d938a6e3c1333cde6d1"
+    },
+    {
+      "id": "companion-new-discovery",
+      "group": "companions",
+      "description": "New companion discovered: bookmark sparkle",
+      "recipe": "sparkle",
+      "duration": 0.55,
+      "file": "companions/companion-new-discovery.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 52844,
+      "sha256": "2c10079bdbdb665779598b5f42c45fb832aa34b34be4074818388c2c30d0489c"
+    },
+    {
+      "id": "companion-retained",
+      "group": "companions",
+      "description": "Retained employment: stamp and warm chord",
+      "recipe": "welcome",
+      "duration": 0.7,
+      "file": "companions/companion-retained.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 67244,
+      "sha256": "b0bfc86cbe30996000b8c64a6e7d6cd33962f3b72ba71b4c93d5f369bcae5639"
+    },
+    {
+      "id": "companion-departure",
+      "group": "companions",
+      "description": "Companions depart: scuttle and suitcase snap",
+      "recipe": "departure",
+      "duration": 0.6,
+      "file": "companions/companion-departure.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 57644,
+      "sha256": "64ca77e523e9d722ae860b2841fc3684943d1332a9017987c9109c2557aa52e9"
+    },
+    {
+      "id": "points-pending",
+      "group": "recognition",
+      "description": "Pending work: quiet counting tick",
+      "recipe": "wood",
+      "duration": 0.1,
+      "file": "recognition/points-pending.wav",
+      "gain": 0.65,
+      "priority": 1,
+      "cooldownMs": 650,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 9644,
+      "sha256": "ce32cc16d2e5cb61e5888e1574690daef74143f24e5c87a5db703ac844841c33"
+    },
+    {
+      "id": "points-banked",
+      "group": "recognition",
+      "description": "Points banked: compact cash register",
+      "recipe": "register",
+      "duration": 0.4,
+      "file": "recognition/points-banked.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 650,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 38444,
+      "sha256": "915cb08ede2372933883a5a25e6bc561ff0d7fac10f2add6734910ac6081c2b7"
+    },
+    {
+      "id": "points-stolen",
+      "group": "recognition",
+      "description": "Theft deduction: downward coin tumble",
+      "recipe": "coins-down",
+      "duration": 0.4,
+      "file": "recognition/points-stolen.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 650,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 38444,
+      "sha256": "75f1f22aabcbdf1978d244da4fbd2523cded37737683d421feeacaa8090c9184"
+    },
+    {
+      "id": "points-recovered",
+      "group": "recognition",
+      "description": "Recovered points: upward coin return",
+      "recipe": "coins-up",
+      "duration": 0.45,
+      "file": "recognition/points-recovered.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 650,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 43244,
+      "sha256": "b66f9c9ac58f9bb89300a3c0932d6d757defa25be4063b4e26e904d4e036c7f8"
+    },
+    {
+      "id": "score-boost-start",
+      "group": "recognition",
+      "description": "Multiplier starts: accelerating ratchet, motor and small spring",
+      "recipe": "windup",
+      "duration": 0.65,
+      "file": "recognition/score-boost-start.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 650,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 62444,
+      "sha256": "0158f2d5cbd45b39b5539099d5d48523062a200a954a3e806bee85692993cd10"
+    },
+    {
+      "id": "score-boost-end",
+      "group": "recognition",
+      "description": "Multiplier ends: mechanism winds down",
+      "recipe": "winddown",
+      "duration": 0.5,
+      "file": "recognition/score-boost-end.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 650,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 48044,
+      "sha256": "3c109515e1b7986f657440c9531db9991806ec882f594c9c7b31dec0ee688c73"
+    },
+    {
+      "id": "badge-unlocked",
+      "group": "recognition",
+      "description": "Badge earned: medal clink and flourish",
+      "recipe": "medal",
+      "duration": 0.95,
+      "file": "recognition/badge-unlocked.wav",
+      "gain": 0.65,
+      "priority": 4,
+      "cooldownMs": 650,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 91244,
+      "sha256": "75547b08f69a5225d01ffb1ad020e3bfc5fd61665aec6acb834e2413fba084f6"
+    },
+    {
+      "id": "leaderboard-qualified",
+      "group": "recognition",
+      "description": "Newly qualifies: modest victory signal",
+      "recipe": "double",
+      "duration": 0.6,
+      "file": "recognition/leaderboard-qualified.wav",
+      "gain": 0.65,
+      "priority": 4,
+      "cooldownMs": 650,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 57644,
+      "sha256": "9b2baa6ce9bf51c67eb7c81b03918501e7f88ee68e115ddcf8ddc42158d4a16e"
+    },
+    {
+      "id": "leaderboard-submitted",
+      "group": "recognition",
+      "description": "Submission confirmed: official receipt stamp",
+      "recipe": "seal",
+      "duration": 0.45,
+      "file": "recognition/leaderboard-submitted.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 650,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 43244,
+      "sha256": "95abcd81c763490c7308655006a856817b3b362f955b4d5a81e55b9a069c377f"
+    },
+    {
+      "id": "heist-stamp-snatch",
+      "group": "heists",
+      "description": "Stamp stolen: rubber squeak, suction pop and quick snap",
+      "recipe": "snatch",
+      "duration": 0.45,
+      "file": "heists/heist-stamp-snatch.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 43244,
+      "sha256": "5fc0574a16d8180a51cf21bcc13dfeee418ec9f33b6fa055f0d4147563d1c50a"
+    },
+    {
+      "id": "heist-sneak-loop",
+      "group": "heists",
+      "description": "Active chase: uneven soft shoe taps and scuffs",
+      "recipe": "steps",
+      "duration": 2,
+      "file": "heists/heist-sneak-loop.wav",
+      "gain": 0.18,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": true,
+      "rendering": "synthesized",
+      "bytes": 192044,
+      "sha256": "dd38ed70ec0544b87b21aeb5b3b072331e63eeb76add42f2ae115740ae2c0abd"
+    },
+    {
+      "id": "heist-stamp-handoff",
+      "group": "heists",
+      "description": "Stamp changes holder: quick hand sweep and contact",
+      "recipe": "swish",
+      "duration": 0.25,
+      "file": "heists/heist-stamp-handoff.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 24044,
+      "sha256": "253869bd439f45eaa29744107b39be1ec0e88e579248b8bc434f987163ebce3d"
+    },
+    {
+      "id": "heist-trail-revealed",
+      "group": "heists",
+      "description": "Footprints revealed: detective taps",
+      "recipe": "detective",
+      "duration": 0.5,
+      "file": "heists/heist-trail-revealed.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 48044,
+      "sha256": "07fe11c4b4d1893b7b95b8a86482b409e2f42ee4f209cda3aa74fef5bed97fba"
+    },
+    {
+      "id": "heist-wrong-suspect",
+      "group": "heists",
+      "description": "Innocent suspect: indignant raspberry-like splutter",
+      "recipe": "wobble",
+      "duration": 0.5,
+      "file": "heists/heist-wrong-suspect.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 48044,
+      "sha256": "14d33e7fa7a8e2d48affee2f60c94a21621622f332f23a179c1a152e5ed7a29e"
+    },
+    {
+      "id": "heist-biscuit-offered",
+      "group": "heists",
+      "description": "Biscuit accepted: dry crumbly crunches and a small gulp",
+      "recipe": "crunch",
+      "duration": 0.5,
+      "file": "heists/heist-biscuit-offered.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 48044,
+      "sha256": "dacd9fd396cca4bfab7585cdcd1b5cd583c612ac14c7dbdd36a14617aba69f28"
+    },
+    {
+      "id": "heist-caught",
+      "group": "heists",
+      "description": "Thief intercepted: two emphatic brass chords, ta-DA!",
+      "recipe": "catch",
+      "duration": 0.95,
+      "file": "heists/heist-caught.wav",
+      "gain": 0.65,
+      "priority": 4,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 91244,
+      "sha256": "9f60e843b25d86704a44b5bc58358b0932fe61ed39646e5a2c3abd89c1935e9b"
+    },
+    {
+      "id": "heist-escaped",
+      "group": "heists",
+      "description": "Chase times out: sheepish descending flourish",
+      "recipe": "descending",
+      "duration": 0.7,
+      "file": "heists/heist-escaped.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 67244,
+      "sha256": "884c414362653612b918e92e4ae60b11ab61ac08c234c183c7cde3bbe8bb7e8d"
+    },
+    {
+      "id": "heist-stamp-returned",
+      "group": "heists",
+      "description": "Stamp returns: recorded wooden set-down thump",
+      "recipe": "stamp",
+      "duration": 0.3,
+      "file": "heists/heist-stamp-returned.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "drawer-close",
+            "start": 0.91,
+            "length": 0.22,
+            "rate": 0.9,
+            "lowpassHz": 1800
+          }
+        ],
+        "note": "A recorded wooden impact used for the stamp being set down."
+      },
+      "bytes": 28844,
+      "sha256": "7caf8c583e7d1007a1e8242cc6e61e5180e7839570437eb1fd4c6016521adfac"
+    },
+    {
+      "id": "flight-paper-fold",
+      "group": "aviation",
+      "description": "Folding phase: three short paper creases",
+      "recipe": "fold",
+      "duration": 0.65,
+      "file": "aviation/flight-paper-fold.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 62444,
+      "sha256": "75e3c807e795f74f6ba73a98606d5cc97a7a4d411aeb0f8d3b6185164c91eada"
+    },
+    {
+      "id": "flight-launch",
+      "group": "aviation",
+      "description": "Takeoff: actual Embraer 175 engines accelerating",
+      "recipe": "launch",
+      "duration": 2.8,
+      "file": "aviation/flight-launch.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "airliner-takeoff",
+            "start": 1.1,
+            "length": 2.8
+          }
+        ],
+        "note": "Actual Embraer engine accelerating; natural pitch and speed."
+      },
+      "bytes": 268844,
+      "sha256": "622d02265806878c538a79272f39e1dc6247ccef2ad953dc4142097a5be1bfd3"
+    },
+    {
+      "id": "flight-glide-loop",
+      "group": "aviation",
+      "description": "Cruise: recorded jet airliner passing overhead",
+      "recipe": "air",
+      "duration": 4,
+      "file": "aviation/flight-glide-loop.wav",
+      "gain": 0.18,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "airliner-approach",
+            "start": 4,
+            "length": 4
+          }
+        ],
+        "note": "Exterior airliner engine; crossfaded loop at natural speed."
+      },
+      "bytes": 384044,
+      "sha256": "90b45f255e0315ed6503e91ec4cb60b6dbc99e597b6debaf2cf95f96ddf1133d"
+    },
+    {
+      "id": "flight-fan-turn",
+      "group": "aviation",
+      "description": "Fan setting changes: recorded key click and electric fan motor",
+      "recipe": "fan",
+      "duration": 0.65,
+      "file": "aviation/flight-fan-turn.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "typewriter-key",
+            "start": 0.14,
+            "length": 0.11,
+            "gain": 0.15
+          },
+          {
+            "source": "electric-fan",
+            "start": 0.2,
+            "length": 0.6,
+            "at": 0.04,
+            "gain": 12
+          }
+        ],
+        "note": "Recorded switch-like key click followed by a real fan motor."
+      },
+      "bytes": 62444,
+      "sha256": "1bd757af1beb8c73b07709381b3c595aaa2774c7839678d3902b71848a6bba82"
+    },
+    {
+      "id": "flight-gust",
+      "group": "aviation",
+      "description": "Pass an active fan: real electric fan recording",
+      "recipe": "swish",
+      "duration": 0.65,
+      "file": "aviation/flight-gust.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "electric-fan",
+            "start": 1.4,
+            "length": 0.65
+          }
+        ],
+        "note": "Short excerpt of a real electric fan at natural pitch."
+      },
+      "bytes": 62444,
+      "sha256": "cf401238a6558e6139eed2d9086b5b32671bb7e3f8f81a9bcb7e3934ba0148d9"
+    },
+    {
+      "id": "flight-rerouted",
+      "group": "aviation",
+      "description": "Destination accepted: cockpit switch and two navigation beeps",
+      "recipe": "reroute",
+      "duration": 0.4,
+      "file": "aviation/flight-rerouted.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 38444,
+      "sha256": "a3c4969987ce3ebdf6c1bdec1745747e9d50d4b5048be0aff204085bdeb47055"
+    },
+    {
+      "id": "flight-holding-loop",
+      "group": "aviation",
+      "description": "Holding pattern: recorded cabin engine rumble during climb",
+      "recipe": "air-hold",
+      "duration": 4.8,
+      "file": "aviation/flight-holding-loop.wav",
+      "gain": 0.18,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "airliner-takeoff",
+            "start": 7.5,
+            "length": 4.8
+          }
+        ],
+        "note": "Steady cabin engine from the climb; crossfaded loop at natural speed."
+      },
+      "bytes": 460844,
+      "sha256": "733803ee9f6dd2ce12d7dceaba3c3496d57b3f00b8254fce9a4d31fd33bac641"
+    },
+    {
+      "id": "flight-land",
+      "group": "aviation",
+      "description": "Arrival: recorded airliner pass-by fading into the distance",
+      "recipe": "landing",
+      "duration": 2.2,
+      "file": "aviation/flight-land.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "airliner-approach",
+            "start": 9.7,
+            "length": 2.2
+          }
+        ],
+        "note": "Receding aircraft pass-by, used for arrival; this is not a recorded touchdown."
+      },
+      "bytes": 211244,
+      "sha256": "ab87b8ddb2347b32943339382ebb520c5573c4aba3a6e56a2aae4785805bb717"
+    },
+    {
+      "id": "race-grid-assembly",
+      "group": "racing",
+      "description": "Grid assembles: actual chair casters rattling over concrete",
+      "recipe": "chairs",
+      "duration": 1,
+      "file": "racing/race-grid-assembly.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "rolling-chair",
+            "start": 4.2,
+            "length": 1
+          }
+        ],
+        "note": "Caster movement and floor knocks from the rolling-chair recording."
+      },
+      "bytes": 96044,
+      "sha256": "8d9da246e628cb2fd3b8922ba0affacd2ef2415c30125fa592caf0460a2fb248"
+    },
+    {
+      "id": "race-countdown-tick",
+      "group": "racing",
+      "description": "Countdown stage: bureaucratic clock tick",
+      "recipe": "clock",
+      "duration": 0.15,
+      "file": "racing/race-countdown-tick.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 14444,
+      "sha256": "4ab5d805e7db7c79398af91b15d3e28fd2e1c2c89d083b27b6476d1b22b86727"
+    },
+    {
+      "id": "race-start",
+      "group": "racing",
+      "description": "Race begins: short, ridiculous air-horn blast",
+      "recipe": "race-start",
+      "duration": 0.55,
+      "file": "racing/race-start.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 52844,
+      "sha256": "24a47a04feb90e78e5a3bb1f3cd720239931b8012299de26aef035fbf822667c"
+    },
+    {
+      "id": "race-casters-loop",
+      "group": "racing",
+      "description": "Racing: real plastic caster rattle, grit and uneven floor knocks",
+      "recipe": "wheels",
+      "duration": 4,
+      "file": "racing/race-casters-loop.wav",
+      "gain": 0.18,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "rolling-chair",
+            "start": 3,
+            "length": 4
+          }
+        ],
+        "note": "Actual plastic casters over concrete grit; crossfaded loop, natural speed."
+      },
+      "bytes": 384044,
+      "sha256": "a443f392ea5c14850ab951f7c2aa84a0db8c604eb84b6e927ccfe656e2b6a73b"
+    },
+    {
+      "id": "race-corner-squeak",
+      "group": "racing",
+      "description": "Cornering: recorded chair friction on tile",
+      "recipe": "squeak",
+      "duration": 0.7,
+      "file": "racing/race-corner-squeak.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "chair-on-tile",
+            "start": 0.5,
+            "length": 0.7
+          }
+        ],
+        "note": "Recorded chair friction on tile, used for the corner scrape."
+      },
+      "bytes": 67244,
+      "sha256": "804c19badb8c82cb7734c285fd254bbd373cdaf1eb145ff408f6bfb5074a8c86"
+    },
+    {
+      "id": "race-route-selected",
+      "group": "racing",
+      "description": "Route choice accepted: indicator and chirp",
+      "recipe": "switch-up",
+      "duration": 0.25,
+      "file": "racing/race-route-selected.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 24044,
+      "sha256": "a7348f92edcf928e57138d4b9e74fefa95d0c9ec77922c490849aea6f805272f"
+    },
+    {
+      "id": "race-handoff-stamp",
+      "group": "racing",
+      "description": "Stopped exchange: recorded caster knock and stamp-impact Foley",
+      "recipe": "handoff",
+      "duration": 0.5,
+      "file": "racing/race-handoff-stamp.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "rolling-chair",
+            "start": 9.8,
+            "length": 0.2,
+            "gain": 0.4
+          },
+          {
+            "source": "drawer-close",
+            "start": 0.92,
+            "length": 0.19,
+            "at": 0.22,
+            "rate": 0.82,
+            "lowpassHz": 1400
+          }
+        ],
+        "note": "Recorded wheel stop and a wooden closure impact used as stamp Foley."
+      },
+      "bytes": 48044,
+      "sha256": "e8649b6ebe47b93cc3741225508897bd002d6ae67c81f113998373159804931d"
+    },
+    {
+      "id": "race-handoff-rolling",
+      "group": "racing",
+      "description": "Rolling exchange: real caster rattle and floor-joint knock",
+      "recipe": "swish",
+      "duration": 0.55,
+      "file": "racing/race-handoff-rolling.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "rolling-chair",
+            "start": 9.7,
+            "length": 0.55
+          }
+        ],
+        "note": "A short caster rattle and floor-joint knock."
+      },
+      "bytes": 52844,
+      "sha256": "6836e4ad1d6bf2cc829f07a05e2f106817a22ad356394ca5dcc7ae8a4745fdbd"
+    },
+    {
+      "id": "race-finish",
+      "group": "racing",
+      "description": "Racer finishes: finish-line bell",
+      "recipe": "bell",
+      "duration": 0.6,
+      "file": "racing/race-finish.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 57644,
+      "sha256": "25f2848f4aaf682836ce11caea3438da56e21f7ecd02a6c82f5a562a9300887c"
+    },
+    {
+      "id": "race-golden-caster",
+      "group": "racing",
+      "description": "Golden Caster awarded: toy-band fanfare and comic spring",
+      "recipe": "caster-award",
+      "duration": 1.5,
+      "file": "racing/race-golden-caster.wav",
+      "gain": 0.65,
+      "priority": 4,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 144044,
+      "sha256": "d8cfd034c1f19e905478cf491dbf73b4329123e5df51542e81370857ffa07c5d"
+    },
+    {
+      "id": "relocation-announced",
+      "group": "facilities",
+      "description": "Reorganization starts: two attention knocks and a memo flap",
+      "recipe": "announce",
+      "duration": 0.65,
+      "file": "facilities/relocation-announced.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 62444,
+      "sha256": "d9670352145382211e59babba8cd998dd70c261d11e6a285afdab5637ee5c3a4"
+    },
+    {
+      "id": "relocation-box-tape",
+      "group": "facilities",
+      "description": "Packing: cardboard thump, short tape tear and snap",
+      "recipe": "packing",
+      "duration": 0.6,
+      "file": "facilities/relocation-box-tape.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 57644,
+      "sha256": "99cf87ff898d704fa029608cdec24690a7637d75792f474ff979bab424cfba3c"
+    },
+    {
+      "id": "relocation-furniture-slide",
+      "group": "facilities",
+      "description": "Moving: actual chair dragged across a tiled floor",
+      "recipe": "scrape",
+      "duration": 1.2,
+      "file": "facilities/relocation-furniture-slide.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "chair-on-tile",
+            "start": 5.8,
+            "length": 1.2
+          }
+        ],
+        "note": "Real chair dragged across a tiled floor."
+      },
+      "bytes": 115244,
+      "sha256": "0e49a0032ad9eb3a314c37073a09b0c6a72535653841fa4a3a18ab187982c607"
+    },
+    {
+      "id": "relocation-wall-click",
+      "group": "facilities",
+      "description": "Partitions settle: plastic and wood snap-fit clacks",
+      "recipe": "assembly",
+      "duration": 0.45,
+      "file": "facilities/relocation-wall-click.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 43244,
+      "sha256": "b08963a30d4d3f81014c16915f0160868fbbcc25fd4d6d37c65b6f1bcfafc12d"
+    },
+    {
+      "id": "relocation-unpack",
+      "group": "facilities",
+      "description": "Unpacking: cardboard flaps and packing-paper rustle",
+      "recipe": "shuffle",
+      "duration": 0.55,
+      "file": "facilities/relocation-unpack.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 52844,
+      "sha256": "06af5ec4a5daea255651bcb79bd431daf494525dd0744e49875fd9da0a0438e5"
+    },
+    {
+      "id": "relocation-complete",
+      "group": "facilities",
+      "description": "Move completed: self-congratulatory flourish",
+      "recipe": "fanfare",
+      "duration": 1,
+      "file": "facilities/relocation-complete.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 96044,
+      "sha256": "ecb62f16db0982f36449d28b4d7f4f5f81403d78fd3c003b7f5ac1f53b446d3f"
+    },
+    {
+      "id": "office-door-open",
+      "group": "facilities",
+      "description": "Enter office or room: friendly latch",
+      "recipe": "door",
+      "duration": 0.45,
+      "file": "facilities/office-door-open.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 43244,
+      "sha256": "8002840d3672909f1b8067efeb2361ada72d2a230e8f5e95fc0cef7d1fccd17a"
+    },
+    {
+      "id": "office-footsteps-loop",
+      "group": "facilities",
+      "description": "Walk through office: alternating steps",
+      "recipe": "steps",
+      "duration": 2.4,
+      "file": "facilities/office-footsteps-loop.wav",
+      "gain": 0.18,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": true,
+      "rendering": "synthesized",
+      "bytes": 230444,
+      "sha256": "cd7958b9c05991112094ee43d7a13ba844d8d6bbe9122e05c97e29ed9a09883d"
+    },
+    {
+      "id": "prop-ticket-dispenser",
+      "group": "props",
+      "description": "Reception ticket: recorded printer feed mechanism",
+      "recipe": "ticket",
+      "duration": 0.8,
+      "file": "props/prop-ticket-dispenser.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "laser-printer",
+            "start": 1.7,
+            "length": 0.8
+          }
+        ],
+        "note": "Recorded printer feed mechanism used for the ticket dispenser."
+      },
+      "bytes": 76844,
+      "sha256": "39977ed7fb349f930e902cea223e470ccdd963aff9428b6521d9221fc5cab2bb"
+    },
+    {
+      "id": "prop-suggestion-shredder",
+      "group": "props",
+      "description": "Feedback processed: grinding motor and intermittent paper crunch",
+      "recipe": "shred",
+      "duration": 0.85,
+      "file": "props/prop-suggestion-shredder.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 81644,
+      "sha256": "4a150fb6eb0d15bd1fff91376919a3cdd3969145feb57b3f237b681705396cd8"
+    },
+    {
+      "id": "prop-chair-squeak",
+      "group": "props",
+      "description": "Orientation chair: real chair movement on tile",
+      "recipe": "squeak",
+      "duration": 0.8,
+      "file": "props/prop-chair-squeak.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "chair-on-tile",
+            "start": 7.8,
+            "length": 0.8
+          }
+        ],
+        "note": "A different movement in the chair-on-tile recording."
+      },
+      "bytes": 76844,
+      "sha256": "c4acb34152a2cdf4f696ae3d3e34ccc9e6ce6e319a299815fd69dfedb27d615e"
+    },
+    {
+      "id": "prop-forklift-beep",
+      "group": "props",
+      "description": "Tiny forklift: miniature warehouse beep",
+      "recipe": "beep",
+      "duration": 0.45,
+      "file": "props/prop-forklift-beep.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 43244,
+      "sha256": "d86131344ca8a2750a107811482e698f67730e42e7cafb69d0524eb68f59e361"
+    },
+    {
+      "id": "prop-phone-ring",
+      "group": "props",
+      "description": "Supplier telephone: muffled office ring",
+      "recipe": "phone",
+      "duration": 0.8,
+      "file": "props/prop-phone-ring.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 76844,
+      "sha256": "05baf0bcb26c7298ed6b6a514443addf0c5b9f0d160df9471d01e852591981b4"
+    },
+    {
+      "id": "prop-gavel-tap",
+      "group": "props",
+      "description": "Fictional court: small officious gavel",
+      "recipe": "gavel",
+      "duration": 0.3,
+      "file": "props/prop-gavel-tap.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 28844,
+      "sha256": "e5e341df0f1ff2c8533af804d4e2f902741da8bbc0ca96f97cacd595149e22ba"
+    },
+    {
+      "id": "prop-drawer-open",
+      "group": "props",
+      "description": "Stored memory: actual wooden drawer opening and end-stop clunk",
+      "recipe": "drawer",
+      "duration": 0.95,
+      "file": "props/prop-drawer-open.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "drawer-open",
+            "start": 0.05,
+            "length": 0.95
+          }
+        ],
+        "note": "Actual wooden drawer opening, including its end-stop clunk."
+      },
+      "bytes": 91244,
+      "sha256": "dbd50c3336f2a8147b3113935a54d5683a6d333f2e7f915f312d07f66b98a6ca"
+    },
+    {
+      "id": "prop-clock-wind",
+      "group": "props",
+      "description": "Expiry clock: small metal winding ratchet",
+      "recipe": "windup",
+      "duration": 0.55,
+      "file": "props/prop-clock-wind.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 52844,
+      "sha256": "059c579f27359231d774cb78b2ee25fa42bde7f78d217b512d73cfa05767dcf0"
+    },
+    {
+      "id": "prop-confetti-pop",
+      "group": "props",
+      "description": "Celebration budget: pop, little burst and fluttering paper",
+      "recipe": "confetti",
+      "duration": 0.5,
+      "file": "props/prop-confetti-pop.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 48044,
+      "sha256": "9fd4f9e022f03afa60b33a02899fc1798df79103f5d8585599074a645e12ff44"
+    },
+    {
+      "id": "prop-whiteboard-scribble",
+      "group": "props",
+      "description": "Corporate strategy: irregular rubbery marker squeaks and friction",
+      "recipe": "marker",
+      "duration": 0.7,
+      "file": "props/prop-whiteboard-scribble.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 67244,
+      "sha256": "c1858e57ed021bc773e1811ab308eac89e791d0ff6b286d9af106e336cda25a1"
+    },
+    {
+      "id": "prop-coffee-pour",
+      "group": "props",
+      "description": "Coffee request: uneven bubble glugs and a tiny cup clink",
+      "recipe": "pour",
+      "duration": 0.9,
+      "file": "props/prop-coffee-pour.wav",
+      "gain": 0.65,
+      "priority": 3,
+      "cooldownMs": 400,
+      "loop": false,
+      "rendering": "synthesized",
+      "bytes": 86444,
+      "sha256": "f1b7dd96d575d0eaee7f9b0d7acdf02d84ae4fa03933d6292a338f3c7c9be1bc"
+    }
+  ]
+}

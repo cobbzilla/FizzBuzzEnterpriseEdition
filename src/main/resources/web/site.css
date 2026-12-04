@@ -456,7 +456,13 @@ html { scroll-padding-bottom: calc(var(--discovery-height, 0px) + 1rem); }
 .workspace-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .demo-page .demo-shell { width: min(1500px, calc(100% - 32px)); }
 .demo-app { padding: 16px 0 100px; }
-.demo-navigation { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.demo-navigation { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)) 44px; gap: 4px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.sound-toggle { display:inline-flex;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink);cursor:pointer;align-self:center; }
+.sound-toggle[data-enabled=false] { background:var(--paper-deep); }
+.sound-toggle:focus-visible { outline:3px solid var(--ink);outline-offset:2px; }
+.sound-volume { display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;font-size:1rem; }
+.sound-volume input { width:160px;max-width:100%;min-height:44px; }
+.demo-page .watch-transport { flex-wrap:wrap; }
 .demo-navigation a { min-height: 48px; display: grid; place-items: center; padding: 8px 4px; border: 1px solid transparent; border-radius: 4px; text-decoration: none; font-size: .9rem; font-weight: 800; overflow-wrap: anywhere; }
 .demo-navigation a:hover { background: var(--paper-deep); }
 .demo-navigation a[aria-current] { color: var(--white); background: var(--ink); border-color: var(--ink); }
@@ -720,7 +726,7 @@ html:has(.demo-page[data-desk=authorize]) { scroll-padding-bottom: calc(var(--di
 /* The transport keeps one readable, labelled 44px target for each action. */
 .demo-page .watch-transport button.playback-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; min-width: 44px; padding: 0; }
 .playback-icon svg { display: block; width: 22px; height: 22px; pointer-events: none; }
-.demo-page .watch-transport { flex-wrap: nowrap; gap: 6px; }
+.demo-page .watch-transport { flex-wrap: wrap; gap: 6px; }
 .observe-desk:has([data-office=true]) .watch-transport #pause-reading.playback-icon { display: none; }
 #active-run-banner { position: sticky; top: 0; z-index: 35; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; height: auto; gap: 12px; margin: 0; padding: 4px max(12px,env(safe-area-inset-left)) 4px max(12px,env(safe-area-inset-right)); border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--white); text-align: left; cursor: pointer; font: inherit; }
 #active-run-banner:hover { background: #29434c; }

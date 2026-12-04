@@ -62,11 +62,21 @@ export async function verifyPublic(origin: string, revision: string) {
     assert.deepEqual(businessRequests,[]);assert.deepEqual(publicationRequests,[],'Release verification must not send score mutations');await browser.close();browser=await launchBrowser(engine);
     context=await browser.newContext();await protectProductionScores(context);page=await context.newPage();page.setDefaultTimeout(60000);demo=demoNavigator(page);observeRequests();
    };
+   await page.goto(origin+'/sound-effects/');await expect(page.locator('[data-sound]')).toHaveCount(100);
+   await expect(page.locator('[data-sound="race-casters-loop"] a[href*="freesound.org"]')).toHaveAttribute('href','https://freesound.org/people/slugore/sounds/94640/');
+   await page.click('[data-play="race-casters-loop"]');await expect(page.locator('[data-playing]')).toHaveAttribute('data-sound','race-casters-loop');await page.click('#stop');await expect(page.locator('[data-playing]')).toHaveCount(0);
+   const recorded=await page.evaluate(async()=>{
+    const root=new URL(document.documentElement.dataset.soundBase!,location.href),context=new AudioContext(),results=[];
+    try{for(const file of ['racing/race-casters-loop.wav','aviation/flight-launch.wav']){const response=await fetch(new URL(file,root));if(!response.ok||!response.headers.get('content-type')?.includes('audio/wav'))throw Error('Published sound is missing or has the wrong MIME');const buffer=await context.decodeAudioData(await response.arrayBuffer());results.push({channels:buffer.numberOfChannels,duration:buffer.duration});}}finally{await context.close();}return results;
+   });
+   assert.equal(recorded.length,2);for(const buffer of recorded){assert.equal(buffer.channels,1);assert(buffer.duration>2);}
    await page.goto(origin+'/high-scores/');await expect(page.locator('#high-scores-list')).toContainText('Top');
    await expect(page.locator('#high-scores-list [role="status"]')).toContainText(/No scores filed yet|of [\d,]+ · Updated/);
    await page.goto(origin + '/demo/');
    // Playwright assertions have their own timeout; honor the runtime's cold-start budget.
    await expect(page.locator('#health-value')).toHaveText('LIVE',{timeout:60000});
+   const mute=page.locator('.demo-navigation [data-sound-toggle]');await expect(mute).toHaveAccessibleName('Mute sound');await mute.click();await expect(mute).toHaveAccessibleName('Unmute sound');
+   await page.reload();await expect(page.locator('#health-value')).toHaveText('LIVE',{timeout:60000});await expect(mute).toHaveAccessibleName('Unmute sound');
    const stylesheet = new URL(await page.locator('link[rel=stylesheet]').first().getAttribute('href') || '', page.url());
    assert.equal(stylesheet.pathname, '/' + config.assets + 'site.css', 'Page must use its release-specific stylesheet');
    assert.deepEqual(await page.getByRole('navigation',{name:'Demo departments'}).getByRole('link').allTextContents(),['Authorize','Observe','Experiment','Facilities','Evidence']);
