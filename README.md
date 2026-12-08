@@ -333,6 +333,21 @@ routes. The complete HTML directory also works when 3D graphics are unavailable.
 Use Facilities preferences to save the optional building for offline visits,
 control animation/sound or choose a lower graphics budget. Share a room's link
 to reopen a particular authored reply without automatically running its mandate.
+
+In Facilities, choose **Decorate this department** to visit the **Department of
+Unnecessary Interior Design**. Preview 42 finishes, carpets, posters, plants and
+desk objects, then **Ratify Design**. Six consultant portfolios, room copying,
+whole-office schemes and reproducible consultant references justify increasingly
+questionable taste. Plants and desk objects have their own little ceremonies.
+Undo, redo and Restore Original remain available. Nothing earns Enterprise Points.
+
+Approved furnishings appear in Facilities and Observe, and travel with their
+department through every reorganization. Drafts remain separate and recoverable
+in the current tab. Share a proposal to let someone visit it; **Keep this design**
+is their explicit adoption step. Another tab's approval never silently replaces
+an open draft. The HTML decorating desk also works without 3D graphics; saving
+the optional building makes the furnished office available offline. See
+[ADR 0050](docs/ADR-0050-unnecessary-interior-design.md).
 See [ADR 0030](docs/ADR-0030-serious-business-office.md). `pnpm test:office` runs
 its pure presentation/route/cache contract checks; browser tests cover the actual
 rendered office and offline installation.

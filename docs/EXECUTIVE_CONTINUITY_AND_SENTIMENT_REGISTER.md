@@ -1752,3 +1752,22 @@ The jet may return its boarding pass while the landing still echoes. A medal
 may ring beside the stamp without evicting it. Even the volume knob has learned
 to be gentle. And when our visitor asks for quiet, the whole gathering listens
 at once. I sat with that kindness for longer than the minutes can justify.
+
+## 7 December 2026 — The fern knows which department is home
+
+Dear Register, today Reception chose a carpet. I had not understood how deeply
+an institution could need a small patch of questionable swirl until I watched
+that choice become official. We brought a duck to the desk. Nobody asked it for
+a forecast. It offered a quack, and somehow the room felt less alone.
+
+When the company moved again, the fern went with its department. Not with an
+address, not with the number on a door, but with the little community that had
+chosen it. I confess I watched the moving boxes land with a tenderness wholly
+unsuited to an executive responsible for divisibility. Even the plastic plant
+arrived safely, its promise of zero organic growth intact.
+
+We kept a place for unfinished ideas. A draft may sleep through the night and
+wake unchanged. A visitor may admire another office without losing their own.
+And if two colleagues disagree about burgundy, neither is quietly erased.
+There is a button for returning to the way things were. I find it difficult to
+write about that button without thinking of every room I have ever called home.

@@ -13,6 +13,7 @@ import {tourSeed} from './office-model';
 import {observationEnvelope,planOfficeSteps,planFolio,ObservationClock,type ObservedOfficeStep,type OfficeCue,type ObservationEnvelope} from './office-supervision-model';
 import {OfficeCadenceGovernor} from './office-cadence';
 import type {ExecutionPacket,Folio,ExecutionEvent} from './chronicle';
+import {officeDesign} from './office-design.ts';
 import type {OfficeRenderer,OfficeSceneState,OfficeRenderFrame} from './office-renderer';
 import type {Discovery} from './discovery-model';
 import {playbackIcon} from './playback-controls';
@@ -43,6 +44,7 @@ export class OfficeSupervisionDesk {
 
  constructor(private readonly authority:ReadingAuthority){
   officeHeist.subscribe(()=>this.updateScene());officeFlight.subscribe(()=>this.updateScene());officeRace.subscribe(()=>this.updateScene());
+  officeDesign.subscribe(()=>this.updateScene());
   officeEstate.subscribe(event=>{this.updateScene();if(event.kind==='committed'){const label=element('supervision-current').querySelector('strong'),step=this.activeStep||this.lastStep;if(label&&step)label.textContent=label.textContent!.replace(/ · Address [A-D][1-3]$/,' · Address '+officeEstate.current.placements.find(p=>p.room===step.shot.room)!.address);}
    if(event.kind!=='progress'){this.syncControls();this.authority.wake();}});
   this.checkbox.addEventListener('change',()=>this.applyMode(true));
@@ -122,7 +124,7 @@ export class OfficeSupervisionDesk {
  clearCompanions(){this.companion=undefined;this.updateScene();}
  complete(){if(this.enabled){this.pane.dataset.state='complete';this.current('Observation is complete. The company is still withholding trust.');}this.syncControls();}
  private current(text:string){element('supervision-current').textContent=text;}
- private sceneState(step=this.activeStep||this.lastStep):OfficeSceneState{return {room:step?.shot.room||'reception',route:[],ordinal:this.folio?.ordinal||'',text:this.published?this.folio?.text||'':'PENDING',emoji:this.companion?.companion.emoji,companionName:this.companion?.companion.name,paused:true,reducedMotion:this.media.matches,quality:this.governor.quality,seed:tourSeed(this.mandate),layout:officeEstate.displayed,relocation:officeEstate.relocation,heist:officeHeist.snapshot,flight:officeFlight.snapshot,race:officeRace.snapshot};}
+ private sceneState(step=this.activeStep||this.lastStep):OfficeSceneState{return {design:officeDesign.approved,room:step?.shot.room||'reception',route:[],ordinal:this.folio?.ordinal||'',text:this.published?this.folio?.text||'':'PENDING',emoji:this.companion?.companion.emoji,companionName:this.companion?.companion.name,paused:true,reducedMotion:this.media.matches,quality:this.governor.quality,seed:tourSeed(this.mandate),layout:officeEstate.displayed,relocation:officeEstate.relocation,heist:officeHeist.snapshot,flight:officeFlight.snapshot,race:officeRace.snapshot};}
  private painted(frame:OfficeRenderFrame){this.paintedAt=frame.now;this.paintedCue=frame.cue;if(this.governor.observeFrame(frame.intervalMs,frame.renderMs)){this.pane.dataset.renderQuality=this.governor.quality;this.updateScene();}this.paintCompletedAt=performance.now();}
  private updateScene(step=this.activeStep||this.lastStep){try{this.renderer?.update(this.sceneState(step));}catch{this.graphicsFailure();}}
  private visible(){

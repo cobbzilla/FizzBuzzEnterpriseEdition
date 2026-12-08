@@ -1,3 +1,5 @@
+import type {OfficeDesign,DesignEditing,DesignReaction} from './office-design-model.ts';
+import type {DecorationSlot} from './office-design-catalog.ts';
 import type {RoomId} from './office-content.ts';
 import type {RouteStep} from './office-model.ts';
 import type {OfficeCue} from './office-supervision-model';
@@ -7,7 +9,7 @@ import type {FlightSnapshot} from './office-flight-model.ts';
 import type {HeistSnapshot} from './office-heist-model.ts';
 import type {PointGain} from './score-popups-model';
 import type {RaceSnapshot} from './office-race-model';
-export interface OfficeSceneState {room:RoomId;route:readonly RouteStep[];ordinal:string;text:string;emoji?:string;companionName?:string;paused:boolean;followRoute?:boolean;reducedMotion:boolean;quality:'standard'|'economy';seed:number;layout?:EstateLayout;relocation?:RelocationSnapshot;flight?:FlightSnapshot;heist?:HeistSnapshot;race?:RaceSnapshot}
+export interface OfficeSceneState {design?:OfficeDesign;designEditing?:DesignEditing;designReaction?:DesignReaction;room:RoomId;route:readonly RouteStep[];ordinal:string;text:string;emoji?:string;companionName?:string;paused:boolean;followRoute?:boolean;reducedMotion:boolean;quality:'standard'|'economy';seed:number;layout?:EstateLayout;relocation?:RelocationSnapshot;flight?:FlightSnapshot;heist?:HeistSnapshot;race?:RaceSnapshot}
 export interface OfficeRenderer {update(state:OfficeSceneState):void;direct(cue:OfficeCue|null):void;points?(gain:PointGain):void;selectRoom(room:RoomId):void;overview():void;walk(room:RoomId):void;move(direction:'forward'|'back'|'left'|'right'):void;zoom(direction:number):void;react(prop:string,action:number):void;seek(index:number):void;active(value:boolean):void;resize():void;dispose():void}
 export interface OfficeRenderFrame {now:number;intervalMs:number;renderMs:number;cue?:OfficeCue}
-export interface OfficeRendererOptions {canvas:HTMLCanvasElement;state:OfficeSceneState;interactive?:boolean;onRoom:(room:RoomId)=>void;onAmenity?:()=>void;onFlightFan?:(index:number,id:number)=>void;onFlightRunway?:(room:RoomId,id:number)=>void;onHeistSuspect?:(index:number,id:number)=>void;onHeistFootprint?:()=>void;onRaceRacer?:(index:number,id:number)=>void;onRaceChoice?:(index:number,id:number)=>void;onProp:(room:RoomId,prop:string)=>void;onStep:(index:number)=>void;onView:(view:'overview'|'walk')=>void;onReady:()=>void;onFrame?:(frame:OfficeRenderFrame)=>void;onProblem:(message:string)=>void}
+export interface OfficeRendererOptions {canvas:HTMLCanvasElement;state:OfficeSceneState;interactive?:boolean;onDecoration?:(room:RoomId,slot:DecorationSlot)=>void;onDesignPosition?:(slot:DecorationSlot,position:number)=>void;onRoom:(room:RoomId)=>void;onAmenity?:()=>void;onFlightFan?:(index:number,id:number)=>void;onFlightRunway?:(room:RoomId,id:number)=>void;onHeistSuspect?:(index:number,id:number)=>void;onHeistFootprint?:()=>void;onRaceRacer?:(index:number,id:number)=>void;onRaceChoice?:(index:number,id:number)=>void;onProp:(room:RoomId,prop:string)=>void;onStep:(index:number)=>void;onView:(view:'overview'|'walk')=>void;onReady:()=>void;onFrame?:(frame:OfficeRenderFrame)=>void;onProblem:(message:string)=>void}

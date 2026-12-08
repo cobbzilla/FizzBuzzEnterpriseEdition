@@ -542,12 +542,12 @@ var DemoSound = class {
   }
   controls() {
     const createButton = (host) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "sound-toggle";
-      button.dataset.soundToggle = "";
-      button.addEventListener("click", () => this.setEnabled(!this.preference.enabled));
-      host.append(button);
+      const button2 = document.createElement("button");
+      button2.type = "button";
+      button2.className = "sound-toggle";
+      button2.dataset.soundToggle = "";
+      button2.addEventListener("click", () => this.setEnabled(!this.preference.enabled));
+      host.append(button2);
     };
     const nav = document.querySelector(".demo-departments") || document.querySelector('[aria-label="Demo departments"]') || document.querySelector(".demo-workspace");
     if (nav) createButton(nav);
@@ -574,13 +574,13 @@ var DemoSound = class {
     if (old) old.addEventListener("change", () => this.setEnabled(old.checked));
   }
   sync() {
-    for (const button of document.querySelectorAll("[data-sound-toggle]")) {
-      if (button.dataset.enabled !== String(this.preference.enabled)) {
-        button.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4V4Z"/>' + (this.preference.enabled ? '<path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>' : '<path d="m16 9 6 6m0-6-6 6"/>') + "</svg>";
+    for (const button2 of document.querySelectorAll("[data-sound-toggle]")) {
+      if (button2.dataset.enabled !== String(this.preference.enabled)) {
+        button2.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4V4Z"/>' + (this.preference.enabled ? '<path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>' : '<path d="m16 9 6 6m0-6-6 6"/>') + "</svg>";
       }
-      button.setAttribute("aria-label", this.preference.enabled ? "Mute sound" : "Unmute sound");
-      button.title = this.preference.enabled ? this.unavailable ? "Sound unavailable in this browser. Mute sound." : this.context?.state === "running" ? "Mute sound" : "Sound on \xB7 starts with your next interaction" : "Unmute sound";
-      button.dataset.enabled = String(this.preference.enabled);
+      button2.setAttribute("aria-label", this.preference.enabled ? "Mute sound" : "Unmute sound");
+      button2.title = this.preference.enabled ? this.unavailable ? "Sound unavailable in this browser. Mute sound." : this.context?.state === "running" ? "Mute sound" : "Sound on \xB7 starts with your next interaction" : "Unmute sound";
+      button2.dataset.enabled = String(this.preference.enabled);
     }
     const old = document.getElementById("office-sound");
     if (old) old.checked = this.preference.enabled;
@@ -842,6 +842,7 @@ function flightInterval(mandate, sequence) {
   return BigInt(60 + 10 * (hash3 % 5));
 }
 var OfficeIncidentCoordinator = class {
+  designEditing = false;
   serial = 0;
   owner;
   listeners = /* @__PURE__ */ new Set();
@@ -878,7 +879,7 @@ var OfficeIncidentCoordinator = class {
     this.endings.set(kind, end);
   }
   acquire(kind) {
-    if (this.owner) return;
+    if (this.owner || this.designEditing) return;
     const id = ++this.serial;
     this.owner = { kind, id };
     this.notify();
@@ -904,7 +905,7 @@ var OfficeIncidentCoordinator = class {
     this.flightsAvailable = false;
   }
   admits(kind, ordinal) {
-    if (ordinal.trim() !== ordinal || !/^[1-9][0-9]*$/.test(ordinal) || this.active) return false;
+    if (ordinal.trim() !== ordinal || !/^[1-9][0-9]*$/.test(ordinal) || this.active || this.designEditing) return false;
     const n = BigInt(ordinal);
     if (n - this.last < 30n) return false;
     if (kind === "race") return this.raceWaiting && (this.raceYielded || !this.flightsAvailable || n < this.nextFlight);
@@ -1138,8 +1139,8 @@ var RelocationCoordinator = class {
   serial = 0;
   last;
   allowed = false;
-  constructor(initial2 = foundingEstate, authority = nextEstate) {
-    this.value = sealEstate(initial2);
+  constructor(initial3 = foundingEstate, authority = nextEstate) {
+    this.value = sealEstate(initial3);
     this.authority = authority;
   }
   get current() {
@@ -1242,10 +1243,10 @@ function estateMemo(from, to) {
 }
 function readEstateSession(raw) {
   if (raw.length > 12e3) throw new Error("Facilities has exceeded its filing cabinet.");
-  const record = JSON.parse(raw);
-  if (record.schema !== "slopbuzz-estate-session/v1" || typeof record.current !== "string" || !Array.isArray(record.history) || record.history.length > 10) throw new Error("The saved estate charter is unfamiliar.");
-  const current = parseLayoutToken(record.current), history2 = [];
-  for (const pair of record.history) {
+  const record2 = JSON.parse(raw);
+  if (record2.schema !== "slopbuzz-estate-session/v1" || typeof record2.current !== "string" || !Array.isArray(record2.history) || record2.history.length > 10) throw new Error("The saved estate charter is unfamiliar.");
+  const current = parseLayoutToken(record2.current), history2 = [];
+  for (const pair of record2.history) {
     if (!Array.isArray(pair) || pair.length !== 2 || pair.some((p) => typeof p !== "string")) throw new Error("Incomplete relocation minutes.");
     const from = parseLayoutToken(pair[0]), to = parseLayoutToken(pair[1]);
     if (history2.length && layoutToken(history2.at(-1).to) !== layoutToken(from)) throw new Error("The minutes are out of sequence.");
@@ -2318,12 +2319,12 @@ function companionDialog() {
 // web/discovery-store.ts
 var provisionalDiscoveryPrefix = "slopbuzz:provisional-appointments:";
 var storeSymbol = /* @__PURE__ */ Symbol.for("slopbuzz.discovery-store.v2");
-function createDiscoveryStore(storage) {
-  let settled = [], finds = [], persistent = !!storage, publishedPersistent = persistent;
+function createDiscoveryStore(storage2) {
+  let settled = [], finds = [], persistent = !!storage2, publishedPersistent = persistent;
   const listeners = /* @__PURE__ */ new Set(), active = /* @__PURE__ */ new Map(), closed = /* @__PURE__ */ new Set();
   const read = () => {
     try {
-      return decodeDiscoveries(storage?.getItem(discoveryStorageKey) || null);
+      return decodeDiscoveries(storage2?.getItem(discoveryStorageKey) || null);
     } catch {
       persistent = false;
       return [];
@@ -2331,9 +2332,9 @@ function createDiscoveryStore(storage) {
   };
   const write = (key2, value) => {
     try {
-      if (!storage) throw new Error("Storage unavailable");
-      if (value === void 0) storage.removeItem(key2);
-      else if (storage.getItem(key2) !== value) storage.setItem(key2, value);
+      if (!storage2) throw new Error("Storage unavailable");
+      if (value === void 0) storage2.removeItem(key2);
+      else if (storage2.getItem(key2) !== value) storage2.setItem(key2, value);
       persistent = true;
     } catch {
       persistent = false;
@@ -2344,9 +2345,9 @@ function createDiscoveryStore(storage) {
     settled = rarestDiscoveries(settled, read());
     const pending = [];
     try {
-      if (storage) for (let i = 0; i < storage.length; i++) {
-        const key2 = storage.key(i);
-        if (key2?.startsWith(provisionalDiscoveryPrefix) && !closed.has(key2)) pending.push(decodeDiscoveries(storage.getItem(key2)));
+      if (storage2) for (let i = 0; i < storage2.length; i++) {
+        const key2 = storage2.key(i);
+        if (key2?.startsWith(provisionalDiscoveryPrefix) && !closed.has(key2)) pending.push(decodeDiscoveries(storage2.getItem(key2)));
       }
     } catch {
       persistent = false;
@@ -2362,7 +2363,7 @@ function createDiscoveryStore(storage) {
     settled = rarestDiscoveries(settled, incoming, read());
     const value = encodeDiscoveries(settled);
     try {
-      if (storage?.getItem(discoveryStorageKey) !== value) write(discoveryStorageKey, value);
+      if (storage2?.getItem(discoveryStorageKey) !== value) write(discoveryStorageKey, value);
     } catch {
       persistent = false;
     }
@@ -2411,12 +2412,12 @@ function createDiscoveryStore(storage) {
 function discoveryStore() {
   const host = window;
   if (host[storeSymbol]) return host[storeSymbol];
-  let storage;
+  let storage2;
   try {
-    storage = window.localStorage;
+    storage2 = window.localStorage;
   } catch {
   }
-  const store = createDiscoveryStore(storage);
+  const store = createDiscoveryStore(storage2);
   window.addEventListener("storage", (event) => {
     if (event.key === discoveryStorageKey) store.remember(decodeDiscoveries(event.newValue));
     else if (event.key?.startsWith(provisionalDiscoveryPrefix)) store.reconcile(event.newValue === null);
@@ -2691,15 +2692,15 @@ var CompanionDesk = class {
     for (const a of rows) {
       const c2 = this.entries.get(a.companionId);
       const li = node("li");
-      const button = node("button");
-      button.type = "button";
-      button.setAttribute("aria-haspopup", "dialog");
-      button.setAttribute("aria-controls", "companion-dialog");
+      const button2 = node("button");
+      button2.type = "button";
+      button2.setAttribute("aria-haspopup", "dialog");
+      button2.setAttribute("aria-controls", "companion-dialog");
       const glyph = node("span", c2.emoji);
       glyph.setAttribute("aria-hidden", "true");
-      button.append(glyph, node("span", a.ordinal + " \xB7 " + a.flavor + " \xB7 " + c2.name + " \xB7 " + c2.rarity));
-      button.addEventListener("click", () => this.inspect(a, c2, button));
-      li.append(button);
+      button2.append(glyph, node("span", a.ordinal + " \xB7 " + a.flavor + " \xB7 " + c2.name + " \xB7 " + c2.rarity));
+      button2.addEventListener("click", () => this.inspect(a, c2, button2));
+      li.append(button2);
       fragment.append(li);
     }
     this.list.replaceChildren(fragment);
@@ -2851,8 +2852,8 @@ var StampHeistDesk = class {
       document.getElementById("heist-rehearsal-status").textContent = "The office is busy. Finish its current incident or room move first.";
       return;
     }
-    const serial = ++this.rehearsalSerial, button = document.getElementById("heist-rehearse"), status = document.getElementById("heist-rehearsal-status");
-    button.disabled = true;
+    const serial = ++this.rehearsalSerial, button2 = document.getElementById("heist-rehearse"), status = document.getElementById("heist-rehearsal-status");
+    button2.disabled = true;
     status.textContent = "Security is recruiting three entirely fictional suspects\u2026";
     try {
       const catalog = await companionCatalog();
@@ -2874,7 +2875,7 @@ var StampHeistDesk = class {
     } catch (error) {
       if (serial === this.rehearsalSerial) status.textContent = "The rehearsal could not start: " + error.message;
     } finally {
-      button.disabled = false;
+      button2.disabled = false;
     }
   }
   records() {
@@ -2934,10 +2935,10 @@ var HeistPanel = class {
   render() {
     const s = officeHeist.snapshot;
     if (!s) {
-      const record = officeHeist.records.at(-1);
-      if (record && record.id !== this.record) {
-        this.record = record.id;
-        this.status.textContent = record.finding;
+      const record2 = officeHeist.records.at(-1);
+      if (record2 && record2.id !== this.record) {
+        this.record = record2.id;
+        this.status.textContent = record2.finding;
       }
       if (this.root.contains(document.activeElement)) {
         const target = document.getElementById(document.getElementById("office-fullscreen").open ? "office-fullscreen-exit" : this.prefix === "office" ? "office-close" : "supervision-pause");
@@ -2974,8 +2975,8 @@ var HeistPanel = class {
         return b;
       }));
     }
-    for (const button of this.cast.querySelectorAll("button")) button.setAttribute("aria-disabled", String(s.returning || officeEstate.moving));
-    for (const button of this.actions.querySelectorAll("button")) button.setAttribute("aria-disabled", String((s.returning || officeEstate.moving) && button.getAttribute("aria-label") !== "Skip the chase"));
+    for (const button2 of this.cast.querySelectorAll("button")) button2.setAttribute("aria-disabled", String(s.returning || officeEstate.moving));
+    for (const button2 of this.actions.querySelectorAll("button")) button2.setAttribute("aria-disabled", String((s.returning || officeEstate.moving) && button2.getAttribute("aria-label") !== "Skip the chase"));
   }
 };
 
@@ -3049,8 +3050,8 @@ var RaceCoordinator = class {
   }
   /** Display metadata supplied by the ledger; this never creates an award. */
   recordPoints(id, points) {
-    const record = this.records.find((r) => r.id === id);
-    if (record && points >= 0n) record.points = String(points);
+    const record2 = this.records.find((r) => r.id === id);
+    if (record2 && points >= 0n) record2.points = String(points);
   }
   subscribe(listener) {
     this.listeners.add(listener);
@@ -3283,16 +3284,16 @@ var RacePanel = class {
     this.standings.className = "race-standings";
     const controls = node("div");
     controls.className = "race-controls";
-    for (const [select, id, label, values] of [[this.route, "route", "Route", [["direct", "Direct \xB7 tight turns"], ["smooth", "Smooth \xB7 polished detour"]]], [this.handoff, "handoff", "Handoff", [["stop", "Stop and stamp"], ["rolling", "Rolling exchange"]]]]) {
-      select.id = prefix + "-race-" + id;
+    for (const [select2, id, label, values] of [[this.route, "route", "Route", [["direct", "Direct \xB7 tight turns"], ["smooth", "Smooth \xB7 polished detour"]]], [this.handoff, "handoff", "Handoff", [["stop", "Stop and stamp"], ["rolling", "Rolling exchange"]]]]) {
+      select2.id = prefix + "-race-" + id;
       const caption = node("label", label);
-      caption.htmlFor = select.id;
+      caption.htmlFor = select2.id;
       for (const [value, text2] of values) {
         const option = node("option", text2);
         option.value = value;
-        select.append(option);
+        select2.append(option);
       }
-      controls.append(caption, select);
+      controls.append(caption, select2);
     }
     this.route.addEventListener("change", () => actOnRace(() => officeRace.chooseRoute(this.route.value)));
     this.handoff.addEventListener("change", () => actOnRace(() => officeRace.chooseHandoff(this.handoff.value)));
@@ -3437,8 +3438,8 @@ function installOfficeSounds() {
       if (!flight || flight.id !== next.id) demoSound().preloadGroup("aviation");
       emit(flightSounds(flight, next), "flight");
     } else if (flight) {
-      const record = officeFlight.records.at(-1);
-      if (record && ["landed", "redirected", "expedited"].includes(record.resolution)) {
+      const record2 = officeFlight.records.at(-1);
+      if (record2 && ["landed", "redirected", "expedited"].includes(record2.resolution)) {
         finishSoundScope("flight");
         emit(["flight-land"], "office-completion");
       } else stopSoundScope("flight");
@@ -3452,8 +3453,8 @@ function installOfficeSounds() {
       if (!heist || heist.id !== next.id) demoSound().preloadGroup("heists");
       emit(heistSounds(heist, next), "heist");
     } else if (heist) {
-      const record = officeHeist.records.at(-1);
-      if (record && ["biscuit", "intercepted", "automatic"].includes(record.resolution)) {
+      const record2 = officeHeist.records.at(-1);
+      if (record2 && ["biscuit", "intercepted", "automatic"].includes(record2.resolution)) {
         finishSoundScope("heist");
         emit(["heist-stamp-returned"], "office-completion");
       } else stopSoundScope("heist");
@@ -3760,18 +3761,18 @@ var EnterpriseScoringService = class {
   pointActor;
   pointSequence = 0;
   pointQueue = [];
-  constructor(storage, clock = () => (/* @__PURE__ */ new Date()).toISOString(), id = () => crypto.randomUUID()) {
-    this.storage = storage;
+  constructor(storage2, clock = () => (/* @__PURE__ */ new Date()).toISOString(), id = () => crypto.randomUUID()) {
+    this.storage = storage2;
     this.clock = clock;
     this.id = id;
-    this.persistent = !!storage;
+    this.persistent = !!storage2;
     try {
-      const data = JSON.parse(storage?.getItem(scoringStorageKey) || "null");
+      const data = JSON.parse(storage2?.getItem(scoringStorageKey) || "null");
       this.current = decodeScoringRun(data?.current);
       this.saved = decodeScoringRun(data?.saved);
-      const old = JSON.parse(storage?.getItem(portfolioStorageKey) || "null");
+      const old = JSON.parse(storage2?.getItem(portfolioStorageKey) || "null");
       this.legacy = decodePortfolio(old?.current) || decodePortfolio(old?.saved);
-      this.mergeCabinet(JSON.parse(storage?.getItem(cabinetStorageKey) || "{}"), false);
+      this.mergeCabinet(JSON.parse(storage2?.getItem(cabinetStorageKey) || "{}"), false);
       if (this.current?.status === "active") {
         if (this.current.publicationProtocol === 1) this.current.publicationInterrupted = { revision: this.current.revision, updatedAt: this.current.updatedAt, incident: structuredClone(this.current.incident), closedHeists: structuredClone(this.current.closedHeists) };
         this.current.status = "interrupted";
@@ -4227,168 +4228,453 @@ var SoundRecognition = class {
   }
 };
 
-// web/office-model.ts
-var roomForEvent = (e) => {
-  const k = e.kind;
-  if (k.startsWith("HR_")) return "personnel";
-  if (k.startsWith("PREMISES_")) return "premises";
-  if (["REQUISITION", "DELIVERY", "GLYPH_ACCEPTED", "GLYPH_ASSEMBLED"].includes(k)) return "procurement";
-  if (k === "NOTARY" || k === "EXTENDED_NOTARY") return "notary";
-  if (k.startsWith("CACHE_") || k.startsWith("PRECEDENT_")) return "memory";
-  if (["PUBLICATION", "AUDIT_APPEND", "QUEUE_ENQUEUED", "TRANSACTION_COMMIT"].includes(k)) return "publication";
-  if (["ASSEMBLY", "CLASSIFICATION", "EXTENDED_CLASSIFICATION", "TRANSACTION_BEGIN", "NUMERAL", "SUCCESSION", "EXTENDED_SUCCESSION"].includes(k)) return "reception";
-  return void 0;
+// web/office-design-catalog.ts
+var designCategories = ["finish", "carpet", "poster", "plant", "object"];
+var item = (category, id, name, description, colors, motif = id, action, answer, sound) => ({ category, id, name, description, colors, motif, action, answer, sound });
+var designCatalog = [
+  item("finish", "peach", "Procurement Peach", "A warm welcome for a second, separately requisitioned z.", ["#c5795d", "#f2d4bb", "#534034"]),
+  item("finish", "sage", "Institutional Sage", "Calm has been adopted as a mandatory operating principle.", ["#55745b", "#d5dfc5", "#354638"]),
+  item("finish", "burgundy", "Executive Burgundy", "The furniture has acquired signing authority.", ["#753c52", "#dfc19d", "#bd9445"]),
+  item("finish", "yellow", "Motivational Yellow", "Every surface is very pleased about your deadline.", ["#be8429", "#f5df8f", "#564327"]),
+  item("finish", "blue", "Archive Blue", "The future is filed beside the former future.", ["#42677d", "#c3dce1", "#354752"]),
+  item("finish", "grey", "Budget Freeze", "Management has deferred the remaining wavelengths.", ["#686d70", "#d3d3ce", "#45494a"]),
+  item("finish", "mint", "Compulsory Freshness", "A refreshing change from the last refreshing change.", ["#338878", "#c4eadb", "#315e55"]),
+  item("finish", "violet", "Visionary Violet", "An expensive-looking commitment to an unspecified future.", ["#77578c", "#e2cfe8", "#4f3b58"]),
+  item("carpet", "swirl", "Conference Hotel Swirl", "An original looping pattern designed to conceal strategic uncertainty.", ["#863f51", "#ebc986", "#324f69"]),
+  item("carpet", "grid", "Quarterly Grid", "Every square has a measurable target.", ["#415865", "#d2bc87", "#71918c"]),
+  item("carpet", "green", "Executive Putting Green", "A hole in the strategy has become an amenity.", ["#427b4c", "#95b269", "#eee2bb"]),
+  item("carpet", "runner", "Permanent Temporary Runner", "Temporary boundaries renewed until further permanence.", ["#b29067", "#653e36", "#e7d5b2"]),
+  item("carpet", "beige", "Accountancy Beige", "A subtle herringbone tribute to the approved minimum.", ["#b8a88e", "#ddcfb7", "#8e806b"]),
+  item("carpet", "marble", "Marble of Questionable Provenance", "Printed stone. Authentic confidence.", ["#e4ded1", "#a49686", "#706d69"]),
+  ...[
+    ["milestone", "EVERY LINE A MILESTONE", "mountain"],
+    ["alignment", "ALIGNMENT IS A DIRECTION", "arrows"],
+    ["template", "PLEASE INNOVATE WITHIN THE TEMPLATE", "grid"],
+    ["meeting", "THIS MEETING HAS BEEN A ROOM", "circles"],
+    ["growth", "GROWTH IS A DESK PLANT", "leaf"],
+    ["urgent", "URGENT IS A COLOUR", "sun"],
+    ["synergy", "TOGETHER WE CAN SCHEDULE MORE", "circles"],
+    ["nothing", "CERTIFIED TO CONTAIN NOTHING", "frame"],
+    ["temporary", "PERMANENTLY READY FOR TEMPORARY CHANGE", "arrows"],
+    ["potential", "YOUR POTENTIAL REQUIRES A FORM", "mountain"],
+    ["wellness", "RELAX WITH GREATER URGENCY", "sun"],
+    ["archive", "REMEMBER TO FILE THIS MEMORY", "grid"]
+  ].map(([id, name, motif], index) => item("poster", id, name, "An original departmental composition. The slogan has passed its own approval process.", [["#f4dcaf", "#683d47"], ["#dce7d1", "#315447"], ["#e8d4e9", "#553c65"]][index % 3], motif, "Read the fine print", "Facilities confirms that this message applies even when its meaning does not.", "ui-paper-inspect")),
+  item("plant", "fern", "Director of Photosynthesis", "Six fronds, six direct reports.", ["#426c48", "#8bab63", "#e2d6b9"], "fern", "Request a growth forecast", "The fern produces a new leaf. Management schedules a meeting to establish how it happened.", "prop-whiteboard-scribble"),
+  item("plant", "cactus", "Boundary-Setting Cactus", "Maintains a clear stakeholder engagement perimeter.", ["#59866a", "#b9ce86", "#c47a56"], "cactus", "Offer constructive feedback", "The cactus maintains its position. Human Resources records exemplary consistency.", "ui-button-click"),
+  item("plant", "bonsai", "Strategic Downsizing Bonsai", "A deliberately small tree with an exceptionally large remit.", ["#476941", "#83674b", "#445d6e"], "bonsai", "Approve the next branch", "The tree gains one branch. Two committees immediately claim oversight.", "approval-stamp"),
+  item("plant", "plastic", "Artificial Growth Initiative", "Guaranteed evergreen projections.", ["#4e9781", "#b0dfac", "#797979"], "plastic", "Inspect its performance", "The plant has achieved another quarter of exactly zero organic growth. Its forecast remains excellent.", "prop-gavel-tap"),
+  item("plant", "vine", "Scope Creep", "It began as a modest request for one leaf.", ["#4f774b", "#9db75d", "#b18e65"], "vine", "Clarify the remit", "A tendril reaches beyond the agreed scope. The amended scope now includes the tendril.", "prop-drawer-open"),
+  item("plant", "flowers", "Executive Bouquet", "A cross-functional arrangement of individually accountable petals.", ["#bd637e", "#f3c763", "#ece2c5"], "flowers", "Convene the petals", "The petals open in different directions. Leadership celebrates a diversity of alignment.", "ui-panel-open"),
+  item("object", "duck", "Executive Rubber Duck", "An advisor with a documented listening strategy.", ["#e4b43f", "#d87939", "#273e43"], "duck", "Squeeze the executive duck", "The duck nods. Its advisory opinion is to consider the implications of considering the implications.", "heist-stamp-snatch"),
+  item("object", "stapler", "Golden Stapler", "A capital asset capable of joining two opinions.", ["#bc9448", "#e6cf83", "#37464b"], "stapler", "Staple an approval", "An approval is attached to an otherwise empty sheet. The sheet is now substantially more accountable.", "approval-stamp"),
+  item("object", "boardroom", "Miniature Boardroom", "A meeting small enough to fit inside the meeting about it.", ["#896d50", "#4a736b", "#e6d8b8"], "boardroom", "Rearrange the tiny chairs", "The chairs convene another meeting to discuss the disruption caused by their previous meeting.", "prop-chair-squeak"),
+  item("object", "button", "Emergency Approval Button", "For urgent authorizations of the authorization process.", ["#ae4845", "#e1c079", "#465357"], "button", "Press the emergency button", "A request for permission to press this button has been printed. Please attach evidence that it was necessary.", "prop-ticket-dispenser"),
+  item("object", "garden", "Desk Sand Garden", "Small grains working toward a larger absence of deliverables.", ["#d8c196", "#6e5943", "#898c7d"], "garden", "Rake the strategic sand", "The sand is aligned. A single pebble has requested an exception.", "prop-whiteboard-scribble"),
+  item("object", "trophy", "Trophy for Modesty", "A disproportionately large recognition of understated achievement.", ["#c19b45", "#f1d68d", "#4d4139"], "trophy", "Accept the modest distinction", "The trophy rises slightly to ensure nobody overlooks your humility.", "prop-gavel-tap"),
+  item("object", "cradle", "Executive Consequence Machine", "A pendulum-powered illustration of forwarding responsibility.", ["#657580", "#d6dfe1", "#754f3d"], "cradle", "Forward responsibility", "Responsibility reaches the final sphere and is immediately returned to the originating department.", "ui-toggle-on"),
+  item("object", "inbox", "Bottomless In-Tray", "A finite model of an infinite expectation.", ["#4c756e", "#e7dfc7", "#b76850"], "inbox", "Process one item", "One memo has been processed. A second memo certifies that processing took place.", "glyph-delivery"),
+  item("object", "globe", "Global Alignment Globe", "A world of opportunities to rearrange the same desk.", ["#507e98", "#b5c87e", "#c49d59"], "globe", "Rotate the global strategy", "The strategy has changed direction. The planet remains approximately where it was.", "prop-clock-wind"),
+  item("object", "hourglass", "Deadline Extension Hourglass", "Time divided into upper management and lower management.", ["#d2ae6e", "#89705c", "#cfdfde"], "hourglass", "Extend the deadline", "The hourglass turns over. The deadline is now equally urgent from the opposite direction.", "relocation-wall-click")
+];
+var categoryNames = { finish: "Room finishes", carpet: "Carpeting", poster: "Posters", plant: "Plants", object: "Desk objects" };
+var itemsFor = (category) => designCatalog.filter((item2) => item2.category === category);
+var designItem = (category, id) => designCatalog.find((item2) => item2.category === category && item2.id === id);
+var designPresets = [
+  { id: "budget", name: "Budget Freeze", items: ["grey", "beige", "temporary", "plastic", "inbox"] },
+  { id: "executive", name: "Executive Excess", items: ["burgundy", "marble", "potential", "flowers", "trophy"] },
+  { id: "fun", name: "Mandatory Fun", items: ["yellow", "swirl", "synergy", "cactus", "duck"] },
+  { id: "wellness", name: "Wellness Initiative", items: ["sage", "green", "wellness", "fern", "garden"] },
+  { id: "interim", name: "Permanent Interim", items: ["peach", "runner", "template", "vine", "button"] },
+  { id: "archive", name: "Archive Chic", items: ["blue", "grid", "archive", "bonsai", "globe"] }
+];
+
+// web/office-design-model.ts
+var designVersion = "decor-v1";
+var decorationSlots = ["poster", "plant", "object"];
+var emptyRoom = () => ({ finish: "", carpet: "", poster: "", plant: "", object: "", placement: { poster: { position: 0, rotation: 0 }, plant: { position: 0, rotation: 0 }, object: { position: 0, rotation: 0 } } });
+var originalDesign = () => Object.fromEntries(rooms.map((room) => [room.id, emptyRoom()]));
+var cloneDesign = (design) => structuredClone(design);
+var record = (value) => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("Facilities expected a design record.");
+  return value;
 };
-function routeFor(file) {
-  if (!file) return [];
-  if (file.cache === "HIT") return [{ room: "memory", label: "Institutional memory returned prior text", source: "receipt", finding: "The response reported a cache hit. Fresh recruitment, procurement and printing are not inferred." }, { room: "publication", label: "Retained result disclosed", source: "disclosed", finding: "The retained text " + file.text + " was disclosed in the demo." }];
-  const route = [];
-  for (const e of file.events) {
-    const room = roomForEvent(e);
-    if (room && route.at(-1)?.room !== room) route.push({ room, label: e.office, source: "recorded", finding: e.finding });
+function readDesign(value) {
+  const input = record(value), out = originalDesign();
+  if (Object.keys(input).length !== rooms.length) throw Error("The design must account for all eight departments.");
+  for (const { id } of rooms) {
+    const room = record(input[id]);
+    if (Object.keys(room).length !== 6) throw Error("The department has an unfamiliar design category.");
+    for (const category of designCategories) {
+      const chosen = room[category];
+      if (typeof chosen !== "string" || chosen !== "" && !designItem(category, chosen)) throw Error("The design contains an unfamiliar furnishing.");
+      out[id][category] = chosen;
+    }
+    const placement = record(room.placement);
+    if (Object.keys(placement).length !== 3) throw Error("The placement plan is incomplete.");
+    for (const slot of decorationSlots) {
+      const p = record(placement[slot]);
+      if (Object.keys(p).length !== 2 || ![0, 1].includes(p.position) || ![0, 1, 2, 3].includes(p.rotation)) throw Error("Facilities cannot place that object safely.");
+      out[id].placement[slot] = { position: p.position, rotation: p.rotation };
+    }
   }
-  const capped = route.slice(0, 23);
-  if (capped.at(-1)?.room !== "publication") capped.push({ room: "publication", label: "Observed output disclosed", source: "disclosed", finding: "The demo disclosed " + file.text + ". " + (file.recorded ? "The route summarizes the supplied records." : "No complete production dossier accompanied this result.") });
-  return capped;
+  return out;
 }
-var OfficeArchive = class {
-  mandate = "15";
-  mode = "mandate";
-  latest;
-  files = /* @__PURE__ */ new Map();
-  companions = /* @__PURE__ */ new Map();
-  globals = [];
-  selected = "latest";
-  omitted = 0;
-  disclosed = 0;
-  begin(mandate, mode = "mandate") {
-    this.mandate = mandate;
-    this.mode = mode;
-    this.latest = void 0;
-    this.files.clear();
-    this.companions.clear();
-    this.globals = [];
-    this.selected = "latest";
-    this.omitted = 0;
-    this.disclosed = 0;
-  }
-  receive(events, omitted) {
-    this.globals = events.filter((e) => e.ordinal === null).slice(0, 300);
-    this.omitted = omitted;
-  }
-  disclose(folios) {
-    for (const f of folios) {
-      if (!this.files.has(f.ordinal)) this.disclosed++;
-      this.latest = f.ordinal;
-      this.files.set(f.ordinal, { mandate: this.mandate, ordinal: f.ordinal, text: f.text, events: f.events.slice(0, 300), cache: f.cache, recorded: f.recorded, omitted: Math.max(0, f.events.length - 300), globals: this.globals, sourceOmitted: this.omitted });
+function designToken(design) {
+  const d = readDesign(design);
+  return designVersion + "." + rooms.map(({ id }) => {
+    const r = d[id];
+    return [...designCategories.map((c) => r[c] ? itemsFor(c).findIndex((i) => i.id === r[c]) + 1 : 0), ...decorationSlots.flatMap((s) => [r.placement[s].position, r.placement[s].rotation])].map((n) => n.toString(36)).join("");
+  }).join("");
+}
+function parseDesignToken(token) {
+  if (!/^decor-v1\.[0-9a-z]{88}$/.test(token)) throw Error("This decorating charter is malformed or from an unfamiliar edition.");
+  const out = originalDesign(), body = token.slice(9);
+  for (const [index, { id }] of rooms.entries()) {
+    const codes = [...body.slice(index * 11, index * 11 + 11)].map((c) => parseInt(c, 36));
+    for (const [i, c] of designCategories.entries()) {
+      if (codes[i] > itemsFor(c).length) throw Error("The charter requests an unknown furnishing.");
+      out[id][c] = codes[i] ? itemsFor(c)[codes[i] - 1].id : "";
     }
-    this.trim();
+    for (const [i, s] of decorationSlots.entries()) out[id].placement[s] = { position: codes[5 + i * 2], rotation: codes[6 + i * 2] };
   }
-  trim() {
-    while (this.files.size > 32) {
-      const victim = [...this.files.keys()].find((k) => k !== "1" && k !== this.selected && k !== this.latest);
-      if (!victim) break;
-      this.files.delete(victim);
-      this.companions.delete(victim);
+  return readDesign(out);
+}
+var sameDesign = (a, b) => designToken(a) === designToken(b);
+function presetRoom(id) {
+  const p = designPresets.find((p2) => p2.id === id);
+  if (!p) throw Error("Unknown consultant portfolio.");
+  const r = emptyRoom();
+  for (const [i, c] of designCategories.entries()) r[c] = p.items[i];
+  return r;
+}
+function consultantDesign(seed2) {
+  if (!seed2 || seed2.length > 100) throw Error("The consultant requires a short reference.");
+  let h = 2166136261;
+  for (const c of seed2) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const next = (max) => {
+    h = Math.imul(h, 1664525) + 1013904223 >>> 0;
+    return h % max;
+  }, out = originalDesign();
+  for (const { id } of rooms) {
+    for (const c of designCategories) out[id][c] = itemsFor(c)[next(itemsFor(c).length)].id;
+    for (const s of decorationSlots) out[id].placement[s] = { position: next(2), rotation: next(4) };
+  }
+  return out;
+}
+function appraisal(room) {
+  const count = designCategories.filter((c) => room[c]).length;
+  if (!count) return "The original room is coping with the unsettling adequacy of its furnishings.";
+  if (room.finish === "burgundy" && ["stapler", "trophy"].includes(room.object)) return "Exceptional executive presence. The desk accessory now outranks its operator.";
+  if (room.plant === "plastic") return "Another quarter of zero organic growth. The evergreen forecast has been renewed.";
+  if (room.poster === "wellness" && room.object === "button") return "Relaxation has been declared an emergency. Please remain urgently calm.";
+  if (room.object === "duck") return "The department now has an independent advisor. All decisions remain subject to quack review.";
+  if (room.carpet === "green" && room.plant) return "Facilities has reclassified the room as a growth opportunity with carpet.";
+  return `${count * 3} approval forms justified ${count} aesthetic decisions. No meetings were avoided.`;
+}
+var DesignHistory = class _DesignHistory {
+  present;
+  past = [];
+  future = [];
+  constructor(design = originalDesign()) {
+    this.present = readDesign(design);
+  }
+  change(design) {
+    const next = readDesign(design);
+    if (sameDesign(next, this.present)) return false;
+    this.past.push(cloneDesign(this.present));
+    this.past = this.past.slice(-30);
+    this.present = next;
+    this.future = [];
+    return true;
+  }
+  undo() {
+    const previous = this.past.pop();
+    if (!previous) return;
+    this.future.push(this.present);
+    this.present = previous;
+  }
+  redo() {
+    const next = this.future.pop();
+    if (!next) return;
+    this.past.push(this.present);
+    this.present = next;
+  }
+  serialize() {
+    return { present: cloneDesign(this.present), past: this.past.map(cloneDesign), future: this.future.map(cloneDesign) };
+  }
+  static restore(value) {
+    const r = record(value);
+    if (!Array.isArray(r.past) || !Array.isArray(r.future) || r.past.length + r.future.length > 30) throw Error("The design history exceeds its filing cabinet.");
+    const h = new _DesignHistory(readDesign(r.present));
+    h.past = r.past.map(readDesign);
+    h.future = r.future.map(readDesign);
+    return h;
+  }
+};
+
+// web/office-design-store.ts
+var designStorageKey = "slopbuzz:office-design:v1";
+var designDraftKey = "slopbuzz:office-design-draft:v1";
+var sharedDesignDraftKey = "slopbuzz:office-design-visit-draft:v1";
+function readSavedDesign(raw) {
+  if (raw.length > 16e3) throw Error("The design exceeds its filing cabinet.");
+  const v = JSON.parse(raw);
+  if (v?.schema !== "office-design/v1" || typeof v.revision !== "string" || v.revision.length > 100) throw Error("The saved design belongs to an unfamiliar edition.");
+  return { schema: v.schema, revision: v.revision, design: readDesign(v.design) };
+}
+var initial2 = () => ({ schema: "office-design/v1", revision: "", design: originalDesign() });
+var OfficeDesignStore = class {
+  approved;
+  history;
+  editing = false;
+  shared = false;
+  conflict = false;
+  notice = "";
+  pending;
+  saved;
+  baseRevision = "";
+  listeners = /* @__PURE__ */ new Set();
+  local;
+  session;
+  revision;
+  visitToken;
+  constructor(local, session, revision, sharedToken) {
+    this.local = local;
+    this.session = session;
+    this.revision = revision;
+    this.saved = initial2();
+    try {
+      const raw = local.getItem(designStorageKey);
+      if (raw) this.saved = readSavedDesign(raw);
+    } catch {
+      this.notice = "Facilities could not read the saved design. Original furnishings remain available.";
+    }
+    this.baseRevision = this.saved.revision;
+    this.approved = cloneDesign(this.saved.design);
+    this.history = new DesignHistory(this.approved);
+    if (sharedToken != null) {
+      try {
+        this.approved = parseDesignToken(sharedToken);
+        this.visitToken = sharedToken;
+        this.history = new DesignHistory(this.approved);
+        this.shared = !sameDesign(this.approved, this.saved.design);
+        this.notice = this.shared ? "Visiting a shared design. Keep this design to save your own copy." : "Your saved design matches this visit.";
+      } catch {
+        this.notice = "This decorating link is unfamiliar. Your saved design is still available.";
+      }
+    }
+    try {
+      const raw = session.getItem(this.draftKey);
+      if (raw) {
+        if (raw.length > 4e5) throw Error("Oversized draft.");
+        const d = JSON.parse(raw);
+        if (d?.schema !== "office-design-draft/v1" || typeof d.baseRevision !== "string") throw Error("Unfamiliar draft.");
+        if (d.visitToken !== this.visitToken) return;
+        this.history = DesignHistory.restore(d.history);
+        this.baseRevision = d.baseRevision;
+        this.conflict = this.baseRevision !== this.saved.revision;
+        if (d.pending) this.notice = "An unfinished installation was restored as a draft. Ratify it when ready.";
+        else if (this.dirty) this.notice = this.conflict ? "Draft restored. A different approved design is also available." : "Your unratified design draft was restored.";
+      }
+    } catch {
+      this.notice = "Facilities could not restore the draft. The approved design is available.";
+      this.history = new DesignHistory(this.approved);
+      this.baseRevision = this.saved.revision;
     }
   }
-  choose(ordinal, snapshot, companion) {
-    if (ordinal === "latest") {
-      this.selected = "latest";
+  get dirty() {
+    return !sameDesign(this.history.present, this.approved);
+  }
+  get displayed() {
+    return this.editing ? this.history.present : this.approved;
+  }
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  notify() {
+    for (const listener of this.listeners) listener();
+  }
+  get draftKey() {
+    return this.visitToken ? sharedDesignDraftKey : designDraftKey;
+  }
+  saveDraft() {
+    try {
+      if (!this.dirty && !this.pending && !this.history.past.length && !this.history.future.length) this.session.removeItem(this.draftKey);
+      else this.session.setItem(this.draftKey, JSON.stringify({ schema: "office-design-draft/v1", visitToken: this.visitToken, baseRevision: this.baseRevision, history: this.history.serialize(), pending: !!this.pending }));
+    } catch {
+      this.notice = "Draft recovery is unavailable. Your current changes remain usable in this visit.";
+    }
+  }
+  open() {
+    this.editing = true;
+    this.notify();
+  }
+  close() {
+    this.editing = false;
+    this.saveDraft();
+    this.notify();
+  }
+  change(design) {
+    if (this.history.change(design)) {
+      if (this.pending) this.pending = cloneDesign(this.history.present);
+      this.saveDraft();
+      this.notify();
+    }
+  }
+  undo() {
+    this.history.undo();
+    if (this.pending) this.pending = cloneDesign(this.history.present);
+    this.saveDraft();
+    this.notify();
+  }
+  redo() {
+    this.history.redo();
+    if (this.pending) this.pending = cloneDesign(this.history.present);
+    this.saveDraft();
+    this.notify();
+  }
+  cancelPending() {
+    this.pending = void 0;
+    this.notice = "Installation cancelled. The draft remains available.";
+    this.saveDraft();
+    this.notify();
+  }
+  receiveExternal(raw) {
+    try {
+      const latest = raw ? readSavedDesign(raw) : initial2();
+      if (latest.revision === this.saved.revision) return;
+      this.saved = latest;
+      if (this.editing || this.dirty || this.pending || this.shared) {
+        this.conflict = true;
+        this.notice = "Another tab approved a design. Your draft is retained; load that design or ratify yours.";
+      } else {
+        this.approved = cloneDesign(latest.design);
+        this.history = new DesignHistory(this.approved);
+        this.baseRevision = latest.revision;
+        this.notice = "The approved design was updated in another tab.";
+        this.saveDraft();
+      }
+      this.notify();
+    } catch {
+      this.notice = "Another tab supplied an unfamiliar design. Your current design is retained.";
+      this.notify();
+    }
+  }
+  loadSaved() {
+    try {
+      const raw = this.local.getItem(designStorageKey);
+      this.saved = raw ? readSavedDesign(raw) : initial2();
+    } catch {
+      this.notice = "Facilities cannot read saved designs right now.";
+      this.notify();
       return;
     }
-    if (!this.files.has(ordinal)) {
-      if (!snapshot || snapshot.ordinal !== ordinal || snapshot.mandate !== this.mandate) return;
-      this.files.set(ordinal, snapshot);
+    this.approved = cloneDesign(this.saved.design);
+    this.history = new DesignHistory(this.approved);
+    this.baseRevision = this.saved.revision;
+    this.shared = false;
+    this.conflict = false;
+    this.pending = void 0;
+    this.notice = "The saved design is open.";
+    if (this.visitToken) {
+      this.visitToken = designToken(this.approved);
+      try {
+        this.session.removeItem(designDraftKey);
+      } catch {
+      }
     }
-    this.selected = ordinal;
-    if (companion) this.remember(companion);
-    this.trim();
+    this.saveDraft();
+    this.notify();
   }
-  inspect(f) {
-    if (!this.files.has(f.ordinal)) this.files.set(f.ordinal, { mandate: this.mandate, ordinal: f.ordinal, text: f.text, events: f.events.slice(0, 300), cache: f.cache, recorded: f.recorded, omitted: Math.max(0, f.events.length - 300), globals: [], sourceOmitted: 0 });
-    this.selected = f.ordinal;
-    this.mode = "inspection";
-    this.trim();
+  ratify(moving, overwrite = false) {
+    let writable = true;
+    try {
+      const raw = this.local.getItem(designStorageKey), latest = raw ? readSavedDesign(raw) : initial2();
+      if (latest.revision !== this.baseRevision && !overwrite) {
+        this.saved = latest;
+        this.conflict = true;
+        this.pending = void 0;
+        this.notice = "Another tab changed the approved design. Load it or choose Ratify my draft instead.";
+        this.saveDraft();
+        this.notify();
+        return "conflict";
+      }
+      this.saved = latest;
+    } catch {
+      writable = false;
+    }
+    if (moving) {
+      this.pending = cloneDesign(this.history.present);
+      if (overwrite) this.baseRevision = this.saved.revision;
+      this.notice = "Facilities will install this design when the moving boxes land.";
+      this.saveDraft();
+      this.notify();
+      return "queued";
+    }
+    const design = cloneDesign(this.pending || this.history.present), next = { schema: "office-design/v1", revision: this.revision(), design };
+    try {
+      if (!writable) throw Error("Saved revision unavailable.");
+      this.local.setItem(designStorageKey, JSON.stringify(next));
+      this.notice = "Design ratified and saved. Facilities accepts responsibility for the colour choices.";
+    } catch {
+      ;
+      this.notice = "Design ratified for this visit. Browser storage is unavailable; copy a design link to keep it.";
+    }
+    if (this.visitToken) {
+      this.visitToken = designToken(design);
+      try {
+        this.session.removeItem(designDraftKey);
+      } catch {
+      }
+    }
+    this.saved = next;
+    this.baseRevision = next.revision;
+    this.approved = cloneDesign(design);
+    this.shared = false;
+    this.conflict = false;
+    this.pending = void 0;
+    this.saveDraft();
+    this.notify();
+    return "saved";
   }
-  current() {
-    return this.selected === "latest" ? this.files.get(this.latest || "") : this.files.get(this.selected);
-  }
-  remember(d) {
-    if (d.mandate !== this.mandate || !this.files.has(d.assignment.ordinal)) return;
-    this.companions.set(d.assignment.ordinal, d);
-  }
-  evidence(room) {
-    const file = this.current();
-    const actual = (file?.cache === "HIT" ? [] : file?.events || []).filter((e) => roomForEvent(e) === room);
-    const global = (file?.globals || this.globals).filter((e) => roomForEvent(e) === room);
-    return [...global, ...actual].slice(0, 60);
+  settle() {
+    if (this.pending) this.ratify(false);
   }
 };
-function tourSeed(text2) {
-  let h = 2166136261;
-  for (let i = 0; i < text2.length; i++) h = Math.imul(h ^ text2.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
-function officeShare(scope2, mandate, room, prop2, authority = "factor-resonance-v1", action, estate2) {
-  if (estate2) parseLayoutToken(estate2);
-  const url = new URL("demo/", scope2);
-  url.search = new URLSearchParams({ limit: mandate, authority, tour: officeVersion, room, ...prop2 ? { prop: prop2 } : {}, ...action === 0 || action === 1 ? { action: String(action) } : {} }).toString();
-  if (estate2) url.searchParams.set("estate", estate2);
-  url.hash = "office-tour";
-  return url.href;
-}
-function parseTourLink(search) {
-  const p = new URLSearchParams(search);
-  if (p.get("tour") !== officeVersion) return;
-  const room = roomById(p.get("room") || "reception");
-  if (!room) return;
-  const prop2 = room.props.find((x) => x.id === p.get("prop"));
-  const action = p.get("action");
-  return { room: room.id, prop: prop2?.id, action: prop2 && (action === "0" || action === "1") ? Number(action) : void 0 };
-}
 
-// web/mandate-input.ts
-function parseMandate(raw) {
-  const text2 = raw.trim();
-  if (!/^[0-9]+$/.test(text2)) return null;
-  const ordinary = Number(text2);
-  return Number.isSafeInteger(ordinary) ? ordinary : BigInt(text2);
+// web/office-design.ts
+var storage = (kind) => ({ getItem: (key2) => window[kind].getItem(key2), setItem: (key2, value) => window[kind].setItem(key2, value), removeItem: (key2) => window[kind].removeItem(key2) });
+var officeDesign = new OfficeDesignStore(storage("localStorage"), storage("sessionStorage"), () => crypto.randomUUID(), new URL(location.href).searchParams.get("decor"));
+officeDesign.subscribe(() => {
+  officeIncidents.designEditing = officeDesign.editing;
+  document.body.dataset.designEditing = String(officeDesign.editing);
+  document.dispatchEvent(new Event("office-design-change"));
+});
+officeEstate.subscribe((event) => {
+  if (event.kind === "committed" || event.kind === "cancelled") {
+    const pending = !!officeDesign.pending;
+    officeDesign.settle();
+    if (pending && !officeDesign.pending && !officeDesign.conflict) {
+      soundCue("relocation-wall-click", void 0, "tour");
+      updateDesignAddress();
+    }
+  }
+});
+function updateDesignAddress() {
+  const url = new URL(location.href);
+  if (url.searchParams.has("decor")) {
+    url.searchParams.set("decor", designToken(officeDesign.approved));
+    history.replaceState(history.state, "", url);
+  }
 }
-var autocorrectMandate = (raw) => raw.replace(/[^0-9]/g, "");
-var addOrdinals = (value, count) => typeof value === "bigint" ? value + BigInt(count) : value + count;
-function windowCount(next, limit) {
-  if (typeof next === "bigint" && typeof limit === "bigint") return Number(limit - next + 1n < 100n ? limit - next + 1n : 100n);
-  return Math.min(100, Number(limit) - Number(next) + 1);
-}
-var magnitudeWarnings = Object.freeze([
-  "PROVISIONAL INCIDENT: Your integer may possibly have exceeded its delegated magnitude authority.",
-  "POLICY REVIEW PENDING: This request might have crossed an undocumented numerical border.",
-  "PRELIMINARY ESCALATION: An oversized ordinal may have entered circulation without executive indemnity.",
-  "POSSIBLE CONTROL BREACH: The requested magnitude appears larger than the committee\u2019s confidence.",
-  "UNCONFIRMED NUMERICAL EMERGENCY: Your upper limit may require a larger filing cabinet.",
-  "POTENTIAL JURISDICTIONAL EVENT: This integer might be operating beyond the ordinary-number charter.",
-  "TENTATIVE COMPLIANCE ALERT: A digit may have arrived without its magnitude escort.",
-  "CONDITIONAL SEVERITY ONE: Your request could conceivably exceed our ceremonial insurance allowance.",
-  "SUSPECTED ORDINAL EXCESS: Management cannot presently exclude the possibility of too much number.",
-  "PROVISIONAL GOVERNANCE FAILURE: This value may have outgrown its approved organizational chart.",
-  "MAGNITUDE EXCEPTION SUSPECTED: The decimal expansion might require a second board of directors.",
-  "POSSIBLE POLICY DEVIATION: An unauthorized quantity of integer may be present in this request.",
-  "PRECAUTIONARY EXECUTIVE NOTICE: Your number could be larger than the policy author anticipated.",
-  "UNVERIFIED BOUNDARY INCIDENT: The requested ordinal may have escaped the standard arithmetic enclosure.",
-  "CONTINGENT DISCIPLINARY REVIEW: Someone might possibly need to explain all these digits.",
-  "PRELIMINARY RISK FINDING: This upper limit may have exceeded the building\u2019s authorized numerical load.",
-  "POTENTIAL CHARTER OVERRUN: The committee has not ruled out a surplus of mathematical ambition.",
-  "PROVISIONAL EXCESS-MAGNITUDE NOTICE: This request may require an unusually solemn signature.",
-  "SUSPECTED SCALE VIOLATION: Your integer might be too substantial for the current stationery.",
-  "POSSIBLE ENTERPRISE INCIDENT: This value may have activated a policy nobody has finished writing."
-]);
-function chooseMagnitudeWarning(previous = -1, random2 = Math.random) {
-  const width2 = previous >= 0 ? magnitudeWarnings.length - 1 : magnitudeWarnings.length;
-  let index = Math.min(width2 - 1, Math.floor(random2() * width2));
-  if (previous >= 0 && index >= previous) index++;
-  return { index, text: magnitudeWarnings[index] };
-}
+window.addEventListener("storage", (event) => {
+  if (event.key === designStorageKey || event.key === null) officeDesign.receiveExternal(event.key === null ? null : event.newValue);
+});
+for (const name of ["site-page-change", "demo-desk-change"]) document.addEventListener(name, () => {
+  if (officeDesign.editing && (document.body.dataset.sitePage !== "demo" || document.body.dataset.desk !== "facilities")) officeDesign.close();
+});
 
 // web/dom.ts
 var byId = (id) => {
@@ -4412,11 +4698,11 @@ var paths = {
   fullscreen: "M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5",
   restore: "M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"
 };
-function playbackIcon(button, icon, label) {
-  button.setAttribute("aria-label", label);
-  button.title = label;
-  button.classList.add("playback-icon");
-  if (button.dataset.icon === icon) return;
+function playbackIcon(button2, icon, label) {
+  button2.setAttribute("aria-label", label);
+  button2.title = label;
+  button2.classList.add("playback-icon");
+  if (button2.dataset.icon === icon) return;
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
@@ -4429,8 +4715,8 @@ function playbackIcon(button, icon, label) {
   const path = document.createElementNS(svg.namespaceURI, "path");
   path.setAttribute("d", paths[icon]);
   svg.append(path);
-  button.dataset.icon = icon;
-  button.replaceChildren(svg);
+  button2.dataset.icon = icon;
+  button2.replaceChildren(svg);
 }
 
 // web/office-fullscreen.ts
@@ -4629,6 +4915,493 @@ function officeFullscreen() {
   return presentation ||= new OfficeFullscreen();
 }
 
+// web/office-model.ts
+var roomForEvent = (e) => {
+  const k = e.kind;
+  if (k.startsWith("HR_")) return "personnel";
+  if (k.startsWith("PREMISES_")) return "premises";
+  if (["REQUISITION", "DELIVERY", "GLYPH_ACCEPTED", "GLYPH_ASSEMBLED"].includes(k)) return "procurement";
+  if (k === "NOTARY" || k === "EXTENDED_NOTARY") return "notary";
+  if (k.startsWith("CACHE_") || k.startsWith("PRECEDENT_")) return "memory";
+  if (["PUBLICATION", "AUDIT_APPEND", "QUEUE_ENQUEUED", "TRANSACTION_COMMIT"].includes(k)) return "publication";
+  if (["ASSEMBLY", "CLASSIFICATION", "EXTENDED_CLASSIFICATION", "TRANSACTION_BEGIN", "NUMERAL", "SUCCESSION", "EXTENDED_SUCCESSION"].includes(k)) return "reception";
+  return void 0;
+};
+function routeFor(file) {
+  if (!file) return [];
+  if (file.cache === "HIT") return [{ room: "memory", label: "Institutional memory returned prior text", source: "receipt", finding: "The response reported a cache hit. Fresh recruitment, procurement and printing are not inferred." }, { room: "publication", label: "Retained result disclosed", source: "disclosed", finding: "The retained text " + file.text + " was disclosed in the demo." }];
+  const route = [];
+  for (const e of file.events) {
+    const room = roomForEvent(e);
+    if (room && route.at(-1)?.room !== room) route.push({ room, label: e.office, source: "recorded", finding: e.finding });
+  }
+  const capped = route.slice(0, 23);
+  if (capped.at(-1)?.room !== "publication") capped.push({ room: "publication", label: "Observed output disclosed", source: "disclosed", finding: "The demo disclosed " + file.text + ". " + (file.recorded ? "The route summarizes the supplied records." : "No complete production dossier accompanied this result.") });
+  return capped;
+}
+var OfficeArchive = class {
+  mandate = "15";
+  mode = "mandate";
+  latest;
+  files = /* @__PURE__ */ new Map();
+  companions = /* @__PURE__ */ new Map();
+  globals = [];
+  selected = "latest";
+  omitted = 0;
+  disclosed = 0;
+  begin(mandate, mode = "mandate") {
+    this.mandate = mandate;
+    this.mode = mode;
+    this.latest = void 0;
+    this.files.clear();
+    this.companions.clear();
+    this.globals = [];
+    this.selected = "latest";
+    this.omitted = 0;
+    this.disclosed = 0;
+  }
+  receive(events, omitted) {
+    this.globals = events.filter((e) => e.ordinal === null).slice(0, 300);
+    this.omitted = omitted;
+  }
+  disclose(folios) {
+    for (const f of folios) {
+      if (!this.files.has(f.ordinal)) this.disclosed++;
+      this.latest = f.ordinal;
+      this.files.set(f.ordinal, { mandate: this.mandate, ordinal: f.ordinal, text: f.text, events: f.events.slice(0, 300), cache: f.cache, recorded: f.recorded, omitted: Math.max(0, f.events.length - 300), globals: this.globals, sourceOmitted: this.omitted });
+    }
+    this.trim();
+  }
+  trim() {
+    while (this.files.size > 32) {
+      const victim = [...this.files.keys()].find((k) => k !== "1" && k !== this.selected && k !== this.latest);
+      if (!victim) break;
+      this.files.delete(victim);
+      this.companions.delete(victim);
+    }
+  }
+  choose(ordinal, snapshot, companion) {
+    if (ordinal === "latest") {
+      this.selected = "latest";
+      return;
+    }
+    if (!this.files.has(ordinal)) {
+      if (!snapshot || snapshot.ordinal !== ordinal || snapshot.mandate !== this.mandate) return;
+      this.files.set(ordinal, snapshot);
+    }
+    this.selected = ordinal;
+    if (companion) this.remember(companion);
+    this.trim();
+  }
+  inspect(f) {
+    if (!this.files.has(f.ordinal)) this.files.set(f.ordinal, { mandate: this.mandate, ordinal: f.ordinal, text: f.text, events: f.events.slice(0, 300), cache: f.cache, recorded: f.recorded, omitted: Math.max(0, f.events.length - 300), globals: [], sourceOmitted: 0 });
+    this.selected = f.ordinal;
+    this.mode = "inspection";
+    this.trim();
+  }
+  current() {
+    return this.selected === "latest" ? this.files.get(this.latest || "") : this.files.get(this.selected);
+  }
+  remember(d) {
+    if (d.mandate !== this.mandate || !this.files.has(d.assignment.ordinal)) return;
+    this.companions.set(d.assignment.ordinal, d);
+  }
+  evidence(room) {
+    const file = this.current();
+    const actual = (file?.cache === "HIT" ? [] : file?.events || []).filter((e) => roomForEvent(e) === room);
+    const global = (file?.globals || this.globals).filter((e) => roomForEvent(e) === room);
+    return [...global, ...actual].slice(0, 60);
+  }
+};
+function tourSeed(text2) {
+  let h = 2166136261;
+  for (let i = 0; i < text2.length; i++) h = Math.imul(h ^ text2.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+function officeShare(scope2, mandate, room, prop2, authority = "factor-resonance-v1", action, estate2, decor) {
+  if (estate2) parseLayoutToken(estate2);
+  const url = new URL("demo/", scope2);
+  url.search = new URLSearchParams({ limit: mandate, authority, tour: officeVersion, room, ...prop2 ? { prop: prop2 } : {}, ...action === 0 || action === 1 ? { action: String(action) } : {} }).toString();
+  if (estate2) url.searchParams.set("estate", estate2);
+  if (decor) url.searchParams.set("decor", decor);
+  url.hash = "office-tour";
+  return url.href;
+}
+function parseTourLink(search) {
+  const p = new URLSearchParams(search);
+  if (p.get("tour") !== officeVersion) return;
+  const room = roomById(p.get("room") || "reception");
+  if (!room) return;
+  const prop2 = room.props.find((x) => x.id === p.get("prop"));
+  const action = p.get("action");
+  return { room: room.id, prop: prop2?.id, action: prop2 && (action === "0" || action === "1") ? Number(action) : void 0 };
+}
+
+// web/office-design-thumbnails.ts
+var escape = (text2) => text2.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+function designThumbnail(item2) {
+  const [a, b, c = a] = item2.colors;
+  let shape = "";
+  if (item2.category === "finish") shape = `<path d="M12 60V16h43v44Z" fill="${a}"/><path d="M55 16 87 30v30H55Z" fill="${c}"/><path d="M12 60h75L55 78Z" fill="${b}"/>`;
+  else if (item2.category === "carpet") {
+    shape = `<rect x="10" y="12" width="80" height="64" rx="3" fill="${a}"/>`;
+    for (let i = 0; i < 7; i++) shape += item2.id === "swirl" ? `<path d="M${15 + i * 11} 17q-14 12 0 25t0 25" fill="none" stroke="${i % 2 ? b : c}" stroke-width="4"/>` : item2.id === "green" ? `<ellipse cx="${26 + i * 7}" cy="44" rx="${7 + i * 3}" ry="${3 + i * 3}" fill="none" stroke="${b}"/>` : item2.id === "marble" ? `<path d="M10 ${17 + i * 8} 35 ${29 + i * 5} 60 ${15 + i * 8} 90 ${24 + i * 7}" stroke="${i % 2 ? b : c}" stroke-width="1" fill="none"/>` : `<path d="M${14 + i * 11} 12v64M10 ${15 + i * 9}h80" stroke="${b}" stroke-width="${item2.id === "runner" ? 3 : 1}"/>`;
+  } else if (item2.category === "poster") {
+    shape = `<rect x="19" y="6" width="62" height="76" fill="${b}"/><rect x="23" y="10" width="54" height="68" fill="${a}"/>`;
+    const words = item2.name.split(" ");
+    let lines2 = [""];
+    for (const word of words) {
+      if ((lines2.at(-1) + " " + word).length > 12) lines2.push(word);
+      else lines2[lines2.length - 1] += (lines2.at(-1) ? " " : "") + word;
+    }
+    shape += `<circle cx="50" cy="26" r="9" fill="${b}"/>` + lines2.map((line, i) => `<text x="50" y="${46 + i * 8}" text-anchor="middle" font-size="6" font-weight="bold" fill="${b}">${escape(line)}</text>`).join("");
+  } else if (item2.category === "plant") {
+    shape = `<path d="M32 57h36l-6 23H38Z" fill="${c}"/><path d="M50 58V18" stroke="${a}" stroke-width="5"/>`;
+    if (item2.id === "cactus") shape += `<path d="M50 48H31V30m19 8h20V20" fill="none" stroke="${a}" stroke-width="10" stroke-linecap="round"/>`;
+    else for (let i = 0; i < 6; i++) shape += `<ellipse cx="${50 + (i % 2 ? 1 : -1) * (12 + i)}" cy="${19 + i * 6}" rx="${item2.id === "flowers" ? 9 : 13}" ry="${item2.id === "flowers" ? 9 : 5}" fill="${i % 2 ? a : b}" transform="rotate(${i % 2 ? 25 : -25} ${50 + (i % 2 ? 1 : -1) * (12 + i)} ${19 + i * 6})"/>`;
+  } else {
+    const forms = {
+      duck: `<ellipse cx="45" cy="55" rx="28" ry="17" fill="${a}"/><circle cx="66" cy="31" r="16" fill="${a}"/><path d="m79 31 14 6-15 6Z" fill="${b}"/><circle cx="71" cy="26" r="2" fill="${c}"/>`,
+      stapler: `<rect x="16" y="60" width="68" height="9" fill="${c}"/><path d="m17 58 7-27 61 9-3 13Z" fill="${a}"/><path d="m24 32 58 9" stroke="${b}" stroke-width="5"/>`,
+      boardroom: `<ellipse cx="50" cy="44" rx="29" ry="16" fill="${a}"/>` + [20, 40, 60, 80].map((x) => `<rect x="${x - 7}" y="20" width="14" height="13" rx="3" fill="${b}"/><rect x="${x - 7}" y="58" width="14" height="13" rx="3" fill="${b}"/>`).join(""),
+      button: `<path d="M18 48h64v25H18Z" fill="${c}"/><ellipse cx="50" cy="40" rx="25" ry="16" fill="${a}"/><path d="M22 65h56" stroke="${b}" stroke-width="4"/>`,
+      garden: `<rect x="10" y="20" width="80" height="55" fill="${b}"/><rect x="15" y="25" width="70" height="45" fill="${a}"/><path d="M20 33h55M20 42h55M20 51h55M20 60h55" stroke="${b}"/><ellipse cx="60" cy="50" rx="12" ry="8" fill="${c}"/>`,
+      trophy: `<path d="M30 14h40v23Q65 52 54 54v15h16v9H30v-9h16V54Q35 52 30 37Z" fill="${a}"/><path d="M31 20H18q0 25 20 25m31-25h13q0 25-20 25" fill="none" stroke="${b}" stroke-width="6"/>`,
+      cradle: `<path d="M18 75V15h64v60" stroke="${a}" stroke-width="5" fill="none"/>` + [30, 43, 56, 69].map((x) => `<path d="M${x} 15v39" stroke="${c}"/><circle cx="${x}" cy="60" r="7" fill="${b}"/>`).join(""),
+      inbox: [0, 1, 2].map((i) => `<path d="M18 ${30 + i * 13}h65v13H18Z" fill="${a}"/><path d="M25 ${28 + i * 13}h50" stroke="${b}" stroke-width="5"/>`).join(""),
+      globe: `<circle cx="50" cy="36" r="25" fill="${a}"/><path d="m32 20 17 5-5 19-13 4m28-17 12 8-7 14" fill="${b}"/><path d="M46 62v10H31v7h38v-7H54V62" fill="${c}"/>`,
+      hourglass: `<path d="M25 12h50M25 77h50" stroke="${b}" stroke-width="8"/><path d="M30 16q0 18 20 28Q30 60 30 73h40q0-18-20-29 20-17 20-28Z" fill="${c}"/><path d="M35 68 50 51l15 17Zm0-44h30L50 40Z" fill="${a}"/>`
+    };
+    shape = forms[item2.id];
+  }
+  return `<svg viewBox="0 0 100 88" aria-hidden="true" focusable="false">${shape}</svg>`;
+}
+
+// web/office-design-editor.ts
+var button = (text2, click) => {
+  const b = node("button", text2);
+  b.type = "button";
+  b.addEventListener("click", click);
+  return b;
+};
+var select = (label, options, id) => {
+  const wrap = node("label", label + " "), control = node("select");
+  control.id = id;
+  for (const [value, text2] of options) {
+    const o = node("option", text2);
+    o.value = value;
+    control.append(o);
+  }
+  wrap.htmlFor = id;
+  wrap.append(control);
+  return { wrap, control };
+};
+var OfficeDesignEditor = class {
+  constructor(onEditing, onReaction, mandate) {
+    this.onEditing = onEditing;
+    this.onReaction = onReaction;
+    this.mandate = mandate;
+    this.host.id = "office-design-host";
+    this.host.className = "office-design";
+    this.host.setAttribute("aria-label", "Department of Unnecessary Interior Design");
+    this.panel.id = "office-design-panel";
+    this.panel.hidden = true;
+    this.opener.setAttribute("aria-controls", this.panel.id);
+    this.opener.setAttribute("aria-expanded", "false");
+    this.title.textContent = "Department of Unnecessary Interior Design";
+    this.title.tabIndex = -1;
+    this.notice.id = "design-status";
+    this.notice.setAttribute("role", "status");
+    this.notice.setAttribute("aria-live", "polite");
+    this.answer.setAttribute("role", "status");
+    this.answer.id = "design-answer";
+    this.finding.id = "design-appraisal";
+    this.grid.className = "design-catalog";
+    this.grid.setAttribute("role", "group");
+    this.grid.setAttribute("aria-label", "Furnishing catalogue");
+    this.choose.control.addEventListener("change", () => {
+      this.category = this.choose.control.value;
+      this.answer.textContent = "";
+      this.render();
+      this.onEditing(true);
+    });
+    const controls = node("div");
+    controls.className = "design-actions";
+    controls.append(this.undo, this.redo, button("Restore Original", () => this.apply(emptyRoom(), "room")), this.closeButton);
+    this.placement.append(node("legend", "Approved placement"));
+    for (let position = 0; position < 2; position++) {
+      const b = button(position === 0 ? "Position A" : "Position B", () => this.place(position));
+      b.dataset.designPosition = String(position);
+      this.positions.push(b);
+      this.placement.append(b);
+    }
+    this.placement.append(this.rotation.wrap);
+    this.rotation.control.addEventListener("change", () => this.place(void 0, Number(this.rotation.control.value)));
+    const presets = node("details"), summary = node("summary", "Consultants, copying and whole-office schemes");
+    presets.append(summary, button("Restore whole office", () => this.apply(emptyRoom(), "all")), this.preset.wrap, this.target.wrap, button("Preview preset", () => this.apply(presetRoom(this.preset.control.value))), this.source.wrap, button("Copy room design", () => this.apply(officeDesign.history.present[this.source.control.value])));
+    this.seed.type = "text";
+    this.seed.id = "design-consultant-reference";
+    this.seed.maxLength = 100;
+    this.seed.value = "consultant-1";
+    const seedLabel = node("label", "Consultant reference ");
+    seedLabel.htmlFor = this.seed.id;
+    seedLabel.append(this.seed);
+    presets.append(seedLabel, button("Delegate to a Consultant", () => {
+      const seed2 = this.seed.value.trim();
+      if (!seed2) {
+        this.notice.textContent = "Give the consultant a short reference.";
+        this.seed.focus();
+        return;
+      }
+      const generated = consultantDesign(seed2);
+      if (this.target.control.value === "all") officeDesign.change(generated);
+      else this.apply(generated[this.room]);
+      this.notice.textContent = "Consultant " + seed2 + " has submitted a reproducible proposal. Preview it before ratifying.";
+    }));
+    this.share.type = "url";
+    this.share.readOnly = true;
+    this.share.id = "design-share-link";
+    const shareLabel = node("label", "Share this decorating proposal ");
+    shareLabel.htmlFor = this.share.id;
+    shareLabel.append(this.share);
+    const sharing = node("details");
+    sharing.append(node("summary", "Share this design"), shareLabel, button("Copy design link", () => {
+      void Promise.resolve().then(() => navigator.clipboard.writeText(this.share.value)).then(() => {
+        soundCue("ui-copy-confirmed", void 0, "ui");
+        this.notice.textContent = "Design link copied. The recipient can visit without replacing their saved design.";
+      }).catch(() => {
+        this.share.focus();
+        this.share.select();
+        this.notice.textContent = "Copy the selected design link using your browser copy command.";
+      });
+    }));
+    const approvals = node("div");
+    approvals.className = "design-actions";
+    approvals.append(this.ratify, this.force, this.load, this.cancel);
+    const department = node("p", "Department of Unnecessary Interior Design");
+    department.className = "eyebrow";
+    this.panel.append(department, this.title, node("p", "Preview the room, then ratify your questionable taste. Furnishings move with their department."), controls, this.choose.wrap, this.grid, this.description, this.placement, this.action, this.answer, this.finding, presets, approvals, sharing);
+    this.host.append(this.opener, this.notice, this.panel);
+    document.querySelector(".office-room-heading").after(this.host);
+    this.panel.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        this.close();
+      }
+    });
+    document.getElementById("office-fullscreen-drawer-close")?.addEventListener("click", () => {
+      if (officeDesign.editing) this.close(false);
+    });
+    officeDesign.subscribe(() => {
+      this.render();
+      this.onEditing(officeDesign.editing);
+    });
+    officeIncidents.subscribe(() => this.render());
+    officeEstate.subscribe(() => this.render());
+    this.render();
+  }
+  onEditing;
+  onReaction;
+  mandate;
+  host = node("section");
+  panel = node("div");
+  notice = node("p");
+  title = node("h4");
+  grid = node("div");
+  description = node("p");
+  finding = node("p");
+  answer = node("p");
+  share = node("input");
+  placement = node("fieldset");
+  category = "finish";
+  room = "reception";
+  serial = 0;
+  renderedCategory = "";
+  opener = button("Decorate this department", () => this.open());
+  closeButton = button("Close decorating desk", () => this.close());
+  undo = button("Undo", () => officeDesign.undo());
+  redo = button("Redo", () => officeDesign.redo());
+  ratify = button("Ratify Design", () => this.save());
+  force = button("Ratify my draft instead", () => this.save(true));
+  load = button("Load saved design", () => {
+    officeDesign.loadSaved();
+    updateDesignAddress();
+  });
+  cancel = button("Cancel pending installation", () => officeDesign.cancelPending());
+  choose = select("Category", designCategories.map((c) => [c, categoryNames[c]]), "design-category");
+  preset = select("Consultant portfolio", designPresets.map((p) => [p.id, p.name]), "design-preset");
+  target = select("Apply to", [["room", "This department"], ["all", "All eight departments"]], "design-target");
+  source = select("Copy from", rooms.map((r) => [r.id, r.short]), "design-copy-source");
+  rotation = select("Rotation", [["0", "0\xB0"], ["1", "90\xB0"], ["2", "180\xB0"], ["3", "270\xB0"]], "design-rotation");
+  seed = node("input");
+  positions = [];
+  action = button("Inspect furnishing", () => this.react());
+  get editing() {
+    return officeDesign.editing;
+  }
+  get editingState() {
+    return officeDesign.editing ? { room: this.room, slot: decorationSlots.includes(this.category) ? this.category : void 0 } : void 0;
+  }
+  setRoom(room) {
+    this.room = room;
+    this.answer.textContent = "";
+    this.render();
+  }
+  open() {
+    if (officeIncidents.active) {
+      this.notice.textContent = "Finish the current office activity to open the decorating desk.";
+      return;
+    }
+    officeDesign.open();
+    if (officeFullscreen().mode === "facilities") officeFullscreen().inspection(true);
+    this.title.focus({ preventScroll: true });
+    this.host.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }
+  close(focus = true) {
+    officeDesign.close();
+    if (focus && this.opener.getClientRects().length) this.opener.focus({ preventScroll: true });
+  }
+  apply(room, target = this.target.control.value) {
+    const next = cloneDesign(officeDesign.history.present);
+    for (const r of target === "all" ? rooms : [{ id: this.room }]) next[r.id] = structuredClone(room);
+    officeDesign.change(next);
+    this.answer.textContent = "";
+  }
+  place(position, rotation) {
+    if (!decorationSlots.includes(this.category)) return;
+    const next = cloneDesign(officeDesign.history.present), p = next[this.room].placement[this.category];
+    if (position !== void 0) p.position = position;
+    if (rotation !== void 0) p.rotation = rotation;
+    officeDesign.change(next);
+  }
+  choosePosition(slot, position) {
+    if (!officeDesign.editing) return;
+    this.category = slot;
+    this.place(position);
+    this.render();
+  }
+  inspect(slot) {
+    this.category = slot;
+    this.open();
+    this.render();
+  }
+  react() {
+    const item2 = designItem(this.category, officeDesign.displayed[this.room][this.category]);
+    if (!item2?.action || !decorationSlots.includes(this.category)) return;
+    this.answer.textContent = item2.answer;
+    this.onReaction({ room: this.room, slot: this.category, serial: ++this.serial });
+    if (item2.sound) soundCue(item2.sound, void 0, "tour");
+  }
+  save(force = false) {
+    const result = officeDesign.ratify(officeEstate.moving, force);
+    if (result === "saved") {
+      updateDesignAddress();
+      soundCue("relocation-wall-click", void 0, "tour");
+    }
+  }
+  render() {
+    const s = officeDesign, room = s.history.present[this.room];
+    this.panel.hidden = !s.editing;
+    this.opener.setAttribute("aria-expanded", String(s.editing));
+    this.opener.disabled = officeIncidents.active && !s.editing;
+    this.opener.textContent = s.editing ? "Decorating " + roomById(this.room).short : officeIncidents.active ? "Decorate after the current activity" : "Decorate this department";
+    this.host.parentElement?.classList.toggle("design-open", s.editing);
+    this.host.dataset.designRoom = this.room;
+    if (this.notice.textContent !== s.notice) this.notice.textContent = s.notice;
+    this.title.textContent = "Decorating " + roomById(this.room).short;
+    this.choose.control.value = this.category;
+    if (this.renderedCategory !== this.category) {
+      this.renderedCategory = this.category;
+      this.grid.replaceChildren();
+      const none = button(this.category === "finish" || this.category === "carpet" ? "Original" : "None", () => {
+        const next = cloneDesign(s.history.present);
+        next[this.room][this.category] = "";
+        s.change(next);
+      });
+      none.dataset.designItem = "";
+      this.grid.append(none);
+      for (const item3 of itemsFor(this.category)) {
+        const b = button("", () => {
+          const next = cloneDesign(s.history.present);
+          next[this.room][this.category] = item3.id;
+          s.change(next);
+          this.answer.textContent = "";
+        });
+        b.dataset.designItem = item3.id;
+        b.innerHTML = designThumbnail(item3);
+        b.append(node("span", item3.name));
+        b.title = item3.description;
+        this.grid.append(b);
+      }
+    }
+    for (const b of this.grid.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.designItem === room[this.category]));
+    const item2 = designItem(this.category, room[this.category]);
+    this.description.textContent = item2?.description || "The department retains its original arrangement in this category.";
+    const slot = decorationSlots.includes(this.category) ? this.category : void 0;
+    this.placement.hidden = !slot || !item2;
+    if (slot) {
+      const p = room.placement[slot];
+      this.rotation.control.value = String(p.rotation);
+      this.positions.forEach((b, i) => b.setAttribute("aria-pressed", String(p.position === i)));
+    }
+    this.action.hidden = !item2?.action;
+    this.action.textContent = item2?.action || "Inspect furnishing";
+    this.finding.textContent = "Design Appraisal: " + appraisal(room);
+    this.undo.disabled = !s.history.past.length;
+    this.redo.disabled = !s.history.future.length;
+    this.force.hidden = !s.conflict;
+    this.load.hidden = !s.conflict && !s.shared;
+    this.cancel.hidden = !s.pending;
+    this.ratify.textContent = s.shared ? "Keep this design" : s.pending ? "Update pending installation" : "Ratify Design";
+    const authority = document.getElementById("companion-strategy")?.value || "factor-resonance-v1", url = new URL(officeShare(scope, this.mandate(), this.room, void 0, authority, void 0, layoutToken(officeEstate.current)));
+    url.searchParams.set("decor", designToken(s.history.present));
+    this.share.value = url.href;
+  }
+};
+
+// web/mandate-input.ts
+function parseMandate(raw) {
+  const text2 = raw.trim();
+  if (!/^[0-9]+$/.test(text2)) return null;
+  const ordinary = Number(text2);
+  return Number.isSafeInteger(ordinary) ? ordinary : BigInt(text2);
+}
+var autocorrectMandate = (raw) => raw.replace(/[^0-9]/g, "");
+var addOrdinals = (value, count) => typeof value === "bigint" ? value + BigInt(count) : value + count;
+function windowCount(next, limit) {
+  if (typeof next === "bigint" && typeof limit === "bigint") return Number(limit - next + 1n < 100n ? limit - next + 1n : 100n);
+  return Math.min(100, Number(limit) - Number(next) + 1);
+}
+var magnitudeWarnings = Object.freeze([
+  "PROVISIONAL INCIDENT: Your integer may possibly have exceeded its delegated magnitude authority.",
+  "POLICY REVIEW PENDING: This request might have crossed an undocumented numerical border.",
+  "PRELIMINARY ESCALATION: An oversized ordinal may have entered circulation without executive indemnity.",
+  "POSSIBLE CONTROL BREACH: The requested magnitude appears larger than the committee\u2019s confidence.",
+  "UNCONFIRMED NUMERICAL EMERGENCY: Your upper limit may require a larger filing cabinet.",
+  "POTENTIAL JURISDICTIONAL EVENT: This integer might be operating beyond the ordinary-number charter.",
+  "TENTATIVE COMPLIANCE ALERT: A digit may have arrived without its magnitude escort.",
+  "CONDITIONAL SEVERITY ONE: Your request could conceivably exceed our ceremonial insurance allowance.",
+  "SUSPECTED ORDINAL EXCESS: Management cannot presently exclude the possibility of too much number.",
+  "PROVISIONAL GOVERNANCE FAILURE: This value may have outgrown its approved organizational chart.",
+  "MAGNITUDE EXCEPTION SUSPECTED: The decimal expansion might require a second board of directors.",
+  "POSSIBLE POLICY DEVIATION: An unauthorized quantity of integer may be present in this request.",
+  "PRECAUTIONARY EXECUTIVE NOTICE: Your number could be larger than the policy author anticipated.",
+  "UNVERIFIED BOUNDARY INCIDENT: The requested ordinal may have escaped the standard arithmetic enclosure.",
+  "CONTINGENT DISCIPLINARY REVIEW: Someone might possibly need to explain all these digits.",
+  "PRELIMINARY RISK FINDING: This upper limit may have exceeded the building\u2019s authorized numerical load.",
+  "POTENTIAL CHARTER OVERRUN: The committee has not ruled out a surplus of mathematical ambition.",
+  "PROVISIONAL EXCESS-MAGNITUDE NOTICE: This request may require an unusually solemn signature.",
+  "SUSPECTED SCALE VIOLATION: Your integer might be too substantial for the current stationery.",
+  "POSSIBLE ENTERPRISE INCIDENT: This value may have activated a policy nobody has finished writing."
+]);
+function chooseMagnitudeWarning(previous = -1, random2 = Math.random) {
+  const width2 = previous >= 0 ? magnitudeWarnings.length - 1 : magnitudeWarnings.length;
+  let index = Math.min(width2 - 1, Math.floor(random2() * width2));
+  if (previous >= 0 && index >= previous) index++;
+  return { index, text: magnitudeWarnings[index] };
+}
+
 // web/office-pack-contract.ts
 function parseOfficeManifest(x) {
   const m = x;
@@ -4668,6 +5441,11 @@ async function saveOfficePack() {
 var byId2 = (id) => document.getElementById(id);
 var curiosityKey = "slopbuzz:office-curiosities:v1";
 var OfficeTourDesk = class {
+  design;
+  designMode = false;
+  designPause = false;
+  designFollow = false;
+  designReaction;
   archive = new OfficeArchive();
   offeredFiles = /* @__PURE__ */ new Map();
   offeredCompanions = /* @__PURE__ */ new Map();
@@ -4698,6 +5476,26 @@ var OfficeTourDesk = class {
   media = matchMedia("(prefers-reduced-motion: reduce)");
   directory = /* @__PURE__ */ new Map();
   constructor() {
+    this.design = new OfficeDesignEditor((open) => {
+      if (open !== this.designMode) {
+        if (open) {
+          this.designPause = this.paused;
+          this.designFollow = byId2("office-follow-route").checked;
+          this.paused = true;
+          this.routeCamera(false);
+          this.retainFile();
+        } else {
+          this.paused = this.designPause;
+          this.routeCamera(this.designFollow);
+        }
+        this.designMode = open;
+      }
+      this.syncRenderer();
+      this.shareLink();
+    }, (reaction) => {
+      this.designReaction = reaction;
+      this.syncRenderer();
+    }, () => this.archive.mandate);
     officeHeist.subscribe(() => this.syncRenderer());
     officeRace.subscribe(() => this.syncRenderer());
     officeFlight.subscribe(() => this.syncRenderer());
@@ -5028,7 +5826,10 @@ var OfficeTourDesk = class {
         if (!r || r.id !== id) return;
         if (index === 0) officeRace.chooseRoute(r.route === "direct" ? "smooth" : "direct", id);
         else officeRace.chooseHandoff(r.handoff === "stop" ? "rolling" : "stop", id);
-      }), onHeistSuspect: (index, id) => actOnHeist(() => officeHeist.intercept(index, id)), onHeistFootprint: () => actOnHeist(() => officeHeist.follow()), onFlightFan: (index, id) => officeFlight.turn(index, id), onFlightRunway: (room, id) => officeFlight.destination(room, id), onRoom: (id) => this.select(id), onAmenity: () => document.dispatchEvent(new CustomEvent("office-amenity", { detail: "office" })), onProp: (room, prop2) => {
+      }), onHeistSuspect: (index, id) => actOnHeist(() => officeHeist.intercept(index, id)), onHeistFootprint: () => actOnHeist(() => officeHeist.follow()), onFlightFan: (index, id) => officeFlight.turn(index, id), onFlightRunway: (room, id) => officeFlight.destination(room, id), onDecoration: (room, slot) => {
+        this.select(room);
+        this.design.inspect(slot);
+      }, onDesignPosition: (slot, position) => this.design.choosePosition(slot, position), onRoom: (id) => this.select(id), onAmenity: () => document.dispatchEvent(new CustomEvent("office-amenity", { detail: "office" })), onProp: (room, prop2) => {
         this.select(room);
         const p = roomById(room)?.props.find((x) => x.id === prop2);
         if (p) this.inspectProp(p);
@@ -5084,6 +5885,7 @@ var OfficeTourDesk = class {
     else this.canvas.setAttribute("aria-hidden", "true");
   }
   close(target = this.enter) {
+    this.design.close(false);
     officeIncidents.finish("skipped");
     if (officeFullscreen().mode === "facilities") officeFullscreen().close(false);
     officeEstate.finish();
@@ -5106,6 +5908,7 @@ var OfficeTourDesk = class {
     byId2("office-modal-close").focus();
   }
   select(id, user = true) {
+    if (!user && this.design.editing) return;
     if (user) {
       soundCue("office-door-open", void 0, "tour");
       document.dispatchEvent(new CustomEvent("score-inspection", { detail: { kind: "department", identity: id } }));
@@ -5135,6 +5938,7 @@ var OfficeTourDesk = class {
     byId2("office-room-label").textContent = "Department " + String(rooms.findIndex((r) => r.id === this.room) + 1).padStart(2, "0") + " \xB7 Address " + officeEstate.current.placements.find((p) => p.room === this.room).address;
   }
   renderRoom() {
+    this.design?.setRoom(this.room);
     const room = roomById(this.room);
     for (const [id, b] of this.directory) b.setAttribute("aria-pressed", String(id === this.room));
     this.renderAddress();
@@ -5284,7 +6088,7 @@ var OfficeTourDesk = class {
   }
   sceneState() {
     const file = this.archive.current(), d = file ? this.archive.companions.get(file.ordinal) : void 0;
-    return { room: this.room, route: routeFor(file), ordinal: file?.ordinal || "", text: file?.text || "", emoji: d?.companion.emoji, companionName: d?.companion.name, paused: this.paused, followRoute: byId2("office-follow-route").checked, reducedMotion: !this.motion.checked, quality: byId2("office-quality").value, seed: tourSeed(this.archive.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot };
+    return { design: officeDesign.displayed, designEditing: this.design?.editingState, designReaction: this.designReaction, room: this.room, route: routeFor(file), ordinal: file?.ordinal || "", text: file?.text || "", emoji: d?.companion.emoji, companionName: d?.companion.name, paused: this.paused, followRoute: byId2("office-follow-route").checked, reducedMotion: !this.motion.checked, quality: byId2("office-quality").value, seed: tourSeed(this.archive.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot };
   }
   syncRenderer() {
     try {
@@ -5301,7 +6105,7 @@ var OfficeTourDesk = class {
     this.renderer?.active(this.opened && rect.height > 0 && rect.bottom > -100 && rect.top < innerHeight + 100 && !document.hidden);
   }
   shareLink() {
-    byId2("office-share-link").value = officeShare(scope, this.archive.mandate, this.room, this.selectedProp?.id, byId2("companion-strategy").value || "factor-resonance-v1", this.selectedAction, layoutToken(officeEstate.current));
+    byId2("office-share-link").value = officeShare(scope, this.archive.mandate, this.room, this.selectedProp?.id, byId2("companion-strategy").value || "factor-resonance-v1", this.selectedAction, layoutToken(officeEstate.current), designToken(officeDesign.approved));
   }
   async saveOffline() {
     const b = byId2("office-offline");
@@ -5534,6 +6338,7 @@ var OfficeSupervisionDesk = class {
     officeHeist.subscribe(() => this.updateScene());
     officeFlight.subscribe(() => this.updateScene());
     officeRace.subscribe(() => this.updateScene());
+    officeDesign.subscribe(() => this.updateScene());
     officeEstate.subscribe((event) => {
       this.updateScene();
       if (event.kind === "committed") {
@@ -5670,10 +6475,10 @@ var OfficeSupervisionDesk = class {
   }
   syncControls() {
     const reading2 = this.authority.reading(), paused3 = this.authority.paused();
-    const button = element("supervision-pause");
-    playbackIcon(button, paused3 ? "play" : "pause", paused3 ? "Resume" : "Pause");
-    button.setAttribute("aria-disabled", String(!reading2));
-    button.setAttribute("aria-pressed", String(paused3));
+    const button2 = element("supervision-pause");
+    playbackIcon(button2, paused3 ? "play" : "pause", paused3 ? "Resume" : "Pause");
+    button2.setAttribute("aria-disabled", String(!reading2));
+    button2.setAttribute("aria-pressed", String(paused3));
     element("supervision-next").setAttribute("aria-disabled", String(!reading2 || !paused3 || officeEstate.moving || officeIncidents.active));
     if (officeEstate.moving && reading2) this.authority.notice("Facilities has suspended disclosure while all eight departments reconsider their addresses. Your pause and current decision are retained.");
     else if (officeIncidents.kind === "race" && reading2) this.authority.notice("The Grand Prix holds proceedings at this completed number. Your Pause setting is retained.");
@@ -5786,7 +6591,7 @@ var OfficeSupervisionDesk = class {
     element("supervision-current").textContent = text2;
   }
   sceneState(step = this.activeStep || this.lastStep) {
-    return { room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot };
+    return { design: officeDesign.approved, room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot };
   }
   painted(frame) {
     this.paintedAt = frame.now;
@@ -6150,6 +6955,7 @@ var ReorganizationPanel = class {
       currentVisit.searchParams.set("limit", mandate);
       currentVisit.searchParams.set("authority", authority.value);
       currentVisit.searchParams.set("estate", layoutToken(officeEstate.current));
+      currentVisit.searchParams.set("decor", designToken(officeDesign.approved));
       share.value = currentVisit.href;
       share.hidden = false;
       try {
@@ -6262,13 +7068,13 @@ var ReorganizationPanel = class {
     const actions = node("div");
     actions.className = "estate-controls";
     for (const action of specimen.actions) {
-      const button = node("button", action.label);
-      button.type = "button";
-      button.addEventListener("click", () => {
+      const button2 = node("button", action.label);
+      button2.type = "button";
+      button2.addEventListener("click", () => {
         answer.textContent = action.answer;
         if (l.amenity?.kind === "breakroom" && action.label === "Request a coffee") soundCue("prop-coffee-pour", void 0, "tour");
       });
-      actions.append(button);
+      actions.append(button2);
     }
     const close = node("button", "Close amenity inspection");
     close.type = "button";
@@ -6318,10 +7124,10 @@ var ReorganizationPanel = class {
         tr.append(node("td", name), node("td", p.address), node("td", theme ? theme.name + " \xB7 " + theme.claim : "Founding architectural certainty"));
         body.append(tr);
       } else if (l.amenity) {
-        const a = l.amenity, button = node("button", "Inspect " + a.kind + " at " + a.address);
-        button.type = "button";
-        button.addEventListener("click", () => this.inspectAmenity(button));
-        cell.append(node("strong", a.address), button);
+        const a = l.amenity, button2 = node("button", "Inspect " + a.kind + " at " + a.address);
+        button2.type = "button";
+        button2.addEventListener("click", () => this.inspectAmenity(button2));
+        cell.append(node("strong", a.address), button2);
         const tr = node("tr");
         tr.append(node("td", a.kind === "atrium" ? "Atrium: Chief Growth Officer in residence" : "Breakroom: mandatory optional restoration"), node("td", a.address), node("td", "The company is accommodating the appearance of a perk."));
         body.append(tr);
@@ -6386,14 +7192,14 @@ function prepareSharedEncounter(input) {
     status.textContent = "The mandate was prefilled. This referral has incomplete or unsupported encounter evidence; select an authority and run to explore.";
     return;
   }
-  const button = node("button", "Inspect shared appointment");
-  button.type = "button";
-  button.setAttribute("aria-haspopup", "dialog");
-  button.setAttribute("aria-controls", "companion-dialog");
-  panel.append(button);
-  button.addEventListener("click", async () => {
-    if (button.getAttribute("aria-disabled") === "true") return;
-    button.setAttribute("aria-disabled", "true");
+  const button2 = node("button", "Inspect shared appointment");
+  button2.type = "button";
+  button2.setAttribute("aria-haspopup", "dialog");
+  button2.setAttribute("aria-controls", "companion-dialog");
+  panel.append(button2);
+  button2.addEventListener("click", async () => {
+    if (button2.getAttribute("aria-disabled") === "true") return;
+    button2.setAttribute("aria-disabled", "true");
     status.textContent = "Verifying the referred appointment with the Java allocation authority\u2026";
     try {
       const catalog = await companionCatalog();
@@ -6405,11 +7211,11 @@ function prepareSharedEncounter(input) {
       const discovery = { companion: c, assignment: a, mandate, strategy, catalogVersion, seedPolicy, discoveredAt: (/* @__PURE__ */ new Date()).toISOString() };
       if (!validDiscovery(discovery)) throw new Error("The referral supplied invalid evidence.");
       status.textContent = "Appointment verified. This inspection did not print numbers or add a discovery to your register.";
-      companionDialog().open(discovery, button);
+      companionDialog().open(discovery, button2);
     } catch (error) {
       status.textContent = "Referral could not be verified: " + error.message + " Run the mandate to explore current appointments.";
     } finally {
-      button.setAttribute("aria-disabled", "false");
+      button2.setAttribute("aria-disabled", "false");
     }
   });
 }
@@ -6464,12 +7270,12 @@ var PortfolioDesk = class extends EnterpriseScoringService {
   restoreFocus = true;
   lastFinancialStage = "";
   constructor() {
-    let storage;
+    let storage2;
     try {
-      storage = localStorage;
+      storage2 = localStorage;
     } catch {
     }
-    super(storage);
+    super(storage2);
     this.dialog.id = "score-dialog";
     this.dialog.className = "score-dialog";
     this.dialog.setAttribute("aria-labelledby", "score-title");
@@ -6528,8 +7334,8 @@ var PortfolioDesk = class extends EnterpriseScoringService {
       document.dispatchEvent(new Event("score-dialog-change"));
       if (this.restoreFocus && this.invoker?.getClientRects().length) this.invoker.focus({ preventScroll: true });
     });
-    for (const button of this.dialog.querySelectorAll("[data-score-tab]")) button.addEventListener("click", () => {
-      this.tab = button.dataset.scoreTab;
+    for (const button2 of this.dialog.querySelectorAll("[data-score-tab]")) button2.addEventListener("click", () => {
+      this.tab = button2.dataset.scoreTab;
       this.render();
     });
     this.dialog.querySelector("#badges-run").addEventListener("click", () => {
@@ -6556,10 +7362,10 @@ var PortfolioDesk = class extends EnterpriseScoringService {
       clearTimeout(this.timer);
       this.finish("interrupted");
     });
-    for (const button of document.querySelectorAll('.score-badge-button[data-score-open="badges"]')) {
-      button.innerHTML = badgeSVG("ratified");
-      button.setAttribute("aria-label", "Open achievement badges");
-      button.title = "Achievement cabinet";
+    for (const button2 of document.querySelectorAll('.score-badge-button[data-score-open="badges"]')) {
+      button2.innerHTML = badgeSVG("ratified");
+      button2.setAttribute("aria-label", "Open achievement badges");
+      button2.title = "Achievement cabinet";
     }
     this.render();
   }
@@ -6659,7 +7465,7 @@ var PortfolioDesk = class extends EnterpriseScoringService {
     this.selected.disabled = this.selected.options.length < 2;
     this.dialog.querySelector("#portfolio-record").hidden = this.tab !== "breakdown";
     this.dialog.querySelector("#score-badges").hidden = this.tab !== "badges";
-    for (const button of this.dialog.querySelectorAll("[data-score-tab]")) button.setAttribute("aria-pressed", String(button.dataset.scoreTab === this.tab));
+    for (const button2 of this.dialog.querySelectorAll("[data-score-tab]")) button2.setAttribute("aria-pressed", String(button2.dataset.scoreTab === this.tab));
     this.dialog.querySelector("#score-rules-link").href = new URL(old ? "scoring/companion-portfolio-v1/" : receipt ? `scoring/${receipt.rules}/${receipt.identity}/` : guidePath, scope).href;
     const set = (id, text2) => this.dialog.querySelector("#" + id).textContent = text2;
     const statuses = { active: "Earning points", completed: "Mandate complete \xB7 points banked", stopped: "Proceedings stopped \xB7 points banked", replaced: "Replaced mandate \xB7 points banked", interrupted: "Interrupted proceedings \xB7 points banked" };
@@ -6809,28 +7615,28 @@ var LeaderboardClient = class {
   send;
   now;
   visible;
-  constructor(send = fetch, storage, now = Date.now, visible3 = () => !document.hidden) {
+  constructor(send = fetch, storage2, now = Date.now, visible3 = () => !document.hidden) {
     this.send = (input, init) => send(input, init);
     this.now = now;
     this.visible = visible3;
-    this.store = storage;
+    this.store = storage2;
     try {
-      const choice = storage?.getItem(participationKey);
+      const choice = storage2?.getItem(participationKey);
       if (choice === "public" || choice === "anonymous") this.state.choice = choice;
       else if (choice === "private") this.state.choice = "anonymous";
     } catch {
     }
     try {
-      const raw = storage?.getItem(pendingScoresKey) || "[]";
+      const raw = storage2?.getItem(pendingScoresKey) || "[]";
       if (raw.length > 16 * 1024 * 1024) throw Error("Oversized pending receipts");
       const saved = JSON.parse(raw);
       if (!Array.isArray(saved) || saved.length > 1e4) throw Error("Invalid pending receipts");
-      for (const item of saved) {
-        const run = decodeScoringRun(item.run), receipt = run && publicationReceipt(run);
-        if (receipt && (run.status !== "active" || item.restored === true)) {
+      for (const item2 of saved) {
+        const run = decodeScoringRun(item2.run), receipt = run && publicationReceipt(run);
+        if (receipt && (run.status !== "active" || item2.restored === true)) {
           this.queue.set(run.id, receipt);
-          if (item.attempted) this.attempted.add(run.id);
-          if (item.restored) this.restored.add(run.id);
+          if (item2.attempted) this.attempted.add(run.id);
+          if (item2.restored) this.restored.add(run.id);
         }
       }
     } catch {
@@ -7141,14 +7947,14 @@ var RankingView = class {
     }
     const tabs = host.querySelector(".scoreboard-tabs");
     for (const b of scoreboards) {
-      const button = element2("button");
-      button.type = "button";
-      button.dataset.scoreboard = b.id;
-      button.setAttribute("role", "tab");
-      button.innerHTML = scoreboardIcon(b.id);
-      button.append(document.createTextNode(b.label));
-      button.addEventListener("click", () => this.select(b.id));
-      button.addEventListener("keydown", (event) => {
+      const button2 = element2("button");
+      button2.type = "button";
+      button2.dataset.scoreboard = b.id;
+      button2.setAttribute("role", "tab");
+      button2.innerHTML = scoreboardIcon(b.id);
+      button2.append(document.createTextNode(b.label));
+      button2.addEventListener("click", () => this.select(b.id));
+      button2.addEventListener("keydown", (event) => {
         const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
         if (!keys.includes(event.key)) return;
         event.preventDefault();
@@ -7156,7 +7962,7 @@ var RankingView = class {
         this.select(scoreboards[next].id);
         tabs.children[next].focus();
       });
-      tabs.append(button);
+      tabs.append(button2);
     }
     this.updateTabs();
     this.table = host.querySelector("tbody");
@@ -7203,10 +8009,10 @@ var RankingView = class {
     void this.refresh();
   }
   updateTabs() {
-    for (const button of this.host.querySelectorAll('[role="tab"]')) {
-      const active = button.dataset.scoreboard === this.selected;
-      button.setAttribute("aria-selected", String(active));
-      button.tabIndex = active ? 0 : -1;
+    for (const button2 of this.host.querySelectorAll('[role="tab"]')) {
+      const active = button2.dataset.scoreboard === this.selected;
+      button2.setAttribute("aria-selected", String(active));
+      button2.tabIndex = active ? 0 : -1;
     }
     this.host.querySelector(".scoreboard-window").textContent = scoreboards.find((b) => b.id === this.selected).window;
   }
@@ -7293,12 +8099,12 @@ var HighScoreDesk = class {
   serverClockOffset = 0;
   lastStandingAsOf = "";
   constructor() {
-    let storage;
+    let storage2;
     try {
-      storage = localStorage;
+      storage2 = localStorage;
     } catch {
     }
-    this.client = new LeaderboardClient(fetch, storage);
+    this.client = new LeaderboardClient(fetch, storage2);
     this.dialog = element2("dialog");
     this.dialog.id = "high-scores-dialog";
     this.dialog.className = "high-scores-dialog";
@@ -7476,25 +8282,25 @@ var HighScoreDesk = class {
           const e = state.personal?.standings?.[b.id] ?? (b.id === "all-time" ? entry : null), estimate = qualification?.runId === current?.id ? qualification?.standings?.[b.id] ?? (b.id === "all-time" ? qualification : null) : null;
           const expired = !!e && b.duration > 0 && Date.parse(e.attainedAt) + b.duration <= Date.now() + this.serverClockOffset;
           const rank = e && !expired && e.rank <= 1e3 ? e.rank : !state.personal?.participating && estimate?.qualifies ? estimate.rank : null;
-          let button = host.querySelector('[data-scoreboard="' + b.id + '"]');
-          if (!button) {
-            button = element2("button");
-            button.type = "button";
-            button.className = "score-trophy-button scoreboard-rank";
-            button.dataset.highScoresOpen = "board";
-            button.dataset.scoreboard = b.id;
-            button.innerHTML = scoreboardIcon(b.id) + "<span data-high-score-standing></span>";
-            host.append(button);
+          let button2 = host.querySelector('[data-scoreboard="' + b.id + '"]');
+          if (!button2) {
+            button2 = element2("button");
+            button2.type = "button";
+            button2.className = "score-trophy-button scoreboard-rank";
+            button2.dataset.highScoresOpen = "board";
+            button2.dataset.scoreboard = b.id;
+            button2.innerHTML = scoreboardIcon(b.id) + "<span data-high-score-standing></span>";
+            host.append(button2);
           }
-          button.hidden = !rank;
+          button2.hidden = !rank;
           if (!rank) continue;
           visible3++;
-          const text2 = number(rank), label = button.querySelector("[data-high-score-standing]");
+          const text2 = number(rank), label = button2.querySelector("[data-high-score-standing]");
           if (label.textContent !== text2) label.textContent = text2;
           const description = b.label + ", " + b.window + ", " + (e ? "rank " : "estimated rank ") + text2 + (e ? " \xB7 " + number(e.score) + " points" + (current && e.runId !== current.id ? " \xB7 earlier run" : "") : " \xB7 not yet recorded") + (state.stale || e?.stale ? " \xB7 last confirmed standing" : "");
-          button.title = description;
-          button.setAttribute("aria-label", "Open " + description);
-          button.classList.toggle("leaderboard-stale", state.stale || !!e?.stale);
+          button2.title = description;
+          button2.setAttribute("aria-label", "Open " + description);
+          button2.classList.toggle("leaderboard-stale", state.stale || !!e?.stale);
           standing += (standing ? " \xB7 " : "") + b.label + " #" + text2;
         }
         host.dataset.placed = String(visible3);
@@ -7939,8 +8745,8 @@ var PersonnelProceedings = class {
   constructor(actions, prefix = "") {
     this.actions = actions;
     this.prefix = prefix;
-    this.scenarios().forEach((button) => button.addEventListener("click", () => {
-      if (button.getAttribute("aria-disabled") !== "true") actions.rehearse(button.dataset.personnelScenario);
+    this.scenarios().forEach((button2) => button2.addEventListener("click", () => {
+      if (button2.getAttribute("aria-disabled") !== "true") actions.rehearse(button2.dataset.personnelScenario);
     }));
     this.el("personnel-replay").addEventListener("click", () => {
       if ((this.dossier || this.playbackAvailable) && !this.busy) actions.replay();
@@ -8005,7 +8811,7 @@ var PersonnelProceedings = class {
   updateControls() {
     for (const id of ["personnel-replay", "personnel-step"]) this.el(id).setAttribute("aria-disabled", String(!this.dossier && !this.playbackAvailable || this.busy));
     this.el("personnel-documents").setAttribute("aria-disabled", String(!this.dossier || this.busy));
-    this.scenarios().forEach((button) => button.setAttribute("aria-disabled", String(this.busy)));
+    this.scenarios().forEach((button2) => button2.setAttribute("aria-disabled", String(this.busy)));
   }
   loading() {
     this.clear("Obtaining the personnel file\u2026", "Awaiting response");
@@ -8059,8 +8865,8 @@ var PersonnelProceedings = class {
     this.text("personnel-status", "Reading completed proceedings \xB7 0 of 7 offices disclosed.");
     this.text("personnel-step", "Step through");
     this.rows = data.steps.map((step, index) => {
-      const item = document.createElement("li");
-      item.dataset.read = "false";
+      const item2 = document.createElement("li");
+      item2.dataset.read = "false";
       const details = document.createElement("details");
       const summary = document.createElement("summary");
       details.addEventListener("toggle", () => this.synchronizeDisclosure());
@@ -8088,8 +8894,8 @@ var PersonnelProceedings = class {
       note.className = "personnel-record-note";
       note.textContent = "This is a completed Java decision record. Opening the document does not rerun the office.";
       details.append(facts, note);
-      item.append(details);
-      return { item, badge, details };
+      item2.append(details);
+      return { item: item2, badge, details };
     });
     this.el("personnel-steps").replaceChildren(...this.rows.map((row) => row.item));
     this.el("personnel-steps").hidden = false;
@@ -8225,8 +9031,8 @@ var PrecedentView = class {
     const objection = d.steps.find((s) => s.state === "REJECTED");
     this.text("precedent-status", d.status === "APPROVED" ? `Reuse approved. Certificate of Authorized Non-Performance issued for ${d.certifiedLines} lines.` : `Reuse rejected by ${objection.office}. ${objection.finding}`);
     const rows = d.steps.map((step, index) => {
-      const item = element3("li");
-      item.dataset.verdict = step.state;
+      const item2 = element3("li");
+      item2.dataset.verdict = step.state;
       const details = element3("details"), summary = element3("summary");
       const order = element3("span", String(index + 1).padStart(2, "0"));
       order.className = "personnel-index";
@@ -8245,8 +9051,8 @@ var PrecedentView = class {
       }
       details.append(facts);
       details.addEventListener("toggle", () => this.synchronize());
-      item.append(details);
-      return item;
+      item2.append(details);
+      return item2;
     });
     this.list.replaceChildren(...rows);
     this.expand.hidden = false;
@@ -8932,15 +9738,15 @@ function premisesCard(d, details = false) {
     const list = element4("ol", void 0, "personnel-steps");
     list.setAttribute("aria-label", "Six premises office decisions");
     for (const [index, step] of d.steps.entries()) {
-      const item = element4("li");
-      item.dataset.verdict = step.state;
+      const item2 = element4("li");
+      item2.dataset.verdict = step.state;
       const disclosure = element4("details"), summary = element4("summary");
       const number2 = element4("span", String(index + 1).padStart(2, "0"), "personnel-index");
       number2.setAttribute("aria-hidden", "true");
       summary.append(number2, element4("span", step.office, "personnel-office"), element4("span", step.state.replaceAll("_", " ").toLowerCase(), "personnel-badge"));
       disclosure.append(summary, element4("p", step.finding), element4("p", step.document, "field-help"));
-      item.append(disclosure);
-      list.append(item);
+      item2.append(disclosure);
+      list.append(item2);
     }
     card.append(list);
   }
@@ -9207,8 +10013,8 @@ var ExecutiveChronicle = class {
       this.note(this.language.write(packet.precedent.status === "APPROVED" ? "courtApproved" : "courtRejected", packet.precedent.status === "APPROVED" ? "Institutional Memory offered prior text. Five actual Java offices examined the current reuse petition." : "Institutional Memory offered an inadmissible precedent. The court refused reuse before a single fresh production run was authorized. The rejected text has not been disclosed as the answer."), "Prior Work Ratification and Institutional Memory Court");
       for (const step of packet.precedent.steps) this.note(this.language.write("office", `${step.state === "APPROVED" ? "Approved" : step.state === "REJECTED" ? "Rejected" : "Not reached"}. ${step.finding} ${step.document}`), step.office);
     }
-    const { engine, storage, cache } = packet.runtime;
-    if (engine) this.note(this.language.write("runtime", `The appointed implementation is ${String(engine)}. Its declared repository is ${String(storage || "unspecified")} and its cache adapter is ${String(cache || "unspecified")}. ${packet.cache === "HIT" ? "Institutional memory answered without convening a fresh production workforce." : "The following account distinguishes actual Java decisions from explanatory context."}`), "Execution arrangements");
+    const { engine, storage: storage2, cache } = packet.runtime;
+    if (engine) this.note(this.language.write("runtime", `The appointed implementation is ${String(engine)}. Its declared repository is ${String(storage2 || "unspecified")} and its cache adapter is ${String(cache || "unspecified")}. ${packet.cache === "HIT" ? "Institutional memory answered without convening a fresh production workforce." : "The following account distinguishes actual Java decisions from explanatory context."}`), "Execution arrangements");
     if (packet.omitted) this.note(this.language.write("omitted", `${packet.omitted} observation entries exceeded the finite dossier allowance. Numerical output remains independently available.`), "Observation allowance");
   }
   folio(ordinal, text2) {
@@ -9282,10 +10088,10 @@ var ExecutiveChronicle = class {
       details.append(node2("summary", `Inspect ${folio.events.length} department records for ordinal ${folio.ordinal}`));
       const list = node2("ol");
       for (const event of folio.events) {
-        const item = node2("li");
-        item.append(node2("strong", event.office), node2("p", event.finding));
-        if (event.document) item.append(node2("pre", event.document, "chronicle-document"));
-        list.append(item);
+        const item2 = node2("li");
+        item2.append(node2("strong", event.office), node2("p", event.finding));
+        if (event.document) item2.append(node2("pre", event.document, "chronicle-document"));
+        list.append(item2);
       }
       details.append(list);
       details.addEventListener("toggle", () => {
@@ -9449,18 +10255,18 @@ function companionGlyph(discovery) {
   return glyph;
 }
 function companionTile(discovery) {
-  const { companion: c, assignment: a } = discovery, button = node("button");
-  button.type = "button";
-  button.className = "companion-chip";
-  button.dataset.rarity = c.rarity;
-  button.dataset.companion = c.id;
-  button.setAttribute("aria-label", c.rarity + " \xB7 " + c.name);
-  button.setAttribute("aria-haspopup", "dialog");
-  button.setAttribute("aria-controls", "companion-dialog");
-  button.title = c.rarity + " \xB7 " + c.name + " \xB7 " + c.weight + " of one billion tickets \xB7 mandate " + discovery.mandate + " \xB7 ordinal " + a.ordinal;
-  button.append(companionGlyph(discovery));
-  button.addEventListener("click", () => companionDialog().open(discovery, button));
-  return button;
+  const { companion: c, assignment: a } = discovery, button2 = node("button");
+  button2.type = "button";
+  button2.className = "companion-chip";
+  button2.dataset.rarity = c.rarity;
+  button2.dataset.companion = c.id;
+  button2.setAttribute("aria-label", c.rarity + " \xB7 " + c.name);
+  button2.setAttribute("aria-haspopup", "dialog");
+  button2.setAttribute("aria-controls", "companion-dialog");
+  button2.title = c.rarity + " \xB7 " + c.name + " \xB7 " + c.weight + " of one billion tickets \xB7 mandate " + discovery.mandate + " \xB7 ordinal " + a.ordinal;
+  button2.append(companionGlyph(discovery));
+  button2.addEventListener("click", () => companionDialog().open(discovery, button2));
+  return button2;
 }
 
 // web/recent-appointments.ts
@@ -9514,13 +10320,13 @@ var RecentAppointments = class {
     this.queued = false;
     const rows = [...this.history.values()];
     this.host.replaceChildren(...rows.map((d, index) => {
-      const button = companionTile(d);
-      button.dataset.ordinal = d.assignment.ordinal;
+      const button2 = companionTile(d);
+      button2.dataset.ordinal = d.assignment.ordinal;
       if (!index) {
-        button.id = "spotlight-open";
-        button.querySelector(".companion-glyph").id = "spotlight-glyph";
+        button2.id = "spotlight-open";
+        button2.querySelector(".companion-glyph").id = "spotlight-glyph";
       }
-      return button;
+      return button2;
     }));
     if (rows.length) {
       const latest = rows[0];
@@ -9543,21 +10349,21 @@ var RecentAppointments = class {
     const box = this.host.getBoundingClientRect();
     if (!box.width || !box.height) return;
     const buttons = [...this.host.querySelectorAll("button")], focused = this.host.contains(document.activeElement);
-    for (const button of buttons) button.hidden = false;
+    for (const button2 of buttons) button2.hidden = false;
     const mobile = matchMedia("(max-width:700px)").matches, first = buttons[0]?.getBoundingClientRect();
     const gap = parseFloat(getComputedStyle(this.host).gap) || 0, padding = parseFloat(getComputedStyle(this.host).paddingTop) || 0;
     const capacity = first ? Math.max(1, Math.floor((box.width - 2 * padding + gap) / (first.width + gap)) * Math.floor((box.height - 2 * padding + gap) / (first.height + gap))) : 1;
     const title2 = !mobile && capacity > 1 ? "Latest appointments" : "Latest appointment";
     if (byId("spotlight-title").textContent !== title2) byId("spotlight-title").textContent = title2;
     let shown = 0;
-    for (const button of buttons) {
-      const rect = button.getBoundingClientRect(), fits = rect.bottom <= box.bottom - padding + 1 && rect.right <= box.right - padding + 1;
-      button.hidden = mobile && shown >= 1 || !fits;
-      if (!button.hidden) shown++;
+    for (const button2 of buttons) {
+      const rect = button2.getBoundingClientRect(), fits = rect.bottom <= box.bottom - padding + 1 && rect.right <= box.right - padding + 1;
+      button2.hidden = mobile && shown >= 1 || !fits;
+      if (!button2.hidden) shown++;
     }
     this.panel.dataset.capacity = String(mobile ? 1 : capacity);
     this.panel.dataset.appointments = String(shown);
-    if (focused && document.activeElement?.closest("[hidden]")) buttons.find((button) => !button.hidden)?.focus({ preventScroll: true });
+    if (focused && document.activeElement?.closest("[hidden]")) buttons.find((button2) => !button2.hidden)?.focus({ preventScroll: true });
   }
 };
 
@@ -9597,9 +10403,9 @@ var DemoWorkspace = class {
       event.preventDefault();
       this.navigate(link.dataset.deskLink);
     }));
-    document.querySelectorAll("[data-go-desk]").forEach((button) => button.addEventListener("click", () => this.navigate(button.dataset.goDesk)));
-    document.querySelectorAll("[data-evidence]").forEach((button) => button.addEventListener("click", () => {
-      if (button.dataset.evidence !== "portfolio") this.evidence(button.dataset.evidence);
+    document.querySelectorAll("[data-go-desk]").forEach((button2) => button2.addEventListener("click", () => this.navigate(button2.dataset.goDesk)));
+    document.querySelectorAll("[data-evidence]").forEach((button2) => button2.addEventListener("click", () => {
+      if (button2.dataset.evidence !== "portfolio") this.evidence(button2.dataset.evidence);
     }));
     this.watch.addEventListener("change", () => {
       this.manualView = true;
@@ -9688,7 +10494,7 @@ var DemoWorkspace = class {
       draft.disabled = registry.dataset.registryReady !== "true";
       this.draftSummary();
     }).observe(registry, { childList: true, attributes: true, attributeFilter: ["data-registry-ready"] });
-    document.querySelectorAll("[data-open-personnel]").forEach((button) => button.addEventListener("click", () => {
+    document.querySelectorAll("[data-open-personnel]").forEach((button2) => button2.addEventListener("click", () => {
       const trigger = byId("personnel-documents");
       trigger.dispatchEvent(new MouseEvent("click"));
     }));
@@ -9970,8 +10776,8 @@ var DemoWorkspace = class {
     document.dispatchEvent(new CustomEvent("demo-desk-change", { detail: { desk } }));
     requestAnimationFrame(() => this.fit());
   }
-  evidence(record) {
-    this.select("evidence-view").value = record;
+  evidence(record2) {
+    this.select("evidence-view").value = record2;
     this.sections("evidence");
     this.navigate("evidence");
   }
@@ -10563,9 +11369,9 @@ async function streamMandate(limit, sequence, started) {
       runButton.removeAttribute("aria-disabled");
       output.removeAttribute("aria-busy");
       if (answer.ok) trackUsage({ event: "slopbuzz_demo_run", outcome: "success", runtime_mode: config.mode, duration_ms: elapsed, cache_outcome: "BYPASS" });
-      const record = personnel2.responseRecord(answer);
-      if (record) {
-        personnel2.prepare(record);
+      const record2 = personnel2.responseRecord(answer);
+      if (record2) {
+        personnel2.prepare(record2);
         personnel2.disclose(7);
       }
       if (sequence !== mandateSequence) return;
@@ -10682,12 +11488,12 @@ async function runMandate(event) {
     paused2 = false;
     revealAll = false;
     readingControls();
-    const record = personnel2.responseRecord(answer);
-    if (record) {
-      personnel2.prepare(record);
+    const record2 = personnel2.responseRecord(answer);
+    if (record2) {
+      personnel2.prepare(record2);
       personnel2.disclose(7);
     }
-    lastPlayback = { kind: "mandate", folios: [], limit: currentLimit, personnel: record, packet };
+    lastPlayback = { kind: "mandate", folios: [], limit: currentLimit, personnel: record2, packet };
     personnel2.setPlaybackAvailable(true);
     if (sequence !== mandateSequence) return;
     if (!answer.ok) throw new Error(`Proclamation desk returned ${answer.status}.`);
@@ -10800,9 +11606,9 @@ function stepPersonnel() {
   setText("run-status", "Inspecting completed execution: " + Math.min(inspection.index, inspection.folios.length) + " of " + inspection.folios.length + " retained ordinals. Numerical output is retained.");
 }
 runForm.addEventListener("submit", runMandate);
-document.querySelectorAll("[data-limit]").forEach((button) => {
-  button.addEventListener("click", () => {
-    limitInput.value = button.dataset.limit || "15";
+document.querySelectorAll("[data-limit]").forEach((button2) => {
+  button2.addEventListener("click", () => {
+    limitInput.value = button2.dataset.limit || "15";
     limitInput.dispatchEvent(new Event("input"));
     runForm.requestSubmit();
   });
