@@ -7,7 +7,7 @@ import {DynamicTexture} from '@babylonjs/core/Materials/Textures/dynamicTexture'
 import {Color3} from '@babylonjs/core/Maths/math.color';
 import {rooms,type RoomId} from './office-content.ts';
 import {designItem,type DesignItem,type DecorationSlot} from './office-design-catalog.ts';
-import {originalDesign,decorationPositions,decorationSlots,type OfficeDesign,type DesignEditing,type DesignReaction} from './office-design-model.ts';
+import {originalDesign,decorationHeight,type OfficeDesign,type DesignEditing,type DesignReaction} from './office-design-model.ts';
 
 export function paintDesignTexture(c:CanvasRenderingContext2D,item:DesignItem){
  const [a,b,d=a]=item.colors;c.fillStyle=a;c.fillRect(0,0,512,512);c.strokeStyle=b;c.fillStyle=b;
@@ -32,7 +32,7 @@ export function paintDesignTexture(c:CanvasRenderingContext2D,item:DesignItem){
 }
 
 export function createDesignStage(scene:Scene,parents:Map<RoomId,TransformNode>,floors:StandardMaterial[],textureFactory?:(item:DesignItem)=>StandardMaterial){
- const materials=new Map<string,StandardMaterial>(),roots=new Map<RoomId,TransformNode>(),signatures=new Map<RoomId,string>(),objects=new Map<string,TransformNode>();let markers:TransformNode|undefined,markerKey='',reactionSerial=0,reaction:{root:TransformNode;at:number;slot:DecorationSlot;angle:number;id:string}|undefined;
+ const materials=new Map<string,StandardMaterial>(),roots=new Map<RoomId,TransformNode>(),signatures=new Map<RoomId,string>(),objects=new Map<string,TransformNode>();const multis=new Set<import('@babylonjs/core/Materials/multiMaterial').MultiMaterial>();const templates=new Map<string,TransformNode>(),identities=new Map<string,string>();let markers:TransformNode|undefined,markerKey='',reactionSerial=0,reaction:{root:TransformNode;at:number;slot:DecorationSlot;angle:number;id:string}|undefined;
  const material=(hex:string)=>{let m=materials.get(hex);if(!m){m=new StandardMaterial('design '+hex,scene);m.diffuseColor=Color3.FromHexString(hex);m.specularColor=new Color3(.12,.12,.12);materials.set(hex,m);}return m;};
  const texture=(item:DesignItem)=>{const key=item.category+':'+item.id;let m=materials.get(key);if(m)return m;m=textureFactory?.(item);if(!m){m=new StandardMaterial('design '+key,scene);const t=new DynamicTexture('design '+key,{width:512,height:512},scene,false);paintDesignTexture(t.getContext() as CanvasRenderingContext2D,item);t.update();m.diffuseTexture=t;if(item.category==='poster'){m.emissiveTexture=t;m.disableLighting=true;}}materials.set(key,m);return m;};
  const mesh=(m:Mesh,parent:TransformNode,mat:StandardMaterial,x:number,y:number,z:number)=>{m.parent=parent;m.position.set(x,y,z);m.material=mat;m.isPickable=false;return m;};
@@ -61,20 +61,45 @@ export function createDesignStage(scene:Scene,parents:Map<RoomId,TransformNode>,
   else{for(const y of [.025,.36])cylinder(parent,.03,.25,0,y,0,b);for(const x of [-.1,.1])box(parent,.018,.33,.018,x,.19,0,b);cylinder(parent,.15,.18,0,.11,0,a,.025);cylinder(parent,.15,.025,0,.27,0,a,.18);}
  }
  function resetReaction(){if(reaction){reaction.root.scaling.setAll(1);reaction.root.rotation.y=reaction.angle;reaction.root.rotation.z=0;reaction=undefined;}}
- function update(design=originalDesign(),editing?:DesignEditing,reactionRequest?:DesignReaction){
-  for(const [index,{id,color}]of rooms.entries()){
-   const r=design[id],signature=JSON.stringify(r);if(signatures.get(id)===signature)continue;signatures.set(id,signature);if(roots.has(id)&&reaction?.root.isDescendantOf(roots.get(id)!))resetReaction();roots.get(id)?.dispose(false,false);for(const slot of decorationSlots)objects.delete(id+':'+slot);
-   const root=new TransformNode('design department '+id,scene);root.parent=parents.get(id)!;roots.set(id,root);const finish=designItem('finish',r.finish),carpet=designItem('carpet',r.carpet);floors[index].diffuseColor=Color3.FromHexString(finish?.colors[1]||color);floors[index].diffuseTexture=carpet?texture(carpet).diffuseTexture:null;
-   if(finish){for(const x of [-3.1,3.1])box(root,.06,.1,5.1,x,.13,0,finish.colors[0]);box(root,1.7,.055,.07,0,.85,-.51,finish.colors[2]);}
-   for(const slot of decorationSlots){const item=designItem(slot,r[slot]);if(!item)continue;const group=new TransformNode('design '+id+' '+slot,scene),p=decorationPositions[slot][r.placement[slot].position];group.parent=root;group.position.set(p.x,p.y,p.z);group.rotation.y=r.placement[slot].rotation*Math.PI/2;furnishing(group,item);objects.set(id+':'+slot,group);for(const mesh of group.getChildMeshes()){mesh.isPickable=true;mesh.metadata={...mesh.metadata,designSlot:slot,designItem:item.id,room:id};}}
+ function instance(parent:TransformNode,item:DesignItem,name:string){
+  const key=item.category+':'+item.id;let template=templates.get(key);
+  if(!template){template=new TransformNode('catalogue '+key,scene);furnishing(template,item);const parts=template.getChildMeshes() as Mesh[];
+   if(parts.length>1){const merged=Mesh.MergeMeshes(parts,true,true,undefined,false,true);if(merged){merged.parent=template;if(merged.material)multis.add(merged.material as import('@babylonjs/core/Materials/multiMaterial').MultiMaterial);}}
+   template.setEnabled(false);templates.set(key,template);
   }
-  const nextMarker=editing?.slot?editing.room+':'+editing.slot:'';
-  if(nextMarker!==markerKey){markerKey=nextMarker;markers?.dispose(false,false);markers=undefined;if(editing?.slot){markers=new TransformNode('approved decorating positions',scene);markers.parent=parents.get(editing.room)!;for(const [i,p]of decorationPositions[editing.slot].entries()){const disc=mesh(MeshBuilder.CreateCylinder('position '+i,{diameter:editing.slot==='object'?.45:.7,height:.015,tessellation:24},scene),markers,material(i?'#a54b35':'#28605b'),p.x,Math.max(.1,p.y+.035),p.z);disc.isPickable=true;disc.metadata={designPosition:i,designSlot:editing.slot,room:editing.room};}}}
-  if(reactionRequest&&reactionRequest.serial!==reactionSerial){reactionSerial=reactionRequest.serial;resetReaction();const root=objects.get(reactionRequest.room+':'+reactionRequest.slot);if(root){for(const mesh of root.getChildMeshes())mesh.unfreezeWorldMatrix();reaction={root,at:-1,slot:reactionRequest.slot,angle:root.rotation.y,id:design[reactionRequest.room][reactionRequest.slot]};}}
+  const root=template.clone(name,parent)!;root.setEnabled(true);return root;
+ }
+ function update(design=originalDesign(),editing?:DesignEditing,reactionRequest?:DesignReaction){
+  const live=new Set<string>();
+  for(const [index,{id,color}]of rooms.entries()){
+   const r=design[id],signature=r.finish+':'+r.carpet;
+   if(signatures.get(id)!==signature){signatures.set(id,signature);roots.get(id)?.dispose(false,false);const root=new TransformNode('design department '+id,scene);root.parent=parents.get(id)!;roots.set(id,root);
+    const finish=designItem('finish',r.finish),carpet=designItem('carpet',r.carpet);floors[index].diffuseColor=Color3.FromHexString(finish?.colors[1]||color);floors[index].diffuseTexture=carpet?texture(carpet).diffuseTexture:null;
+    if(finish){for(const x of [-3.1,3.1])box(root,.06,.1,5.1,x,.13,0,finish.colors[0]);box(root,1.7,.055,.07,0,.85,-.51,finish.colors[2]);}
+   }
+   const candidate=editing?.room===id?editing.candidate:undefined,items=r.items.filter(i=>i.id!==candidate?.id);if(candidate)items.push(candidate);
+   for(const i of items){const key=id+':'+i.id,identity=i.slot+':'+i.item,item=designItem(i.slot,i.item)!;live.add(key);let group=objects.get(key);
+    if(!group||identities.get(key)!==identity){if(reaction?.root===group)resetReaction();group?.dispose(false,false);group=instance(parents.get(id)!,item,'design '+id+' '+i.id);objects.set(key,group);identities.set(key,identity);}
+    if(candidate?.id===i.id&&reaction?.root===group)resetReaction();
+    if(reaction?.root!==group){group.position.set(i.x,decorationHeight(i.slot),i.z);group.rotation.y=i.rotation*Math.PI/12;}
+    for(const mesh of group.getChildMeshes()){mesh.isPickable=true;mesh.checkCollisions=i.slot!=='object'&&candidate?.id!==i.id;mesh.visibility=candidate?.id===i.id?(editing?.valid===false?.35:.75):1;mesh.metadata={designSlot:i.slot,designItem:i.item,designInstance:i.id,room:id};}
+   }
+  }
+  for(const [key,root]of objects)if(!live.has(key)){if(reaction?.root===root)resetReaction();root.dispose(false,false);objects.delete(key);identities.delete(key);}
+  const selected=editing&&(editing.candidate||design[editing.room].items.find(i=>i.id===editing.selected));
+  const nextMarker=selected?editing!.room+':'+selected.id+':'+selected.slot+':'+String(editing?.valid):'';
+  if(nextMarker!==markerKey){markerKey=nextMarker;markers?.dispose(false,false);markers=undefined;
+   if(editing&&selected){markers=new TransformNode('selected furnishing',scene);markers.parent=parents.get(editing.room)!;const size=selected.slot==='poster'?1.4:selected.slot==='plant'?.95:.65;
+    mesh(MeshBuilder.CreateTorus('selection ring',{diameter:size,thickness:.025,tessellation:32},scene),markers,material(editing.valid===false?'#b13c34':'#28605b'),0,.02,0);
+    const handle=ball(markers,.13,size*.7,.06,0,'#28605b');handle.isPickable=true;handle.metadata={designRotate:true,designInstance:selected.id,designSlot:selected.slot,room:editing.room};
+   }
+  }
+  if(markers&&selected)markers.position.set(selected.x,selected.slot==='object'?.96:.09,selected.z);
+  if(reactionRequest&&reactionRequest.serial!==reactionSerial){reactionSerial=reactionRequest.serial;resetReaction();const root=objects.get(reactionRequest.room+':'+reactionRequest.instance),i=design[reactionRequest.room].items.find(i=>i.id===reactionRequest.instance);if(root&&i)reaction={root,at:-1,slot:i.slot,angle:root.rotation.y,id:i.item};}
  }
  return {update,tick(now:number,reduced:boolean){if(!reaction)return;if(reaction.at<0)reaction.at=now;const t=Math.min(1,(now-reaction.at)/900),wave=Math.sin(t*Math.PI);if(reduced||t>=1){resetReaction();return;}if(reaction.slot==='plant')reaction.root.scaling.y=1+wave*.18;else if(reaction.id==='globe'||reaction.id==='boardroom')reaction.root.rotation.y=reaction.angle+wave*.7;else if(reaction.id==='hourglass')reaction.root.rotation.z=wave*Math.PI;else if(reaction.id==='button'||reaction.id==='stapler')reaction.root.scaling.y=1-wave*.45;else reaction.root.rotation.z=Math.sin(t*Math.PI*4)*.15*(1-t);},
-  targets:()=>[...roots.values()].flatMap(root=>root.getChildMeshes()).filter(m=>m.metadata?.designSlot) as Mesh[],markers:()=>markers?.getChildMeshes() as Mesh[]||[],
-  diagnostics:()=>({rooms:roots.size,objects:objects.size,materials:materials.size,meshes:[...roots.values()].reduce((n,r)=>n+r.getChildMeshes().length,0),textures:[...materials.values()].filter(m=>m.diffuseTexture).length}),
-  dispose(){resetReaction();markers?.dispose(false,false);for(const root of roots.values())root.dispose(false,false);for(const material of materials.values())material.dispose(false,true);roots.clear();materials.clear();}
+  targets:()=>[...objects.values()].flatMap(root=>root.getChildMeshes()) as Mesh[],markers:()=>markers?.getChildMeshes() as Mesh[]||[],
+  diagnostics:()=>({rooms:roots.size,objects:objects.size,materials:materials.size,meshes:[...roots.values(),...objects.values()].reduce((n,r)=>n+r.getChildMeshes().length,0),textures:[...materials.values()].filter(m=>m.diffuseTexture).length}),
+  dispose(){resetReaction();markers?.dispose(false,false);for(const root of [...roots.values(),...objects.values(),...templates.values()])root.dispose(false,false);for(const multi of multis)multi.dispose(false,false,false);multis.clear();for(const material of materials.values())material.dispose(false,true);roots.clear();objects.clear();templates.clear();materials.clear();}
  };
 }

@@ -51,7 +51,7 @@ export class DemoSound {
   try{
    if(!this.context){this.context=new AudioContext({latencyHint:'interactive'});this.master=this.context.createGain();this.mix=this.context.createDynamicsCompressor();this.mix.threshold.value=-12;this.mix.knee.value=12;this.mix.ratio.value=8;this.mix.attack.value=.003;this.mix.release.value=.12;this.master.gain.value=this.preference.volume;this.mix.connect(this.master);this.master.connect(this.context.destination);}
    // Fetch during the interaction; resume may settle after navigation has begun.
-   this.preload(['ui-button-click','ui-toggle-on','ui-toggle-off','mandate-authorized','mandate-paused','mandate-resumed','mandate-stopped','mandate-completed','output-number','output-fizz','output-buzz','output-fizzbuzz']);
+   this.preload(['mandate-authorized','mandate-paused','mandate-resumed','mandate-stopped','mandate-completed','output-number','output-fizz','output-buzz','output-fizzbuzz']);
    this.preloadGroup('recognition');
    await this.context.resume();this.unavailable=false;this.sync();this.drain();this.refreshLoops();
   }catch{this.unavailable=true;this.sync();}

@@ -45,7 +45,7 @@
     "test:workspace": "node --test scripts/demo-workspace.test.ts",
     "test:aviation": "node --test scripts/office-flight.test.ts scripts/office-flight-render.test.ts",
     "test:race": "node --test --test-concurrency=1 scripts/office-race.test.ts scripts/office-race-render.test.ts",
-    "test:design": "node --test --test-concurrency=1 scripts/office-design.test.ts scripts/office-design-render.test.ts"
+    "test:design": "node --test --test-concurrency=1 scripts/office-design.test.ts scripts/office-design-render.test.ts scripts/office-walking.test.ts"
   },
   "dependencies": {
     "@babylonjs/core": "9.33.2",

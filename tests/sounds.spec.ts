@@ -121,3 +121,11 @@ test('an installed sound library and gallery remain usable after the server clos
   const decoded=await page.evaluate(async()=>{const base=new URL(document.documentElement.dataset.soundBase!,location.href),context=new AudioContext(),result:number[]=[];try{for(const path of ['output/output-fizzbuzz.wav','racing/race-casters-loop.wav','aviation/flight-launch.wav']){const response=await fetch(new URL(path,base));result.push((await context.decodeAudioData(await response.arrayBuffer())).numberOfChannels);}return result;}finally{await context.close();}});expect(decoded).toEqual([1,1,1]);
  }finally{server.close();server.closeAllConnections();}
 });
+
+test('navigation, settings and office accordions stay silent',async({page})=>{
+ await ready(page);await page.click('#numeric-autocorrect');await expect(page.locator('html')).toHaveAttribute('data-sound-state','running');await page.evaluate(()=>{window.audioEvents=[];});
+ for(const desk of ['observe','facilities','authorize','facilities'] as const)await department(page,desk);
+ await page.click('#office-enter');await expect(page.locator('#office-canvas')).toHaveAttribute('data-rendered','true');await page.waitForTimeout(500);await page.evaluate(()=>{window.audioEvents=[];});
+ for(const text of ['Office mischief','Recorded business evidence']){await page.getByText(text,{exact:true}).click();await page.getByText(text,{exact:true}).click();}
+ await department(page,'authorize');await page.click('#numeric-autocorrect');await department(page,'facilities');await page.waitForTimeout(250);expect(await events(page)).toEqual([]);
+});

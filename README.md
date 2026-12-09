@@ -335,19 +335,25 @@ control animation/sound or choose a lower graphics budget. Share a room's link
 to reopen a particular authored reply without automatically running its mandate.
 
 In Facilities, choose **Decorate this department** to visit the **Department of
-Unnecessary Interior Design**. Preview 42 finishes, carpets, posters, plants and
-desk objects, then **Ratify Design**. Six consultant portfolios, room copying,
-whole-office schemes and reproducible consultant references justify increasingly
-questionable taste. Plants and desk objects have their own little ceremonies.
-Undo, redo and Restore Original remain available. Nothing earns Enterprise Points.
+Unnecessary Interior Design**. Its viewport-filling studio offers 42 illustrated
+finishes, carpets, posters, plants and desk objects through five category icons.
+Drag furnishings into the room, select them to move, rotate, duplicate or remove,
+or choose one of six visual styles. Each department holds up to eight added
+furnishings. Clear walking routes and existing furniture remain protected.
 
-Approved furnishings appear in Facilities and Observe, and travel with their
-department through every reorganization. Drafts remain separate and recoverable
-in the current tab. Share a proposal to let someone visit it; **Keep this design**
-is their explicit adoption step. Another tab's approval never silently replaces
-an open draft. The HTML decorating desk also works without 3D graphics; saving
-the optional building makes the furnished office available offline. See
-[ADR 0050](docs/ADR-0050-unnecessary-interior-design.md).
+Completed edits autosave. Undo/redo remembers thirty decisions, including one
+whole drag per decision. Furnishings appear in Facilities and Observe and follow
+their department through reorganizations. Shared links open an independent visit;
+**Make this my office** explicitly adopts it. Conflicting tabs offer Use latest
+or Keep mine. Old designs migrate automatically, with the original storage retained.
+The 2D placement view, keyboard nudging and placed-item list work without WebGL.
+Save the optional building to decorate offline. See
+[ADR 0051](docs/ADR-0051-visual-decorating-studio.md).
+
+Walking uses arrows or WASD: forward/back and turn left/right. Hold Shift to run,
+Option/Alt to strafe left/right, or both to run sideways. Dragging turns the camera
+more quickly. Navigation tabs, accordions, settings and copying are silent; actual
+production, office activities, furnishing reactions and achievements retain sound.
 See [ADR 0030](docs/ADR-0030-serious-business-office.md). `pnpm test:office` runs
 its pure presentation/route/cache contract checks; browser tests cover the actual
 rendered office and offline installation.

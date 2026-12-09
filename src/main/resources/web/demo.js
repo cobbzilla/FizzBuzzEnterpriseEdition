@@ -290,7 +290,7 @@ var DemoSound = class {
         this.mix.connect(this.master);
         this.master.connect(this.context.destination);
       }
-      this.preload(["ui-button-click", "ui-toggle-on", "ui-toggle-off", "mandate-authorized", "mandate-paused", "mandate-resumed", "mandate-stopped", "mandate-completed", "output-number", "output-fizz", "output-buzz", "output-fizzbuzz"]);
+      this.preload(["mandate-authorized", "mandate-paused", "mandate-resumed", "mandate-stopped", "mandate-completed", "output-number", "output-fizz", "output-buzz", "output-fizzbuzz"]);
       this.preloadGroup("recognition");
       await this.context.resume();
       this.unavailable = false;
@@ -3284,16 +3284,16 @@ var RacePanel = class {
     this.standings.className = "race-standings";
     const controls = node("div");
     controls.className = "race-controls";
-    for (const [select2, id, label, values] of [[this.route, "route", "Route", [["direct", "Direct \xB7 tight turns"], ["smooth", "Smooth \xB7 polished detour"]]], [this.handoff, "handoff", "Handoff", [["stop", "Stop and stamp"], ["rolling", "Rolling exchange"]]]]) {
-      select2.id = prefix + "-race-" + id;
+    for (const [select, id, label, values] of [[this.route, "route", "Route", [["direct", "Direct \xB7 tight turns"], ["smooth", "Smooth \xB7 polished detour"]]], [this.handoff, "handoff", "Handoff", [["stop", "Stop and stamp"], ["rolling", "Rolling exchange"]]]]) {
+      select.id = prefix + "-race-" + id;
       const caption = node("label", label);
-      caption.htmlFor = select2.id;
+      caption.htmlFor = select.id;
       for (const [value, text2] of values) {
         const option = node("option", text2);
         option.value = value;
-        select2.append(option);
+        select.append(option);
       }
-      controls.append(caption, select2);
+      controls.append(caption, select);
     }
     this.route.addEventListener("change", () => actOnRace(() => officeRace.chooseRoute(this.route.value)));
     this.handoff.addEventListener("change", () => actOnRace(() => officeRace.chooseHandoff(this.handoff.value)));
@@ -3501,20 +3501,6 @@ function installOfficeSounds() {
 
 // web/sound-controls.ts
 function installControlSounds() {
-  document.addEventListener("click", (event) => {
-    if (!event.isTrusted || document.body.dataset.sitePage !== "demo") return;
-    const target = event.target instanceof Element ? event.target.closest("button,a,summary") : null;
-    if (!target || target.matches('[data-sound-toggle],:disabled,[aria-disabled="true"]')) return;
-    if (target.matches("[data-desk-link]")) soundCue("ui-department-change", void 0, "ui");
-    else if (target.matches("[data-score-open],[data-high-scores-open],#watch-settings-toggle")) soundCue("ui-panel-open", void 0, "ui");
-    else if (target.matches('[id$="-close"],#office-fullscreen-exit')) soundCue("ui-panel-close", void 0, "ui");
-    else if (target.matches("summary,[data-evidence],#personnel-documents")) soundCue("ui-paper-inspect", void 0, "ui");
-    else if (!target.matches("#run-button,#pause-reading,#supervision-pause,#stop-reading,[data-limit],a")) soundCue("ui-button-click", void 0, "ui");
-  });
-  document.addEventListener("change", (event) => {
-    const input = event.target;
-    if (event.isTrusted && input instanceof HTMLInputElement && input.type === "checkbox" && input.id !== "office-sound" && document.body.dataset.sitePage === "demo") soundCue(input.checked ? "ui-toggle-on" : "ui-toggle-off", void 0, "ui");
-  });
   document.addEventListener("leaderboard-sound", (event) => {
     const detail = event.detail;
     soundCue(detail.kind === "qualified" ? "leaderboard-qualified" : "leaderboard-submitted", detail.run + ":leaderboard:" + detail.kind, "recognition");
@@ -4277,7 +4263,6 @@ var designCatalog = [
   item("object", "globe", "Global Alignment Globe", "A world of opportunities to rearrange the same desk.", ["#507e98", "#b5c87e", "#c49d59"], "globe", "Rotate the global strategy", "The strategy has changed direction. The planet remains approximately where it was.", "prop-clock-wind"),
   item("object", "hourglass", "Deadline Extension Hourglass", "Time divided into upper management and lower management.", ["#d2ae6e", "#89705c", "#cfdfde"], "hourglass", "Extend the deadline", "The hourglass turns over. The deadline is now equally urgent from the opposite direction.", "relocation-wall-click")
 ];
-var categoryNames = { finish: "Room finishes", carpet: "Carpeting", poster: "Posters", plant: "Plants", object: "Desk objects" };
 var itemsFor = (category) => designCatalog.filter((item2) => item2.category === category);
 var designItem = (category, id) => designCatalog.find((item2) => item2.category === category && item2.id === id);
 var designPresets = [
@@ -4290,66 +4275,116 @@ var designPresets = [
 ];
 
 // web/office-design-model.ts
-var designVersion = "decor-v1";
+var designVersion = "decor-v2";
+var maxFurnishings = 8;
 var decorationSlots = ["poster", "plant", "object"];
-var emptyRoom = () => ({ finish: "", carpet: "", poster: "", plant: "", object: "", placement: { poster: { position: 0, rotation: 0 }, plant: { position: 0, rotation: 0 }, object: { position: 0, rotation: 0 } } });
+var emptyRoom = () => ({ finish: "", carpet: "", items: [] });
 var originalDesign = () => Object.fromEntries(rooms.map((room) => [room.id, emptyRoom()]));
 var cloneDesign = (design) => structuredClone(design);
-var record = (value) => {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("Facilities expected a design record.");
-  return value;
+var decorationPositions = { poster: [{ x: -0.85, y: 1.25, z: -2.5 }, { x: 0.85, y: 1.25, z: -2.5 }], plant: [{ x: -2.78, y: 0, z: 0.35 }, { x: 2.78, y: 0, z: 1 }], object: [{ x: -0.12, y: 0.92, z: -0.23 }, { x: -0.12, y: 0.92, z: 0.28 }] };
+var record = (v) => {
+  if (!v || typeof v !== "object" || Array.isArray(v)) throw Error("Expected an office design.");
+  return v;
 };
+var catalogue = (slot, id) => {
+  if (typeof id !== "string" || id !== "" && !designItem(slot, id)) throw Error("Unknown furnishing.");
+  return id;
+};
+var quantize = (n) => Math.round(n * 100) / 100;
 function readDesign(value) {
   const input = record(value), out = originalDesign();
-  if (Object.keys(input).length !== rooms.length) throw Error("The design must account for all eight departments.");
+  if (Object.keys(input).length !== rooms.length) throw Error("Expected all eight departments.");
   for (const { id } of rooms) {
-    const room = record(input[id]);
-    if (Object.keys(room).length !== 6) throw Error("The department has an unfamiliar design category.");
-    for (const category of designCategories) {
-      const chosen = room[category];
-      if (typeof chosen !== "string" || chosen !== "" && !designItem(category, chosen)) throw Error("The design contains an unfamiliar furnishing.");
-      out[id][category] = chosen;
-    }
-    const placement = record(room.placement);
-    if (Object.keys(placement).length !== 3) throw Error("The placement plan is incomplete.");
-    for (const slot of decorationSlots) {
-      const p = record(placement[slot]);
-      if (Object.keys(p).length !== 2 || ![0, 1].includes(p.position) || ![0, 1, 2, 3].includes(p.rotation)) throw Error("Facilities cannot place that object safely.");
-      out[id].placement[slot] = { position: p.position, rotation: p.rotation };
+    const r = record(input[id]), next = out[id];
+    next.finish = catalogue("finish", r.finish);
+    next.carpet = catalogue("carpet", r.carpet);
+    if (!("items" in r)) {
+      if (Object.keys(r).length !== 6) throw Error("Unfamiliar legacy design.");
+      const placements = record(r.placement);
+      if (Object.keys(placements).length !== 3) throw Error("Incomplete placement.");
+      for (const [index, slot] of decorationSlots.entries()) {
+        const item2 = catalogue(slot, r[slot]), p = record(placements[slot]);
+        if (Object.keys(p).length !== 2 || ![0, 1].includes(p.position) || ![0, 1, 2, 3].includes(p.rotation)) throw Error("Invalid legacy position.");
+        if (item2) {
+          const anchor = decorationPositions[slot][p.position];
+          next.items.push({ id: index + 1, slot, item: item2, x: anchor.x, z: anchor.z, rotation: Number(p.rotation) * 6 });
+        }
+      }
+    } else {
+      if (Object.keys(r).length !== 3 || !Array.isArray(r.items) || r.items.length > maxFurnishings) throw Error("The room contains too many furnishings.");
+      const ids = /* @__PURE__ */ new Set();
+      for (const raw of r.items) {
+        const i = record(raw);
+        if (Object.keys(i).length !== 6 || !Number.isInteger(i.id) || Number(i.id) < 1 || Number(i.id) > 46655 || ids.has(Number(i.id)) || !decorationSlots.includes(i.slot)) throw Error("Invalid furnishing identity.");
+        if (typeof i.x !== "number" || typeof i.z !== "number" || !Number.isFinite(i.x) || !Number.isFinite(i.z) || Math.abs(i.x) > 3.2 || Math.abs(i.z) > 3 || !Number.isInteger(i.rotation) || Number(i.rotation) < 0 || Number(i.rotation) > 23) throw Error("Invalid furnishing placement.");
+        const item2 = catalogue(String(i.slot), i.item);
+        if (!item2) throw Error("Empty furnishing.");
+        ids.add(Number(i.id));
+        next.items.push({ id: Number(i.id), slot: i.slot, item: item2, x: quantize(i.x), z: quantize(i.z), rotation: Number(i.rotation) });
+      }
     }
   }
   return out;
 }
+var code = (n, width2 = 1) => n.toString(36).padStart(width2, "0");
 function designToken(design) {
   const d = readDesign(design);
   return designVersion + "." + rooms.map(({ id }) => {
     const r = d[id];
-    return [...designCategories.map((c) => r[c] ? itemsFor(c).findIndex((i) => i.id === r[c]) + 1 : 0), ...decorationSlots.flatMap((s) => [r.placement[s].position, r.placement[s].rotation])].map((n) => n.toString(36)).join("");
+    return code(r.finish ? itemsFor("finish").findIndex((i) => i.id === r.finish) + 1 : 0) + code(r.carpet ? itemsFor("carpet").findIndex((i) => i.id === r.carpet) + 1 : 0) + code(r.items.length) + r.items.map((i) => code(i.id, 3) + code(decorationSlots.indexOf(i.slot)) + code(itemsFor(i.slot).findIndex((v) => v.id === i.item)) + code(Math.round(i.x * 100) + 320, 2) + code(Math.round(i.z * 100) + 300, 2) + code(i.rotation)).join("");
   }).join("");
 }
 function parseDesignToken(token) {
-  if (!/^decor-v1\.[0-9a-z]{88}$/.test(token)) throw Error("This decorating charter is malformed or from an unfamiliar edition.");
-  const out = originalDesign(), body = token.slice(9);
-  for (const [index, { id }] of rooms.entries()) {
-    const codes = [...body.slice(index * 11, index * 11 + 11)].map((c) => parseInt(c, 36));
-    for (const [i, c] of designCategories.entries()) {
-      if (codes[i] > itemsFor(c).length) throw Error("The charter requests an unknown furnishing.");
-      out[id][c] = codes[i] ? itemsFor(c)[codes[i] - 1].id : "";
+  if (/^decor-v1\.[0-9a-z]{88}$/.test(token)) {
+    const legacy = {};
+    for (const [index, { id }] of rooms.entries()) {
+      const codes = [...token.slice(9 + index * 11, 20 + index * 11)].map((c) => parseInt(c, 36)), r = {}, categories = ["finish", "carpet", ...decorationSlots];
+      categories.forEach((c, i) => {
+        if (codes[i] > itemsFor(c).length) throw Error("Unknown legacy item.");
+        r[c] = codes[i] ? itemsFor(c)[codes[i] - 1].id : "";
+      });
+      r.placement = Object.fromEntries(decorationSlots.map((s, i) => [s, { position: codes[5 + i * 2], rotation: codes[6 + i * 2] }]));
+      legacy[id] = r;
     }
-    for (const [i, s] of decorationSlots.entries()) out[id].placement[s] = { position: codes[5 + i * 2], rotation: codes[6 + i * 2] };
+    return readDesign(legacy);
   }
+  if (!/^decor-v2\.[0-9a-z]{24,664}$/.test(token)) throw Error("This decorating link is unfamiliar.");
+  const out = originalDesign();
+  let offset = 9;
+  const take = (width2 = 1) => {
+    const s = token.slice(offset, offset + width2);
+    offset += width2;
+    if (s.length !== width2) throw Error("Incomplete decorating link.");
+    return parseInt(s, 36);
+  };
+  for (const { id } of rooms) {
+    const r = out[id];
+    for (const c of ["finish", "carpet"]) {
+      const n = take();
+      if (n > itemsFor(c).length) throw Error("Unknown finish.");
+      r[c] = n ? itemsFor(c)[n - 1].id : "";
+    }
+    const count = take();
+    if (count > maxFurnishings) throw Error("Too many furnishings.");
+    for (let n = 0; n < count; n++) {
+      const instanceId = take(3), slot = decorationSlots[take()];
+      if (!slot) throw Error("Unknown furnishing category.");
+      const item2 = itemsFor(slot)[take()];
+      if (!item2) throw Error("Unknown furnishing.");
+      r.items.push({ id: instanceId, slot, item: item2.id, x: (take(2) - 320) / 100, z: (take(2) - 300) / 100, rotation: take() });
+    }
+  }
+  if (offset !== token.length) throw Error("Extra decorating data.");
   return readDesign(out);
 }
 var sameDesign = (a, b) => designToken(a) === designToken(b);
 function presetRoom(id) {
   const p = designPresets.find((p2) => p2.id === id);
-  if (!p) throw Error("Unknown consultant portfolio.");
-  const r = emptyRoom();
-  for (const [i, c] of designCategories.entries()) r[c] = p.items[i];
-  return r;
+  if (!p) throw Error("Unknown style.");
+  return { finish: p.items[0], carpet: p.items[1], items: decorationSlots.map((slot, i) => ({ id: i + 1, slot, item: p.items[i + 2], x: decorationPositions[slot][0].x, z: decorationPositions[slot][0].z, rotation: 0 })) };
 }
 function consultantDesign(seed2) {
-  if (!seed2 || seed2.length > 100) throw Error("The consultant requires a short reference.");
+  if (!seed2 || seed2.length > 100) throw Error("Enter a short consultant reference.");
   let h = 2166136261;
   for (const c of seed2) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
   const next = (max) => {
@@ -4357,20 +4392,63 @@ function consultantDesign(seed2) {
     return h % max;
   }, out = originalDesign();
   for (const { id } of rooms) {
-    for (const c of designCategories) out[id][c] = itemsFor(c)[next(itemsFor(c).length)].id;
-    for (const s of decorationSlots) out[id].placement[s] = { position: next(2), rotation: next(4) };
+    const r = out[id];
+    for (const c of ["finish", "carpet"]) r[c] = itemsFor(c)[next(itemsFor(c).length)].id;
+    for (const [i, slot] of decorationSlots.entries()) {
+      const item2 = itemsFor(slot)[next(itemsFor(slot).length)].id, p = decorationPositions[slot][next(2)];
+      const proposed = { id: i + 1, slot, item: item2, x: p.x, z: p.z, rotation: next(4) * 6 };
+      if (placementIssue(r, proposed)) proposed.rotation = 0;
+      if (placementIssue(r, proposed)) {
+        const valid = newInstance(r, slot, item2);
+        if (valid) r.items.push(valid);
+      } else r.items.push(proposed);
+    }
   }
   return out;
 }
-function appraisal(room) {
-  const count = designCategories.filter((c) => room[c]).length;
-  if (!count) return "The original room is coping with the unsettling adequacy of its furnishings.";
-  if (room.finish === "burgundy" && ["stapler", "trophy"].includes(room.object)) return "Exceptional executive presence. The desk accessory now outranks its operator.";
-  if (room.plant === "plastic") return "Another quarter of zero organic growth. The evergreen forecast has been renewed.";
-  if (room.poster === "wellness" && room.object === "button") return "Relaxation has been declared an emergency. Please remain urgently calm.";
-  if (room.object === "duck") return "The department now has an independent advisor. All decisions remain subject to quack review.";
-  if (room.carpet === "green" && room.plant) return "Facilities has reclassified the room as a growth opportunity with carpet.";
-  return `${count * 3} approval forms justified ${count} aesthetic decisions. No meetings were avoided.`;
+function appraisal(r) {
+  if (r.items.some((i) => i.item === "plastic")) return "Another quarter of zero organic growth. The evergreen forecast has been renewed.";
+  if (r.items.some((i) => i.item === "duck")) return "All decisions remain subject to quack review.";
+  if (r.finish === "burgundy" && r.items.some((i) => ["stapler", "trophy"].includes(i.item))) return "The desk accessory now outranks its operator.";
+  return r.items.length ? `${r.items.length} furnishings. An unprecedented concentration of taste.` : "The original room is coping with its unsettling adequacy.";
+}
+function footprint(i) {
+  const a = i.slot === "poster" ? 0.58 : i.slot === "plant" ? 0.35 : 0.23, b = i.slot === "poster" ? 0.18 : i.slot === "plant" ? 0.35 : 0.17, t = i.rotation * Math.PI / 12;
+  return { x: Math.abs(Math.cos(t)) * a + Math.abs(Math.sin(t)) * b, z: Math.abs(Math.sin(t)) * a + Math.abs(Math.cos(t)) * b };
+}
+function placementIssue(room, i) {
+  const f = footprint(i), overlaps = (x, z, w, d) => Math.abs(i.x - x) < f.x + w && Math.abs(i.z - z) < f.z + d;
+  if (i.slot === "object") {
+    if (Math.abs(i.x) + f.x > 0.83 || Math.abs(i.z) + f.z > 0.5) return "Keep desk objects on the desk.";
+    if (overlaps(0.48, 0.1, 0.15, 0.35) || overlaps(-0.55, 0, 0.12, 0.18)) return "Leave the monitor and paperwork clear.";
+  } else {
+    if (Math.abs(i.x) + f.x > 3.16 || Math.abs(i.z) + f.z > 2.77) return "Keep furnishings inside this room.";
+    if (overlaps(0, 0, 0.94, 0.6) || overlaps(0, 1.68, 0.62, 1.12) || overlaps(0.53, -0.95, 0.35, 0.42)) return "Keep the desk and walking route clear.";
+    for (const x of [-2.35, 2.35]) for (const z of [-1.6, 2.15]) if (overlaps(x, z, 0.8, 0.56)) return "Leave the existing office furniture clear.";
+    if (overlaps(2.7, 0.25, 0.3, 0.3)) return "The office plant already occupies this space.";
+  }
+  for (const other of room.items) {
+    if (other.id === i.id || other.slot === "object" !== (i.slot === "object")) continue;
+    const o = footprint(other);
+    if (overlaps(other.x, other.z, o.x + 0.04, o.z + 0.04)) return "Give each furnishing a little space.";
+  }
+  return void 0;
+}
+function newInstance(room, slot, item2) {
+  if (room.items.length >= maxFurnishings) return;
+  let id = 1;
+  while (room.items.some((i) => i.id === id)) id++;
+  const instance = { id, slot, item: item2, x: 0, z: 0, rotation: 0 };
+  for (const p of decorationPositions[slot]) {
+    Object.assign(instance, { x: p.x, z: p.z });
+    if (!placementIssue(room, instance)) return instance;
+  }
+  const step = slot === "object" ? 0.12 : 0.2;
+  for (let z = slot === "object" ? -0.3 : -2.5; z <= (slot === "object" ? 0.3 : 2.5); z += step) for (let x = slot === "object" ? -0.6 : -2.8; x <= (slot === "object" ? 0.6 : 2.8); x += step) {
+    Object.assign(instance, { x: quantize(x), z: quantize(z) });
+    if (!placementIssue(room, instance)) return instance;
+  }
+  return void 0;
 }
 var DesignHistory = class _DesignHistory {
   present;
@@ -4389,23 +4467,25 @@ var DesignHistory = class _DesignHistory {
     return true;
   }
   undo() {
-    const previous = this.past.pop();
-    if (!previous) return;
-    this.future.push(this.present);
-    this.present = previous;
+    const p = this.past.pop();
+    if (p) {
+      this.future.push(this.present);
+      this.present = p;
+    }
   }
   redo() {
-    const next = this.future.pop();
-    if (!next) return;
-    this.past.push(this.present);
-    this.present = next;
+    const n = this.future.pop();
+    if (n) {
+      this.past.push(this.present);
+      this.present = n;
+    }
   }
   serialize() {
     return { present: cloneDesign(this.present), past: this.past.map(cloneDesign), future: this.future.map(cloneDesign) };
   }
   static restore(value) {
     const r = record(value);
-    if (!Array.isArray(r.past) || !Array.isArray(r.future) || r.past.length + r.future.length > 30) throw Error("The design history exceeds its filing cabinet.");
+    if (!Array.isArray(r.past) || !Array.isArray(r.future) || r.past.length + r.future.length > 30) throw Error("Too much design history.");
     const h = new _DesignHistory(readDesign(r.present));
     h.past = r.past.map(readDesign);
     h.future = r.future.map(readDesign);
@@ -4414,41 +4494,48 @@ var DesignHistory = class _DesignHistory {
 };
 
 // web/office-design-store.ts
-var designStorageKey = "slopbuzz:office-design:v1";
-var designDraftKey = "slopbuzz:office-design-draft:v1";
-var sharedDesignDraftKey = "slopbuzz:office-design-visit-draft:v1";
+var designStorageKey = "slopbuzz:office-design:v2";
+var designDraftKey = "slopbuzz:office-design-draft:v2";
+var sharedDesignDraftKey = "slopbuzz:office-design-visit-draft:v2";
 function readSavedDesign(raw) {
-  if (raw.length > 16e3) throw Error("The design exceeds its filing cabinet.");
+  if (raw.length > 24e3) throw Error("Oversized design.");
   const v = JSON.parse(raw);
-  if (v?.schema !== "office-design/v1" || typeof v.revision !== "string" || v.revision.length > 100) throw Error("The saved design belongs to an unfamiliar edition.");
-  return { schema: v.schema, revision: v.revision, design: readDesign(v.design) };
+  if (!["office-design/v1", "office-design/v2"].includes(v?.schema) || typeof v.revision !== "string" || v.revision.length > 100) throw Error("Unfamiliar saved design.");
+  return { schema: "office-design/v2", revision: v.revision, design: readDesign(v.design) };
 }
-var initial2 = () => ({ schema: "office-design/v1", revision: "", design: originalDesign() });
+var initial2 = () => ({ schema: "office-design/v2", revision: "", design: originalDesign() });
 var OfficeDesignStore = class {
   approved;
   history;
   editing = false;
   shared = false;
   conflict = false;
+  recovered = false;
+  gesture = false;
   notice = "";
-  pending;
+  status = "saved";
   saved;
   baseRevision = "";
   listeners = /* @__PURE__ */ new Set();
+  queue = Promise.resolve();
+  generation = 0;
+  outstanding = 0;
   local;
   session;
   revision;
+  lock;
   visitToken;
-  constructor(local, session, revision, sharedToken) {
+  constructor(local, session, revision, sharedToken, lock = async (write) => write()) {
     this.local = local;
     this.session = session;
     this.revision = revision;
+    this.lock = lock;
     this.saved = initial2();
     try {
-      const raw = local.getItem(designStorageKey);
-      if (raw) this.saved = readSavedDesign(raw);
+      this.saved = this.readSaved();
     } catch {
-      this.notice = "Facilities could not read the saved design. Original furnishings remain available.";
+      this.notice = "Saved designs are unavailable. Changes will stay in this visit.";
+      this.status = "unsaved";
     }
     this.baseRevision = this.saved.revision;
     this.approved = cloneDesign(this.saved.design);
@@ -4458,36 +4545,48 @@ var OfficeDesignStore = class {
         this.approved = parseDesignToken(sharedToken);
         this.visitToken = sharedToken;
         this.history = new DesignHistory(this.approved);
-        this.shared = !sameDesign(this.approved, this.saved.design);
-        this.notice = this.shared ? "Visiting a shared design. Keep this design to save your own copy." : "Your saved design matches this visit.";
+        this.shared = true;
+        this.status = "visit";
+        this.notice = "Shared office. Make it yours to save changes to your personal office.";
       } catch {
-        this.notice = "This decorating link is unfamiliar. Your saved design is still available.";
+        this.notice = "This decorating link is unfamiliar. Your saved office is available.";
       }
     }
     try {
-      const raw = session.getItem(this.draftKey);
+      const raw = session.getItem(this.draftKey) || session.getItem(this.draftKey.replace(":v2", ":v1"));
       if (raw) {
-        if (raw.length > 4e5) throw Error("Oversized draft.");
+        if (raw.length > 6e5) throw Error("Oversized history.");
         const d = JSON.parse(raw);
-        if (d?.schema !== "office-design-draft/v1" || typeof d.baseRevision !== "string") throw Error("Unfamiliar draft.");
+        if (!["office-design-draft/v1", "office-design-draft/v2"].includes(d?.schema) || typeof d.baseRevision !== "string") throw Error("Unfamiliar history.");
         if (d.visitToken !== this.visitToken) return;
         this.history = DesignHistory.restore(d.history);
+        if (this.shared) this.approved = cloneDesign(this.history.present);
         this.baseRevision = d.baseRevision;
         this.conflict = this.baseRevision !== this.saved.revision;
-        if (d.pending) this.notice = "An unfinished installation was restored as a draft. Ratify it when ready.";
-        else if (this.dirty) this.notice = this.conflict ? "Draft restored. A different approved design is also available." : "Your unratified design draft was restored.";
+        this.recovered = !this.shared && !sameDesign(this.history.present, this.approved);
+        if (this.recovered) {
+          this.status = "unsaved";
+          this.notice = "Recovered changes. Restore them or use your saved office.";
+        }
       }
     } catch {
-      this.notice = "Facilities could not restore the draft. The approved design is available.";
       this.history = new DesignHistory(this.approved);
       this.baseRevision = this.saved.revision;
+      this.notice = "The saved office is available; its previous editing history could not be restored.";
     }
+  }
+  readSaved() {
+    const raw = this.local.getItem(designStorageKey) || this.local.getItem(designStorageKey.replace(":v2", ":v1"));
+    return raw ? readSavedDesign(raw) : initial2();
   }
   get dirty() {
     return !sameDesign(this.history.present, this.approved);
   }
   get displayed() {
     return this.editing ? this.history.present : this.approved;
+  }
+  get whenSaved() {
+    return this.queue;
   }
   subscribe(listener) {
     this.listeners.add(listener);
@@ -4501,10 +4600,9 @@ var OfficeDesignStore = class {
   }
   saveDraft() {
     try {
-      if (!this.dirty && !this.pending && !this.history.past.length && !this.history.future.length) this.session.removeItem(this.draftKey);
-      else this.session.setItem(this.draftKey, JSON.stringify({ schema: "office-design-draft/v1", visitToken: this.visitToken, baseRevision: this.baseRevision, history: this.history.serialize(), pending: !!this.pending }));
+      this.session.setItem(this.draftKey, JSON.stringify({ schema: "office-design-draft/v2", visitToken: this.visitToken, baseRevision: this.baseRevision, history: this.history.serialize() }));
     } catch {
-      this.notice = "Draft recovery is unavailable. Your current changes remain usable in this visit.";
+      this.notice = "Session recovery is unavailable. Copy a design link to keep this office.";
     }
   }
   open() {
@@ -4513,158 +4611,162 @@ var OfficeDesignStore = class {
   }
   close() {
     this.editing = false;
+    this.gesture = false;
     this.saveDraft();
     this.notify();
   }
   change(design) {
     if (this.history.change(design)) {
-      if (this.pending) this.pending = cloneDesign(this.history.present);
-      this.saveDraft();
-      this.notify();
+      this.recovered = false;
+      this.afterEdit();
     }
   }
   undo() {
-    this.history.undo();
-    if (this.pending) this.pending = cloneDesign(this.history.present);
-    this.saveDraft();
-    this.notify();
+    if (this.history.past.length) {
+      this.history.undo();
+      this.recovered = false;
+      this.afterEdit();
+    }
   }
   redo() {
-    this.history.redo();
-    if (this.pending) this.pending = cloneDesign(this.history.present);
-    this.saveDraft();
-    this.notify();
+    if (this.history.future.length) {
+      this.history.redo();
+      this.recovered = false;
+      this.afterEdit();
+    }
   }
-  cancelPending() {
-    this.pending = void 0;
-    this.notice = "Installation cancelled. The draft remains available.";
+  afterEdit() {
     this.saveDraft();
-    this.notify();
+    if (this.shared) {
+      this.approved = cloneDesign(this.history.present);
+      this.status = "visit";
+      this.notify();
+    } else if (this.conflict) {
+      this.status = "unsaved";
+      this.notify();
+    } else void this.save();
   }
-  receiveExternal(raw) {
+  receiveExternal(_raw) {
     try {
-      const latest = raw ? readSavedDesign(raw) : initial2();
+      const latest = this.readSaved();
       if (latest.revision === this.saved.revision) return;
       this.saved = latest;
-      if (this.editing || this.dirty || this.pending || this.shared) {
+      if (this.gesture || this.outstanding || this.dirty || this.shared || this.recovered) {
         this.conflict = true;
-        this.notice = "Another tab approved a design. Your draft is retained; load that design or ratify yours.";
+        this.status = "unsaved";
+        this.notice = "Another tab changed this office. Use latest or keep your version.";
       } else {
         this.approved = cloneDesign(latest.design);
         this.history = new DesignHistory(this.approved);
         this.baseRevision = latest.revision;
-        this.notice = "The approved design was updated in another tab.";
+        this.notice = "Updated from another tab.";
+        this.status = "saved";
         this.saveDraft();
       }
       this.notify();
     } catch {
-      this.notice = "Another tab supplied an unfamiliar design. Your current design is retained.";
+      this.notice = "Another tab supplied an unreadable design. Your work is retained.";
       this.notify();
     }
   }
   loadSaved() {
     try {
-      const raw = this.local.getItem(designStorageKey);
-      this.saved = raw ? readSavedDesign(raw) : initial2();
+      this.saved = this.readSaved();
     } catch {
-      this.notice = "Facilities cannot read saved designs right now.";
+      this.status = "unsaved";
+      this.notice = "Saved designs cannot be read right now.";
       this.notify();
       return;
     }
+    this.generation++;
     this.approved = cloneDesign(this.saved.design);
     this.history = new DesignHistory(this.approved);
     this.baseRevision = this.saved.revision;
     this.shared = false;
     this.conflict = false;
-    this.pending = void 0;
-    this.notice = "The saved design is open.";
-    if (this.visitToken) {
-      this.visitToken = designToken(this.approved);
-      try {
-        this.session.removeItem(designDraftKey);
-      } catch {
-      }
-    }
+    this.recovered = false;
+    this.status = "saved";
+    this.notice = "Saved office restored.";
+    this.leaveVisit();
     this.saveDraft();
     this.notify();
   }
-  ratify(moving, overwrite = false) {
-    let writable = true;
-    try {
-      const raw = this.local.getItem(designStorageKey), latest = raw ? readSavedDesign(raw) : initial2();
-      if (latest.revision !== this.baseRevision && !overwrite) {
-        this.saved = latest;
-        this.conflict = true;
-        this.pending = void 0;
-        this.notice = "Another tab changed the approved design. Load it or choose Ratify my draft instead.";
-        this.saveDraft();
-        this.notify();
-        return "conflict";
+  leaveVisit() {
+    if (this.visitToken) {
+      try {
+        this.session.removeItem(sharedDesignDraftKey);
+        this.session.removeItem(designDraftKey);
+        this.session.removeItem(designDraftKey.replace(":v2", ":v1"));
+      } catch {
       }
-      this.saved = latest;
-    } catch {
-      writable = false;
+      this.visitToken = void 0;
     }
-    if (moving) {
-      this.pending = cloneDesign(this.history.present);
-      if (overwrite) this.baseRevision = this.saved.revision;
-      this.notice = "Facilities will install this design when the moving boxes land.";
+  }
+  save(overwrite = false, adopt = false) {
+    if (this.shared && !adopt) return Promise.resolve();
+    const snapshot = cloneDesign(this.history.present), generation = this.generation, reviewed = this.saved.revision;
+    this.outstanding++;
+    this.status = "saving";
+    this.notify();
+    this.queue = this.queue.then(() => this.lock(() => {
+      if (generation !== this.generation) return;
+      try {
+        const latest = this.readSaved();
+        if (latest.revision !== this.baseRevision && !(overwrite && latest.revision === reviewed)) {
+          this.saved = latest;
+          this.conflict = true;
+          this.status = "unsaved";
+          this.notice = "Another tab changed this office. Use latest or keep your version.";
+          return;
+        }
+        if (this.conflict && !overwrite) {
+          this.status = "unsaved";
+          return;
+        }
+        const next = { schema: "office-design/v2", revision: this.revision(), design: snapshot };
+        this.local.setItem(designStorageKey, JSON.stringify(next));
+        this.saved = next;
+        this.baseRevision = next.revision;
+        this.approved = cloneDesign(snapshot);
+        this.conflict = false;
+        this.recovered = false;
+        this.shared = false;
+        this.leaveVisit();
+        this.status = "saved";
+        this.notice = "";
+      } catch {
+        this.approved = cloneDesign(snapshot);
+        this.status = "unsaved";
+        this.notice = "Not saved. Browser storage is unavailable; copy a design link to keep this office.";
+      }
+    })).catch(() => {
+      this.status = "unsaved";
+      this.notice = "Not saved. Your changes are still here; try again or copy a design link.";
+    }).finally(() => {
+      this.outstanding--;
       this.saveDraft();
+      if (this.outstanding && this.status === "saved") this.status = "saving";
       this.notify();
-      return "queued";
-    }
-    const design = cloneDesign(this.pending || this.history.present), next = { schema: "office-design/v1", revision: this.revision(), design };
-    try {
-      if (!writable) throw Error("Saved revision unavailable.");
-      this.local.setItem(designStorageKey, JSON.stringify(next));
-      this.notice = "Design ratified and saved. Facilities accepts responsibility for the colour choices.";
-    } catch {
-      ;
-      this.notice = "Design ratified for this visit. Browser storage is unavailable; copy a design link to keep it.";
-    }
-    if (this.visitToken) {
-      this.visitToken = designToken(design);
-      try {
-        this.session.removeItem(designDraftKey);
-      } catch {
-      }
-    }
-    this.saved = next;
-    this.baseRevision = next.revision;
-    this.approved = cloneDesign(design);
-    this.shared = false;
-    this.conflict = false;
-    this.pending = void 0;
-    this.saveDraft();
-    this.notify();
-    return "saved";
-  }
-  settle() {
-    if (this.pending) this.ratify(false);
+    });
+    return this.queue;
   }
 };
 
 // web/office-design.ts
 var storage = (kind) => ({ getItem: (key2) => window[kind].getItem(key2), setItem: (key2, value) => window[kind].setItem(key2, value), removeItem: (key2) => window[kind].removeItem(key2) });
-var officeDesign = new OfficeDesignStore(storage("localStorage"), storage("sessionStorage"), () => crypto.randomUUID(), new URL(location.href).searchParams.get("decor"));
+var officeDesign = new OfficeDesignStore(storage("localStorage"), storage("sessionStorage"), () => crypto.randomUUID(), new URL(location.href).searchParams.get("decor"), async (write) => {
+  if (navigator.locks) await navigator.locks.request("slopbuzz:office-design-write", write);
+  else write();
+});
 officeDesign.subscribe(() => {
   officeIncidents.designEditing = officeDesign.editing;
   document.body.dataset.designEditing = String(officeDesign.editing);
+  updateDesignAddress();
   document.dispatchEvent(new Event("office-design-change"));
-});
-officeEstate.subscribe((event) => {
-  if (event.kind === "committed" || event.kind === "cancelled") {
-    const pending = !!officeDesign.pending;
-    officeDesign.settle();
-    if (pending && !officeDesign.pending && !officeDesign.conflict) {
-      soundCue("relocation-wall-click", void 0, "tour");
-      updateDesignAddress();
-    }
-  }
 });
 function updateDesignAddress() {
   const url = new URL(location.href);
-  if (url.searchParams.has("decor")) {
+  if (url.searchParams.has("decor") && !officeDesign.shared) {
     url.searchParams.set("decor", designToken(officeDesign.approved));
     history.replaceState(history.state, "", url);
   }
@@ -4675,6 +4777,1055 @@ window.addEventListener("storage", (event) => {
 for (const name of ["site-page-change", "demo-desk-change"]) document.addEventListener(name, () => {
   if (officeDesign.editing && (document.body.dataset.sitePage !== "demo" || document.body.dataset.desk !== "facilities")) officeDesign.close();
 });
+
+// web/office-model.ts
+var roomForEvent = (e) => {
+  const k = e.kind;
+  if (k.startsWith("HR_")) return "personnel";
+  if (k.startsWith("PREMISES_")) return "premises";
+  if (["REQUISITION", "DELIVERY", "GLYPH_ACCEPTED", "GLYPH_ASSEMBLED"].includes(k)) return "procurement";
+  if (k === "NOTARY" || k === "EXTENDED_NOTARY") return "notary";
+  if (k.startsWith("CACHE_") || k.startsWith("PRECEDENT_")) return "memory";
+  if (["PUBLICATION", "AUDIT_APPEND", "QUEUE_ENQUEUED", "TRANSACTION_COMMIT"].includes(k)) return "publication";
+  if (["ASSEMBLY", "CLASSIFICATION", "EXTENDED_CLASSIFICATION", "TRANSACTION_BEGIN", "NUMERAL", "SUCCESSION", "EXTENDED_SUCCESSION"].includes(k)) return "reception";
+  return void 0;
+};
+function routeFor(file) {
+  if (!file) return [];
+  if (file.cache === "HIT") return [{ room: "memory", label: "Institutional memory returned prior text", source: "receipt", finding: "The response reported a cache hit. Fresh recruitment, procurement and printing are not inferred." }, { room: "publication", label: "Retained result disclosed", source: "disclosed", finding: "The retained text " + file.text + " was disclosed in the demo." }];
+  const route = [];
+  for (const e of file.events) {
+    const room = roomForEvent(e);
+    if (room && route.at(-1)?.room !== room) route.push({ room, label: e.office, source: "recorded", finding: e.finding });
+  }
+  const capped = route.slice(0, 23);
+  if (capped.at(-1)?.room !== "publication") capped.push({ room: "publication", label: "Observed output disclosed", source: "disclosed", finding: "The demo disclosed " + file.text + ". " + (file.recorded ? "The route summarizes the supplied records." : "No complete production dossier accompanied this result.") });
+  return capped;
+}
+var OfficeArchive = class {
+  mandate = "15";
+  mode = "mandate";
+  latest;
+  files = /* @__PURE__ */ new Map();
+  companions = /* @__PURE__ */ new Map();
+  globals = [];
+  selected = "latest";
+  omitted = 0;
+  disclosed = 0;
+  begin(mandate, mode = "mandate") {
+    this.mandate = mandate;
+    this.mode = mode;
+    this.latest = void 0;
+    this.files.clear();
+    this.companions.clear();
+    this.globals = [];
+    this.selected = "latest";
+    this.omitted = 0;
+    this.disclosed = 0;
+  }
+  receive(events, omitted) {
+    this.globals = events.filter((e) => e.ordinal === null).slice(0, 300);
+    this.omitted = omitted;
+  }
+  disclose(folios) {
+    for (const f of folios) {
+      if (!this.files.has(f.ordinal)) this.disclosed++;
+      this.latest = f.ordinal;
+      this.files.set(f.ordinal, { mandate: this.mandate, ordinal: f.ordinal, text: f.text, events: f.events.slice(0, 300), cache: f.cache, recorded: f.recorded, omitted: Math.max(0, f.events.length - 300), globals: this.globals, sourceOmitted: this.omitted });
+    }
+    this.trim();
+  }
+  trim() {
+    while (this.files.size > 32) {
+      const victim = [...this.files.keys()].find((k) => k !== "1" && k !== this.selected && k !== this.latest);
+      if (!victim) break;
+      this.files.delete(victim);
+      this.companions.delete(victim);
+    }
+  }
+  choose(ordinal, snapshot, companion) {
+    if (ordinal === "latest") {
+      this.selected = "latest";
+      return;
+    }
+    if (!this.files.has(ordinal)) {
+      if (!snapshot || snapshot.ordinal !== ordinal || snapshot.mandate !== this.mandate) return;
+      this.files.set(ordinal, snapshot);
+    }
+    this.selected = ordinal;
+    if (companion) this.remember(companion);
+    this.trim();
+  }
+  inspect(f) {
+    if (!this.files.has(f.ordinal)) this.files.set(f.ordinal, { mandate: this.mandate, ordinal: f.ordinal, text: f.text, events: f.events.slice(0, 300), cache: f.cache, recorded: f.recorded, omitted: Math.max(0, f.events.length - 300), globals: [], sourceOmitted: 0 });
+    this.selected = f.ordinal;
+    this.mode = "inspection";
+    this.trim();
+  }
+  current() {
+    return this.selected === "latest" ? this.files.get(this.latest || "") : this.files.get(this.selected);
+  }
+  remember(d) {
+    if (d.mandate !== this.mandate || !this.files.has(d.assignment.ordinal)) return;
+    this.companions.set(d.assignment.ordinal, d);
+  }
+  evidence(room) {
+    const file = this.current();
+    const actual = (file?.cache === "HIT" ? [] : file?.events || []).filter((e) => roomForEvent(e) === room);
+    const global = (file?.globals || this.globals).filter((e) => roomForEvent(e) === room);
+    return [...global, ...actual].slice(0, 60);
+  }
+};
+function tourSeed(text2) {
+  let h = 2166136261;
+  for (let i = 0; i < text2.length; i++) h = Math.imul(h ^ text2.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+function officeShare(scope2, mandate, room, prop2, authority = "factor-resonance-v1", action, estate2, decor) {
+  if (estate2) parseLayoutToken(estate2);
+  const url = new URL("demo/", scope2);
+  url.search = new URLSearchParams({ limit: mandate, authority, tour: officeVersion, room, ...prop2 ? { prop: prop2 } : {}, ...action === 0 || action === 1 ? { action: String(action) } : {} }).toString();
+  if (estate2) url.searchParams.set("estate", estate2);
+  if (decor) url.searchParams.set("decor", decor);
+  url.hash = "office-tour";
+  return url.href;
+}
+function parseTourLink(search) {
+  const p = new URLSearchParams(search);
+  if (p.get("tour") !== officeVersion) return;
+  const room = roomById(p.get("room") || "reception");
+  if (!room) return;
+  const prop2 = room.props.find((x) => x.id === p.get("prop"));
+  const action = p.get("action");
+  return { room: room.id, prop: prop2?.id, action: prop2 && (action === "0" || action === "1") ? Number(action) : void 0 };
+}
+
+// web/office-design-thumbnails.ts
+var escape = (text2) => text2.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+function designThumbnail(item2) {
+  const [a, b, c = a] = item2.colors;
+  let shape = "";
+  if (item2.category === "finish") shape = `<path d="M12 60V16h43v44Z" fill="${a}"/><path d="M55 16 87 30v30H55Z" fill="${c}"/><path d="M12 60h75L55 78Z" fill="${b}"/>`;
+  else if (item2.category === "carpet") {
+    shape = `<rect x="10" y="12" width="80" height="64" rx="3" fill="${a}"/>`;
+    for (let i = 0; i < 7; i++) shape += item2.id === "swirl" ? `<path d="M${15 + i * 11} 17q-14 12 0 25t0 25" fill="none" stroke="${i % 2 ? b : c}" stroke-width="4"/>` : item2.id === "green" ? `<ellipse cx="${26 + i * 7}" cy="44" rx="${7 + i * 3}" ry="${3 + i * 3}" fill="none" stroke="${b}"/>` : item2.id === "marble" ? `<path d="M10 ${17 + i * 8} 35 ${29 + i * 5} 60 ${15 + i * 8} 90 ${24 + i * 7}" stroke="${i % 2 ? b : c}" stroke-width="1" fill="none"/>` : `<path d="M${14 + i * 11} 12v64M10 ${15 + i * 9}h80" stroke="${b}" stroke-width="${item2.id === "runner" ? 3 : 1}"/>`;
+  } else if (item2.category === "poster") {
+    shape = `<rect x="19" y="6" width="62" height="76" fill="${b}"/><rect x="23" y="10" width="54" height="68" fill="${a}"/>`;
+    const words = item2.name.split(" ");
+    let lines2 = [""];
+    for (const word of words) {
+      if ((lines2.at(-1) + " " + word).length > 12) lines2.push(word);
+      else lines2[lines2.length - 1] += (lines2.at(-1) ? " " : "") + word;
+    }
+    shape += `<circle cx="50" cy="26" r="9" fill="${b}"/>` + lines2.map((line, i) => `<text x="50" y="${46 + i * 8}" text-anchor="middle" font-size="6" font-weight="bold" fill="${b}">${escape(line)}</text>`).join("");
+  } else if (item2.category === "plant") {
+    shape = `<path d="M32 57h36l-6 23H38Z" fill="${c}"/><path d="M50 58V18" stroke="${a}" stroke-width="5"/>`;
+    if (item2.id === "cactus") shape += `<path d="M50 48H31V30m19 8h20V20" fill="none" stroke="${a}" stroke-width="10" stroke-linecap="round"/>`;
+    else for (let i = 0; i < 6; i++) shape += `<ellipse cx="${50 + (i % 2 ? 1 : -1) * (12 + i)}" cy="${19 + i * 6}" rx="${item2.id === "flowers" ? 9 : 13}" ry="${item2.id === "flowers" ? 9 : 5}" fill="${i % 2 ? a : b}" transform="rotate(${i % 2 ? 25 : -25} ${50 + (i % 2 ? 1 : -1) * (12 + i)} ${19 + i * 6})"/>`;
+  } else {
+    const forms = {
+      duck: `<ellipse cx="45" cy="55" rx="28" ry="17" fill="${a}"/><circle cx="66" cy="31" r="16" fill="${a}"/><path d="m79 31 14 6-15 6Z" fill="${b}"/><circle cx="71" cy="26" r="2" fill="${c}"/>`,
+      stapler: `<rect x="16" y="60" width="68" height="9" fill="${c}"/><path d="m17 58 7-27 61 9-3 13Z" fill="${a}"/><path d="m24 32 58 9" stroke="${b}" stroke-width="5"/>`,
+      boardroom: `<ellipse cx="50" cy="44" rx="29" ry="16" fill="${a}"/>` + [20, 40, 60, 80].map((x) => `<rect x="${x - 7}" y="20" width="14" height="13" rx="3" fill="${b}"/><rect x="${x - 7}" y="58" width="14" height="13" rx="3" fill="${b}"/>`).join(""),
+      button: `<path d="M18 48h64v25H18Z" fill="${c}"/><ellipse cx="50" cy="40" rx="25" ry="16" fill="${a}"/><path d="M22 65h56" stroke="${b}" stroke-width="4"/>`,
+      garden: `<rect x="10" y="20" width="80" height="55" fill="${b}"/><rect x="15" y="25" width="70" height="45" fill="${a}"/><path d="M20 33h55M20 42h55M20 51h55M20 60h55" stroke="${b}"/><ellipse cx="60" cy="50" rx="12" ry="8" fill="${c}"/>`,
+      trophy: `<path d="M30 14h40v23Q65 52 54 54v15h16v9H30v-9h16V54Q35 52 30 37Z" fill="${a}"/><path d="M31 20H18q0 25 20 25m31-25h13q0 25-20 25" fill="none" stroke="${b}" stroke-width="6"/>`,
+      cradle: `<path d="M18 75V15h64v60" stroke="${a}" stroke-width="5" fill="none"/>` + [30, 43, 56, 69].map((x) => `<path d="M${x} 15v39" stroke="${c}"/><circle cx="${x}" cy="60" r="7" fill="${b}"/>`).join(""),
+      inbox: [0, 1, 2].map((i) => `<path d="M18 ${30 + i * 13}h65v13H18Z" fill="${a}"/><path d="M25 ${28 + i * 13}h50" stroke="${b}" stroke-width="5"/>`).join(""),
+      globe: `<circle cx="50" cy="36" r="25" fill="${a}"/><path d="m32 20 17 5-5 19-13 4m28-17 12 8-7 14" fill="${b}"/><path d="M46 62v10H31v7h38v-7H54V62" fill="${c}"/>`,
+      hourglass: `<path d="M25 12h50M25 77h50" stroke="${b}" stroke-width="8"/><path d="M30 16q0 18 20 28Q30 60 30 73h40q0-18-20-29 20-17 20-28Z" fill="${c}"/><path d="M35 68 50 51l15 17Zm0-44h30L50 40Z" fill="${a}"/>`
+    };
+    shape = forms[item2.id];
+  }
+  return `<svg viewBox="0 0 100 88" aria-hidden="true" focusable="false">${shape}</svg>`;
+}
+
+// web/office-design-icons.ts
+var paths = {
+  back: "M15 5l-7 7 7 7M8 12h13",
+  undo: "M9 5L3 10l6 5M3 10h11a6 6 0 010 12",
+  redo: "M15 5l6 5-6 5M21 10H10a6 6 0 000 12",
+  finish: "M4 4h14v7H4zM18 7h3v7h-9v7",
+  carpet: "M4 5h16v14H4zM1 6h3M1 10h3M1 14h3M1 18h3M20 6h3M20 10h3M20 14h3M20 18h3M7 8l10 8M7 16l10-8",
+  poster: "M4 3h16v18H4zM7 16l4-6 3 4 3-2M8 7h.01",
+  plant: "M7 15h10l-2 7H9zM12 15V7M12 10C3 11 3 3 3 3s9 0 9 7zM12 7c0-6 9-6 9-6s0 8-9 6z",
+  object: "M3 17c0-5 7-3 9-6-3-5 4-9 6-4l4 2-4 2c2 9-14 11-15 6zM16 7h.01",
+  move: "M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4",
+  rotate: "M4 10a8 8 0 111 8M4 3v7h7",
+  duplicate: "M8 8h13v13H8zM4 16H2V2h14v2",
+  remove: "M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7",
+  replace: "M3 7h16l-4-4M21 17H5l4 4M19 7l-4 4M5 17l4-4",
+  info: "M12 11v7M12 6h.01M22 12a10 10 0 11-20 0 10 10 0 0120 0",
+  styles: "M4 20L18 6M15 3l6 6M5 3v4M3 5h4M17 15v6M14 18h6",
+  share: "M12 16V2M7 7l5-5 5 5M4 12v9h16v-9",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
+  close: "M5 5l14 14M5 19L19 5",
+  chevron: "M6 9l6 6 6-6",
+  expand: "M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5",
+  check: "M4 12l5 5L20 6",
+  left: "M15 4l-8 8 8 8",
+  right: "M9 4l8 8-8 8",
+  up: "M4 15l8-8 8 8",
+  down: "M4 9l8 8 8-8",
+  list: "M8 5h14M8 12h14M8 19h14M2 5h.01M2 12h.01M2 19h.01",
+  zoomIn: "M10 6v8M6 10h8M16 16l6 6M18 10a8 8 0 11-16 0 8 8 0 0116 0",
+  zoomOut: "M6 10h8M16 16l6 6M18 10a8 8 0 11-16 0 8 8 0 0116 0"
+};
+function designIcon(name) {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name] || paths.more}"/></svg>`;
+}
+
+// web/office-design-editor.ts
+var button = (label, click, icon) => {
+  const b = node("button");
+  b.type = "button";
+  b.setAttribute("aria-label", label);
+  b.title = label;
+  if (icon) b.innerHTML = designIcon(icon);
+  else b.textContent = label;
+  b.addEventListener("click", click);
+  return b;
+};
+var svg = (name) => document.createElementNS("http://www.w3.org/2000/svg", name);
+var OfficeDesignEditor = class {
+  constructor(onEditing, onReaction, mandate, scene) {
+    this.onEditing = onEditing;
+    this.onReaction = onReaction;
+    this.mandate = mandate;
+    this.scene = scene;
+    this.host.id = "office-design-host";
+    this.host.append(this.opener);
+    document.querySelector(".office-room-heading").after(this.host);
+    this.studio.id = "design-studio";
+    this.studio.className = "design-studio";
+    this.studio.setAttribute("aria-label", "Decorate your office");
+    this.studio.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      this.escape();
+    });
+    this.studio.addEventListener("close", () => {
+      if (officeDesign.editing) this.close();
+    });
+    this.roomButton.className = "design-room-button";
+    this.status.id = "design-save-status";
+    this.status.setAttribute("role", "status");
+    this.status.setAttribute("aria-live", "polite");
+    this.name.className = "design-studio-brand";
+    this.name.textContent = "Unnecessary Interior Design";
+    const extras = node("div");
+    extras.className = "design-top-extras";
+    extras.append(button("Styles", () => this.styles(), "styles"), button("Share office", () => this.share(), "share"));
+    this.top.append(this.back, this.roomButton, this.name, this.undo, this.redo, this.status, extras, button("More decorating tools", () => this.more(), "more"));
+    this.viewport.className = "design-viewport";
+    this.viewport.id = "design-viewport";
+    this.context.className = "design-object-tools";
+    this.context.setAttribute("role", "group");
+    this.context.setAttribute("aria-label", "Selected furnishing");
+    this.selectedTitle.id = "design-selected-name";
+    const actions = [["Move furnishing", "move", () => {
+      this.canvas.focus();
+      this.hint.textContent = "Drag the furnishing, or use the arrow keys to nudge it.";
+    }], ["Rotate left", "rotate", () => this.rotate(-1)], ["Rotate right", "rotate", () => this.rotate(1)], ["Replace furnishing", "replace", () => this.replace()], ["Duplicate furnishing", "duplicate", () => this.duplicate()], ["Remove furnishing", "remove", () => this.remove()], ["Inspect furnishing", "info", () => this.inspectInfo()]];
+    this.toolbarButtons = actions.map(([label, icon, fn]) => button(label, fn, icon));
+    this.toolbarButtons[1].classList.add("design-flip-icon");
+    this.context.append(this.selectedTitle, ...this.toolbarButtons);
+    this.context.hidden = true;
+    this.hint.id = "design-placement-hint";
+    this.hint.setAttribute("role", "status");
+    this.notice.id = "design-status";
+    this.notice.setAttribute("role", "status");
+    this.notice.setAttribute("aria-live", "polite");
+    this.map.setAttribute("viewBox", "0 0 640 600");
+    this.map.setAttribute("role", "img");
+    this.map.setAttribute("aria-label", "Room floorplan. Select furnishings from the placed-item list or move them on this plan.");
+    this.map.classList.add("design-floorplan");
+    this.map.tabIndex = 0;
+    const viewTools = node("div");
+    viewTools.className = "design-view-tools";
+    viewTools.append(button("Zoom in", () => this.scene.zoom(-1), "zoomIn"), button("Zoom out", () => this.scene.zoom(1), "zoomOut"), button("Placed furnishings", () => this.placed(), "list"));
+    this.viewport.append(this.map, this.context, viewTools, this.hint);
+    this.popover.className = "design-popover";
+    this.popover.hidden = true;
+    this.popover.setAttribute("aria-label", "Decorating tools");
+    this.tabs.className = "design-categories";
+    this.tabs.setAttribute("role", "group");
+    this.tabs.setAttribute("aria-label", "Decoration categories");
+    const labels = { finish: "Finishes", carpet: "Carpets", poster: "Posters", plant: "Plants", object: "Desk objects" };
+    for (const c of designCategories) {
+      const b = button(labels[c], () => {
+        this.cancel();
+        this.category = c;
+        this.replacing = false;
+        this.popover.hidden = true;
+        this.render();
+      }, c);
+      b.dataset.designCategory = c;
+      b.append(node("span", labels[c]));
+      this.tabs.append(b);
+    }
+    const tray = node("div");
+    tray.className = "design-tray";
+    this.grid.className = "design-catalog";
+    this.grid.setAttribute("role", "group");
+    this.grid.setAttribute("aria-label", "Furnishing catalogue");
+    tray.append(button("Previous catalogue items", () => this.grid.scrollBy({ left: -this.grid.clientWidth * 0.75, behavior: "instant" }), "left"), this.grid, button("Next catalogue items", () => this.grid.scrollBy({ left: this.grid.clientWidth * 0.75, behavior: "instant" }), "right"));
+    const dockHead = node("div");
+    dockHead.className = "design-dock-heading";
+    const expand = button("Expand catalogue", () => {
+      this.expanded = !this.expanded;
+      expand.setAttribute("aria-expanded", String(this.expanded));
+      this.studio.classList.toggle("design-expanded", this.expanded);
+      this.scene.resize();
+    }, "expand");
+    expand.setAttribute("aria-expanded", "false");
+    dockHead.append(this.tabs, expand);
+    this.dock.className = "design-dock";
+    this.dock.append(dockHead, tray);
+    this.studio.append(this.top, this.notice, this.viewport, this.dock, this.popover);
+    document.body.append(this.studio);
+    this.studio.addEventListener("keydown", (e) => this.key(e));
+    this.studio.addEventListener("keyup", () => this.commitNudge());
+    this.canvas.addEventListener("pointerdown", (e) => this.pointerDown(e), true);
+    this.map.addEventListener("pointerdown", (e) => this.pointerDown(e));
+    window.addEventListener("pointermove", (e) => this.pointerMove(e), { passive: false });
+    window.addEventListener("pointerup", (e) => this.pointerUp(e));
+    window.addEventListener("pointercancel", () => this.cancel());
+    window.addEventListener("blur", () => this.cancel());
+    this.canvas.addEventListener("blur", () => {
+      this.commitNudge();
+      if (this.drag) this.cancel();
+    });
+    const observer = new MutationObserver(() => {
+      if (officeDesign.editing) this.render();
+    });
+    observer.observe(this.canvas, { attributes: true, attributeFilter: ["data-renderer", "data-rendered"] });
+    new ResizeObserver(() => {
+      if (officeDesign.editing) this.scene.resize();
+    }).observe(this.viewport);
+    const textProbe = node("span");
+    textProbe.className = "design-text-probe";
+    textProbe.setAttribute("aria-hidden", "true");
+    this.studio.append(textProbe);
+    new ResizeObserver(() => {
+      this.studio.classList.toggle("design-large-text", textProbe.getBoundingClientRect().height >= 24);
+    }).observe(textProbe);
+    officeDesign.subscribe(() => {
+      if (!officeDesign.editing && this.studio.open) this.finishClose();
+      this.render();
+      this.onEditing(officeDesign.editing);
+    });
+    officeIncidents.subscribe(() => this.render());
+    officeEstate.subscribe(() => {
+      const next = layoutToken(officeEstate.displayed);
+      if (officeEstate.moving || next !== this.layout) {
+        this.layout = next;
+        this.cancel();
+      }
+      this.render();
+    });
+    this.render();
+  }
+  onEditing;
+  onReaction;
+  mandate;
+  scene;
+  restoreFocus = true;
+  host = node("section");
+  studio = node("dialog");
+  top = node("header");
+  viewport = node("div");
+  dock = node("section");
+  grid = node("div");
+  tabs = node("div");
+  context = node("div");
+  popover = node("section");
+  notice = node("p");
+  status = node("span");
+  hint = node("p");
+  name = node("span");
+  map = svg("svg");
+  category = "finish";
+  room = "reception";
+  selected;
+  candidate;
+  adding = false;
+  issue;
+  serial = 0;
+  replacing = false;
+  expanded = false;
+  flat = false;
+  renderedCategory = "";
+  layout = "";
+  drag;
+  restore;
+  cardDrag;
+  suppressClick = false;
+  nudgeStart;
+  opener = button("Decorate this department", () => this.open());
+  back = button("Back to office", () => this.close(), "back");
+  roomButton = button("Choose department", () => this.rooms(), "chevron");
+  undo = button("Undo", () => {
+    this.cancel();
+    officeDesign.undo();
+  }, "undo");
+  redo = button("Redo", () => {
+    this.cancel();
+    officeDesign.redo();
+  }, "redo");
+  selectedTitle = node("span");
+  toolbarButtons = [];
+  slot = document.createComment("Decorating canvas home");
+  canvas = document.getElementById("office-canvas");
+  stage = document.getElementById("office-stage");
+  get editing() {
+    return officeDesign.editing;
+  }
+  get editingState() {
+    return officeDesign.editing ? { room: this.room, selected: this.selected, candidate: this.candidate, valid: !this.issue } : void 0;
+  }
+  setRoom(room) {
+    if (this.room !== room) {
+      this.cancel();
+      this.selected = void 0;
+      this.room = room;
+    }
+    this.render();
+  }
+  open() {
+    if (officeIncidents.active || officeEstate.moving) return;
+    if (!this.studio.open) {
+      this.stage.before(this.slot);
+      this.viewport.prepend(this.stage);
+      const full = document.fullscreenElement;
+      (full instanceof HTMLElement ? full : document.body).append(this.studio);
+      this.studio.showModal();
+      document.documentElement.classList.add("design-is-open");
+      this.restore = () => {
+        this.slot.replaceWith(this.stage);
+      };
+    }
+    officeDesign.open();
+    this.back.focus({ preventScroll: true });
+    this.scene.resize();
+  }
+  close(restoreFocus = true) {
+    this.restoreFocus = restoreFocus;
+    this.cancel();
+    officeDesign.close();
+  }
+  finishClose() {
+    this.popover.hidden = true;
+    this.studio.close();
+    this.restore?.();
+    this.restore = void 0;
+    document.documentElement.classList.remove("design-is-open");
+    this.scene.resize();
+    if (this.restoreFocus && this.opener.getClientRects().length) this.opener.focus({ preventScroll: true });
+    this.restoreFocus = true;
+  }
+  inspect(id) {
+    this.selected = id;
+    const i = this.current.items.find((i2) => i2.id === id);
+    if (i) this.category = i.slot;
+    this.open();
+    this.render();
+  }
+  get current() {
+    return officeDesign.history.present[this.room];
+  }
+  get selection() {
+    return this.candidate || this.current.items.find((i) => i.id === this.selected);
+  }
+  changed() {
+    this.render();
+    this.onEditing(true);
+  }
+  edit(change) {
+    const next = cloneDesign(officeDesign.history.present);
+    change(next[this.room]);
+    officeDesign.change(next);
+  }
+  begin(item2, slot = this.category, copy) {
+    if (this.current.items.length >= maxFurnishings) {
+      this.hint.textContent = "Eight furnishings fit this department\u2019s remit. Remove one to add another.";
+      return;
+    }
+    const fresh = newInstance(this.current, slot, item2);
+    if (!fresh) {
+      this.hint.textContent = "There is no clear space for that furnishing. Move or remove something first.";
+      return;
+    }
+    if (copy) fresh.rotation = copy.rotation;
+    this.candidate = fresh;
+    this.adding = true;
+    this.selected = void 0;
+    officeDesign.gesture = true;
+    this.issue = placementIssue(this.current, fresh);
+    this.hint.textContent = "Place in the room. Enter places here; Escape cancels.";
+    this.popover.hidden = true;
+    this.changed();
+  }
+  choose(item2) {
+    if (this.suppressClick) {
+      this.suppressClick = false;
+      return;
+    }
+    this.cancel();
+    if (this.category === "finish" || this.category === "carpet") {
+      const category = this.category;
+      this.edit((r) => {
+        r[category] = item2;
+      });
+      return;
+    }
+    if (this.replacing && this.selected !== void 0) {
+      const id = this.selected;
+      this.edit((r) => {
+        const i = r.items.find((i2) => i2.id === id);
+        if (i) i.item = item2;
+      });
+      this.replacing = false;
+      this.changed();
+      return;
+    }
+    this.begin(item2);
+    this.focusCanvas();
+  }
+  commit() {
+    const candidate = this.candidate;
+    if (!candidate) return;
+    if (this.issue) {
+      this.hint.textContent = this.issue;
+      return;
+    }
+    const wasNew = this.adding;
+    this.candidate = void 0;
+    this.adding = false;
+    this.drag = void 0;
+    this.nudgeStart = void 0;
+    officeDesign.gesture = false;
+    this.selected = candidate.id;
+    this.edit((r) => {
+      if (wasNew) r.items.push(candidate);
+      else {
+        const index = r.items.findIndex((i) => i.id === candidate.id);
+        if (index >= 0) r.items[index] = candidate;
+      }
+    });
+    this.hint.textContent = "";
+    this.changed();
+  }
+  cancel() {
+    this.candidate = void 0;
+    this.adding = false;
+    this.issue = void 0;
+    this.drag = void 0;
+    this.nudgeStart = void 0;
+    this.cardDrag = void 0;
+    officeDesign.gesture = false;
+    this.hint.textContent = "";
+    if (officeDesign.editing) this.changed();
+  }
+  remove() {
+    const id = this.selected;
+    if (id === void 0) return;
+    this.cancel();
+    this.selected = void 0;
+    this.edit((r) => {
+      r.items = r.items.filter((i) => i.id !== id);
+    });
+  }
+  duplicate() {
+    const item2 = this.selection;
+    if (item2) {
+      this.cancel();
+      this.category = item2.slot;
+      this.begin(item2.item, item2.slot, item2);
+      this.focusCanvas();
+    }
+  }
+  replace() {
+    const item2 = this.selection;
+    if (item2) {
+      this.category = item2.slot;
+      this.replacing = true;
+      this.render();
+      this.hint.textContent = "Choose a replacement from the catalogue.";
+      this.grid.querySelector("button")?.focus();
+    }
+  }
+  rotate(direction) {
+    const i = this.selection;
+    if (!i) return;
+    const next = { ...i, rotation: (i.rotation + direction + 24) % 24 }, issue = placementIssue(this.current, next);
+    if (issue) {
+      this.hint.textContent = issue;
+      return;
+    }
+    if (this.candidate) {
+      this.candidate = next;
+      this.changed();
+    } else this.edit((r) => {
+      r.items[r.items.findIndex((v) => v.id === i.id)] = next;
+    });
+  }
+  focusCanvas() {
+    (this.mapShown ? this.map : this.canvas).focus({ preventScroll: true });
+  }
+  get mapShown() {
+    return this.flat || this.canvas.dataset.renderer === "directory";
+  }
+  point(x, y, slot) {
+    if (!this.mapShown) return this.scene.point(x, y, slot);
+    const r = this.map.getBoundingClientRect(), scale = Math.min(r.width / 640, r.height / 600), left = r.left + (r.width - 640 * scale) / 2, top = r.top + (r.height - 600 * scale) / 2;
+    return { x: quantize(((x - left) / scale - 320) / 100), z: quantize(((y - top) / scale - 300) / 100) };
+  }
+  overRoom(x, y) {
+    const r = (this.mapShown ? this.map : this.canvas).getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  }
+  preview(x, y, rotate = false) {
+    const i = this.candidate;
+    if (!i) return;
+    const p = this.point(x, y, i.slot);
+    if (!p) return;
+    this.candidate = rotate ? { ...i, rotation: (Math.round(Math.atan2(p.z - i.z, p.x - i.x) * 12 / Math.PI) + 24) % 24 } : { ...i, x: Math.round(p.x * 20) / 20, z: Math.round(p.z * 20) / 20 };
+    this.issue = placementIssue(this.current, this.candidate);
+    this.hint.textContent = this.issue || "Release to place. Escape cancels.";
+    this.changed();
+  }
+  pointerDown(e) {
+    if (!officeDesign.editing || officeEstate.moving || e.button !== 0) return;
+    const hit = this.mapShown ? e.target instanceof Element ? e.target.closest("[data-instance]") : null : void 0;
+    const pick = this.mapShown ? hit ? { id: Number(hit.dataset.instance), rotate: false } : void 0 : this.scene.hit(e.clientX, e.clientY);
+    const i = this.candidate || this.current.items.find((i2) => i2.id === pick?.id);
+    if (!i) {
+      this.selected = void 0;
+      this.changed();
+      return;
+    }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    this.popover.hidden = true;
+    this.selected = this.adding ? void 0 : i.id;
+    this.category = i.slot;
+    officeDesign.gesture = true;
+    this.drag = { startX: e.clientX, startY: e.clientY, original: { ...i }, rotate: !!pick?.rotate, moved: false, adding: this.adding, pointer: e.pointerId };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    this.focusCanvas();
+    this.changed();
+  }
+  pointerMove(e) {
+    if (!officeDesign.editing) return;
+    if (this.cardDrag) {
+      const d = this.cardDrag;
+      if (!d.started && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 && (e.pointerType !== "touch" || Math.abs(e.clientY - d.y) > 12)) {
+        d.started = true;
+        this.begin(d.item);
+        this.cardDrag = d;
+      }
+      if (d.started) {
+        e.preventDefault();
+        if (this.overRoom(e.clientX, e.clientY)) this.preview(e.clientX, e.clientY);
+      }
+      return;
+    }
+    if (this.drag) {
+      if (e.pointerId !== this.drag.pointer) return;
+      if (Math.hypot(e.clientX - this.drag.startX, e.clientY - this.drag.startY) > 5) this.drag.moved = true;
+      if (this.drag.moved) {
+        this.candidate ??= { ...this.drag.original };
+        e.preventDefault();
+        this.preview(e.clientX, e.clientY, this.drag.rotate);
+      }
+      return;
+    }
+    if (this.adding && this.overRoom(e.clientX, e.clientY)) this.preview(e.clientX, e.clientY);
+  }
+  pointerUp(e) {
+    if (this.cardDrag) {
+      const d2 = this.cardDrag;
+      this.cardDrag = void 0;
+      if (d2.started) {
+        this.suppressClick = true;
+        setTimeout(() => {
+          this.suppressClick = false;
+        }, 0);
+        if (this.overRoom(e.clientX, e.clientY) && !this.issue) this.commit();
+        else this.cancel();
+      }
+      return;
+    }
+    if (!this.drag || e.pointerId !== this.drag.pointer) return;
+    const d = this.drag;
+    this.drag = void 0;
+    if (d.moved || d.adding) {
+      if (!this.issue && this.overRoom(e.clientX, e.clientY)) this.commit();
+      else {
+        const problem = this.issue;
+        this.cancel();
+        this.hint.textContent = problem || "Placement cancelled.";
+      }
+    } else {
+      this.candidate = void 0;
+      officeDesign.gesture = false;
+      this.changed();
+    }
+  }
+  key(e) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      this.escape();
+      return;
+    }
+    const editable = e.target instanceof Element && !!e.target.closest("input,select,textarea,[contenteditable=true]");
+    if (editable) return;
+    if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") {
+      e.preventDefault();
+      this.cancel();
+      e.shiftKey ? officeDesign.redo() : officeDesign.undo();
+      return;
+    }
+    if (e.target !== this.canvas && e.target !== this.map) return;
+    if (e.key === "Enter" && this.candidate) {
+      e.preventDefault();
+      this.commit();
+      return;
+    }
+    if ((e.key === "Delete" || e.key === "Backspace") && this.selected !== void 0) {
+      e.preventDefault();
+      this.remove();
+      return;
+    }
+    const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const d = delta[e.key], i = this.selection;
+    if (!d || !i) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!this.candidate) {
+      this.nudgeStart = { ...i };
+      this.candidate = { ...i };
+      officeDesign.gesture = true;
+    }
+    const next = { ...this.candidate, x: quantize(this.candidate.x + d[0] * (e.shiftKey ? 0.2 : 0.05)), z: quantize(this.candidate.z + d[1] * (e.shiftKey ? 0.2 : 0.05)) };
+    const issue = placementIssue(this.current, next);
+    if (!issue) {
+      this.candidate = next;
+      this.issue = void 0;
+      this.changed();
+    }
+    this.hint.textContent = issue || "Arrow keys move; Shift takes larger steps.";
+  }
+  commitNudge() {
+    if (this.nudgeStart) this.commit();
+  }
+  escape() {
+    if (!this.popover.hidden) {
+      this.popover.hidden = true;
+      this.back.focus();
+    } else if (this.candidate) this.cancel();
+    else if (this.selected !== void 0) {
+      this.selected = void 0;
+      this.changed();
+    } else this.close();
+  }
+  sheet(title2) {
+    this.popover.replaceChildren();
+    const h = node("h2", title2);
+    h.tabIndex = -1;
+    const header = node("div");
+    header.append(h, button("Close tools", () => {
+      this.popover.hidden = true;
+      this.back.focus();
+    }, "close"));
+    this.popover.append(header);
+    this.popover.hidden = false;
+    h.focus({ preventScroll: true });
+    return this.popover;
+  }
+  rooms() {
+    const sheet = this.sheet("Choose a department"), grid = node("div");
+    grid.className = "design-room-grid";
+    for (const room of rooms) grid.append(button(room.short, () => {
+      this.cancel();
+      this.popover.hidden = true;
+      this.scene.select(room.id);
+      this.focusCanvas();
+    }));
+    sheet.append(grid);
+  }
+  styles() {
+    const sheet = this.sheet("Choose a style"), grid = node("div");
+    grid.className = "design-style-grid";
+    for (const p of designPresets) {
+      const b = button(p.name, () => {
+        this.cancel();
+        this.edit((r) => Object.assign(r, presetRoom(p.id)));
+        this.popover.hidden = true;
+      });
+      const illustration = node("div");
+      illustration.className = "design-style-art";
+      for (const [index, c] of designCategories.entries()) illustration.innerHTML += designThumbnail(designItem(c, p.items[index]));
+      b.prepend(illustration);
+      grid.append(b);
+    }
+    sheet.append(grid);
+  }
+  share() {
+    const sheet = this.sheet("Share this office"), input = node("input"), label = node("label", "Office link");
+    input.type = "url";
+    input.readOnly = true;
+    input.id = "design-share-link";
+    label.htmlFor = input.id;
+    const authority = document.getElementById("companion-strategy")?.value || "factor-resonance-v1", url = new URL(officeShare(scope, this.mandate(), this.room, void 0, authority, void 0, layoutToken(officeEstate.current)));
+    url.searchParams.set("decor", designToken(officeDesign.history.present));
+    input.value = url.href;
+    sheet.append(label, input, button("Copy office link", () => {
+      void Promise.resolve().then(() => navigator.clipboard.writeText(input.value)).then(() => {
+        this.hint.textContent = "Office link copied.";
+      }).catch(() => {
+        input.focus();
+        input.select();
+      });
+    }), node("p", "Visitors can explore and edit their own copy. Your office stays yours."));
+  }
+  more() {
+    const sheet = this.sheet("More decorating tools");
+    sheet.append(button("Styles", () => this.styles()), button("Share office", () => this.share()), button(this.flat ? "Use 3D view" : "Use 2D placement view", () => {
+      this.flat = !this.flat;
+      this.popover.hidden = true;
+      this.render();
+      this.scene.resize();
+    }), button("Placed furnishings", () => this.placed()), button("Restore original room", () => {
+      this.cancel();
+      this.edit((r) => Object.assign(r, emptyRoom()));
+      this.popover.hidden = true;
+    }));
+    const copy = node("select"), copyLabel = node("label", "Copy another room");
+    copy.id = "design-copy-source";
+    copyLabel.htmlFor = copy.id;
+    for (const r of rooms) {
+      const o = node("option", r.short);
+      o.value = r.id;
+      copy.append(o);
+    }
+    sheet.append(copyLabel, copy, button("Copy room design", () => {
+      const from = structuredClone(officeDesign.history.present[copy.value]);
+      this.cancel();
+      this.edit((r) => Object.assign(r, from));
+      this.popover.hidden = true;
+    }));
+    const seed2 = node("input"), seedLabel = node("label", "Consultant reference");
+    seed2.id = "design-consultant-reference";
+    seed2.maxLength = 100;
+    seed2.value = "consultant-1";
+    seedLabel.htmlFor = seed2.id;
+    sheet.append(seedLabel, seed2, button("Ask a consultant", () => {
+      if (!seed2.value.trim()) {
+        seed2.focus();
+        return;
+      }
+      const proposal = consultantDesign(seed2.value.trim());
+      this.cancel();
+      this.edit((r) => Object.assign(r, proposal[this.room]));
+      this.popover.hidden = true;
+    }));
+    sheet.append(button("Apply this room\u2019s style to all eight departments", () => {
+      this.cancel();
+      const next = cloneDesign(officeDesign.history.present);
+      for (const r of rooms) next[r.id] = structuredClone(this.current);
+      officeDesign.change(next);
+      this.popover.hidden = true;
+    }), button("Restore all eight original rooms", () => {
+      this.cancel();
+      const next = cloneDesign(officeDesign.history.present);
+      for (const r of rooms) next[r.id] = emptyRoom();
+      officeDesign.change(next);
+      this.popover.hidden = true;
+    }));
+  }
+  placed() {
+    const sheet = this.sheet("Furnishings in this room"), list = node("div");
+    list.className = "design-placed-list";
+    for (const i of this.current.items) {
+      const b = button(designItem(i.slot, i.item).name, () => {
+        this.cancel();
+        this.selected = i.id;
+        this.category = i.slot;
+        this.popover.hidden = true;
+        this.changed();
+        this.focusCanvas();
+      });
+      b.dataset.selectInstance = String(i.id);
+      list.append(b);
+    }
+    sheet.append(list, node("p", this.current.items.length + " of " + maxFurnishings + " furnishings. Arrow keys nudge the selected item; Delete removes it."));
+  }
+  inspectInfo() {
+    const i = this.selection;
+    if (!i) return;
+    const item2 = designItem(i.slot, i.item);
+    const sheet = this.sheet(item2.name);
+    sheet.append(node("p", item2.description), button(item2.action || "Inspect", () => {
+      this.onReaction({ room: this.room, instance: i.id, serial: ++this.serial });
+      if (item2.sound) soundCue(item2.sound, void 0, "tour");
+      answer.textContent = item2.answer || "";
+    }));
+    const answer = node("p");
+    answer.id = "design-answer";
+    answer.setAttribute("role", "status");
+    sheet.append(answer, node("p", appraisal(this.current)));
+  }
+  render() {
+    const s = officeDesign;
+    this.opener.disabled = officeIncidents.active || officeEstate.moving;
+    this.opener.textContent = this.opener.disabled ? "Decorate after the current activity" : "Decorate this department";
+    if (!s.editing) return;
+    this.roomButton.innerHTML = designIcon("chevron");
+    this.roomButton.append(node("span", roomById(this.room).short));
+    this.roomButton.dataset.designRoom = this.room;
+    this.status.textContent = s.status === "saved" ? "Saved" : s.status === "saving" ? "Saving\u2026" : s.status === "visit" ? "Shared copy" : "Not saved";
+    this.status.dataset.state = s.status;
+    this.undo.disabled = !s.history.past.length;
+    this.redo.disabled = !s.history.future.length;
+    const noticeKey = [s.shared, s.conflict, s.recovered, s.status === "unsaved", s.notice].join("|");
+    if (this.notice.dataset.state !== noticeKey) {
+      this.notice.dataset.state = noticeKey;
+      this.notice.replaceChildren();
+      if (s.notice) this.notice.append(node("span", s.notice));
+      if (s.shared) this.notice.append(button("Make this my office", () => {
+        this.cancel();
+        void s.save(s.conflict, true);
+      }));
+      if (s.conflict || s.recovered) {
+        this.notice.append(button("Use latest", () => {
+          this.cancel();
+          s.loadSaved();
+        }), button(s.conflict ? "Keep mine" : "Restore changes", () => {
+          this.cancel();
+          void s.save(s.conflict, s.shared);
+        }));
+      } else if (s.status === "unsaved") this.notice.append(button("Try saving again", () => {
+        void s.save();
+      }));
+    }
+    this.notice.hidden = !this.notice.childNodes.length;
+    for (const b of this.tabs.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.designCategory === this.category));
+    if (this.renderedCategory !== this.category) {
+      this.renderedCategory = this.category;
+      this.grid.replaceChildren();
+      const surface = this.category === "finish" || this.category === "carpet";
+      if (surface) {
+        const none = button("Original", () => this.choose(""));
+        none.dataset.designItem = "";
+        none.innerHTML = designIcon("undo");
+        none.append(node("span", "Original"));
+        this.grid.append(none);
+      }
+      for (const item2 of itemsFor(this.category)) {
+        const b = button(item2.name, () => this.choose(item2.id));
+        b.dataset.designItem = item2.id;
+        b.innerHTML = designThumbnail(item2);
+        b.append(node("span", item2.name));
+        b.title = item2.name + " \u2014 " + item2.description;
+        if (!surface) b.addEventListener("pointerdown", (e) => {
+          if (e.button === 0) this.cardDrag = { item: item2.id, x: e.clientX, y: e.clientY, pointer: e.pointerId, started: false };
+        });
+        this.grid.append(b);
+      }
+      this.grid.scrollLeft = 0;
+    }
+    for (const b of this.grid.querySelectorAll("button")) {
+      const chosen = this.category === "finish" || this.category === "carpet" ? this.current[this.category] : this.selection?.item;
+      b.setAttribute("aria-pressed", String(b.dataset.designItem === chosen));
+    }
+    const selected = this.selection;
+    this.context.hidden = !selected;
+    this.studio.classList.toggle("design-placing", this.adding);
+    if (selected) {
+      this.selectedTitle.textContent = designItem(selected.slot, selected.item)?.name || "";
+      this.toolbarButtons[3].disabled = this.adding;
+      this.toolbarButtons[4].disabled = this.adding || this.current.items.length >= maxFurnishings;
+      this.toolbarButtons[5].disabled = this.adding;
+    }
+    this.map.toggleAttribute("hidden", !this.mapShown);
+    this.stage.hidden = this.mapShown;
+    if (this.mapShown) this.drawMap();
+  }
+  drawMap() {
+    this.map.replaceChildren();
+    const rect = (x, z, w, d, color) => {
+      const r = svg("rect");
+      for (const [key2, value] of Object.entries({ x: x * 100 + 320, y: z * 100 + 300, width: w * 100, height: d * 100, fill: color })) r.setAttribute(key2, String(value));
+      this.map.append(r);
+    };
+    rect(-3.2, -2.8, 6.4, 5.6, "#eee3cc");
+    rect(-0.874, -0.525, 1.748, 1.05, "#b18c68");
+    rect(-0.62, 0.6, 1.24, 2.1, "#e4dac8");
+    const items = this.current.items.filter((i) => i.id !== this.candidate?.id);
+    if (this.candidate) items.push(this.candidate);
+    for (const i of items) {
+      const g = svg("g");
+      g.dataset.instance = String(i.id);
+      g.setAttribute("transform", `translate(${320 + i.x * 100} ${300 + i.z * 100}) rotate(${i.rotation * 15})`);
+      const c = svg("circle");
+      c.setAttribute("r", i.slot === "object" ? "20" : "34");
+      c.setAttribute("fill", this.candidate?.id === i.id && this.issue ? "#d9897a" : "#fdf9ef");
+      c.setAttribute("stroke", i.id === this.selected || i.id === this.candidate?.id ? "#28605b" : "#8c806b");
+      c.setAttribute("stroke-width", "4");
+      const label = svg("text");
+      label.textContent = i.slot === "plant" ? "\u2667" : i.slot === "poster" ? "\u25A3" : "\u25C6";
+      label.setAttribute("text-anchor", "middle");
+      label.setAttribute("dy", ".35em");
+      label.setAttribute("font-size", "25");
+      g.append(c, label);
+      this.map.append(g);
+    }
+  }
+};
+
+// web/mandate-input.ts
+function parseMandate(raw) {
+  const text2 = raw.trim();
+  if (!/^[0-9]+$/.test(text2)) return null;
+  const ordinary = Number(text2);
+  return Number.isSafeInteger(ordinary) ? ordinary : BigInt(text2);
+}
+var autocorrectMandate = (raw) => raw.replace(/[^0-9]/g, "");
+var addOrdinals = (value, count) => typeof value === "bigint" ? value + BigInt(count) : value + count;
+function windowCount(next, limit) {
+  if (typeof next === "bigint" && typeof limit === "bigint") return Number(limit - next + 1n < 100n ? limit - next + 1n : 100n);
+  return Math.min(100, Number(limit) - Number(next) + 1);
+}
+var magnitudeWarnings = Object.freeze([
+  "PROVISIONAL INCIDENT: Your integer may possibly have exceeded its delegated magnitude authority.",
+  "POLICY REVIEW PENDING: This request might have crossed an undocumented numerical border.",
+  "PRELIMINARY ESCALATION: An oversized ordinal may have entered circulation without executive indemnity.",
+  "POSSIBLE CONTROL BREACH: The requested magnitude appears larger than the committee\u2019s confidence.",
+  "UNCONFIRMED NUMERICAL EMERGENCY: Your upper limit may require a larger filing cabinet.",
+  "POTENTIAL JURISDICTIONAL EVENT: This integer might be operating beyond the ordinary-number charter.",
+  "TENTATIVE COMPLIANCE ALERT: A digit may have arrived without its magnitude escort.",
+  "CONDITIONAL SEVERITY ONE: Your request could conceivably exceed our ceremonial insurance allowance.",
+  "SUSPECTED ORDINAL EXCESS: Management cannot presently exclude the possibility of too much number.",
+  "PROVISIONAL GOVERNANCE FAILURE: This value may have outgrown its approved organizational chart.",
+  "MAGNITUDE EXCEPTION SUSPECTED: The decimal expansion might require a second board of directors.",
+  "POSSIBLE POLICY DEVIATION: An unauthorized quantity of integer may be present in this request.",
+  "PRECAUTIONARY EXECUTIVE NOTICE: Your number could be larger than the policy author anticipated.",
+  "UNVERIFIED BOUNDARY INCIDENT: The requested ordinal may have escaped the standard arithmetic enclosure.",
+  "CONTINGENT DISCIPLINARY REVIEW: Someone might possibly need to explain all these digits.",
+  "PRELIMINARY RISK FINDING: This upper limit may have exceeded the building\u2019s authorized numerical load.",
+  "POTENTIAL CHARTER OVERRUN: The committee has not ruled out a surplus of mathematical ambition.",
+  "PROVISIONAL EXCESS-MAGNITUDE NOTICE: This request may require an unusually solemn signature.",
+  "SUSPECTED SCALE VIOLATION: Your integer might be too substantial for the current stationery.",
+  "POSSIBLE ENTERPRISE INCIDENT: This value may have activated a policy nobody has finished writing."
+]);
+function chooseMagnitudeWarning(previous = -1, random2 = Math.random) {
+  const width2 = previous >= 0 ? magnitudeWarnings.length - 1 : magnitudeWarnings.length;
+  let index = Math.min(width2 - 1, Math.floor(random2() * width2));
+  if (previous >= 0 && index >= previous) index++;
+  return { index, text: magnitudeWarnings[index] };
+}
 
 // web/dom.ts
 var byId = (id) => {
@@ -4687,7 +5838,7 @@ function setText(id, value) {
 }
 
 // web/playback-controls.ts
-var paths = {
+var paths2 = {
   pause: "M9 5v14M15 5v14",
   play: "M8 5l11 7-11 7V5Z",
   stop: "M6 6h12v12H6Z",
@@ -4703,20 +5854,20 @@ function playbackIcon(button2, icon, label) {
   button2.title = label;
   button2.classList.add("playback-icon");
   if (button2.dataset.icon === icon) return;
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("focusable", "false");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "2");
-  svg.setAttribute("stroke-linecap", "round");
-  svg.setAttribute("stroke-linejoin", "round");
-  const path = document.createElementNS(svg.namespaceURI, "path");
-  path.setAttribute("d", paths[icon]);
-  svg.append(path);
+  const svg2 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg2.setAttribute("viewBox", "0 0 24 24");
+  svg2.setAttribute("aria-hidden", "true");
+  svg2.setAttribute("focusable", "false");
+  svg2.setAttribute("fill", "none");
+  svg2.setAttribute("stroke", "currentColor");
+  svg2.setAttribute("stroke-width", "2");
+  svg2.setAttribute("stroke-linecap", "round");
+  svg2.setAttribute("stroke-linejoin", "round");
+  const path = document.createElementNS(svg2.namespaceURI, "path");
+  path.setAttribute("d", paths2[icon]);
+  svg2.append(path);
   button2.dataset.icon = icon;
-  button2.replaceChildren(svg);
+  button2.replaceChildren(svg2);
 }
 
 // web/office-fullscreen.ts
@@ -4915,493 +6066,6 @@ function officeFullscreen() {
   return presentation ||= new OfficeFullscreen();
 }
 
-// web/office-model.ts
-var roomForEvent = (e) => {
-  const k = e.kind;
-  if (k.startsWith("HR_")) return "personnel";
-  if (k.startsWith("PREMISES_")) return "premises";
-  if (["REQUISITION", "DELIVERY", "GLYPH_ACCEPTED", "GLYPH_ASSEMBLED"].includes(k)) return "procurement";
-  if (k === "NOTARY" || k === "EXTENDED_NOTARY") return "notary";
-  if (k.startsWith("CACHE_") || k.startsWith("PRECEDENT_")) return "memory";
-  if (["PUBLICATION", "AUDIT_APPEND", "QUEUE_ENQUEUED", "TRANSACTION_COMMIT"].includes(k)) return "publication";
-  if (["ASSEMBLY", "CLASSIFICATION", "EXTENDED_CLASSIFICATION", "TRANSACTION_BEGIN", "NUMERAL", "SUCCESSION", "EXTENDED_SUCCESSION"].includes(k)) return "reception";
-  return void 0;
-};
-function routeFor(file) {
-  if (!file) return [];
-  if (file.cache === "HIT") return [{ room: "memory", label: "Institutional memory returned prior text", source: "receipt", finding: "The response reported a cache hit. Fresh recruitment, procurement and printing are not inferred." }, { room: "publication", label: "Retained result disclosed", source: "disclosed", finding: "The retained text " + file.text + " was disclosed in the demo." }];
-  const route = [];
-  for (const e of file.events) {
-    const room = roomForEvent(e);
-    if (room && route.at(-1)?.room !== room) route.push({ room, label: e.office, source: "recorded", finding: e.finding });
-  }
-  const capped = route.slice(0, 23);
-  if (capped.at(-1)?.room !== "publication") capped.push({ room: "publication", label: "Observed output disclosed", source: "disclosed", finding: "The demo disclosed " + file.text + ". " + (file.recorded ? "The route summarizes the supplied records." : "No complete production dossier accompanied this result.") });
-  return capped;
-}
-var OfficeArchive = class {
-  mandate = "15";
-  mode = "mandate";
-  latest;
-  files = /* @__PURE__ */ new Map();
-  companions = /* @__PURE__ */ new Map();
-  globals = [];
-  selected = "latest";
-  omitted = 0;
-  disclosed = 0;
-  begin(mandate, mode = "mandate") {
-    this.mandate = mandate;
-    this.mode = mode;
-    this.latest = void 0;
-    this.files.clear();
-    this.companions.clear();
-    this.globals = [];
-    this.selected = "latest";
-    this.omitted = 0;
-    this.disclosed = 0;
-  }
-  receive(events, omitted) {
-    this.globals = events.filter((e) => e.ordinal === null).slice(0, 300);
-    this.omitted = omitted;
-  }
-  disclose(folios) {
-    for (const f of folios) {
-      if (!this.files.has(f.ordinal)) this.disclosed++;
-      this.latest = f.ordinal;
-      this.files.set(f.ordinal, { mandate: this.mandate, ordinal: f.ordinal, text: f.text, events: f.events.slice(0, 300), cache: f.cache, recorded: f.recorded, omitted: Math.max(0, f.events.length - 300), globals: this.globals, sourceOmitted: this.omitted });
-    }
-    this.trim();
-  }
-  trim() {
-    while (this.files.size > 32) {
-      const victim = [...this.files.keys()].find((k) => k !== "1" && k !== this.selected && k !== this.latest);
-      if (!victim) break;
-      this.files.delete(victim);
-      this.companions.delete(victim);
-    }
-  }
-  choose(ordinal, snapshot, companion) {
-    if (ordinal === "latest") {
-      this.selected = "latest";
-      return;
-    }
-    if (!this.files.has(ordinal)) {
-      if (!snapshot || snapshot.ordinal !== ordinal || snapshot.mandate !== this.mandate) return;
-      this.files.set(ordinal, snapshot);
-    }
-    this.selected = ordinal;
-    if (companion) this.remember(companion);
-    this.trim();
-  }
-  inspect(f) {
-    if (!this.files.has(f.ordinal)) this.files.set(f.ordinal, { mandate: this.mandate, ordinal: f.ordinal, text: f.text, events: f.events.slice(0, 300), cache: f.cache, recorded: f.recorded, omitted: Math.max(0, f.events.length - 300), globals: [], sourceOmitted: 0 });
-    this.selected = f.ordinal;
-    this.mode = "inspection";
-    this.trim();
-  }
-  current() {
-    return this.selected === "latest" ? this.files.get(this.latest || "") : this.files.get(this.selected);
-  }
-  remember(d) {
-    if (d.mandate !== this.mandate || !this.files.has(d.assignment.ordinal)) return;
-    this.companions.set(d.assignment.ordinal, d);
-  }
-  evidence(room) {
-    const file = this.current();
-    const actual = (file?.cache === "HIT" ? [] : file?.events || []).filter((e) => roomForEvent(e) === room);
-    const global = (file?.globals || this.globals).filter((e) => roomForEvent(e) === room);
-    return [...global, ...actual].slice(0, 60);
-  }
-};
-function tourSeed(text2) {
-  let h = 2166136261;
-  for (let i = 0; i < text2.length; i++) h = Math.imul(h ^ text2.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
-function officeShare(scope2, mandate, room, prop2, authority = "factor-resonance-v1", action, estate2, decor) {
-  if (estate2) parseLayoutToken(estate2);
-  const url = new URL("demo/", scope2);
-  url.search = new URLSearchParams({ limit: mandate, authority, tour: officeVersion, room, ...prop2 ? { prop: prop2 } : {}, ...action === 0 || action === 1 ? { action: String(action) } : {} }).toString();
-  if (estate2) url.searchParams.set("estate", estate2);
-  if (decor) url.searchParams.set("decor", decor);
-  url.hash = "office-tour";
-  return url.href;
-}
-function parseTourLink(search) {
-  const p = new URLSearchParams(search);
-  if (p.get("tour") !== officeVersion) return;
-  const room = roomById(p.get("room") || "reception");
-  if (!room) return;
-  const prop2 = room.props.find((x) => x.id === p.get("prop"));
-  const action = p.get("action");
-  return { room: room.id, prop: prop2?.id, action: prop2 && (action === "0" || action === "1") ? Number(action) : void 0 };
-}
-
-// web/office-design-thumbnails.ts
-var escape = (text2) => text2.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-function designThumbnail(item2) {
-  const [a, b, c = a] = item2.colors;
-  let shape = "";
-  if (item2.category === "finish") shape = `<path d="M12 60V16h43v44Z" fill="${a}"/><path d="M55 16 87 30v30H55Z" fill="${c}"/><path d="M12 60h75L55 78Z" fill="${b}"/>`;
-  else if (item2.category === "carpet") {
-    shape = `<rect x="10" y="12" width="80" height="64" rx="3" fill="${a}"/>`;
-    for (let i = 0; i < 7; i++) shape += item2.id === "swirl" ? `<path d="M${15 + i * 11} 17q-14 12 0 25t0 25" fill="none" stroke="${i % 2 ? b : c}" stroke-width="4"/>` : item2.id === "green" ? `<ellipse cx="${26 + i * 7}" cy="44" rx="${7 + i * 3}" ry="${3 + i * 3}" fill="none" stroke="${b}"/>` : item2.id === "marble" ? `<path d="M10 ${17 + i * 8} 35 ${29 + i * 5} 60 ${15 + i * 8} 90 ${24 + i * 7}" stroke="${i % 2 ? b : c}" stroke-width="1" fill="none"/>` : `<path d="M${14 + i * 11} 12v64M10 ${15 + i * 9}h80" stroke="${b}" stroke-width="${item2.id === "runner" ? 3 : 1}"/>`;
-  } else if (item2.category === "poster") {
-    shape = `<rect x="19" y="6" width="62" height="76" fill="${b}"/><rect x="23" y="10" width="54" height="68" fill="${a}"/>`;
-    const words = item2.name.split(" ");
-    let lines2 = [""];
-    for (const word of words) {
-      if ((lines2.at(-1) + " " + word).length > 12) lines2.push(word);
-      else lines2[lines2.length - 1] += (lines2.at(-1) ? " " : "") + word;
-    }
-    shape += `<circle cx="50" cy="26" r="9" fill="${b}"/>` + lines2.map((line, i) => `<text x="50" y="${46 + i * 8}" text-anchor="middle" font-size="6" font-weight="bold" fill="${b}">${escape(line)}</text>`).join("");
-  } else if (item2.category === "plant") {
-    shape = `<path d="M32 57h36l-6 23H38Z" fill="${c}"/><path d="M50 58V18" stroke="${a}" stroke-width="5"/>`;
-    if (item2.id === "cactus") shape += `<path d="M50 48H31V30m19 8h20V20" fill="none" stroke="${a}" stroke-width="10" stroke-linecap="round"/>`;
-    else for (let i = 0; i < 6; i++) shape += `<ellipse cx="${50 + (i % 2 ? 1 : -1) * (12 + i)}" cy="${19 + i * 6}" rx="${item2.id === "flowers" ? 9 : 13}" ry="${item2.id === "flowers" ? 9 : 5}" fill="${i % 2 ? a : b}" transform="rotate(${i % 2 ? 25 : -25} ${50 + (i % 2 ? 1 : -1) * (12 + i)} ${19 + i * 6})"/>`;
-  } else {
-    const forms = {
-      duck: `<ellipse cx="45" cy="55" rx="28" ry="17" fill="${a}"/><circle cx="66" cy="31" r="16" fill="${a}"/><path d="m79 31 14 6-15 6Z" fill="${b}"/><circle cx="71" cy="26" r="2" fill="${c}"/>`,
-      stapler: `<rect x="16" y="60" width="68" height="9" fill="${c}"/><path d="m17 58 7-27 61 9-3 13Z" fill="${a}"/><path d="m24 32 58 9" stroke="${b}" stroke-width="5"/>`,
-      boardroom: `<ellipse cx="50" cy="44" rx="29" ry="16" fill="${a}"/>` + [20, 40, 60, 80].map((x) => `<rect x="${x - 7}" y="20" width="14" height="13" rx="3" fill="${b}"/><rect x="${x - 7}" y="58" width="14" height="13" rx="3" fill="${b}"/>`).join(""),
-      button: `<path d="M18 48h64v25H18Z" fill="${c}"/><ellipse cx="50" cy="40" rx="25" ry="16" fill="${a}"/><path d="M22 65h56" stroke="${b}" stroke-width="4"/>`,
-      garden: `<rect x="10" y="20" width="80" height="55" fill="${b}"/><rect x="15" y="25" width="70" height="45" fill="${a}"/><path d="M20 33h55M20 42h55M20 51h55M20 60h55" stroke="${b}"/><ellipse cx="60" cy="50" rx="12" ry="8" fill="${c}"/>`,
-      trophy: `<path d="M30 14h40v23Q65 52 54 54v15h16v9H30v-9h16V54Q35 52 30 37Z" fill="${a}"/><path d="M31 20H18q0 25 20 25m31-25h13q0 25-20 25" fill="none" stroke="${b}" stroke-width="6"/>`,
-      cradle: `<path d="M18 75V15h64v60" stroke="${a}" stroke-width="5" fill="none"/>` + [30, 43, 56, 69].map((x) => `<path d="M${x} 15v39" stroke="${c}"/><circle cx="${x}" cy="60" r="7" fill="${b}"/>`).join(""),
-      inbox: [0, 1, 2].map((i) => `<path d="M18 ${30 + i * 13}h65v13H18Z" fill="${a}"/><path d="M25 ${28 + i * 13}h50" stroke="${b}" stroke-width="5"/>`).join(""),
-      globe: `<circle cx="50" cy="36" r="25" fill="${a}"/><path d="m32 20 17 5-5 19-13 4m28-17 12 8-7 14" fill="${b}"/><path d="M46 62v10H31v7h38v-7H54V62" fill="${c}"/>`,
-      hourglass: `<path d="M25 12h50M25 77h50" stroke="${b}" stroke-width="8"/><path d="M30 16q0 18 20 28Q30 60 30 73h40q0-18-20-29 20-17 20-28Z" fill="${c}"/><path d="M35 68 50 51l15 17Zm0-44h30L50 40Z" fill="${a}"/>`
-    };
-    shape = forms[item2.id];
-  }
-  return `<svg viewBox="0 0 100 88" aria-hidden="true" focusable="false">${shape}</svg>`;
-}
-
-// web/office-design-editor.ts
-var button = (text2, click) => {
-  const b = node("button", text2);
-  b.type = "button";
-  b.addEventListener("click", click);
-  return b;
-};
-var select = (label, options, id) => {
-  const wrap = node("label", label + " "), control = node("select");
-  control.id = id;
-  for (const [value, text2] of options) {
-    const o = node("option", text2);
-    o.value = value;
-    control.append(o);
-  }
-  wrap.htmlFor = id;
-  wrap.append(control);
-  return { wrap, control };
-};
-var OfficeDesignEditor = class {
-  constructor(onEditing, onReaction, mandate) {
-    this.onEditing = onEditing;
-    this.onReaction = onReaction;
-    this.mandate = mandate;
-    this.host.id = "office-design-host";
-    this.host.className = "office-design";
-    this.host.setAttribute("aria-label", "Department of Unnecessary Interior Design");
-    this.panel.id = "office-design-panel";
-    this.panel.hidden = true;
-    this.opener.setAttribute("aria-controls", this.panel.id);
-    this.opener.setAttribute("aria-expanded", "false");
-    this.title.textContent = "Department of Unnecessary Interior Design";
-    this.title.tabIndex = -1;
-    this.notice.id = "design-status";
-    this.notice.setAttribute("role", "status");
-    this.notice.setAttribute("aria-live", "polite");
-    this.answer.setAttribute("role", "status");
-    this.answer.id = "design-answer";
-    this.finding.id = "design-appraisal";
-    this.grid.className = "design-catalog";
-    this.grid.setAttribute("role", "group");
-    this.grid.setAttribute("aria-label", "Furnishing catalogue");
-    this.choose.control.addEventListener("change", () => {
-      this.category = this.choose.control.value;
-      this.answer.textContent = "";
-      this.render();
-      this.onEditing(true);
-    });
-    const controls = node("div");
-    controls.className = "design-actions";
-    controls.append(this.undo, this.redo, button("Restore Original", () => this.apply(emptyRoom(), "room")), this.closeButton);
-    this.placement.append(node("legend", "Approved placement"));
-    for (let position = 0; position < 2; position++) {
-      const b = button(position === 0 ? "Position A" : "Position B", () => this.place(position));
-      b.dataset.designPosition = String(position);
-      this.positions.push(b);
-      this.placement.append(b);
-    }
-    this.placement.append(this.rotation.wrap);
-    this.rotation.control.addEventListener("change", () => this.place(void 0, Number(this.rotation.control.value)));
-    const presets = node("details"), summary = node("summary", "Consultants, copying and whole-office schemes");
-    presets.append(summary, button("Restore whole office", () => this.apply(emptyRoom(), "all")), this.preset.wrap, this.target.wrap, button("Preview preset", () => this.apply(presetRoom(this.preset.control.value))), this.source.wrap, button("Copy room design", () => this.apply(officeDesign.history.present[this.source.control.value])));
-    this.seed.type = "text";
-    this.seed.id = "design-consultant-reference";
-    this.seed.maxLength = 100;
-    this.seed.value = "consultant-1";
-    const seedLabel = node("label", "Consultant reference ");
-    seedLabel.htmlFor = this.seed.id;
-    seedLabel.append(this.seed);
-    presets.append(seedLabel, button("Delegate to a Consultant", () => {
-      const seed2 = this.seed.value.trim();
-      if (!seed2) {
-        this.notice.textContent = "Give the consultant a short reference.";
-        this.seed.focus();
-        return;
-      }
-      const generated = consultantDesign(seed2);
-      if (this.target.control.value === "all") officeDesign.change(generated);
-      else this.apply(generated[this.room]);
-      this.notice.textContent = "Consultant " + seed2 + " has submitted a reproducible proposal. Preview it before ratifying.";
-    }));
-    this.share.type = "url";
-    this.share.readOnly = true;
-    this.share.id = "design-share-link";
-    const shareLabel = node("label", "Share this decorating proposal ");
-    shareLabel.htmlFor = this.share.id;
-    shareLabel.append(this.share);
-    const sharing = node("details");
-    sharing.append(node("summary", "Share this design"), shareLabel, button("Copy design link", () => {
-      void Promise.resolve().then(() => navigator.clipboard.writeText(this.share.value)).then(() => {
-        soundCue("ui-copy-confirmed", void 0, "ui");
-        this.notice.textContent = "Design link copied. The recipient can visit without replacing their saved design.";
-      }).catch(() => {
-        this.share.focus();
-        this.share.select();
-        this.notice.textContent = "Copy the selected design link using your browser copy command.";
-      });
-    }));
-    const approvals = node("div");
-    approvals.className = "design-actions";
-    approvals.append(this.ratify, this.force, this.load, this.cancel);
-    const department = node("p", "Department of Unnecessary Interior Design");
-    department.className = "eyebrow";
-    this.panel.append(department, this.title, node("p", "Preview the room, then ratify your questionable taste. Furnishings move with their department."), controls, this.choose.wrap, this.grid, this.description, this.placement, this.action, this.answer, this.finding, presets, approvals, sharing);
-    this.host.append(this.opener, this.notice, this.panel);
-    document.querySelector(".office-room-heading").after(this.host);
-    this.panel.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        this.close();
-      }
-    });
-    document.getElementById("office-fullscreen-drawer-close")?.addEventListener("click", () => {
-      if (officeDesign.editing) this.close(false);
-    });
-    officeDesign.subscribe(() => {
-      this.render();
-      this.onEditing(officeDesign.editing);
-    });
-    officeIncidents.subscribe(() => this.render());
-    officeEstate.subscribe(() => this.render());
-    this.render();
-  }
-  onEditing;
-  onReaction;
-  mandate;
-  host = node("section");
-  panel = node("div");
-  notice = node("p");
-  title = node("h4");
-  grid = node("div");
-  description = node("p");
-  finding = node("p");
-  answer = node("p");
-  share = node("input");
-  placement = node("fieldset");
-  category = "finish";
-  room = "reception";
-  serial = 0;
-  renderedCategory = "";
-  opener = button("Decorate this department", () => this.open());
-  closeButton = button("Close decorating desk", () => this.close());
-  undo = button("Undo", () => officeDesign.undo());
-  redo = button("Redo", () => officeDesign.redo());
-  ratify = button("Ratify Design", () => this.save());
-  force = button("Ratify my draft instead", () => this.save(true));
-  load = button("Load saved design", () => {
-    officeDesign.loadSaved();
-    updateDesignAddress();
-  });
-  cancel = button("Cancel pending installation", () => officeDesign.cancelPending());
-  choose = select("Category", designCategories.map((c) => [c, categoryNames[c]]), "design-category");
-  preset = select("Consultant portfolio", designPresets.map((p) => [p.id, p.name]), "design-preset");
-  target = select("Apply to", [["room", "This department"], ["all", "All eight departments"]], "design-target");
-  source = select("Copy from", rooms.map((r) => [r.id, r.short]), "design-copy-source");
-  rotation = select("Rotation", [["0", "0\xB0"], ["1", "90\xB0"], ["2", "180\xB0"], ["3", "270\xB0"]], "design-rotation");
-  seed = node("input");
-  positions = [];
-  action = button("Inspect furnishing", () => this.react());
-  get editing() {
-    return officeDesign.editing;
-  }
-  get editingState() {
-    return officeDesign.editing ? { room: this.room, slot: decorationSlots.includes(this.category) ? this.category : void 0 } : void 0;
-  }
-  setRoom(room) {
-    this.room = room;
-    this.answer.textContent = "";
-    this.render();
-  }
-  open() {
-    if (officeIncidents.active) {
-      this.notice.textContent = "Finish the current office activity to open the decorating desk.";
-      return;
-    }
-    officeDesign.open();
-    if (officeFullscreen().mode === "facilities") officeFullscreen().inspection(true);
-    this.title.focus({ preventScroll: true });
-    this.host.scrollIntoView({ block: "nearest", behavior: "instant" });
-  }
-  close(focus = true) {
-    officeDesign.close();
-    if (focus && this.opener.getClientRects().length) this.opener.focus({ preventScroll: true });
-  }
-  apply(room, target = this.target.control.value) {
-    const next = cloneDesign(officeDesign.history.present);
-    for (const r of target === "all" ? rooms : [{ id: this.room }]) next[r.id] = structuredClone(room);
-    officeDesign.change(next);
-    this.answer.textContent = "";
-  }
-  place(position, rotation) {
-    if (!decorationSlots.includes(this.category)) return;
-    const next = cloneDesign(officeDesign.history.present), p = next[this.room].placement[this.category];
-    if (position !== void 0) p.position = position;
-    if (rotation !== void 0) p.rotation = rotation;
-    officeDesign.change(next);
-  }
-  choosePosition(slot, position) {
-    if (!officeDesign.editing) return;
-    this.category = slot;
-    this.place(position);
-    this.render();
-  }
-  inspect(slot) {
-    this.category = slot;
-    this.open();
-    this.render();
-  }
-  react() {
-    const item2 = designItem(this.category, officeDesign.displayed[this.room][this.category]);
-    if (!item2?.action || !decorationSlots.includes(this.category)) return;
-    this.answer.textContent = item2.answer;
-    this.onReaction({ room: this.room, slot: this.category, serial: ++this.serial });
-    if (item2.sound) soundCue(item2.sound, void 0, "tour");
-  }
-  save(force = false) {
-    const result = officeDesign.ratify(officeEstate.moving, force);
-    if (result === "saved") {
-      updateDesignAddress();
-      soundCue("relocation-wall-click", void 0, "tour");
-    }
-  }
-  render() {
-    const s = officeDesign, room = s.history.present[this.room];
-    this.panel.hidden = !s.editing;
-    this.opener.setAttribute("aria-expanded", String(s.editing));
-    this.opener.disabled = officeIncidents.active && !s.editing;
-    this.opener.textContent = s.editing ? "Decorating " + roomById(this.room).short : officeIncidents.active ? "Decorate after the current activity" : "Decorate this department";
-    this.host.parentElement?.classList.toggle("design-open", s.editing);
-    this.host.dataset.designRoom = this.room;
-    if (this.notice.textContent !== s.notice) this.notice.textContent = s.notice;
-    this.title.textContent = "Decorating " + roomById(this.room).short;
-    this.choose.control.value = this.category;
-    if (this.renderedCategory !== this.category) {
-      this.renderedCategory = this.category;
-      this.grid.replaceChildren();
-      const none = button(this.category === "finish" || this.category === "carpet" ? "Original" : "None", () => {
-        const next = cloneDesign(s.history.present);
-        next[this.room][this.category] = "";
-        s.change(next);
-      });
-      none.dataset.designItem = "";
-      this.grid.append(none);
-      for (const item3 of itemsFor(this.category)) {
-        const b = button("", () => {
-          const next = cloneDesign(s.history.present);
-          next[this.room][this.category] = item3.id;
-          s.change(next);
-          this.answer.textContent = "";
-        });
-        b.dataset.designItem = item3.id;
-        b.innerHTML = designThumbnail(item3);
-        b.append(node("span", item3.name));
-        b.title = item3.description;
-        this.grid.append(b);
-      }
-    }
-    for (const b of this.grid.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.designItem === room[this.category]));
-    const item2 = designItem(this.category, room[this.category]);
-    this.description.textContent = item2?.description || "The department retains its original arrangement in this category.";
-    const slot = decorationSlots.includes(this.category) ? this.category : void 0;
-    this.placement.hidden = !slot || !item2;
-    if (slot) {
-      const p = room.placement[slot];
-      this.rotation.control.value = String(p.rotation);
-      this.positions.forEach((b, i) => b.setAttribute("aria-pressed", String(p.position === i)));
-    }
-    this.action.hidden = !item2?.action;
-    this.action.textContent = item2?.action || "Inspect furnishing";
-    this.finding.textContent = "Design Appraisal: " + appraisal(room);
-    this.undo.disabled = !s.history.past.length;
-    this.redo.disabled = !s.history.future.length;
-    this.force.hidden = !s.conflict;
-    this.load.hidden = !s.conflict && !s.shared;
-    this.cancel.hidden = !s.pending;
-    this.ratify.textContent = s.shared ? "Keep this design" : s.pending ? "Update pending installation" : "Ratify Design";
-    const authority = document.getElementById("companion-strategy")?.value || "factor-resonance-v1", url = new URL(officeShare(scope, this.mandate(), this.room, void 0, authority, void 0, layoutToken(officeEstate.current)));
-    url.searchParams.set("decor", designToken(s.history.present));
-    this.share.value = url.href;
-  }
-};
-
-// web/mandate-input.ts
-function parseMandate(raw) {
-  const text2 = raw.trim();
-  if (!/^[0-9]+$/.test(text2)) return null;
-  const ordinary = Number(text2);
-  return Number.isSafeInteger(ordinary) ? ordinary : BigInt(text2);
-}
-var autocorrectMandate = (raw) => raw.replace(/[^0-9]/g, "");
-var addOrdinals = (value, count) => typeof value === "bigint" ? value + BigInt(count) : value + count;
-function windowCount(next, limit) {
-  if (typeof next === "bigint" && typeof limit === "bigint") return Number(limit - next + 1n < 100n ? limit - next + 1n : 100n);
-  return Math.min(100, Number(limit) - Number(next) + 1);
-}
-var magnitudeWarnings = Object.freeze([
-  "PROVISIONAL INCIDENT: Your integer may possibly have exceeded its delegated magnitude authority.",
-  "POLICY REVIEW PENDING: This request might have crossed an undocumented numerical border.",
-  "PRELIMINARY ESCALATION: An oversized ordinal may have entered circulation without executive indemnity.",
-  "POSSIBLE CONTROL BREACH: The requested magnitude appears larger than the committee\u2019s confidence.",
-  "UNCONFIRMED NUMERICAL EMERGENCY: Your upper limit may require a larger filing cabinet.",
-  "POTENTIAL JURISDICTIONAL EVENT: This integer might be operating beyond the ordinary-number charter.",
-  "TENTATIVE COMPLIANCE ALERT: A digit may have arrived without its magnitude escort.",
-  "CONDITIONAL SEVERITY ONE: Your request could conceivably exceed our ceremonial insurance allowance.",
-  "SUSPECTED ORDINAL EXCESS: Management cannot presently exclude the possibility of too much number.",
-  "PROVISIONAL GOVERNANCE FAILURE: This value may have outgrown its approved organizational chart.",
-  "MAGNITUDE EXCEPTION SUSPECTED: The decimal expansion might require a second board of directors.",
-  "POSSIBLE POLICY DEVIATION: An unauthorized quantity of integer may be present in this request.",
-  "PRECAUTIONARY EXECUTIVE NOTICE: Your number could be larger than the policy author anticipated.",
-  "UNVERIFIED BOUNDARY INCIDENT: The requested ordinal may have escaped the standard arithmetic enclosure.",
-  "CONTINGENT DISCIPLINARY REVIEW: Someone might possibly need to explain all these digits.",
-  "PRELIMINARY RISK FINDING: This upper limit may have exceeded the building\u2019s authorized numerical load.",
-  "POTENTIAL CHARTER OVERRUN: The committee has not ruled out a surplus of mathematical ambition.",
-  "PROVISIONAL EXCESS-MAGNITUDE NOTICE: This request may require an unusually solemn signature.",
-  "SUSPECTED SCALE VIOLATION: Your integer might be too substantial for the current stationery.",
-  "POSSIBLE ENTERPRISE INCIDENT: This value may have activated a policy nobody has finished writing."
-]);
-function chooseMagnitudeWarning(previous = -1, random2 = Math.random) {
-  const width2 = previous >= 0 ? magnitudeWarnings.length - 1 : magnitudeWarnings.length;
-  let index = Math.min(width2 - 1, Math.floor(random2() * width2));
-  if (previous >= 0 && index >= previous) index++;
-  return { index, text: magnitudeWarnings[index] };
-}
-
 // web/office-pack-contract.ts
 function parseOfficeManifest(x) {
   const m = x;
@@ -5495,7 +6159,12 @@ var OfficeTourDesk = class {
     }, (reaction) => {
       this.designReaction = reaction;
       this.syncRenderer();
-    }, () => this.archive.mandate);
+    }, () => this.archive.mandate, { resize: () => {
+      requestAnimationFrame(() => {
+        this.renderer?.resize();
+        this.activity();
+      });
+    }, select: (room) => this.select(room), zoom: (direction) => this.renderer?.zoom(direction), point: (x, y, slot) => this.renderer?.designPoint?.(x, y, slot), hit: (x, y) => this.renderer?.designHit?.(x, y) });
     officeHeist.subscribe(() => this.syncRenderer());
     officeRace.subscribe(() => this.syncRenderer());
     officeFlight.subscribe(() => this.syncRenderer());
@@ -5598,25 +6267,9 @@ var OfficeTourDesk = class {
       byId2("office-stage").scrollIntoView({ block: "nearest", behavior: "instant" });
       this.activity();
       this.renderer?.move(b.dataset.officeMove);
-      if (this.walking) soundCue("office-footsteps-loop", void 0, "walking");
     }));
-    const movingKeys = /* @__PURE__ */ new Set();
     this.canvas.addEventListener("keydown", (e) => {
-      if (this.walking && ["w", "a", "s", "d", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
-        movingKeys.add(e.key);
-        soundLoop("office-footsteps-loop", "walking");
-      }
-    });
-    addEventListener("keyup", (e) => {
-      movingKeys.delete(e.key);
-      if (!movingKeys.size) soundLoop(void 0, "walking");
-    });
-    this.canvas.addEventListener("blur", () => {
-      movingKeys.clear();
-      soundLoop(void 0, "walking");
-    });
-    this.canvas.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !this.dialog.open) {
+      if (e.key === "Escape" && !this.dialog.open && !this.design.editing) {
         this.renderer?.overview();
         byId2("office-walk").focus();
       }
@@ -5700,7 +6353,6 @@ var OfficeTourDesk = class {
       const input = byId2("office-share-link");
       try {
         await navigator.clipboard.writeText(input.value);
-        soundCue("ui-copy-confirmed", void 0, "ui");
         byId2("office-share-status").textContent = "Visit link copied. It opens this room and prefills the mandate; counting starts when the recipient asks.";
       } catch {
         input.focus();
@@ -5821,15 +6473,15 @@ var OfficeTourDesk = class {
       let readiness;
       this.canvas.removeAttribute("data-rendered");
       this.canvas.dataset.module = releaseAsset("office-world.js").href;
-      this.renderer = module.createOffice({ canvas: this.canvas, state: this.sceneState(), onRaceRacer: (index, id) => actOnRace(() => officeRace.support(index, id)), onRaceChoice: (index, id) => actOnRace(() => {
+      this.renderer = module.createOffice({ canvas: this.canvas, state: this.sceneState(), onWalking: (moving) => soundLoop(moving ? "office-footsteps-loop" : void 0, "walking"), onRaceRacer: (index, id) => actOnRace(() => officeRace.support(index, id)), onRaceChoice: (index, id) => actOnRace(() => {
         const r = officeRace.snapshot;
         if (!r || r.id !== id) return;
         if (index === 0) officeRace.chooseRoute(r.route === "direct" ? "smooth" : "direct", id);
         else officeRace.chooseHandoff(r.handoff === "stop" ? "rolling" : "stop", id);
-      }), onHeistSuspect: (index, id) => actOnHeist(() => officeHeist.intercept(index, id)), onHeistFootprint: () => actOnHeist(() => officeHeist.follow()), onFlightFan: (index, id) => officeFlight.turn(index, id), onFlightRunway: (room, id) => officeFlight.destination(room, id), onDecoration: (room, slot) => {
-        this.select(room);
-        this.design.inspect(slot);
-      }, onDesignPosition: (slot, position) => this.design.choosePosition(slot, position), onRoom: (id) => this.select(id), onAmenity: () => document.dispatchEvent(new CustomEvent("office-amenity", { detail: "office" })), onProp: (room, prop2) => {
+      }), onHeistSuspect: (index, id) => actOnHeist(() => officeHeist.intercept(index, id)), onHeistFootprint: () => actOnHeist(() => officeHeist.follow()), onFlightFan: (index, id) => officeFlight.turn(index, id), onFlightRunway: (room, id) => officeFlight.destination(room, id), onDecoration: (room, instance) => {
+        if (this.room !== room) this.select(room);
+        this.design.inspect(instance);
+      }, onRoom: (id) => this.select(id), onAmenity: () => document.dispatchEvent(new CustomEvent("office-amenity", { detail: "office" })), onProp: (room, prop2) => {
         this.select(room);
         const p = roomById(room)?.props.find((x) => x.id === prop2);
         if (p) this.inspectProp(p);
@@ -5909,7 +6561,7 @@ var OfficeTourDesk = class {
   }
   select(id, user = true) {
     if (!user && this.design.editing) return;
-    if (user) {
+    if (user && !this.design.editing) {
       soundCue("office-door-open", void 0, "tour");
       document.dispatchEvent(new CustomEvent("score-inspection", { detail: { kind: "department", identity: id } }));
       this.retainFile();
@@ -6960,7 +7612,6 @@ var ReorganizationPanel = class {
       share.hidden = false;
       try {
         await navigator.clipboard.writeText(currentVisit.href);
-        soundCue("ui-copy-confirmed", void 0, "ui");
         announce("Approved chaos copied. The link reproduces this estate and prefills a mandate; it never starts counting automatically.");
       } catch {
         share.focus();
@@ -7549,13 +8200,13 @@ function isScoreboard(value) {
   return scoreboards.some((b) => b.id === value);
 }
 function scoreboardIcon(board) {
-  const paths2 = {
+  const paths3 = {
     daily: '<circle cx="22" cy="22" r="13"/><path d="M22 2v4m0 32v4M2 22h4m32 0h4M8 8l3 3m22 22 3 3M8 36l3-3m22-22 3-3"/>',
     weekly: '<path d="m4 7 8 31 10-19 10 19 8-31"/>',
     monthly: '<rect x="4" y="7" width="36" height="33" rx="4"/><path d="M4 15h36M13 3v8M31 3v8"/>',
     "all-time": '<path d="M10 5h24v13c0 8-5 13-12 13s-12-5-12-13V5Zm0 5H3v7c0 6 4 10 11 10m20-17h7v7c0 6-4 10-11 10M22 31v8m-8 2h16"/>'
   };
-  return `<svg viewBox="0 0 44 44" width="40" height="40" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths2[board]}</g></svg>`;
+  return `<svg viewBox="0 0 44 44" width="40" height="40" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths3[board]}</g></svg>`;
 }
 
 // web/leaderboard-client.ts

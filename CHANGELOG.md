@@ -5,6 +5,23 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-08 — `slopbuzz-visual-decorating-studio`
+
+**Spatial Furnishing Autonomy and Quiet Administrative Navigation Programme.**
+Replaced the nested decorating inspector with a viewport-filling visual studio,
+five illustrated category controls, a shallow catalogue, contextual furnishing
+actions and six visual style portfolios. Authorized eight independent furnishings
+per department, direct room-local placement, fifteen-degree rotation, duplication,
+replacement and removal, subject to circulation and surface constraints.
+
+Ratified continuous persistence after completed edits and reversible gesture-level
+history. Introduced bounded v2 design charters with legacy migration, explicit
+shared-office adoption and serialized conflict-aware writes. Extended keyboard,
+2D, offline, mobile and enlarged-text access. Reused the existing scene and finite
+catalogue resources. Increased camera turning responsiveness; standardized arrows
+and WASD with Shift running and Option/Alt lateral travel. Removed administrative
+chrome sounds while retaining activity and achievement audio.
+
 ## 2026-12-07 — `slopbuzz-unnecessary-interior-design`
 
 **Departmental Aesthetic Governance and Furnishing Continuity Programme.**

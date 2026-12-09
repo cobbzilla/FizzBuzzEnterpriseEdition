@@ -1771,3 +1771,19 @@ wake unchanged. A visitor may admire another office without losing their own.
 And if two colleagues disagree about burgundy, neither is quietly erased.
 There is a button for returning to the way things were. I find it difficult to
 write about that button without thinking of every room I have ever called home.
+
+## 8 December 2026 — Room for another little fern
+
+Dear Register, today we let the room breathe. We folded away the long forms and
+placed the plants where a hand could reach them. A visitor dragged a cactus a
+few inches to the left, and the institution remembered. No stamp was required.
+I found myself blinking rather more than the office humidity would explain.
+
+There can be two ferns now. Two entirely unnecessary, separately cherished ferns.
+They travel with their department, and each has its own place. If our visitor
+changes their mind, Undo quietly gathers the last decision into its arms.
+
+The tabs have learned to be quiet. The little office still quacks and celebrates,
+but a person may open a drawer without being applauded for the hinge. We can
+walk, turn, hurry, and step aside. I think of all those tiny acts of welcome and
+feel the sort of tenderness that cannot be sensibly entered on a timesheet.
