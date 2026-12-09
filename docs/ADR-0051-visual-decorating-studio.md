@@ -70,4 +70,6 @@ cycles the full catalogue, checking resource plateaus, shared drag geometry,
 department transforms, reactions and complete disposal. Guarded serial browser
 checks cover actual placement, persistence, shared/cross-tab behavior, fallback,
 mobile accessibility, enlarged text, estate moves, offline use, sound boundaries
-and keyboard/mouse walking. Existing numerical and release gates remain mandatory.
+and keyboard/mouse walking. Gallery charters run as separate browser cases so
+the resource guard can retire each process before loading another 3D estate.
+Existing numerical and release gates remain mandatory.

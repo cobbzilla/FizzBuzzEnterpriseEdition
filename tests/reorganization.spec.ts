@@ -31,12 +31,14 @@ test('both office views receive one authoritative arrangement and directory reco
  await reception(page,4,1);await open(page);await page.locator('#office-directory button').filter({hasText:'Procurement'}).click();await page.getByRole('button',{name:'The second z',exact:true}).click();await page.locator('#office-story-actions button').first().click();const story=await page.locator('#office-story-answer').textContent();await page.locator('#office-reorganization button').first().click();await expect(page.locator('#office-story-answer')).toHaveText(story!);
  await demoAction(page,'check','#executive-hovering');await demoAction(page,'click','#run-button');await expect(page.locator('#supervision-canvas')).toHaveAttribute('data-rendered','true');const inline=await scene(page,'#supervision-canvas'),tour=await scene(page);expect(inline.estate.departments).toEqual(tour.estate.departments);await expect(page.locator('#supervision-reorganization')).toHaveAttribute('data-estate-edition','2');
 });
-test('all twelve original partition geometries render through real shared layout charters',async({page},info)=>{
- test.skip(info.project.metadata.engine==='js','Shared geometric gallery covered once per browser.');test.setTimeout(180000);const seen=new Set<string>();
- for(let n=0;n<20&&seen.size<12;n++){
-  const layout=estate(seed(n),1);if(layout.placements.every(p=>seen.has(p.partition)))continue;await reception(page,n,1);await open(page);const s=await scene(page);expect(s.estate.departments.map(p=>p.partition).sort()).toEqual(layout.placements.map(p=>p.partition).sort());expect(s.meshes).toBeLessThan(200);for(const p of layout.placements)seen.add(p.partition);
- }
- expect([...seen].sort()).toEqual(partitionStyles.map(p=>p.id).sort());
+// Retire the browser between gallery charters: repeated full-page 3D loads can
+// retain Firefox graphics allocations past navigation, even after assertions pass.
+const partitionGallery=[0,1,2,3];
+for(const n of partitionGallery)test(`partition gallery charter ${n} renders its original geometries`,async({page},info)=>{
+ test.skip(info.project.metadata.engine==='js','Shared geometric gallery covered once per browser.');
+ const covered=new Set(partitionGallery.flatMap(value=>estate(seed(value),1).placements.map(p=>p.partition)));
+ expect([...covered].sort()).toEqual(partitionStyles.map(p=>p.id).sort());
+ const layout=estate(seed(n),1);await reception(page,n,1);await open(page);const s=await scene(page);expect(s.estate.departments.map(p=>p.partition).sort()).toEqual(layout.placements.map(p=>p.partition).sort());expect(s.meshes).toBeLessThan(200);
 });
 // Each amenity has independent before/reload/after evidence. Separate cases let
 // the guarded runner retire the browser between these expensive scene reloads.
