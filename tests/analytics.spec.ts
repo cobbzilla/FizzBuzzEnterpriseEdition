@@ -11,7 +11,9 @@ test('shared views emit one usage event per run without replay on attachment or 
  try{
   await other.goto('/demo/');await expect(other.locator('#health-value')).toHaveText('LIVE');await demoNavigator(page).run('3');await expect.poll(()=>events.length).toBe(1);
   const run=await page.locator('body').getAttribute('data-live-run');await other.reload();await expect(other.locator('body')).toHaveAttribute('data-live-run',run!);expect(events.length).toBe(1);
+  await other.evaluate(()=>document.querySelector('#run-form')!.addEventListener('submit',()=>{document.body.dataset.handoffSubmit='true';}));
   await page.close();await demoNavigator(other).run('15');await expect.poll(()=>events.length).toBe(2);expect(events.every(e=>e.outcome==='success')).toBe(true);
+ }catch(error){console.log('Shared usage handoff diagnostic',await other.evaluate(()=>({status:document.querySelector('#run-status')?.textContent,body:{...document.body.dataset},limit:(document.querySelector('#limit') as HTMLInputElement)?.value,disabled:document.querySelector('#run-button')?.getAttribute('aria-disabled'),focused:document.hasFocus()})));throw error;
  }finally{await other.close();}
 });
 test('cookieless traffic and explicit usage are sanitized and non-blocking',async({page})=>{
