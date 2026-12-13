@@ -5,7 +5,8 @@ import {gunzipSync} from 'node:zlib';
 import {demoNavigator} from '../scripts/demo-navigation';
 import type {Usage} from '../web/telemetry';
 test('shared views emit one usage event per run without replay on attachment or presenter handoff',async({page,context})=>{
- context.on('console',message=>{if(message.text().includes('Live channel diagnostic'))console.log(message.text());});
+ await context.exposeBinding('recordSharedChannel',(_source,detail:unknown)=>console.log('Live channel diagnostic',JSON.stringify(detail)));
+ await context.addInitScript(()=>{const Native=SharedWorker;window.SharedWorker=class extends Native{constructor(url:string|URL,options?:string|WorkerOptions){super(url,options);this.port.addEventListener('message',event=>{if(event.data.kind==='channel-diagnostic')void(window as unknown as {recordSharedChannel:(detail:unknown)=>Promise<void>}).recordSharedChannel(event.data);});}};});
  const events:Usage[]=[];await context.exposeBinding('recordSharedUsage',(_source,detail:Usage)=>{if(detail.event==='slopbuzz_demo_run')events.push(detail);});
  await context.addInitScript(()=>{addEventListener('slopbuzz:usage',event=>{void(window as unknown as {recordSharedUsage:(detail:unknown)=>Promise<void>}).recordSharedUsage((event as CustomEvent).detail);});});
  await page.goto('/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');const other=await context.newPage();

@@ -24,12 +24,13 @@ function election(){
 }
 self.onconnect=event=>{
  const port=event.ports[0];
- const diagnostic=++diagnosticSerial;console.info('Live channel diagnostic',JSON.stringify({instance:diagnosticInstance,port:diagnostic,phase:'opened',existingHandler:!!port.onmessage}));
+ const diagnostic=++diagnosticSerial,existingHandler=!!port.onmessage;
  const delivery=new LiveOfficeDelivery(message=>{try{port.postMessage(message);}catch{clients.delete(client);}},()=>engine!.joined());
  const client:Client={port,delivery,visible:false,eligible:false,focused:false,last:Date.now(),ready:false};clients.add(client);client.port.start();
+ const trace=(phase:string,kind?:string)=>port.postMessage({kind:'channel-diagnostic',instance:diagnosticInstance,port:diagnostic,phase,message:kind,ready:client.ready,engine:!!engine,clients:clients.size,existingHandler});trace('opened');
  client.port.onmessage=async (event:MessageEvent<LiveOfficeMessage>)=>{
   const message=event.data;client.last=Date.now();
-  if(['connect','command','detach'].includes(message.kind))console.info('Live channel diagnostic',JSON.stringify({instance:diagnosticInstance,port:diagnostic,phase:message.kind,ready:client.ready,engine:!!engine,clients:clients.size}));
+  if(['connect','command','detach'].includes(message.kind))trace('received',message.kind);
   try{
    if(message.kind==='connect'){
     if(message.protocol!==liveOfficeProtocol)throw Error('This tour uses a different office protocol. Open it from the running demo.');
@@ -62,9 +63,9 @@ self.onconnect=event=>{
     await initializing;
     if(message.config.revision!==revision)throw Error('This live office belongs to another release. Keep its existing tabs open and open the tour from that demo.');
     const notice=message.session&&message.session!==engine!.session?'That live session has ended. Its saved score remains in this browser. This view is connected to the current office; no old mandate was restarted.':undefined;
-    client.ready=true;post(client,{kind:'ready',id:message.id,session:engine!.session,notice});post(client,engine!.joined());election();return;
+    client.ready=true;trace('ready');post(client,{kind:'ready',id:message.id,session:engine!.session,notice});post(client,engine!.joined());election();return;
    }
-   if(!client.ready||!engine){console.info('Live channel diagnostic',JSON.stringify({instance:diagnosticInstance,port:diagnostic,phase:'rejected',kind:message.kind,ready:client.ready,engine:!!engine,clients:clients.size}));throw Error('The live office is not connected.');}
+   if(!client.ready||!engine){trace('rejected',message.kind);throw Error('The live office is not connected.');}
    if(message.kind==='request'){
     const response=await(message.proclamation?runtime.proclamation(message.path):runtime.request(message.path,{method:message.method,headers:message.headers}));
     post(client,{kind:'reply',id:message.id,result:{status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()}});
