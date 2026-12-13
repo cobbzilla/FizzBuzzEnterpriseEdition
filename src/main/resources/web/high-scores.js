@@ -342,6 +342,11 @@ var LeaderboardHTTPError = class extends Error {
   }
 };
 var LeaderboardClient = class {
+  mayPublish = () => true;
+  publicationAuthority(allow) {
+    this.mayPublish = allow;
+    this.resume();
+  }
   state = { choice: "undecided", error: "", stale: false, enabled: false, sitekey: "", invitation: false };
   listeners = /* @__PURE__ */ new Set();
   queue = /* @__PURE__ */ new Map();
@@ -579,6 +584,7 @@ var LeaderboardClient = class {
     }, delay);
   }
   async flush() {
+    if (!this.mayPublish()) return;
     if (this.busy || this.disposed) return;
     const now = this.now();
     if (now < this.retryAt) {
@@ -875,6 +881,7 @@ var HighScoreDesk = class {
   interval;
   restoreFocus = true;
   trophyOfferRun;
+  mayInvite = () => true;
   lastClientError = "";
   verificationPromise;
   challengeHost;
@@ -1002,6 +1009,10 @@ var HighScoreDesk = class {
   attach(scoring) {
     this.client.attach(scoring);
   }
+  publicationAuthority(allow) {
+    this.mayInvite = allow;
+    this.client.publicationAuthority(allow);
+  }
   mountPage() {
     const host = document.getElementById("high-scores-list");
     if (host && this.pageView?.host !== host) this.pageView = new RankingView(host, this.client);
@@ -1010,7 +1021,7 @@ var HighScoreDesk = class {
   }
   qualifiesForInvitation() {
     const s = this.client.state;
-    if (s.choice !== "undecided" || !s.enabled || s.stale || !s.current) return false;
+    if (!this.mayInvite() || s.choice !== "undecided" || !s.enabled || s.stale || !s.current) return false;
     return Object.values(s.personal?.standings || { "all-time": s.personal?.entry }).some((e) => e?.runId === s.current.id && e.rank <= 1e3) || s.qualification?.runId === s.current.id && !!(s.qualification.qualifiesAny ?? s.qualification.qualifies);
   }
   open(mode, invoker) {

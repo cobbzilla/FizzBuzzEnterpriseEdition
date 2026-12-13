@@ -1,0 +1,77 @@
+# Live office sessions
+
+Start a mandate in **Authorize**, then choose **Tour live office** in Observe.
+Facilities offers **Live** and **Recorded** views. Live shows the run's current
+production decision and incidents. Recorded keeps the existing disclosed-file
+inspections and route playback.
+
+**Open tour in new tab** connects another view to the same run in the same
+browser profile and origin. It does not submit another mandate. Either tab can
+catch a suspect, turn a flight fan, select a runway, support a racer, inspect a
+department, or reorganize the estate. The original tab can close while the tour
+continues. Camera choices and recorded-route playback belong to each view.
+
+Walking remains available during incidents. **Follow activity** temporarily lends
+the camera to the director; turning it off restores the previous camera position.
+Use arrows or WASD to move and turn, Shift to run, and Alt/Option to strafe.
+Readable incident controls remain available when graphics cannot run.
+
+## Time and ownership
+
+Scores, biographies, other desks, background tabs and unavailable WebGL do not
+hold incident clocks. Each incident resolves unattended and releases its brief
+production hold. **Pause run** freezes production, incidents and room moves;
+resolving an incident while paused does not resume the run. **Stop run** closes
+the current proceedings. A run still ends at its authorized numerical limit.
+
+```mermaid
+flowchart LR
+  Observe[Observe view] <-->|Snapshots and commands| Session[Shared office session]
+  Tour[Live tour view] <-->|Snapshots and commands| Session
+  Session --> Clock[Logical production and incident clocks]
+  Session --> Score[Scoring and discovery ledger]
+  Session --> Java[Java runtime under exclusive audit lock]
+  Score --> Store[(IndexedDB)]
+  Java --> Audit[(Existing audit repository)]
+```
+
+`live-office-engine.ts` owns disclosure, existing incident models and the existing
+scoring rules. `live-office-worker.ts` hosts that engine and the Java runtime in
+a versioned SharedWorker. The runtime retains its BroadcastChannel protocol,
+serialized request queue and exclusive Web Lock. A closing presenter cannot
+terminate a pending numerical operation. Numerical requests are never retried
+after an unknown outcome.
+
+Commands identify the session, run and incident and have a unique command ID.
+The owner rejects stale targets and deduplicates recent commands. Sequence
+numbers order snapshots. Renderers receive the current production cue, layout,
+approved design and incident state; rendering acknowledgement never authorizes
+business progress. Slow views have at most one unacknowledged snapshot and a
+replacement current snapshot. Historical sounds are not replayed on attachment.
+
+The archive retains at most 1,000 disclosed folios, 100 recent appointments and
+ten records per incident type. One eligible view presents audio, preserving the
+overlapping one-shot mixer. One view publishes score receipts and presents
+leaderboard invitations; the existing run/revision protocol also protects
+publication during a presenter handoff. Views display scoring receipts without
+locally inferring that an attached run was interrupted.
+
+## Persistence and limits
+
+The worker's score adapter imports existing score, badge and discovery records
+without deleting the originals. IndexedDB stores the authoritative ledger and a
+session checkpoint. A presenter mirrors receipts for the existing browser
+registers. Closing every tab or the browser may terminate the worker. Saved
+receipts and the Java audit remain recoverable; the application does not promise
+execution while the browser is closed or the operating system is suspended.
+
+Browsers that refuse SharedWorker retain single-tab playback and touring. The
+separate-tab action explains why it is unavailable. An older audit-runtime owner
+keeps its lock; the application does not force a release takeover. A live-session
+URL is distinct from a shareable decorating/estate charter and does not restart
+an expired mandate. Existing offline installation includes the new worker; the
+optional 3D pack retains its existing installation control.
+
+Run model checks with `node --test scripts/live-office.test.ts`. Browser regression
+cases are in `tests/live-office.spec.ts`; use the guarded, serial browser commands
+and the repository's resource limits.

@@ -178,6 +178,13 @@ export async function verifyPublic(origin: string, revision: string) {
     if ((route === 'about'||route === 'company-history')) await expect(page.getByRole('heading',{name:'Confounding the courage to convene'})).toBeVisible();
    }
    console.log(`${engine.name()}: public controls, numerical runtime and navigation passed; releasing that browser.`);
+   await freshBrowser();await page.goto(origin+'/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE',{timeout:60000});
+   await page.uncheck('#authorize-executive-hovering');await page.selectOption('#authorize-display-speed','225');await page.fill('#limit','120');await page.click('#run-button');
+   const liveRun=await page.locator('body').getAttribute('data-live-run'),tourURL=await page.locator('#tour-live-new-tab').getAttribute('href'),original=page;
+   assert.ok(liveRun);assert.ok(tourURL);page=await context.newPage();page.setDefaultTimeout(60000);observeRequests();demo=demoNavigator(page);await page.goto(tourURL);
+   await expect(page.locator('body')).toHaveAttribute('data-live-run',liveRun);await expect(page.locator('#office-experience')).toHaveAttribute('data-tour-mode','live');await expect(page.locator('#office-canvas')).toHaveAttribute('data-rendered','true');
+   const through=Number(await page.locator('body').getAttribute('data-live-through'));await original.close();await expect.poll(async()=>Number(await page.locator('body').getAttribute('data-live-through'))).toBeGreaterThan(through+3);
+   await page.click('#office-stop-run');await expect(page.locator('body')).toHaveAttribute('data-live-status','stopped');console.log(`${engine.name()}: public live tour retained its run after the original tab closed.`);
    await freshBrowser();
    await page.goto(origin+'/demo/#office-tour');await expect(page.locator('#health-value')).toHaveText('LIVE',{timeout:60000});await demo.desk('facilities');await page.click('#office-enter');await expect(page.locator('#office-canvas')).toHaveAttribute('data-renderer','babylon');await expect(page.locator('#office-canvas')).toHaveAttribute('data-rendered','true');
    await page.click('#office-fullscreen-enter');await expect(page.locator('#office-fullscreen #office-canvas')).toBeVisible();await page.click('#office-fullscreen-inspect');await expect(page.locator('#office-fullscreen #office-directory')).toBeVisible();await page.click('#office-fullscreen-exit');await expect(page.locator('#office-fullscreen-enter')).toBeFocused();

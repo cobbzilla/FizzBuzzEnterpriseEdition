@@ -27,7 +27,7 @@ return createServer(async(req,res)=>{
     let data=await readFile(path);
     if(path.endsWith('/runtime-config.json') && configOverride) data=Buffer.from(JSON.stringify({...JSON.parse(data.toString()),...configOverride}));
     const fullDocument=/\/full-reset\/(?:index\.html)?$/.test(url.pathname)&&req.method==='GET'&&req.headers['sec-fetch-mode']==='navigate'&&req.headers['sec-fetch-dest']==='document'&&!req.headers['sec-purpose']&&!req.headers.purpose;
-    res.writeHead(200,{'Content-Type':types[extname(path)]||'application/octet-stream','Cache-Control':/^(?:full-)?reset\//.test(url.pathname.slice(base.length))?'no-store':'no-cache',...(fullDocument?{'Clear-Site-Data':'"cache", "cookies"'}:{}),'X-Content-Type-Options':'nosniff','Content-Security-Policy':(path.endsWith('/runtime-worker.js') ? "default-src 'self'; script-src 'self' 'unsafe-eval'; connect-src 'self'" : highScoreCSP)});
+    res.writeHead(200,{'Content-Type':types[extname(path)]||'application/octet-stream','Cache-Control':/^(?:full-)?reset\//.test(url.pathname.slice(base.length))?'no-store':'no-cache',...(fullDocument?{'Clear-Site-Data':'"cache", "cookies"'}:{}),'X-Content-Type-Options':'nosniff','Content-Security-Policy':(/\/(?:runtime|live-office)-worker\.js$/.test(path) ? "default-src 'self'; script-src 'self' 'unsafe-eval'; connect-src 'self'" : highScoreCSP)});
     res.end(req.method==='HEAD'?undefined:data);
   } catch {res.writeHead(404);res.end('Unknown desk\n');}
 });

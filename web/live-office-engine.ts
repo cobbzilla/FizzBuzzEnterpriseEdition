@@ -1,0 +1,187 @@
+import {LiveDiscoveryLedger} from './live-office-discoveries.ts';
+import {readDesign} from './office-design-model.ts';
+import type {RuntimeClient} from './contracts.ts';
+import {readProclamation,type ExecutionPacket,type Folio} from './execution-packet.ts';
+import {EnterpriseScoringService} from './scoring-service.ts';
+import {scoringEvidence} from './scoring-evidence.ts';
+import {OfficeScoringCore} from './scoring-office-core.ts';
+import {OfficeIncidentCoordinator} from './office-incident-model.ts';
+import {HeistCoordinator,heistEligible,planHeist} from './office-heist-model.ts';
+import {FlightCoordinator,flightEligible,planFlight} from './office-flight-model.ts';
+import {RaceCoordinator,planRace,racePolicy,raceInterval,type RaceActor} from './office-race-model.ts';
+import {RelocationCoordinator} from './office-relocation-model.ts';
+import {foundingEstate,type EstateLayout} from './office-layout.ts';
+import {observationEnvelope,planOfficeSteps,planFolio,cueAt,stepDuration,type OfficeCue,type ObservedOfficeStep} from './office-supervision-model.ts';
+import {officeCadenceRate} from './office-cadence.ts';
+import {LiveCompanionEvidence} from './live-office-evidence.ts';
+import type {Discovery} from './discovery-model.ts';
+import type {OfficeDesign} from './office-design-model.ts';
+import type {LiveOfficeCommand,LiveOfficeEvent,LiveOfficePolicy,LiveOfficeSnapshot} from './live-office-protocol.ts';
+import type {PointsEvent} from './scoring-feedback.ts';
+
+export interface LiveRuntime extends RuntimeClient {proclamation(path:string):Promise<Response>}
+export const defaultLivePolicy:LiveOfficePolicy={cadence:'800',companions:true,authority:'factor-resonance-v1',roll:false,hovering:true,heists:true,flights:true,races:true,runtime:'browser',engine:'auto'};
+/** Logical time and business ownership have no dependency on DOM, focus or rendering. */
+export class LiveOfficeEngine {
+ readonly incidents=new OfficeIncidentCoordinator();
+ readonly heist=new HeistCoordinator(this.incidents);
+ readonly flight=new FlightCoordinator(this.incidents);
+ readonly race=new RaceCoordinator(this.incidents);
+ readonly estate:RelocationCoordinator;
+ private evidence:LiveCompanionEvidence;
+ private sequence=0;private generation=0;private status:LiveOfficeSnapshot['status']='idle';private paused=false;private reveal=false;private stepCredit=false;
+ private policy={...defaultLivePolicy};private mandate='15';private cue?:OfficeCue;private previous?:ObservedOfficeStep;private stepIndex=0;private stepCount=0;private observed=0;private error?:string;private design?:OfficeDesign;
+ private packet?:ExecutionPacket;private headers:Record<string,string>={};private folios:Folio[]=[];private finds:Discovery[]=[];private points:PointsEvent[]=[];
+ private recent:Discovery[]=[];private appointments=0n;private nextRace=BigInt(racePolicy.firstAppointments);private raceSequence=0n;private pendingRace?:readonly RaceActor[];
+ private waiters=new Set<()=>void>();private now=0;private lastNow?:number;private advanceMs=0;
+ private commands=new Map<string,string>();private listeners=new Set<(event:LiveOfficeEvent)=>void>();
+ private runId?:string;private through='0';
+ readonly session:string;private readonly runtime:LiveRuntime;readonly scoring:EnterpriseScoringService;readonly discoveries:LiveDiscoveryLedger;
+ constructor(session:string,runtime:LiveRuntime,scoring:EnterpriseScoringService,layout:EstateLayout=foundingEstate,discoveries=new LiveDiscoveryLedger(),design?:OfficeDesign){
+  this.discoveries=discoveries;this.session=session;this.runtime=runtime;this.scoring=scoring;
+  const initial=scoring.snapshot();this.runId=initial.current?.id;this.through=initial.current?.verification.through||'0';this.mandate=initial.current?.verification.mandate||'15';this.design=design;
+  this.estate=new RelocationCoordinator(layout);this.evidence=new LiveCompanionEvidence(runtime);
+  this.estate.subscribe(event=>{if(event.kind==='committed')this.race.relocated();});
+  new OfficeScoringCore(scoring,this.flight,this.heist,this.race,this.estate);
+  const publishScore=()=>{const points=this.points;this.points=[];const state=scoring.snapshot();this.runId=state.current?.id;this.through=state.current?.verification.through||'0';this.emit({kind:'score',state,points,pending:String(scoring.pendingPoints)});};
+  scoring.subscribePoints(event=>{this.points.push(event);if(event.kind==='pending')queueMicrotask(()=>{if(this.points.length)publishScore();});});
+  scoring.subscribe(publishScore);
+ }
+ subscribe(listener:(event:LiveOfficeEvent)=>void){this.listeners.add(listener);return()=>this.listeners.delete(listener);}
+ private emit(event:LiveOfficeEvent){for(const listener of this.listeners)listener(event);}
+ snapshot():LiveOfficeSnapshot{return {protocol:1,session:this.session,sequence:this.sequence,run:this.runId,mandate:this.mandate,through:this.through,status:this.status,paused:this.paused,policy:this.policy,cue:this.cue,stepIndex:this.stepIndex,stepCount:this.stepCount,observed:this.observed,error:this.error,heist:this.heist.snapshot,flight:this.flight.snapshot,race:this.race.snapshot,heistRecords:this.heist.records,flightRecords:this.flight.records,raceRecords:this.race.records,layout:this.estate.current,relocation:this.estate.relocation,design:this.design};}
+ joined():Extract<LiveOfficeEvent,{kind:'joined'}>{return {kind:'joined',snapshot:this.snapshot(),score:this.scoring.snapshot(),pending:String(this.scoring.pendingPoints),discoveries:this.discoveries.snapshot(),folios:this.folios,finds:this.finds,packet:this.packet,headers:this.headers};}
+ private publish(){this.sequence++;this.emit({kind:'snapshot',snapshot:this.snapshot()});}
+ /** A late callback reconciles the same active incident once, without synthesizing old scenes. */
+ tick(now:number){
+  this.advanceMs=this.lastNow===undefined?0:Math.max(0,now-this.lastNow);this.lastNow=now;this.now=now;
+  const allow=!this.paused;
+  this.estate.advance(now,allow);
+  this.heist.advance(now,allow&&!this.estate.moving);this.flight.advance(now,allow&&!this.estate.moving);this.race.advance(now,allow&&!this.estate.moving);
+  for(const resolve of this.waiters)resolve();this.waiters.clear();
+  if(this.status==='running'||this.status==='requesting'||this.incidents.active||this.estate.moving)this.publish();
+ }
+ private wait(){return new Promise<void>(resolve=>this.waiters.add(resolve));}
+ private current(generation:number){return generation===this.generation;}
+ private async unheld(generation:number){while(this.current(generation)&&(this.incidents.active||this.estate.moving||this.paused&&!this.stepCredit))await this.wait();return this.current(generation);}
+ command(command:LiveOfficeCommand):boolean{
+  if(command.session!==this.session)return this.reject(command,'This command belongs to another office session.');
+  const prior=this.commands.get(command.id);if(prior!==undefined)return prior==='accepted';
+  const run=this.runId;
+  if(command.run!==run)return this.reject(command,'The run changed before this action arrived.');
+  const action=command.action;
+  this.commands.set(command.id,'accepted');while(this.commands.size>2048)this.commands.delete(this.commands.keys().next().value!);
+  try{
+   switch(action.kind){
+    case 'start':
+     if(!/^(0|[1-9][0-9]*)$/.test(action.mandate)||action.mandate.length>10000)throw Error('A mandate must be a non-negative decimal integer.');
+     this.estate.finish();this.estate.restore(action.layout);this.start(action.mandate,action.policy,readDesign(action.design));break;
+    case 'pause':this.tick(this.now);this.paused=action.value;this.heist.advance(this.now,false);this.flight.advance(this.now,false);this.race.advance(this.now,false);this.estate.advance(this.now,false);break;
+    case 'stop':this.stop('stopped');break;
+    case 'reveal':this.reveal=true;this.paused=false;this.policy={...this.policy,hovering:false};this.incidents.finish('skipped');break;
+    case 'step':if(this.paused&&!this.incidents.active&&!this.estate.moving)this.stepCredit=true;break;
+    case 'policy':this.policy={...this.policy,...action.policy};if(!this.policy.flights)this.flight.finish('disabled');if(!this.policy.heists)this.heist.finish('disabled');if(!this.policy.races)this.race.finish('disabled');break;
+    case 'incident':{
+     const model=this[action.model];if(model.snapshot?.id!==action.incident)throw Error('That incident has already ended.');
+     const allowed={heist:['intercept','follow','recover','finish'],flight:['turn','destination','land','finish'],race:['support','chooseRoute','chooseHandoff','finish']};
+     if(!allowed[action.model].includes(action.method)||this.estate.moving)throw Error('This incident action is unavailable.');
+     const method=(model as unknown as Record<string,(...args:unknown[])=>unknown>)[action.method];method.apply(model,action.args);break;
+    }
+    case 'estate':this.estate[action.method]();break;
+    case 'design':this.design=readDesign(action.design);this.incidents.designEditing=action.editing;break;
+    case 'inspect':this.scoring.inspect(action.category,action.identity);break;
+   }
+   this.publish();return true;
+  }catch(error){return this.reject(command,(error as Error).message);}
+ }
+ private reject(command:LiveOfficeCommand,reason:string){this.commands.set(command.id,reason);while(this.commands.size>2048)this.commands.delete(this.commands.keys().next().value!);this.emit({kind:'rejected',id:command.id,reason});return false;}
+ private stop(status:'stopped'|'interrupted'|'replaced'){
+  ++this.generation;this.incidents.finish('cancelled');this.estate.finish();this.scoring.finish(status);this.status=status==='replaced'?'stopped':status;this.paused=false;this.discoveries.finish(status==='replaced');this.emit({kind:'discoveries',state:this.discoveries.snapshot()});
+  for(const resolve of this.waiters)resolve();this.waiters.clear();this.publish();
+ }
+ private start(mandate:string,policy:LiveOfficePolicy,design:OfficeDesign){
+  this.stop('replaced');const generation=++this.generation;this.mandate=mandate;this.policy={...policy};this.design=design;this.reveal=false;this.paused=false;this.stepCredit=false;this.cue=undefined;this.previous=undefined;this.error=undefined;this.packet=undefined;this.folios=[];this.finds=[];this.recent=[];this.observed=0;this.appointments=0n;this.nextRace=BigInt(racePolicy.firstAppointments);this.pendingRace=undefined;this.raceSequence=0n;
+  this.incidents.begin(mandate);this.scoring.begin(mandate,policy.authority,{runtime:policy.runtime,engine:policy.engine,companions:String(policy.companions),flights:String(policy.flights),heists:String(policy.heists),races:String(policy.races)});this.discoveries.begin(this.scoring.runId!);this.status='requesting';this.publish();
+  void this.produce(generation).catch(error=>{if(!this.current(generation))return;this.error=(error as Error).message;this.stop('interrupted');});
+ }
+ private async produce(generation:number){
+  let start=1n;const limit=BigInt(this.mandate),stream=limit>1000n;
+  do{
+   if(!await this.unheld(generation))return;
+   const count=stream?Number(limit-start+1n<100n?limit-start+1n:100n):Number(limit),began=performance.now();
+   const answer=await this.runtime.proclamation(stream?`/fizzbuzz/window?start=${start}&count=${count}`:`/fizzbuzz?limit=${limit}`);
+   const packet=await readProclamation(answer);if(!this.current(generation))return;
+   if(!answer.ok)throw Error(`Proclamation desk returned ${answer.status}. No second request was submitted.`);
+   const lines=packet.text?packet.text.trimEnd().split(/\r?\n/):[];if(lines.length!==count)throw Error('The response did not contain the authorized number of lines.');
+   this.packet=packet;this.headers=Object.fromEntries(answer.headers);this.status='running';
+   this.scoring.receive(scoringEvidence(packet.work,String(start),lines.length,this.mandate));
+   this.emit({kind:'packet',run:this.scoring.runId!,packet,headers:this.headers,latency:performance.now()-began});this.publish();
+   const envelope=observationEnvelope(packet,String(start),lines.length);
+   if(!await this.play(planOfficeSteps(envelope.prefix,{id:`${this.scoring.runId}:${start}:prefix`,previous:this.previous}),generation))return;
+   const fast=this.reveal||!this.policy.hovering&&Number(this.policy.cadence)===0;
+   if(fast&&lines.length){
+    const folios=lines.map((text,i):Folio=>({ordinal:String(start+BigInt(i)),text,events:envelope.groups.get(String(start+BigInt(i)))||[],cache:packet.cache,runtime:packet.runtime,recorded:packet.recorded}));
+    const authority=this.policy.companions?this.policy.authority:undefined;let finds:Discovery[]=[];
+    await this.scoring.disclose(String(start),lines,authority,async()=>finds=await this.evidence.load(String(start),lines,this.mandate,authority!));if(!this.current(generation))return;
+    this.folios=[...this.folios,...folios].slice(-1000);this.finds=[...this.finds,...finds].slice(-100);this.discoveries.remember(finds);this.emit({kind:'discoveries',state:this.discoveries.snapshot()});this.emit({kind:'disclosed',run:this.scoring.runId!,folios,finds});this.publish();
+   }
+   for(let i=0;!fast&&i<lines.length;i++){
+    if(!await this.unheld(generation))return;
+    const ordinal=String(start+BigInt(i)),folio:Folio={ordinal,text:lines[i],events:envelope.groups.get(ordinal)||[],cache:packet.cache,runtime:packet.runtime,recorded:packet.recorded};
+    let disclosed=false;const disclose=async()=>{if(disclosed||!this.current(generation))return;disclosed=true;await this.discloseFolio(folio,generation);};
+    if(!await this.play(planFolio(folio,this.scoring.runId+':'+ordinal,this.previous),generation,disclose))return;
+    await disclose();if(!this.current(generation))return;
+    if(i+1<lines.length){if(!await this.unheld(generation))return;}else{while(this.current(generation)&&(this.incidents.active||this.estate.moving))await this.wait();if(!this.current(generation))return;}
+    if(i+1<lines.length&&!this.policy.hovering&&!this.reveal&&Number(this.policy.cadence)>0){let elapsed=0;while(elapsed<Number(this.policy.cadence)){await this.wait();if(!this.current(generation))return;if(!this.paused)elapsed+=this.advanceMs;}}
+   }
+   if(!await this.play(planOfficeSteps(envelope.suffix,{id:`${this.scoring.runId}:${start}:suffix`,previous:this.previous}),generation))return;
+   start+=BigInt(lines.length);
+  }while(stream&&start<=limit&&this.current(generation));
+  while(this.current(generation)&&(this.incidents.active||this.estate.moving))await this.wait();if(!this.current(generation))return;
+  this.status='completed';this.scoring.finish('completed');this.discoveries.finish();this.emit({kind:'discoveries',state:this.discoveries.snapshot()});this.publish();
+ }
+ private async discloseFolio(folio:Folio,generation:number){
+  const authority=this.policy.companions?this.policy.authority:undefined;let finds:Discovery[]=[];
+  await this.scoring.disclose(folio.ordinal,[folio.text],authority,async()=>finds=await this.evidence.load(folio.ordinal,[folio.text],this.mandate,authority!));
+  if(!this.current(generation))return;
+  this.folios.push(folio);if(this.folios.length>1000)this.folios.shift();this.finds.push(...finds);this.finds=this.finds.slice(-100);
+  this.discoveries.remember(finds);this.emit({kind:'discoveries',state:this.discoveries.snapshot()});
+  this.emit({kind:'disclosed',run:this.scoring.runId!,folios:[folio],finds});
+  for(const d of finds)this.appoint(d);this.raceBoundary(folio.ordinal);this.publish();
+ }
+ private async play(steps:ObservedOfficeStep[],generation:number,disclose?:()=>Promise<void>){
+  this.stepCount=steps.length;
+  for(const [index,step]of steps.entries()){
+   if(!this.current(generation))return false;if(!this.policy.hovering||this.reveal){this.previous=step;this.cue=cueAt(step,stepDuration(step));if(step.publication)await disclose?.();continue;}
+   if(!await this.unheld(generation))return false;
+   this.stepIndex=index;let elapsed=0;this.cue=cueAt(step,0);this.publish();
+   while(elapsed<stepDuration(step)){
+    await this.wait();if(!this.current(generation))return false;
+    if(!this.policy.hovering||this.reveal){elapsed=stepDuration(step);break;}
+    if(this.incidents.active||this.estate.moving||this.paused&&!this.stepCredit)continue;
+    const rate=officeCadenceRate(this.policy.cadence);
+    // Fast mode remains legible, independent of the renderer's frame acknowledgements.
+    elapsed=this.stepCredit?stepDuration(step):Math.min(stepDuration(step),elapsed+this.advanceMs*(rate===Infinity?12:rate));
+    this.cue=cueAt(step,elapsed);
+   }
+   this.stepCredit=false;this.cue=cueAt(step,stepDuration(step));this.previous=step;
+   if(step.source==='recorded')this.scoring.observeWork(step.event,step.id);
+   if(step.publication)await disclose?.();if(!this.current(generation))return false;
+   this.observed++;this.publish();
+  }
+  return this.current(generation);
+ }
+ private appoint(d:Discovery){
+  this.recent.push(d);this.recent=this.recent.slice(-100);this.appointments++;
+  if(!this.policy.hovering||this.reveal)return;
+  const ordinal=d.assignment.ordinal,cast=[d,...this.recent.slice().reverse()].filter((p,i,all)=>p.strategy===d.strategy&&all.findIndex(a=>a.companion.id===p.companion.id)===i).slice(0,3).map(p=>p.companion);
+  this.incidents.flightsAvailable=this.policy.flights;
+  if(this.policy.heists&&heistEligible(ordinal)&&this.incidents.admits('heist',ordinal)&&this.heist.start(planHeist(this.mandate,ordinal,d.strategy,cast)))this.incidents.record('heist',ordinal);
+  if(this.policy.flights&&flightEligible(ordinal)&&this.incidents.admits('flight',ordinal)&&this.flight.start(planFlight(this.mandate,ordinal,d.assignment.flavor,d.strategy,cast)))this.incidents.record('flight',ordinal);
+  if(this.policy.races&&!this.pendingRace&&this.appointments>=this.nextRace&&cast.length>=2){this.pendingRace=cast;this.incidents.requestRace();}
+ }
+ private raceBoundary(ordinal:string){
+  if(!this.pendingRace||!this.policy.races||!this.policy.hovering||!this.incidents.admits('race',ordinal))return;
+  if(this.race.start(planRace(this.mandate,ordinal,this.pendingRace))){this.incidents.record('race',ordinal);this.pendingRace=undefined;this.nextRace=this.appointments+raceInterval(this.mandate,++this.raceSequence);}
+ }
+}

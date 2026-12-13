@@ -5,7 +5,15 @@ import {SoundRecognition} from './sound-recognition';
 import {officeEstate} from './office-estate';
 import {ChairRaceDesk,setRacePaused} from './office-race';
 import {officeIncidents} from './office-incidents';
-import {PaperAviationDesk} from './office-flight';
+import {PaperAviationDesk,setFlightPaused} from './office-flight';
+import {officeDesign} from './office-design';
+import {attachLiveOffice,liveRunning} from './office-live-state';
+import type {LiveOfficeSnapshot,LiveOfficeEvent} from './live-office-protocol';
+import {scoringStorageKey,cabinetStorageKey} from './scoring-service';
+import {productionSound} from './sound-office-model';
+import {discoveryStore,provisionalDiscoveryPrefix} from './discovery-store';
+import {encodeDiscoveries} from './discovery-model';
+import type {LiveDiscoveries} from './live-office-discoveries';
 import {StampHeistDesk,setHeistPaused} from './office-heist';
 import {OfficeTourDesk} from './office-tour';
 import {OfficeSupervisionDesk} from './office-supervision';
@@ -20,7 +28,7 @@ import {initializePointsPreference} from './points-preference';
 import {scoringEvidence} from './scoring-evidence';
 import {parseMandate,autocorrectMandate,addOrdinals,windowCount,chooseMagnitudeWarning,type MandateInteger} from './mandate-input';
 import {trackUsage} from './telemetry';
-import { request, config,proclamation } from './runtime';
+import { request, config,proclamation,liveConnection,scope } from './runtime';
 import {byId,setText} from './dom';
 import {PersonnelProceedings,type PersonnelDossier} from './onboarding';
 import {ExecutiveChronicle,readProclamation,type Folio,type ExecutionPacket} from './chronicle';
@@ -63,10 +71,12 @@ const supervision=new OfficeSupervisionDesk({reading:()=>reading,paused:()=>paus
 officeEstate.subscribe(event=>{if(event.kind!=='progress'){wakeReading?.();}});
 const reorganizationPanels=[new ReorganizationPanel(byId('supervision-reorganization')),new ReorganizationPanel(byId('office-reorganization'))];
 const companions=new CompanionDesk({remember:discovery=>{if(productionActive&&activityMode==='mandate')recognition?.remember(discovery);office.remember(discovery);supervision.remember(discovery);workspace?.remember(discovery);aviation?.remember(discovery);heists?.remember(discovery);},clearCompanions:()=>{office.clearCompanions();supervision.clearCompanions();workspace?.clearCompanions();heists?.clear();aviation?.clear();races?.clear();},authorityHeld:()=>officeIncidents.active||officeEstate.moving,subscribeAuthority:listener=>{officeIncidents.subscribe(listener);officeEstate.subscribe(event=>{if(event.kind!=='progress')listener();});}});
-const portfolio=new PortfolioDesk();
+const portfolio=new PortfolioDesk(!liveConnection);
+if(liveConnection){portfolio.presenter((category,identity)=>liveConnection!.command({kind:'inspect',category,identity}));if(liveConnection.joined)portfolio.present(liveConnection.joined.score);}
 recognition=new SoundRecognition(portfolio);
+if(liveConnection)highScoreDesk().publicationAuthority(()=>liveConnection!.publisher);
 highScoreDesk().attach(portfolio);
-new OfficeScoringAdapter(portfolio);
+if(!liveConnection)new OfficeScoringAdapter(portfolio);
 const scoreFeedback=new ScoreFeedbackView(portfolio);
 const releasePointGains=portfolio.subscribePoints(event=>{recognition?.points(event);scoreFeedback.event(event);supervision.points(event);office.points(event);});
 window.addEventListener('pagehide',event=>{if(!event.persisted){releasePointGains();scoreFeedback.dispose();}});
@@ -113,18 +123,20 @@ function readingControls() {
   revealButton.textContent = activityMode==='replay'?'Reveal completed proceedings':streaming ? 'Waive disclosure delays' : 'Reveal complete output';
   pauseButton.setAttribute('aria-disabled', String(!reading));
   revealButton.setAttribute('aria-disabled', String(!reading));
-  playbackIcon(pauseButton,paused?'play':'pause',paused?'Resume reading':'Pause reading');
+  playbackIcon(pauseButton,paused?'play':'pause',paused?'Resume run':'Pause run');
   pauseButton.setAttribute('aria-pressed',String(paused));
   if(supervision.enabled)revealButton.textContent='Restore autonomy and reveal output';
   supervision.syncControls();
 }
 function setReadingPaused(value:boolean){
+  if(liveConnection&&liveRunning()){liveConnection.command({kind:'pause',value});return;}
   if (!reading) return;
   if(paused===value)return;
   paused = value;
   demoSound().setPaused(value);soundCue(value?'mandate-paused':'mandate-resumed',undefined,'ui');
   setHeistPaused(value);
   setRacePaused(value);
+  setFlightPaused(value);
   const office=supervision.enabled?byId('supervision-current').querySelector('strong')?.textContent:undefined;
   setText('run-status', office?'Observation '+(paused?'paused':'resumed')+' · '+office:paused ? 'Ceremonial reading paused. Resume or reveal the complete output when ready.' : 'Ceremonial reading resumed.');
   readingControls();
@@ -132,10 +144,11 @@ function setReadingPaused(value:boolean){
 }
 pauseButton.addEventListener('click',()=>setReadingPaused(!paused));
 revealButton.addEventListener('click', () => {
+  if(liveConnection&&liveRunning()){liveConnection.command({kind:'reveal'});return;}
   if (!reading) return;
   supervision.disable();
   demoSound().setPaused(false);
-  revealAll = true; paused = false;setHeistPaused(false);setRacePaused(false); wakeReading?.();
+  revealAll = true; paused = false;setHeistPaused(false);setRacePaused(false);setFlightPaused(false); wakeReading?.();
 });
 speedControl.addEventListener('change', () => wakeReading?.());
 function followLatest() { if (followOutput.checked) byId('output').scrollTop = byId('output').scrollHeight; }
@@ -175,6 +188,7 @@ function validateLimit() {
  limitInput.removeAttribute('aria-invalid');setText('limit-error','');return limit;
 }
 stopButton.addEventListener('click',()=>{
+ if(liveConnection&&liveRunning()){liveConnection.command({kind:'stop'});return;}
  if(!reading)return;
  heists?.cancel();aviation?.cancel();races?.cancel();
  (officeEstate.finish(),++mandateSequence);reading=false;streaming=false;paused=false;finishProduction('stopped');wakeReading?.();readingControls();
@@ -320,6 +334,7 @@ async function runMandate(event: Event) {
   event.preventDefault();
   const limit = validateLimit();
   if (limit === null) return;
+  if(liveConnection){workspace!.commitDraft(String(limit));demoSound().begin();liveConnection.command({kind:'start',mandate:String(limit),policy:{...workspace!.live(),runtime:config.mode,engine:config.engine||'auto'},layout:officeEstate.current,design:officeDesign.approved});return;}
   const sequence = ++mandateSequence;
   demoSound().begin();
   heists?.cancel();aviation?.cancel();races?.cancel();officeEstate.finish();
@@ -417,6 +432,77 @@ function stepPersonnel(){
  setText('run-status','Inspecting completed execution: '+Math.min(inspection.index,inspection.folios.length)+' of '+inspection.folios.length+' retained ordinals. Numerical output is retained.');
 }
 
+let applyingLive=false;
+function installLiveView(){
+ const connection=liveConnection;if(!connection)return;
+ attachLiveOffice(connection);
+ let run:string|undefined,policyKey='',lastState='',lastSound='',lastSnapshot:LiveOfficeSnapshot|undefined;
+ const showPacket=(packet:ExecutionPacket,headers:Record<string,string>,latency?:number)=>{
+  receivedPacket=packet;chronicle.receive(packet);office.receive(packet);precedent.mandate(packet.precedent,packet.cache);setText('cache-result',packet.cache);setText('trace-result',headers['x-slopbuzz-trace-id']||'UNAVAILABLE');if(latency!==undefined)setText('latency',Math.round(latency)+' ms');
+  const record=personnel.responseRecord(new Response(packet.text,{headers}));if(record){personnel.prepare(record);personnel.disclose(7);}
+ };
+ const showFolios=(folios:readonly Folio[],finds:Parameters<CompanionDesk['present']>[1])=>{
+  if(!folios.length)return;
+  const output=byId('output');if(output.dataset.liveRun!==run){output.dataset.liveRun=run;output.textContent='';}
+  for(const f of folios)output.append(document.createTextNode(f.text+'\n'));while(output.childNodes.length>1000)output.firstChild!.remove();
+  chronicle.discloseFolios(folios);office.disclose(currentLimit,folios);companions.present(folios,finds);workspace!.disclosed(folios.at(-1));followLatest();
+  const through=folios.at(-1)!.ordinal;setText('output-count',through+' of '+currentLimit+' lines');lastPlayback={kind:'mandate',folios:chronicle.records,limit:currentLimit,packet:receivedPacket,personnel:personnel.record};personnel.setPlaybackAvailable(true);
+ };
+ const showSnapshot=(s:LiveOfficeSnapshot,announceAudio=true)=>{
+  lastSnapshot=s;document.body.dataset.liveSession=s.session;document.body.dataset.liveRun=s.run||'';document.body.dataset.liveSequence=String(s.sequence);document.body.dataset.liveThrough=s.through;document.body.dataset.liveStatus=s.status;
+  if(!s.run)return;
+  applyingLive=true;
+  try{
+   if(run!==s.run){run=s.run;++mandateSequence;wakeReading?.();currentLimit=s.mandate;activityMode='mandate';lastPlayback=undefined;receivedPacket=undefined;chronicle.begin(currentLimit);office.begin(currentLimit);supervision.begin(currentLimit);companions.reset(currentLimit);byId('output').textContent='';byId('output').dataset.liveRun=run;policyKey='';if(announceAudio){demoSound().begin();soundCue('mandate-authorized',run+':start','ui');}}
+   const nextPolicy=JSON.stringify(s.policy);if(nextPolicy!==policyKey){policyKey=nextPolicy;workspace!.presentRun(s.mandate,s.policy);}
+   reading=productionActive=['running','requesting'].includes(s.status);paused=s.paused;demoSound().setPaused(s.paused);streaming=BigInt(s.mandate)>1000n;
+   if(announceAudio&&lastState!==s.status){if(s.status==='completed')soundCue(s.mandate==='0'?'mandate-zero-completed':'mandate-completed',s.run+':finish','ui');else if(s.status==='stopped')soundCue('mandate-stopped',s.run+':finish','ui');else if(s.status==='interrupted')soundCue('runtime-request-failed',s.run+':finish','ui');}
+   if(lastState!==s.status){lastState=s.status;if(s.status==='completed'){chronicle.finish(s.mandate==='0');office.complete(s.mandate==='0');setText('run-status','Mandate complete. '+s.through+' lines disclosed.');if(s.mandate==='0')byId('output').textContent='The zero-number mandate produces no lines.';}if(s.status==='stopped')setText('run-status','Proceedings stopped. Already disclosed lines remain visible.');if(s.status==='interrupted')setText('run-status',s.error||'The live run was interrupted. Its saved evidence is retained.');}
+   office.presentLive(s);supervision.presentLive(s);readingControls();
+   playbackIcon(pauseButton,s.paused?'play':'pause',s.paused?'Resume run':'Pause run');stopButton.setAttribute('aria-label','Stop run');
+   if(s.status!=='requesting'){runButton.removeAttribute('aria-disabled');byId('output').removeAttribute('aria-busy');}
+   const cue=s.cue;if(cue&&cue.work===1&&lastSound!==cue.step.id){lastSound=cue.step.id;if(announceAudio)soundCue(productionSound(cue.step),s.run+':'+cue.step.id,'production');}
+  }finally{applyingLive=false;}
+ };
+ let latestDiscoveries:LiveDiscoveries|undefined;
+ const discoveryKey=provisionalDiscoveryPrefix+'live:'+encodeURIComponent(scope);
+ const showDiscoveries=(state:LiveDiscoveries)=>{latestDiscoveries=state;if(!connection.publisher)return;try{if(state.run)localStorage.setItem(discoveryKey,encodeDiscoveries(state.provisional));else localStorage.removeItem(discoveryKey);discoveryStore().remember(state.settled);discoveryStore().reconcile();}catch{}};
+ const publisher=()=>{document.body.dataset.liveAudio=String(connection.audio);document.body.dataset.livePublisher=String(connection.publisher);highScoreDesk().publicationAuthority(()=>connection.publisher);if(connection.publisher)try{const state=portfolio.snapshot();localStorage.setItem(scoringStorageKey,JSON.stringify({current:state.current,saved:state.saved}));localStorage.setItem(cabinetStorageKey,JSON.stringify(state.cabinet));}catch{}if(latestDiscoveries)showDiscoveries(latestDiscoveries);document.dispatchEvent(new Event('live-audio-change'));};
+ publisher();
+ connection.subscribe(event=>{
+  if(event.kind==='presenter'){publisher();return;}
+  if(event.kind==='joined'){
+   // A suspended tab can reattach to the same run. Replace its archive instead
+   // of appending the bounded catch-up window a second time.
+   if(run&&run===event.snapshot.run){chronicle.begin(event.snapshot.mandate);office.begin(event.snapshot.mandate);companions.reset(event.snapshot.mandate);byId('output').textContent='';}
+   showSnapshot(event.snapshot,false);portfolio.present(event.score,[],BigInt(event.pending));showDiscoveries(event.discoveries);if(event.packet)showPacket(event.packet,event.headers);showFolios(event.folios,event.finds);return;
+  }
+  if(event.kind==='discoveries'){showDiscoveries(event.state);return;}
+  if(event.kind==='snapshot'){showSnapshot(event.snapshot);return;}
+  if(event.kind==='score'){
+   portfolio.present(event.state,event.points,BigInt(event.pending));
+   if(connection.publisher)try{localStorage.setItem(scoringStorageKey,JSON.stringify({current:event.state.current,saved:event.state.saved}));localStorage.setItem(cabinetStorageKey,JSON.stringify(event.state.cabinet));}catch{}
+  }else if(event.kind==='packet'&&event.run===run){showPacket(event.packet,event.headers,event.latency);if(event.packet.cache==='HIT')soundCue('runtime-cache-hit',run+':cache','production');}
+  else if(event.kind==='disclosed'&&event.run===run){showFolios(event.folios,event.finds);const last=event.folios.at(-1);if(last&&event.folios.length===1&&(lastSnapshot?.policy.hovering||Number(lastSnapshot?.policy.cadence)>0))soundCue(last.text==='Fizz'?'output-fizz':last.text==='Buzz'?'output-buzz':last.text==='FizzBuzz'?'output-fizzbuzz':'output-number',run+':output:'+last.ordinal,'output');}
+  else if(event.kind==='rejected')setText('run-status',event.reason);
+ });
+ const updatePolicy=()=>{if(!applyingLive&&liveRunning())connection.command({kind:'policy',policy:workspace!.live()});};
+ for(const id of ['display-speed','executive-hovering','emoji-companions','companion-strategy','stamp-heists','paper-flights','chair-races'])byId(id).addEventListener('change',updatePolicy);
+ byId('supervision-next').addEventListener('click',()=>{if(liveRunning())connection.command({kind:'step'});});
+ let designKey='';officeDesign.subscribe(()=>{if(applyingLive||!connection.snapshot?.run)return;const key=JSON.stringify([officeDesign.approved,officeDesign.editing]);if(key===designKey)return;designKey=key;connection.command({kind:'design',design:officeDesign.approved,editing:officeDesign.editing});});
+ connection.presenterReady();
+}
+installLiveView();
+function liveTourControls(){
+ const controls=document.createElement('div');controls.className='live-tour-controls';
+ const tour=document.createElement('button');tour.type='button';tour.id='tour-live-office';tour.textContent='Tour live office';tour.addEventListener('click',()=>{workspace!.navigate('facilities');office.openLive();});
+ const link=document.createElement('a');link.id='tour-live-new-tab';link.textContent='Open tour in new tab ↗';link.target='_blank';link.rel='noopener';
+ if(liveConnection){const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('desk','facilities');url.searchParams.set('tour','live');url.searchParams.set('session',liveConnection.session);link.href=url.href;}else{link.setAttribute('aria-disabled','true');link.title='This browser does not allow a shared office session. Tour in this tab.';}
+ controls.append(tour,link);byId('watch-view').parentElement!.after(controls);
+ const notice=liveConnection?.notice||document.documentElement.dataset.liveOfficeUnavailable;if(notice){const message=document.createElement('p');message.className='field-help';message.textContent=notice;controls.append(message);}
+ if(new URL(location.href).searchParams.get('tour')==='live'){workspace!.navigate('facilities');office.openLive();}
+}
+liveTourControls();
 runForm.addEventListener('submit',runMandate);
 document.querySelectorAll<HTMLButtonElement>('[data-limit]').forEach((button) => {
   button.addEventListener('click', () => {

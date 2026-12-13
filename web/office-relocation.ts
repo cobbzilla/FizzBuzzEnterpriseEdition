@@ -1,4 +1,5 @@
 import {officeEstate} from './office-estate';
+import {liveOffice} from './office-live-state';
 import {PresentationScheduler} from './presentation-scheduler';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 function visible(){
@@ -12,4 +13,5 @@ officeEstate.subscribe(event=>{if(event.kind==='staged')scheduler.request(tick);
 for(const event of ['visibilitychange','site-page-change','demo-desk-change','demo-watch-layout','office-fullscreen-change'])document.addEventListener(event,()=>scheduler.refresh());
 reduced.addEventListener('change',()=>{if(reduced.matches)officeEstate.finish();});
 addEventListener('pagehide',()=>{scheduler.cancel();officeEstate.finish();},{once:true});
-export function requestReorganization(){officeEstate.request();if(reduced.matches)officeEstate.finish();}
+export function requestReorganization(){if(liveOffice.connection&&liveOffice.snapshot?.run){liveOffice.connection.command({kind:'estate',method:reduced.matches?'reorganize':'request'});return;}officeEstate.request();if(reduced.matches)officeEstate.finish();}
+export function finishReorganization(){if(liveOffice.connection&&liveOffice.snapshot?.run)liveOffice.connection.command({kind:'estate',method:'finish'});else officeEstate.finish();}

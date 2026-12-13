@@ -1,20 +1,21 @@
 import {RaceCoordinator,planRace,racePersonality,racePolicy,raceInterval,type RaceActor,type RaceRoute,type RaceHandoff} from './office-race-model.ts';
+import {liveIncident,liveRunning} from './office-live-state';
 import {officeIncidents} from './office-incidents';
 import {officeEstate} from './office-estate';
 import {PresentationScheduler} from './presentation-scheduler';
 import {node} from './companion-story';
 import type {Discovery} from './discovery-model';
-export const officeRace=new RaceCoordinator(officeIncidents);
+export const officeRace=liveIncident('race',new RaceCoordinator(officeIncidents));
 let paused=false;
 const visible=()=>!document.hidden&&document.body.dataset.sitePage==='demo'&&!document.querySelector('dialog[open]:not(#office-fullscreen)')&&[...document.querySelectorAll<HTMLElement>('.race-panel[data-active]')].some(p=>{const r=p.getBoundingClientRect();return !p.closest('[inert]')&&r.width>0&&r.bottom>0&&r.top<innerHeight;});
 const scheduler=new PresentationScheduler(visible);
 export function setRacePaused(value:boolean){officeRace.advance(performance.now(),false);paused=value;scheduler.refresh();}
 export function actOnRace(action:()=>void){if(!officeEstate.moving&&visible())action();}
-function tick(now:number){officeRace.advance(now,!paused&&!officeEstate.moving&&visible());if(officeRace.active)scheduler.request(tick);}
+function tick(now:number){if(liveRunning())return;officeRace.advance(now,!paused&&!officeEstate.moving);if(officeRace.active)scheduler.request(tick);}
 officeRace.subscribe(()=>{if(officeRace.active)scheduler.request(tick);else scheduler.cancel();});
 officeEstate.subscribe(event=>{if(event.kind==='staged')officeRace.advance(performance.now(),false);if(event.kind==='committed')officeRace.relocated();});
 for(const event of ['visibilitychange','site-page-change','demo-desk-change','office-fullscreen-change','score-dialog-change'])document.addEventListener(event,()=>{officeRace.advance(performance.now(),false);scheduler.refresh();});
-addEventListener('pagehide',()=>{scheduler.cancel();officeRace.finish('cancelled');},{once:true});
+addEventListener('pagehide',()=>{scheduler.cancel();if(!liveRunning())officeRace.finish('cancelled');},{once:true});
 
 /** Only ordered, scored appointments enter this desk; presentation replays never do. */
 export class ChairRaceDesk {

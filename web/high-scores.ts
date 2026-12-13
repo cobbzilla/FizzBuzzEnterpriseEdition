@@ -62,7 +62,7 @@ export class HighScoreDesk {
  private invoker?:HTMLElement;private mode:'board'|'invite'|'settings'='board';private widget?:string;private token='';private challengeLoading?:Promise<void>;private requestBusy=false;private rendering=false;
  private pageView?:RankingView;private interval:ReturnType<typeof setInterval>;
  private restoreFocus=true;
- private trophyOfferRun?:string;
+ private trophyOfferRun?:string;private mayInvite=()=>true;
  private lastClientError='';private verificationPromise?:Promise<string>;private challengeHost?:HTMLElement;private serverClockOffset=0;private lastStandingAsOf='';
  constructor(){
   let storage:Storage|undefined;try{storage=localStorage;}catch{}
@@ -107,8 +107,9 @@ export class HighScoreDesk {
   this.client.setVerification(()=>this.challenge());this.mountPage();void this.client.start();
  }
  attach(scoring:EnterpriseScoringService){this.client.attach(scoring);}
+ publicationAuthority(allow:()=>boolean){this.mayInvite=allow;this.client.publicationAuthority(allow);}
  private mountPage(){const host=document.getElementById('high-scores-list');if(host&&this.pageView?.host!==host)this.pageView=new RankingView(host,this.client);if(host?.getClientRects().length)void this.pageView!.refresh();this.render();}
- private qualifiesForInvitation(){const s=this.client.state;if(s.choice!=='undecided'||!s.enabled||s.stale||!s.current)return false;return Object.values(s.personal?.standings||{'all-time':s.personal?.entry}).some(e=>e?.runId===s.current!.id&&e.rank<=1000)||s.qualification?.runId===s.current.id&&!!(s.qualification.qualifiesAny??s.qualification.qualifies);}
+ private qualifiesForInvitation(){const s=this.client.state;if(!this.mayInvite()||s.choice!=='undecided'||!s.enabled||s.stale||!s.current)return false;return Object.values(s.personal?.standings||{'all-time':s.personal?.entry}).some(e=>e?.runId===s.current!.id&&e.rank<=1000)||s.qualification?.runId===s.current.id&&!!(s.qualification.qualifiesAny??s.qualification.qualifies);}
 
  private open(mode:'board'|'invite'|'settings',invoker?:HTMLElement){
   if(mode==='board')this.boardView.select(isScoreboard(invoker?.dataset.scoreboard)?invoker.dataset.scoreboard:selectedBoard(false));

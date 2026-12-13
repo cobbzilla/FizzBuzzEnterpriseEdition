@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type {OfficeDiagnostics} from '../web/office-world';
 
 const errors=new WeakMap<Page,string[]>();
-test.beforeEach(async({page},info)=>{errors.set(page,[]);page.on('pageerror',e=>errors.get(page)!.push(e.message));await page.route('**/runtime-config.json',async route=>{const r=await route.fetch();await route.fulfill({json:{...await r.json(),engine:info.project.metadata.engine}});});});
+test.beforeEach(async({page},info)=>{errors.set(page,[]);page.on('pageerror',e=>errors.get(page)!.push(e.message));page.on('console',m=>{if(m.text().startsWith('Office graphics fallback:'))console.log(m.text());});await page.route('**/runtime-config.json',async route=>{const r=await route.fetch();await route.fulfill({json:{...await r.json(),engine:info.project.metadata.engine}});});});
 test.afterEach(async({page})=>{expect(errors.get(page)).toEqual([]);});
 async function reception(page:Page){await page.goto('/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');}
 async function enable(page:Page,n='1'){await demoAction(page,'fill','#limit',n);await demoAction(page,'check','#executive-hovering');}

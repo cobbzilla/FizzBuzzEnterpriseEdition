@@ -28,7 +28,7 @@ export async function serve(request:Request,env:Env,fetchOrigin:typeof fetch=fet
  result.set('Cache-Control',recovery?'no-store':immutable?'public, max-age=31536000, immutable':'no-cache');
  if(/^\/full-reset\/(?:index\.html)?$/.test(url.pathname)&&request.method==='GET'&&request.headers.get('Sec-Fetch-Mode')==='navigate'&&request.headers.get('Sec-Fetch-Dest')==='document'&&!request.headers.get('Sec-Purpose')&&!request.headers.get('Purpose'))result.set('Clear-Site-Data','"cache", "cookies"');
  result.set('X-Content-Type-Options','nosniff');result.set('Referrer-Policy','strict-origin-when-cross-origin');
- result.set('Content-Security-Policy',path.endsWith('/runtime-worker.js')?"default-src 'self'; script-src 'self' 'unsafe-eval'; connect-src 'self'":highScoreCSP);
+ result.set('Content-Security-Policy',/\/(?:runtime|live-office)-worker\.js$/.test(path)?"default-src 'self'; script-src 'self' 'unsafe-eval'; connect-src 'self'":highScoreCSP);
  return new Response(request.method==='HEAD'?null:upstream.body,{status:upstream.status,headers:result});
 }
 export default {

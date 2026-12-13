@@ -281,3 +281,10 @@ body:is([data-flight-spotlight=true],[data-incident-spotlight=heist],[data-incid
 
 #design-studio .design-categories button span{overflow-wrap:normal;word-break:normal}
 #design-answer:empty{display:none}
+.office-live-bar{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;padding:.65rem;background:var(--panel,#fff);border:1px solid var(--line,#ccc);border-radius:.6rem;margin-bottom:.6rem}
+.office-live-bar button{min-height:2.5rem;padding:.45rem .65rem}
+.office-live-bar button[aria-pressed="true"]{background:#234c42;color:#fff}
+.office-live-bar p{flex:1 1 16rem;margin:0;font-size:.85rem}
+.live-tour-controls{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.live-tour-controls button,.live-tour-controls a{font-size:.85rem;min-height:2.5rem;display:inline-flex;align-items:center}
+.live-tour-controls a[aria-disabled="true"]{opacity:.65;cursor:default}

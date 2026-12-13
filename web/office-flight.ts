@@ -1,16 +1,19 @@
 import {FlightCoordinator,flightEligible,planFlight,personality} from './office-flight-model.ts';
+import {liveIncident,liveRunning} from './office-live-state';
 import {officeIncidents} from './office-incidents';
 import {officeEstate} from './office-estate';
 import {PresentationScheduler} from './presentation-scheduler';
 import {node} from './companion-story';
 import {rooms,type RoomId} from './office-content';
 import type {Discovery} from './discovery-model';
-export const officeFlight=new FlightCoordinator(officeIncidents);
+export const officeFlight=liveIncident('flight',new FlightCoordinator(officeIncidents));
+let paused=false;
+export function setFlightPaused(value:boolean){officeFlight.advance(performance.now(),false);paused=value;scheduler.refresh();}
 const scheduler=new PresentationScheduler(()=>!document.hidden&&document.body.dataset.sitePage==='demo');
-function tick(now:number){officeFlight.advance(now,!officeEstate.moving);if(officeFlight.active)scheduler.request(tick);}
+function tick(now:number){if(liveRunning())return;officeFlight.advance(now,!paused&&!officeEstate.moving);if(officeFlight.active)scheduler.request(tick);}
 officeFlight.subscribe(()=>{if(officeFlight.active)scheduler.request(tick);else scheduler.cancel();});
 for(const event of ['visibilitychange','site-page-change','demo-desk-change','office-fullscreen-change'])document.addEventListener(event,()=>scheduler.refresh());
-addEventListener('pagehide',()=>{scheduler.cancel();officeFlight.finish('cancelled');},{once:true});
+addEventListener('pagehide',()=>{scheduler.cancel();if(!liveRunning())officeFlight.finish('cancelled');},{once:true});
 export class PaperAviationDesk {
  private mandate='';private active=false;private enabled=true;private latest=0n;private companions=new Map<string,Discovery>();
  constructor(private readonly mayInterrupt:()=>boolean){

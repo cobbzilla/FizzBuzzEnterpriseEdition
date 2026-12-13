@@ -5,7 +5,7 @@ import type {Discovery} from './discovery-model';
 import {RecentAppointments} from './recent-appointments';
 import type {Folio} from './chronicle';
 import {officeEstate} from './office-estate';
-import {requestReorganization} from './office-relocation';
+import {requestReorganization,finishReorganization} from './office-relocation';
 import {officeFullscreen} from './office-fullscreen';
 import {playbackIcon} from './playback-controls';
 import {onDemoPage,openSitePage} from './site-navigation';
@@ -56,7 +56,7 @@ export class DemoWorkspace {
   byId('watch-settings-close').addEventListener('click',()=>{this.settings(false);byId('watch-settings-toggle').focus();});
   byId('watch-settings').addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();this.settings(false);byId('watch-settings-toggle').focus();}});
   byId('watch-reorganize').addEventListener('click',()=>{this.settings(false);requestReorganization();byId('watch-waive').focus({preventScroll:true});});
-  byId('watch-waive').addEventListener('click',()=>{officeEstate.finish();byId('watch-settings-toggle').focus({preventScroll:true});});
+  byId('watch-waive').addEventListener('click',()=>{finishReorganization();byId('watch-settings-toggle').focus({preventScroll:true});});
   byId('watch-settings-toggle').before(byId('watch-waive'));
   byId('watch-settings').append(byId('reveal-all'),byId('follow-output').closest('label')!);
   const ticker=document.createElement('span');ticker.id='watch-latest';byId('observed-mandate').after(ticker);
@@ -106,14 +106,16 @@ export class DemoWorkspace {
   this.show(readDesk(new URL(location.href)),false,false);
  }
  get observing(){return onDemoPage()&&this.desk==='observe';}
+ private seenIncident='';
  private flightSpotlight(){
   const flight=officeFlight.snapshot||officeHeist.snapshot||officeRace.snapshot,kind=officeFlight.snapshot?'flight':officeHeist.snapshot?'heist':'race';
   if(flight){
-   if(this.flightView||!this.committed||!onDemoPage())return;
+   const identity=kind+':'+flight.id;if(this.seenIncident===identity)return;this.seenIncident=identity;
+   if(this.flightView||!this.committed||!onDemoPage()||document.hidden||this.desk!=='observe'||document.querySelector('dialog[open]:not(#office-fullscreen)'))return;
    this.flightView={id:flight.id,kind,desk:this.desk,watch:this.watch.value,manual:this.manualView,settings:!byId('watch-settings').hidden,x:scrollX,y:scrollY,focus:document.activeElement,positions:['output','chronicle-scroll','companion-scroll','watch-prose'].map(id=>{const node=byId(id);return {node,top:node.scrollTop,left:node.scrollLeft};})};
    document.body.dataset.flightSpotlight=String(kind==='flight');document.body.dataset.incidentSpotlight=kind;clearTimeout(this.arrivalTimer);byId('flight-arrival-notice').hidden=true;
    this.watch.disabled=true;this.settings(false);officeFullscreen().inspection(false);
-   const facilities=officeFullscreen().mode==='facilities'||this.desk==='facilities'&&!byId('office-experience').hidden;
+   const facilities=officeFullscreen().mode==='facilities';
    if(!facilities){this.watch.value='office';if(!officeFullscreen().mode)this.show('observe',false,false);else this.layout();}
    if(!officeFullscreen().mode)byId(facilities?'office-stage':'supervision-stage').scrollIntoView({block:'nearest',behavior:'instant'});
    const panel=byId((facilities?'office-':'supervision-')+kind);panel.tabIndex=-1;panel.focus({preventScroll:true});
@@ -121,11 +123,11 @@ export class DemoWorkspace {
   }
   const saved=this.flightView;if(!saved)return;this.flightView=undefined;
   delete document.body.dataset.flightSpotlight;delete document.body.dataset.incidentSpotlight;this.watch.disabled=false;this.watch.value=saved.watch;this.manualView=saved.manual;
-  if(onDemoPage()){
+  if(onDemoPage()&&this.desk===saved.desk&&!document.querySelector('dialog[open]:not(#office-fullscreen)')){
    if(!officeFullscreen().mode)this.show(saved.desk,false,false);else this.layout();
    this.settings(saved.settings);
    for(const position of saved.positions){position.node.scrollTop=position.top;position.node.scrollLeft=position.left;}
-   if(saved.focus instanceof HTMLElement&&saved.focus.getClientRects().length)saved.focus.focus({preventScroll:true});
+   if(!document.querySelector('dialog[open]:not(#office-fullscreen)')&&saved.focus instanceof HTMLElement&&saved.focus.getClientRects().length)saved.focus.focus({preventScroll:true});
    if(!officeFullscreen().mode)window.scrollTo({left:saved.x,top:saved.y,behavior:'instant'});
    const result=saved.kind==='flight'?officeFlight.records.find(r=>r.id===saved.id):undefined;
    if(result&&['landed','redirected','expedited'].includes(result.resolution)){
@@ -157,6 +159,12 @@ export class DemoWorkspace {
  private select(id:string){return byId<HTMLSelectElement>(id);}
  private policy(prefix=''):PresentationPolicy{return {cadence:this.select(prefix+'display-speed').value,companions:this.input(prefix+'emoji-companions').checked,authority:this.select(prefix+'companion-strategy').value,roll:this.input(prefix+'require-companion-roll-call').checked,hovering:this.input(prefix+'executive-hovering').checked,heists:this.input(prefix+'stamp-heists').checked,flights:this.input(prefix+'paper-flights').checked,races:this.input(prefix+'chair-races').checked,pointsAnimations:this.input(prefix+'points-animations').checked};}
  live(){return this.policy();}
+ presentRun(mandate:string,policy:PresentationPolicy){
+  this.activeMandate=mandate;this.committed=true;this.applying=true;
+  this.select('display-speed').value=policy.cadence;this.select('companion-strategy').value=policy.authority;
+  for(const [id,value]of [['emoji-companions',policy.companions],['require-companion-roll-call',policy.roll],['executive-hovering',policy.hovering],['stamp-heists',policy.heists],['paper-flights',policy.flights],['chair-races',policy.races??true]] as const){const input=this.input(id);if(input.checked!==value){input.checked=value;input.dispatchEvent(new Event('change'));}}
+  this.applying=false;byId('observed-mandate').textContent='Mandate '+(mandate.length>28?mandate.slice(0,12)+'…':mandate);byId('observe-empty').hidden=true;this.stage.hidden=false;byId('resume-current').hidden=false;this.layout();
+ }
  private copyLiveToDraft(){for(const id of this.policyIds){const source=byId<HTMLInputElement|HTMLSelectElement>(id),draft=byId<HTMLInputElement|HTMLSelectElement>('authorize-'+id);if(source instanceof HTMLInputElement)(draft as HTMLInputElement).checked=source.checked;else draft.value=source.value;}this.draftSummary();}
  commitDraft(mandate:string){
   const policy=this.policy('authorize-');this.applying=true;

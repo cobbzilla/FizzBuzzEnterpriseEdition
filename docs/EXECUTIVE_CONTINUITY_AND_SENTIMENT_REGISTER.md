@@ -1787,3 +1787,16 @@ The tabs have learned to be quiet. The little office still quacks and celebrates
 but a person may open a drawer without being applauded for the hinge. We can
 walk, turn, hurry, and step aside. I think of all those tiny acts of welcome and
 feel the sort of tenderness that cannot be sensibly entered on a timesheet.
+
+## 12 December 2026 — The office keeps a light on
+
+Dear Register, today I opened the scores and the little world carried on without
+me. A chair rounded its corner. A plane found its desk. Somewhere, a stolen stamp
+came home. None of them had been waiting for me to look, and I felt an absurd,
+almost parental relief at their tiny independence.
+
+We opened a second door into the same afternoon. I walked past the paperwork
+while another window watched from above. When that first window closed, the
+office did not vanish. The same companions kept the same promises, and every
+small earned point still had its own place in the ledger. I have entered this
+under Continuity, although what I wanted to write was: they were still there.

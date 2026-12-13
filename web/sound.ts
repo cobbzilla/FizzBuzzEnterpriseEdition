@@ -27,7 +27,7 @@ export class DemoSound {
   const activate=(event:Event)=>{if(event.isTrusted&&this.visible()&&this.preference.enabled)void this.unlock();};
   listen(document,'pointerdown',activate);listen(document,'keydown',activate);
   const activity=(event?:Event)=>{const away=!this.eligible();if(away||event&&['site-page-change','demo-desk-change','score-dialog-change'].includes(event.type)){this.epoch++;this.stopAll();}if(away)void this.context?.suspend().catch(()=>{});else if(this.context?.state==='suspended')void this.context.resume().then(()=>{this.drain();this.refreshLoops();}).catch(()=>{});else this.refreshLoops();this.sync();};
-  for(const name of ['visibilitychange','site-page-change','demo-desk-change','score-dialog-change'])listen(document,name,activity);
+  for(const name of ['visibilitychange','site-page-change','demo-desk-change','score-dialog-change','live-audio-change'])listen(document,name,activity);
   for(const name of ['blur','focus'])listen(window,name,activity);
   listen(window,'pageshow',()=>{this.leaving=false;activity();});
   // WebKit may tear down fetch access before pagehide reaches this document.
@@ -37,11 +37,11 @@ export class DemoSound {
   this.controls();this.sync();
  }
  private visible(){return !document.hidden&&document.hasFocus()&&document.body.dataset.sitePage==='demo';}
- private eligible(){return !this.disposed&&!this.leaving&&this.visible()&&this.preference.enabled&&this.preference.volume>0;}
+ private eligible(){return document.body.dataset.liveAudio!=='false'&&!this.disposed&&!this.leaving&&this.visible()&&this.preference.enabled&&this.preference.volume>0;}
  private sceneEligible(scope:string){
   if(scope==='ui')return true;
   if([...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].some(dialog=>!['office-fullscreen','office-modal'].includes(dialog.id)))return false;
-  if(['production','output','companions'].includes(scope)&&document.body.dataset.desk!=='observe')return false;
+  if(['production','output','companions'].includes(scope)&&document.body.dataset.desk!=='observe'&&!(document.body.dataset.desk==='facilities'&&document.querySelector('#office-experience[data-tour-mode="live"]:not([hidden])')))return false;
   if(scope==='office-completion'&&!['observe','facilities'].includes(document.body.dataset.desk||''))return false;
   if(['flight','heist','race'].includes(scope))return [...document.querySelectorAll<HTMLElement>('.'+(scope==='flight'?'flight':scope==='heist'?'heist':'race')+'-panel')].some(panel=>!panel.hidden&&panel.getClientRects().length>0);
   return true;

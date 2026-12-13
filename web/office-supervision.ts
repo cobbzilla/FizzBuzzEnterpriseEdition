@@ -1,5 +1,7 @@
 import {soundCue} from './sound';
 import {productionSound} from './sound-office-model';
+import {liveOffice,liveRunning} from './office-live-state';
+import type {LiveOfficeSnapshot} from './live-office-protocol';
 import {officeRace,actOnRace} from './office-race';
 import {releaseAsset} from './release-assets';
 import {OfficeShotDirector,rebaseObservation} from './office-direction';
@@ -51,7 +53,7 @@ export class OfficeSupervisionDesk {
   this.cadence.addEventListener('change',()=>{this.pane.dataset.cadence=this.cadence.value;this.authority.wake();});
   element('supervision-autonomy').addEventListener('click',()=>{this.disable();this.checkbox.focus();});
   element('supervision-pause').addEventListener('click',()=>{if(this.authority.reading())this.authority.pause(!this.authority.paused());});
-  element('supervision-next').addEventListener('click',()=>{if(!this.authority.reading()||!this.authority.paused()||officeEstate.moving||officeIncidents.active)return;if(!element<HTMLDialogElement>('office-fullscreen').open)element('mandate-output').scrollIntoView({block:'start',behavior:'instant'});this.credits=1;this.authority.wake();});
+  element('supervision-next').addEventListener('click',()=>{if(!this.authority.reading()||!this.authority.paused()||officeEstate.moving||officeIncidents.active)return;if(!element<HTMLDialogElement>('office-fullscreen').open)element('mandate-output').scrollIntoView({block:'start',behavior:'instant'});if(!liveRunning())this.credits=1;this.authority.wake();});
   const resize=new ResizeObserver(()=>{this.renderer?.resize();this.activity();});resize.observe(element('supervision-stage'));
   new IntersectionObserver(()=>this.activity(),{threshold:[0,.15]}).observe(element('supervision-stage'));
   document.addEventListener('visibilitychange',()=>this.activity(true));
@@ -61,14 +63,14 @@ export class OfficeSupervisionDesk {
   document.addEventListener('demo-watch-layout',()=>{this.activity();requestAnimationFrame(()=>this.renderer?.resize());});
   document.addEventListener('office-fullscreen-change',()=>{this.activity();requestAnimationFrame(()=>this.renderer?.resize());});
   this.media.addEventListener('change',()=>this.updateScene());
-  addEventListener('pagehide',()=>{this.interrupt();this.renderer?.dispose();clearTimeout(this.readiness);},{once:true});
+  addEventListener('pagehide',event=>{if((event as PageTransitionEvent).persisted)this.renderer?.active(false);else{this.interrupt();this.renderer?.dispose();}clearTimeout(this.readiness);});
   this.applyMode(false);
  }
  get enabled(){return this.checkbox.checked;}
  get generation(){return this.epoch;}
  get hasStepCredit(){return this.credits>0;}
  points(gain:PointGain){if(this.sceneActive)this.renderer?.points?.(gain);}
- disable(){officeIncidents.finish('skipped');officeEstate.finish();if(!this.enabled)return;this.checkbox.checked=false;this.applyMode(false);this.authority.wake();}
+ disable(){officeIncidents.finish('skipped');officeEstate.finish();if(!this.enabled)return;this.checkbox.checked=false;this.checkbox.dispatchEvent(new Event('change'));this.authority.wake();}
  private applyMode(user:boolean){
   this.cadence.disabled=false;this.pane.dataset.cadence=this.cadence.value;this.pane.dataset.renderQuality=this.governor.quality;
   if(this.enabled){
@@ -123,10 +125,21 @@ export class OfficeSupervisionDesk {
  remember(discovery:Discovery){if(!this.published||discovery.mandate!==this.mandate||discovery.assignment.ordinal!==this.folio?.ordinal)return;this.companion=discovery;this.updateScene();}
  clearCompanions(){this.companion=undefined;this.updateScene();}
  complete(){if(this.enabled){this.pane.dataset.state='complete';this.current('Observation is complete. The company is still withholding trust.');}this.syncControls();}
+ presentLive(snapshot:LiveOfficeSnapshot){
+  this.mandate=snapshot.mandate;this.observed=snapshot.observed;this.pane.dataset.observedSteps=String(this.observed);
+  const cue=snapshot.cue;
+  if(cue){
+   if(this.latestCue?.step.id!==cue.step.id)this.show(cue.step,snapshot.stepIndex,snapshot.stepCount,snapshot.status==='running'&&this.enabled);
+   this.latestCue=cue;this.activeStep=cue.step;this.pane.dataset.phase=cue.phase;
+   this.folio={ordinal:cue.step.ordinal,text:cue.step.text,events:[],cache:'UNKNOWN',recorded:true,runtime:{}};this.published=!!cue.step.ordinal&&BigInt(cue.step.ordinal)<=BigInt(snapshot.through);
+   this.updateScene();this.renderer?.direct(cue);
+  }
+  this.pane.dataset.state=snapshot.paused?'paused':snapshot.status;this.syncControls();this.activity();if(this.enabled)void this.ensureScene();
+ }
  private current(text:string){element('supervision-current').textContent=text;}
- private sceneState(step=this.activeStep||this.lastStep):OfficeSceneState{return {design:officeDesign.approved,room:step?.shot.room||'reception',route:[],ordinal:this.folio?.ordinal||'',text:this.published?this.folio?.text||'':'PENDING',emoji:this.companion?.companion.emoji,companionName:this.companion?.companion.name,paused:true,reducedMotion:this.media.matches,quality:this.governor.quality,seed:tourSeed(this.mandate),layout:officeEstate.displayed,relocation:officeEstate.relocation,heist:officeHeist.snapshot,flight:officeFlight.snapshot,race:officeRace.snapshot};}
+ private sceneState(step=this.activeStep||this.lastStep):OfficeSceneState{return {design:liveOffice.snapshot?.design||officeDesign.approved,room:step?.shot.room||'reception',route:[],ordinal:this.folio?.ordinal||'',text:this.published?this.folio?.text||'':'PENDING',emoji:this.companion?.companion.emoji,companionName:this.companion?.companion.name,paused:true,reducedMotion:this.media.matches,quality:this.governor.quality,seed:tourSeed(this.mandate),layout:officeEstate.displayed,relocation:officeEstate.relocation,heist:officeHeist.snapshot,flight:officeFlight.snapshot,race:officeRace.snapshot};}
  private painted(frame:OfficeRenderFrame){this.paintedAt=frame.now;this.paintedCue=frame.cue;if(this.governor.observeFrame(frame.intervalMs,frame.renderMs)){this.pane.dataset.renderQuality=this.governor.quality;this.updateScene();}this.paintCompletedAt=performance.now();}
- private updateScene(step=this.activeStep||this.lastStep){try{this.renderer?.update(this.sceneState(step));}catch{this.graphicsFailure();}}
+ private updateScene(step=this.activeStep||this.lastStep){try{this.renderer?.update(this.sceneState(step));}catch(error){this.graphicsFailure(String(error));}}
  private visible(){
   if(!this.enabled||document.hidden||document.querySelector('dialog[open]:not(#office-fullscreen)'))return false;
   if(document.body.classList.contains('demo-page')&&document.body.dataset.desk!=='observe')return false;
@@ -138,7 +151,7 @@ export class OfficeSupervisionDesk {
   if(force||active!==this.sceneActive){this.sceneActive=active;this.sceneStartedAt=performance.now();if(force&&active)this.renderer?.active(false);this.renderer?.active(active);if(active){this.renderer?.resize();if(this.renderer&&!this.ready)this.armReadiness();}}
   // A slow shader compilation still produced a frame. Watch for missing completed
   // frames, rather than declaring that just-completed work stale from its start time.
-  if(active&&this.ready&&!this.fallback&&performance.now()-Math.max(this.sceneStartedAt,this.paintCompletedAt)>3000){this.graphicsFailure();return;}
+  if(active&&this.ready&&!this.fallback&&performance.now()-Math.max(this.sceneStartedAt,this.paintCompletedAt)>3000){this.graphicsFailure('No completed visible frame for three seconds.');return;}
   this.scheduler.refresh();
  }
  // Activation rearms this allowance: time spent in another view is not a failed
@@ -156,18 +169,19 @@ export class OfficeSupervisionDesk {
    }catch{this.module=undefined;this.graphicsFailure();}
   })().finally(()=>{this.loading=undefined;});return this.loading;
  }
- private graphicsFailure(){
+ private graphicsFailure(reason='The office renderer could not finish opening.'){
+  console.warn('Office graphics fallback:',reason);
   clearTimeout(this.readiness);const renderer=this.renderer;this.renderer=undefined;this.ready=true;this.fallback=true;this.canvas.hidden=true;this.canvas.dataset.renderer='evidence';
   try{renderer?.dispose();}catch{/* A lost device must still yield to the evidence view. */}
   this.activity();
   if(document.activeElement===this.canvas)element('supervision-title').focus({preventScroll:true});
   const loading=element('supervision-loading');loading.hidden=false;const retry=node('button','Requisition another graphics attempt');retry.type='button';retry.addEventListener('click',()=>{this.fallback=false;this.ready=false;this.module=undefined;this.canvas.removeAttribute('data-rendered');loading.replaceChildren(node('p','Facilities is arranging another graphics interview…'));element('supervision-title').focus({preventScroll:true});void this.ensureScene();});loading.replaceChildren(node('p','The 3D display is unavailable. Executive observation continues through the supplied evidence below. The numbers remain employable.'),retry);
  }
- private show(step:ObservedOfficeStep,index:number,total:number){
+ private show(step:ObservedOfficeStep,index:number,total:number,announce=true){
   this.activeStep=step;this.pane.dataset.room=step.shot.room;document.dispatchEvent(new CustomEvent('office-location',{detail:{view:'supervision'}}));
   this.pane.dataset.kind=step.event.kind;this.pane.dataset.ordinal=step.ordinal;this.pane.dataset.action=step.action;this.pane.dataset.state='running';
   const status=element('supervision-current');status.replaceChildren(node('strong',(index+1)+' / '+total+' · '+step.event.office+' · Address '+officeEstate.current.placements.find(p=>p.room===step.shot.room)!.address),document.createTextNode(step.event.finding));
-  this.authority.notice((this.authority.paused()?'Paused observation':'Observing')+' · '+(index+1)+' / '+total+' · '+step.event.office);
+  if(announce)this.authority.notice((this.authority.paused()?'Paused observation':'Observing')+' · '+(index+1)+' / '+total+' · '+step.event.office);
   element('supervision-caption').scrollTop=0;
   const source=step.source==='rehearsal'?'Read-only personnel specimen. Numerical output is retained.':step.source==='disclosure'?'Observed result or cache receipt. Fresh production work is not inferred.':this.mode==='replay'?'Retained Java evidence. No business operation is being repeated.':'Recorded Java evidence. The operation has already completed; its UI disclosure is being choreographed.';
   element('supervision-source').textContent=source+(this.envelope?.omitted?' The source dossier omitted '+this.envelope.omitted+' entries; absent work is not reconstructed.':'');
@@ -201,7 +215,7 @@ export class OfficeSupervisionDesk {
     const allow=!moving&&(!paused||manual);
     const painting=this.sceneActive&&this.ready&&!this.fallback;
     clockAt=Math.max(clockAt,painting?this.paintedAt:now);
-    const cue:OfficeCue=clock.tick(clockAt,allow,manual,this.governor.budget(this.cadence.value,step,clock.elapsed,arrivalFrames,this.sceneActive,this.media.matches));this.latestCue=cue;if(this.ready)this.renderer?.direct(cue);
+    const cue:OfficeCue=clock.tick(clockAt,allow,manual,this.governor.budget(this.cadence.value,step,clock.elapsed,arrivalFrames,this.sceneActive,this.media.matches));this.latestCue=cue;document.dispatchEvent(new CustomEvent('office-live-cue',{detail:cue}));if(this.ready)this.renderer?.direct(cue);
     if(this.pane.dataset.phase!==cue.phase){this.pane.dataset.phase=cue.phase;element<HTMLProgressElement>('supervision-progress').title=cue.phase==='arrival'?'Arriving at the next office':cue.phase==='work'?'The supplied decision is being illustrated':'A mandatory opportunity for executive contemplation';}
     if(allow&&clock.elapsed>=step.arriveMs+step.workMs&&(!painting||manual||(this.paintedCue?.step.id===step.id&&this.paintedCue.work===1))){reportWork();if(step.publication&&!published){published=true;publish?.();}}
     if(cue.complete){

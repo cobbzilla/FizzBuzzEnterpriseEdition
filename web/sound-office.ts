@@ -5,10 +5,11 @@ import {officeRace} from './office-race.ts';
 import {officeEstate} from './office-estate.ts';
 import {flightSounds,heistSounds,raceSounds} from './sound-office-model.ts';
 import type {SoundId} from './sound-catalog.ts';
+import {liveOffice} from './office-live-state';
 /** Subscribe once to the logical owners, never to both renderers or animation frames. */
 export function installOfficeSounds(){
  let flight=officeFlight.snapshot,heist=officeHeist.snapshot,race=officeRace.snapshot,relocationPhase='',sequence=0;
- const emit=(ids:readonly SoundId[],scope:string)=>{for(const id of ids)soundCue(id,`${scope}:${++sequence}`,scope);};
+ const emit=(ids:readonly SoundId[],scope:string)=>{if(liveOffice.synchronizing)return;for(const id of ids)soundCue(id,`${scope}:${++sequence}`,scope);};
  const flightUpdate=()=>{const next=officeFlight.snapshot;
   if(next){if(!flight||flight.id!==next.id)demoSound().preloadGroup('aviation');emit(flightSounds(flight,next),'flight');}
   else if(flight){const record=officeFlight.records.at(-1);if(record&&['landed','redirected','expedited'].includes(record.resolution)){finishSoundScope('flight');emit(['flight-land'],'office-completion');}else stopSoundScope('flight');}

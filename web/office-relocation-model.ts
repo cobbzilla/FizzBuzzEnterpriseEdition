@@ -18,6 +18,8 @@ export class RelocationCoordinator {
  private pending?:{id:number;from:EstateLayout;to:EstateLayout;elapsed:number};private serial=0;private last?:number;private allowed=false;
  constructor(initial:EstateLayout=foundingEstate,authority:ReorganizationAuthority=nextEstate){this.value=sealEstate(initial);this.authority=authority;}
  get current(){return this.value;}
+ /** Restore a validated shared-session charter before production starts. */
+ restore(layout:EstateLayout){if(this.pending)throw Error('A moving estate cannot be replaced.');this.value=sealEstate(layout);}
  get moving(){return !!this.pending;}
  get relocation():RelocationSnapshot|undefined {const p=this.pending;if(!p)return;const progress=p.elapsed/relocationDuration;return Object.freeze({id:p.id,from:p.from,to:p.to,progress,phase:relocationPhase(progress)});}
  get displayed(){const p=this.relocation;return p&&p.progress>=.72?p.to:this.value;}

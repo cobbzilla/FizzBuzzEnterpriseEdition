@@ -19,6 +19,11 @@ export async function companionCatalog(){
 export async function companionPolicies():Promise<Policy[]>{const r=await request('/companions/strategies');if(!r.ok)throw new Error('The strategy registry returned '+r.status+'.');const data=await r.json();if(!Array.isArray(data.strategies)||!data.strategies.length)throw new Error('No assignment strategy was supplied.');return data.strategies;}
 /** Read-only presentation department. Numerical production never depends on a companion request. */
 export class CompanionDesk {
+ present(folios:readonly {ordinal:string;text:string}[],finds:readonly Discovery[]){
+  for(const f of folios)this.visible.set(f.ordinal,f.text);
+  for(const d of finds){this.entries.set(d.companion.id,d.companion);this.assigned.set(d.assignment.ordinal,d.assignment);this.version=d.catalogVersion;this.office?.remember(d);}
+  while(this.visible.size>1000)this.visible.delete(this.visible.keys().next().value!);while(this.assigned.size>1000)this.assigned.delete(this.assigned.keys().next().value!);if(this.enabled.checked)this.render();
+ }
  private readonly enabled=document.querySelector<HTMLInputElement>('#emoji-companions')!;
  private readonly policy=document.querySelector<HTMLSelectElement>('#companion-strategy')!;
  private readonly list=document.querySelector<HTMLOListElement>('#companion-list')!;
@@ -77,7 +82,7 @@ export class CompanionDesk {
   const policy=this.policy.value||'factor-resonance-v1',mandate=this.mandate;
   try{
    const catalog=await companionCatalog();if(generation!==this.generation)return;
-   if(!this.entries.size){this.entries=new Map(catalog.entries.map(c=>[c.id,c]));this.version=catalog.version;}
+   if(this.entries.size!==catalog.entries.length){this.entries=new Map(catalog.entries.map(c=>[c.id,c]));this.version=catalog.version;}
    const starts=new Set<string>();for(const [ordinal,text] of this.visible)if(/^(Fizz|Buzz|FizzBuzz)$/.test(text))starts.add((((BigInt(ordinal)-1n)/100n)*100n+1n).toString());
    // Requests are finite read-only Java inspections, shared by all disclosed lines in that window.
    for(const start of starts){

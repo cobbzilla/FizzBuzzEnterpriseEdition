@@ -10,8 +10,8 @@ import {describe} from './scoring-language';
 /** One compact presenter over the accounting service; it never computes an award. */
 export class PortfolioDesk extends EnterpriseScoringService {
  private dialog=document.createElement('dialog');private selected!:HTMLSelectElement;private invoker?:HTMLElement;private tab='breakdown';private cabinetMode=false;private timer?:ReturnType<typeof setTimeout>;private lastMilestone='';private inventory='';private restoreFocus=true;private lastFinancialStage='';
- constructor(){
-  let storage:Storage|undefined;try{storage=localStorage;}catch{}super(storage);
+ constructor(recover=true){
+  let storage:Storage|undefined;try{storage=localStorage;}catch{}super(storage,undefined,undefined,recover);
   this.dialog.id='score-dialog';this.dialog.className='score-dialog';this.dialog.setAttribute('aria-labelledby','score-title');
   this.dialog.innerHTML=`<header class="score-dialog-heading"><div><p class="eyebrow">Department of Earned Importance</p><h2 id="score-title" tabindex="-1">Enterprise Points</h2></div><button type="button" id="score-close" aria-label="Close score and badges">×</button></header>
    <div class="score-tabs" role="group" aria-label="Score view"><button type="button" data-score-tab="breakdown" aria-pressed="true">Score breakdown</button><button type="button" data-score-tab="badges" aria-pressed="false">Achievement cabinet</button><a id="score-rules-link">Scoring rules ↗</a></div>

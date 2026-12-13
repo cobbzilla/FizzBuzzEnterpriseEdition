@@ -58,19 +58,28 @@ export function decodeScoringRun(value:unknown):ScoringRun|undefined {
 }
 /** One owner adjudicates awards, custody transfers and badges. Presenters cannot mutate its balance. */
 export class EnterpriseScoringService {
+ private presenting=false;private presentedPending=0n;private forwardInspection?: (kind:'biography'|'evidence'|'department'|'curiosity',identity:string)=>void;
+ /** A view displays authoritative receipts and never finalizes them on navigation. */
+ presenter(forward:(kind:'biography'|'evidence'|'department'|'curiosity',identity:string)=>void){this.presenting=true;this.forwardInspection=forward;this.active=undefined;}
+ present(state:ScoringState,points:readonly PointsEvent[]=[],pending=0n){
+  if(!this.presenting)throw Error('Only a presenter may accept session receipts.');
+  this.current=structuredClone(state.current);this.saved=structuredClone(state.saved);this.legacy=structuredClone(state.legacy);this.cabinet=structuredClone(state.cabinet);this.persistent=state.persistent;this.presentedPending=pending;
+  for(const event of points)for(const listener of this.pointListeners)listener(event);
+  for(const listener of this.listeners)listener();
+ }
  private current?:ScoringRun;private saved?:ScoringRun;private legacy?:PortfolioReceipt;private active?:ScoringRun;private verification?:PortfolioRun;private adjudicating?:ScoringRun;
  private evidence?:ScoringEvidence;private evidenceThrough='0';private lastEvidenceStart='0';private cabinet:Record<string,BadgeUnlock>={};private persistent:boolean;
  private listeners=new Set<()=>void>();private storage?:Pick<Storage,'getItem'|'setItem'>;private clock:()=>string;private id:()=>string;
  private publicationStates=new Map<string,string>();
  private pendingWork=new PendingWorkPoints();private pointListeners=new Set<(event:PointsEvent)=>void>();
  private pointActor?:number;private pointSequence=0;private pointQueue:Omit<PointsEvent,'id'>[]=[];
- constructor(storage?:Pick<Storage,'getItem'|'setItem'>,clock=()=>new Date().toISOString(),id=()=>crypto.randomUUID()){
+ constructor(storage?:Pick<Storage,'getItem'|'setItem'>,clock=()=>new Date().toISOString(),id=()=>crypto.randomUUID(),recover=true){
   this.storage=storage;this.clock=clock;this.id=id;this.persistent=!!storage;
   try{
    const data=JSON.parse(storage?.getItem(scoringStorageKey)||'null');this.current=decodeScoringRun(data?.current);this.saved=decodeScoringRun(data?.saved);
    const old=JSON.parse(storage?.getItem(portfolioStorageKey)||'null');this.legacy=decodePortfolio(old?.current)||decodePortfolio(old?.saved);
    this.mergeCabinet(JSON.parse(storage?.getItem(cabinetStorageKey)||'{}'),false);
-   if(this.current?.status==='active'){
+   if(recover&&this.current?.status==='active'){
     // Another tab may still own this run. Local recovery is a display inference,
     // never authority to finalize that tab's public accounting.
     if(this.current.publicationProtocol===1)this.current.publicationInterrupted={revision:this.current.revision!,updatedAt:this.current.updatedAt,incident:structuredClone(this.current.incident),closedHeists:structuredClone(this.current.closedHeists)};
@@ -80,13 +89,15 @@ export class EnterpriseScoringService {
   for(const run of [this.current,this.saved])if(run?.publicationProtocol===1)this.publicationStates.set(run.id,JSON.stringify({...run,revision:undefined}));
  }
  snapshot():ScoringState{return structuredClone({current:this.current,saved:this.saved,legacy:this.legacy,cabinet:this.cabinet,persistent:this.persistent});}
- get runId(){return this.active?.id;}
- get through(){return this.active?.verification.through||'0';}
- get partial(){return this.active?.partial??true;}
- get incident(){return this.active?.incident?structuredClone(this.active.incident):undefined;}
+ /** Persist a recovered owner receipt once; presenters never call this. */
+ checkpoint(){if(!this.presenting)this.publish();}
+ get runId(){return (this.presenting&&this.current?.status==='active'?this.current:this.active)?.id;}
+ get through(){return (this.presenting?this.current:this.active)?.verification.through||'0';}
+ get partial(){return (this.presenting?this.current:this.active)?.partial??true;}
+ get incident(){const r=this.presenting?this.current:this.active;return r?.incident?structuredClone(r.incident):undefined;}
  /** Positive account movements only: theft must not hide a simultaneous award. */
  get positivePoints(){const r=this.current;return r?{runId:r.id,total:BigInt(r.gross)+BigInt(r.dividend)+BigInt(r.recovered)}:undefined;}
- get pendingPoints(){return this.pendingWork.total;}
+ get pendingPoints(){return this.presenting?this.presentedPending:this.pendingWork.total;}
  get creditedPoints(){return this.current?netPoints(this.current):0n;}
  subscribePoints(listener:(event:PointsEvent)=>void){this.pointListeners.add(listener);return()=>this.pointListeners.delete(listener);}
  /** Observation can preview proven work, but cannot credit it or publish a receipt. */
@@ -221,11 +232,13 @@ export class EnterpriseScoringService {
  }
  resumedIncident(id:string,runId=this.runId){const r=this.active,i=r?.incident;if(!r||!i||i.id!==id||r.id!==runId||!i.resumed)return;i.resumed=false;this.incidentWork(id,{[i.kind+'Resume']:1},runId);if(BigInt(r.pendingResume)>0n){this.award('moveResume',{quantity:r.pendingResume});r.pendingResume='0';}this.publish();}
  inspect(kind:'biography'|'evidence'|'department'|'curiosity',identity:string){
+  if(this.presenting){this.forwardInspection?.(kind,identity);return;}
   const r=this.active;if(!r||!identity||identity.length>200||kind==='biography'&&!r.identities[identity])return;
   const key=kind+'|'+identity;if(r.inspections.includes(key)||r.inspections.length>=10000)return;r.inspections.push(key);this.award(kind);
   if(kind==='department'&&!r.departments.includes(identity)){r.departments.push(identity);this.count('departments');}this.publish();
  }
  finish(status:Exclude<PortfolioStatus,'active'>){
+  if(this.presenting)return;
   const r=this.active;if(!r)return;
   if(status==='completed'&&(r.incident||r.verification.through!==r.verification.mandate))throw Error('Cannot bank unfinished proceedings');
   if(r.incident?.kind==='heist')(r.closedHeists??=[]).push(structuredClone(r.incident));

@@ -1,5 +1,6 @@
 import {estate,foundingEstate,parseLayoutToken,layoutToken} from './office-layout.ts';
 import {RelocationCoordinator} from './office-relocation-model.ts';
+import {liveEstate} from './office-live-state.ts';
 import {estateMemo,readEstateSession,writeEstateSession,type EstateMemo} from './office-estate-records.ts';
 
 /** One state owner in demo.js. The separately bundled renderer receives snapshots. */
@@ -14,7 +15,7 @@ try{
  else if(saved){initial=saved.current;estateRecords.history=saved.history;}
  else {const bytes=crypto.getRandomValues(new Uint8Array(16));initial=estate([...bytes].map(b=>b.toString(16).padStart(2,'0')).join(''),0);}
 }catch{/* Pure Node consumers have no browser address or storage. */}
-export const officeEstate=new OfficeEstate(initial);
+export const officeEstate=liveEstate(new OfficeEstate(initial));
 officeEstate.subscribe(event=>{
  if(event.kind!=='committed')return;estateRecords.notice='';
  estateRecords.history.push(estateMemo(event.relocation.from,event.relocation.to));estateRecords.history=estateRecords.history.slice(-10);

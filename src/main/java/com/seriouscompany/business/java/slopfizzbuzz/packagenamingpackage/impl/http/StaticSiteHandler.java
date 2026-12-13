@@ -35,6 +35,7 @@ final class StaticSiteHandler implements HttpHandler {
         final String analytics = "{\"revision\":\"" + revision + "\",\"enabled\":" + analyticsEnabled + ",\"token\":\"" + (analyticsEnabled ? token : "") + "\",\"environment\":\"" + ("preview".equals(System.getenv("SLOPBUZZ_ANALYTICS_ENVIRONMENT")) ? "preview" : "production") + "\",\"allowLocal\":" + "true".equals(System.getenv("SLOPBUZZ_ANALYTICS_ALLOW_LOCAL")) + "}";
         loaded.put("/analytics-config.json", new Asset(analytics.getBytes(StandardCharsets.UTF_8), "application/json", false));
         loaded.put("/assets/analytics.js", asset("/web/analytics.js", "text/javascript", false));
+        loaded.put("/assets/live-office-worker.js", asset("/web/live-office-worker.js", "text/javascript", false));
         loaded.put("/runtime-config.json",new Asset("{\"mode\":\"server\",\"revision\":\"unknown\",\"assets\":\"assets/\"}".getBytes(StandardCharsets.UTF_8),"application/json; charset=UTF-8",false));
 		final Asset css = asset("/web/site.css", "text/css; charset=UTF-8", true);
 		final Asset javascript = asset("/web/site.js", "text/javascript; charset=UTF-8", true);

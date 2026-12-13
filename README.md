@@ -246,6 +246,14 @@ it to return to Observe without changing the run or its pause state. Facilities
 keeps the bar available even in full-screen. See
 [ADR 0038](docs/ADR-0038-continuous-production-disclosure.md).
 
+Choose **Tour live office** to walk through the current production, or **Open tour
+in new tab** to view the same run from another camera. Scores and biographies do
+not suspend heists, flights or races; explicit **Pause run** does. Both views can
+intervene, and the tour keeps running if the original tab closes. Facilities'
+**Recorded** mode retains disclosed-file inspection. See the
+[live office session guide](docs/LIVE_OFFICE.md) for controls, persistence and
+browser support.
+
 The [Glyph Procurement Directorate](docs/ADR-0022-glyph-procurement.md) requires
 position-specific receiving certificates for every Fizz/Buzz character. Inspect
 its bill of materials in the website’s Operations section or through

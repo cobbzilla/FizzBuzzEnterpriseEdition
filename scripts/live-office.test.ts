@@ -1,0 +1,93 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {LiveOfficeEngine,defaultLivePolicy,type LiveRuntime} from '../web/live-office-engine.ts';
+import {EnterpriseScoringService,netPoints} from '../web/scoring-service.ts';
+import {originalDesign} from '../web/office-design-model.ts';
+import {foundingEstate} from '../web/office-layout.ts';
+import {bestiary,catalogVersion} from '../catalog/bestiary.ts';
+import type {LiveOfficeAction,LiveOfficePolicy,LiveOfficeSnapshot} from '../web/live-office-protocol.ts';
+import {LiveOfficeStorage} from '../web/live-office-storage.ts';
+const text=(n:number)=>n%15===0?'FizzBuzz':n%3===0?'Fizz':n%5===0?'Buzz':String(n);
+const cast=Object.values(bestiary).slice(0,3);
+function response(start:number,count:number){return new Response(JSON.stringify({schema:'slopbuzz-execution/v1',text:Array.from({length:count},(_,i)=>text(start+i)+'\n').join(''),trace:{events:Array.from({length:count},(_,i)=>({ordinal:String(start+i),kind:'PUBLICATION',office:'Publication',finding:'Published the supplied number.',document:text(start+i)})),omitted:0,work:{schema:'slopbuzz-work/v1',complete:true,ordinals:{}}}}),{headers:{'Content-Type':'application/json','X-SlopBuzz-Cache':'MISS'}});}
+function fixture(policy:Partial<LiveOfficePolicy>={}){
+ const requests:string[]=[];
+ const runtime:LiveRuntime={
+  async proclamation(path){requests.push(path);const u=new URL(path,'https://example.test');return response(Number(u.searchParams.get('start')||1),Number(u.searchParams.get('count')||u.searchParams.get('limit')));},
+  async request(path){const u=new URL(path,'https://example.test');if(u.pathname==='/companions/catalog')return Response.json({schema:'slopbuzz-companions/v1',version:catalogVersion,tickets:1000000000,entries:Object.values(bestiary)});
+   const start=Number(u.searchParams.get('start')),mandate=u.searchParams.get('seed'),strategy=u.searchParams.get('strategy');
+   return Response.json({schema:'slopbuzz-companion-window/v2',seedPolicy:'mandate-v1',mandateSeed:mandate,catalogVersion,strategy,start:String(start),count:100,assignments:Array.from({length:100},(_,i)=>{const ordinal=start+i,c=cast[ordinal%3];return {ordinal:String(ordinal),flavor:text(ordinal),companionId:c.id,ticket:42,factors:{factors:'3',cofactor:'1',complete:true,divisions:1,divisionBudget:128,trialPrimeCeiling:97}};}).filter(a=>/^(Fizz|Buzz)/.test(a.flavor))});}
+ };
+ const storage=new Map<string,string>(),scoring=new EnterpriseScoringService({getItem:key=>storage.get(key)||null,setItem:(key,value)=>{storage.set(key,value);}});
+ const engine=new LiveOfficeEngine('test-session',runtime,scoring);let now=0;
+ const command=(action:LiveOfficeAction,id=crypto.randomUUID())=>engine.command({id,session:engine.session,run:engine.snapshot().run,action});
+ const start=(mandate='120')=>command({kind:'start',mandate,policy:{...defaultLivePolicy,cadence:'0',heists:false,flights:false,races:false,...policy},layout:foundingEstate,design:originalDesign()});
+ const tick=async(ms=100)=>{now+=ms;engine.tick(now);for(let i=0;i<12;i++)await Promise.resolve();};
+ const until=async(predicate:(s:LiveOfficeSnapshot)=>boolean,max=12000)=>{for(let i=0;i<max&&!predicate(engine.snapshot());i++)await tick();assert.ok(predicate(engine.snapshot()),JSON.stringify({status:engine.snapshot().status,through:engine.snapshot().through,error:engine.snapshot().error}));};
+ return {engine,scoring,requests,command,start,tick,until};
+}
+test('one DOM-free owner completes exact numerical output and a bounded retained archive',async()=>{
+ const f=fixture({hovering:false});f.start('1100');await f.until(s=>s.status==='completed');assert.equal(f.engine.snapshot().through,'1100');assert.equal(f.engine.joined().folios.length,1000);assert.equal(f.requests.length,11);assert.equal(f.scoring.snapshot().current!.verification.status,'completed');assert.ok(netPoints(f.scoring.snapshot().current!)>0n);
+});
+for(const kind of ['heist','flight','race'] as const)test(`${kind} naturally completes without a view or paint acknowledgement`,async()=>{
+ const f=fixture({[kind==='heist'?'heists':kind==='flight'?'flights':'races']:true});f.start();await f.until(s=>!!s[kind]);const first=f.engine.snapshot()[kind]!;const through=f.engine.snapshot().through;
+ await f.until(s=>s[`${kind}Records`].some(r=>r.id===first.id));assert.notEqual(f.engine.snapshot()[`${kind}Records`][0].resolution,'cancelled');
+ await f.until(s=>BigInt(s.through)>BigInt(through));assert.equal(f.requests.length,1);assert.equal(f.scoring.incident,undefined);
+});
+for(const kind of ['heist','flight','race'] as const)test(`explicit pause freezes ${kind} while late callbacks and UI attachment do not resume it`,async()=>{
+ const f=fixture({[kind==='heist'?'heists':kind==='flight'?'flights':'races']:true});f.start();await f.until(s=>!!s[kind]);await f.tick(500);f.command({kind:'pause',value:true});const elapsed=f.engine.snapshot()[kind]!.elapsed;
+ await f.tick(60000);assert.equal(f.engine.snapshot()[kind]!.elapsed,elapsed);assert.equal(f.engine.joined().snapshot.paused,true);assert.equal(f.requests.length,1);
+ f.command({kind:'pause',value:false});await f.tick();await f.tick(60000);assert.equal(f.engine.snapshot()[kind],undefined);assert.equal(f.engine.snapshot()[`${kind}Records`].length,1);
+});
+test('attaching and reconnecting viewers returns the latest state without replay or accounting',async()=>{
+ const f=fixture({flights:true});f.start();await f.until(s=>!!s.flight);await f.tick(1000);const before=f.scoring.snapshot(),seq=f.engine.snapshot().sequence;
+ for(let i=0;i<100;i++){const joined=f.engine.joined();assert.equal(joined.snapshot.session,'test-session');assert.equal(joined.snapshot.sequence,seq);assert.equal(joined.snapshot.flight!.elapsed,f.engine.snapshot().flight!.elapsed);}
+ assert.deepEqual(f.scoring.snapshot(),before);assert.equal(f.requests.length,1);
+});
+test('duplicate fan commands are idempotent; stale incident and replaced-run commands are rejected',async()=>{
+ const f=fixture({flights:true});f.start();await f.until(s=>!!s.flight);const state=f.engine.snapshot(),id=crypto.randomUUID(),command={id,session:state.session,run:state.run,action:{kind:'incident' as const,model:'flight' as const,incident:state.flight!.id,method:'turn',args:[0]}};
+ assert.equal(f.engine.command(command),true);const fans=f.engine.snapshot().flight!.fans;assert.equal(f.engine.command(command),true);assert.deepEqual(f.engine.snapshot().flight!.fans,fans);
+ f.command({kind:'incident',model:'flight',incident:state.flight!.id,method:'land',args:[]});await f.until(s=>!s.flight);assert.equal(f.engine.command({...command,id:crypto.randomUUID()}),false);
+ f.start('15');assert.equal(f.engine.command({...command,id:crypto.randomUUID(),action:{kind:'stop'}}),false);assert.equal(f.engine.snapshot().status,'requesting');
+});
+test('resolving an incident while paused never resumes the global run',async()=>{
+ const f=fixture({heists:true});f.start();await f.until(s=>!!s.heist);f.command({kind:'pause',value:true});const through=f.engine.snapshot().through;
+ f.command({kind:'incident',model:'heist',incident:f.engine.snapshot().heist!.id,method:'finish',args:['skipped']});await f.tick(60000);assert.equal(f.engine.snapshot().paused,true);assert.equal(f.engine.snapshot().through,through);assert.equal(f.engine.snapshot().heist,undefined);
+});
+test('Pause freezes an estate move and an explicit waiver never resumes production',async()=>{
+ const f=fixture();f.start();await f.until(s=>s.status==='running');f.command({kind:'estate',method:'request'});await f.tick(1000);await f.tick(1000);f.command({kind:'pause',value:true});const before=f.engine.snapshot(),progress=before.relocation!.progress;
+ await f.tick(60000);assert.equal(f.engine.snapshot().relocation!.progress,progress);assert.equal(f.engine.snapshot().through,before.through);
+ f.command({kind:'estate',method:'finish'});await f.tick(10000);assert.equal(f.engine.snapshot().relocation,undefined);assert.equal(f.engine.snapshot().layout.edition,before.layout.edition+1);assert.equal(f.engine.snapshot().paused,true);assert.equal(f.engine.snapshot().through,before.through);
+});
+test('presenter receipt updates and page cleanup cannot finalize a live score',async()=>{
+ const f=fixture();f.start();await f.until(s=>s.through==='1');const view=new EnterpriseScoringService(),inspections:string[]=[];view.presenter((kind,id)=>inspections.push(kind+':'+id));view.present(f.scoring.snapshot());view.finish('interrupted');view.inspect('department','notary');assert.deepEqual(inspections,['department:notary']);assert.equal(view.snapshot().current!.status,'active');assert.equal(f.scoring.snapshot().current!.status,'active');
+});
+test('stopping a pending numerical response prevents its late disclosure and never retries it',async()=>{
+ let release!:(r:Response)=>void,calls=0;const runtime:LiveRuntime={request:async()=>Response.json({}),proclamation:async()=>{calls++;return new Promise<Response>(resolve=>{release=resolve;});}};
+ const engine=new LiveOfficeEngine('pending',runtime,new EnterpriseScoringService());const send=(action:LiveOfficeAction)=>engine.command({id:crypto.randomUUID(),session:'pending',run:engine.snapshot().run,action});
+ send({kind:'start',mandate:'15',policy:defaultLivePolicy,layout:foundingEstate,design:originalDesign()});await Promise.resolve();send({kind:'stop'});release(response(1,15));for(let i=0;i<20;i++)await Promise.resolve();assert.equal(calls,1);assert.equal(engine.snapshot().status,'stopped');assert.equal(engine.joined().folios.length,0);
+});
+test('a manually stepped publication discloses its line before later audit cleanup',async()=>{
+ const runtime:LiveRuntime={request:async()=>Response.json({}),proclamation:async()=>{const packet=await response(1,1).json();packet.trace.events.push({ordinal:'1',kind:'AUDIT_APPEND',office:'Audit',finding:'The published line was recorded.',document:null});return Response.json(packet);}};
+ const engine=new LiveOfficeEngine('publication',runtime,new EnterpriseScoringService());let now=0;
+ const send=(action:LiveOfficeAction)=>engine.command({id:crypto.randomUUID(),session:engine.session,run:engine.snapshot().run,action});
+ const until=async(predicate:()=>boolean)=>{for(let n=0;n<200&&!predicate();n++){engine.tick(now+=100);for(let m=0;m<20;m++)await Promise.resolve();}assert(predicate());};
+ send({kind:'start',mandate:'1',policy:{...defaultLivePolicy,companions:false},layout:foundingEstate,design:originalDesign()});await until(()=>engine.snapshot().status==='running');send({kind:'pause',value:true});send({kind:'step'});await until(()=>engine.snapshot().observed===1);
+ assert.equal(engine.snapshot().through,'1');assert.equal(engine.joined().folios[0].text,'1');assert.equal(engine.snapshot().status,'running');assert.equal(engine.snapshot().cue!.step.event.kind,'PUBLICATION');
+ send({kind:'step'});await until(()=>engine.snapshot().status==='completed');assert.equal(engine.snapshot().through,'1');assert.equal(engine.joined().folios.length,1);
+});
+test('slow persistence retains one in-flight transaction and coalesces later receipts',async()=>{
+ const original=Object.getOwnPropertyDescriptor(globalThis,'indexedDB');
+ type Transaction={oncomplete?:()=>void;objectStore:()=>{put:(value:string,key:string)=>void;getAllKeys:()=>{result:string[];onsuccess?:()=>void}}};
+ const writes:{transaction:Transaction;values:Map<string,string>}[]=[];
+ const db={transaction:(_store:string,mode:string)=>{
+  const values=new Map<string,string>();const transaction:Transaction={objectStore:()=>({put:(value,key)=>{values.set(key,value);},getAllKeys:()=>{const request:{result:string[];onsuccess?:()=>void}={result:[]};queueMicrotask(()=>{request.onsuccess?.();queueMicrotask(()=>transaction.oncomplete?.());});return request;}})};
+  if(mode==='readwrite')writes.push({transaction,values});return transaction;
+ }};
+ Object.defineProperty(globalThis,'indexedDB',{configurable:true,value:{open:()=>{const request:{result:typeof db;onsuccess?:()=>void}={result:db};queueMicrotask(()=>request.onsuccess?.());return request;}}});
+ try{
+  const store=await LiveOfficeStorage.open('slow-disk',{});store.setItem('score','0');await Promise.resolve();assert.equal(writes.length,1);
+  for(let n=1;n<=10000;n++)store.setItem('score',String(n));await Promise.resolve();assert.equal(writes.length,1);
+  writes[0].transaction.oncomplete!();await Promise.resolve();assert.equal(writes.length,2);assert.equal(writes[1].values.get('score'),'10000');writes[1].transaction.oncomplete!();await store.flush();assert.equal(writes.length,2);
+ }finally{if(original)Object.defineProperty(globalThis,'indexedDB',original);else Reflect.deleteProperty(globalThis,'indexedDB');}
+});

@@ -230,7 +230,7 @@ var DemoSound = class {
       else this.refreshLoops();
       this.sync();
     };
-    for (const name of ["visibilitychange", "site-page-change", "demo-desk-change", "score-dialog-change"]) listen(document, name, activity);
+    for (const name of ["visibilitychange", "site-page-change", "demo-desk-change", "score-dialog-change", "live-audio-change"]) listen(document, name, activity);
     for (const name of ["blur", "focus"]) listen(window, name, activity);
     listen(window, "pageshow", () => {
       this.leaving = false;
@@ -264,12 +264,12 @@ var DemoSound = class {
     return !document.hidden && document.hasFocus() && document.body.dataset.sitePage === "demo";
   }
   eligible() {
-    return !this.disposed && !this.leaving && this.visible() && this.preference.enabled && this.preference.volume > 0;
+    return document.body.dataset.liveAudio !== "false" && !this.disposed && !this.leaving && this.visible() && this.preference.enabled && this.preference.volume > 0;
   }
   sceneEligible(scope2) {
     if (scope2 === "ui") return true;
     if ([...document.querySelectorAll("dialog[open]")].some((dialog) => !["office-fullscreen", "office-modal"].includes(dialog.id))) return false;
-    if (["production", "output", "companions"].includes(scope2) && document.body.dataset.desk !== "observe") return false;
+    if (["production", "output", "companions"].includes(scope2) && document.body.dataset.desk !== "observe" && !(document.body.dataset.desk === "facilities" && document.querySelector('#office-experience[data-tour-mode="live"]:not([hidden])'))) return false;
     if (scope2 === "office-completion" && !["observe", "facilities"].includes(document.body.dataset.desk || "")) return false;
     if (["flight", "heist", "race"].includes(scope2)) return [...document.querySelectorAll("." + (scope2 === "flight" ? "flight" : scope2 === "heist" ? "heist" : "race") + "-panel")].some((panel) => !panel.hidden && panel.getClientRects().length > 0);
     return true;
@@ -835,6 +835,116 @@ var FlightCoordinator = class {
   }
 };
 
+// web/office-live-state.ts
+var liveOffice = { listeners: /* @__PURE__ */ new Set(), synchronizing: false };
+var cancelLocalIncidents = /* @__PURE__ */ new Set();
+var liveRunning = () => !!liveOffice.snapshot && ["requesting", "running"].includes(liveOffice.snapshot.status);
+function observeLiveOffice(listener) {
+  liveOffice.listeners.add(listener);
+  return () => liveOffice.listeners.delete(listener);
+}
+function attachLiveOffice(connection) {
+  liveOffice.connection = connection;
+  connection.subscribe((event) => {
+    if (event.kind !== "snapshot" && event.kind !== "joined") return;
+    liveOffice.synchronizing = event.kind === "joined";
+    try {
+      if (event.snapshot.run !== liveOffice.snapshot?.run) for (const cancel of cancelLocalIncidents) cancel();
+      liveOffice.snapshot = event.snapshot;
+      for (const listener of liveOffice.listeners) listener();
+    } finally {
+      liveOffice.synchronizing = false;
+    }
+  });
+}
+function liveIncident(model, local) {
+  cancelLocalIncidents.add(() => {
+    const value = local;
+    if (value.active) value.finish("cancelled");
+  });
+  const methods = { heist: ["intercept", "follow", "recover", "finish"], flight: ["turn", "destination", "land", "finish"], race: ["support", "chooseRoute", "chooseHandoff", "finish"] };
+  return new Proxy(local, { get(target, key2) {
+    const state = liveOffice.snapshot, remote = !!state?.run && liveRunning();
+    if (key2 === "subscribe") return (listener) => {
+      const off = target.subscribe(listener), remoteOff = observeLiveOffice(listener);
+      return () => {
+        off();
+        remoteOff();
+      };
+    };
+    if (remote) {
+      if (key2 === "snapshot") return state[model];
+      if (key2 === "active") return !!state[model];
+      if (key2 === "records") return state[`${model}Records`];
+      if (typeof key2 === "string" && methods[model].includes(key2)) return (...args) => {
+        const incident = state[model];
+        if (incident) liveOffice.connection?.command({ kind: "incident", model, incident: incident.id, method: key2, args });
+      };
+      if (["start", "advance", "recordPoints", "relocated"].includes(String(key2))) return () => false;
+    }
+    if (key2 === "records" && state?.run) return [...state[`${model}Records`], ...Reflect.get(target, key2, target)];
+    const value = Reflect.get(target, key2, target);
+    return typeof value === "function" ? value.bind(target) : value;
+  } });
+}
+function liveIncidentGate(local) {
+  return new Proxy(local, { get(target, key2) {
+    if (liveRunning()) {
+      const s = liveOffice.snapshot;
+      if (key2 === "active") return !!(s.heist || s.flight || s.race);
+      if (key2 === "kind") return s.heist ? "heist" : s.flight ? "flight" : s.race ? "race" : void 0;
+      if (["begin", "finish", "acquire", "release", "record", "admits", "requestRace", "cancelRace"].includes(String(key2))) return () => false;
+    }
+    if (key2 === "subscribe") return (listener) => {
+      const off = target.subscribe(listener), remoteOff = observeLiveOffice(listener);
+      return () => {
+        off();
+        remoteOff();
+      };
+    };
+    const value = Reflect.get(target, key2, target);
+    return typeof value === "function" ? value.bind(target) : value;
+  } });
+}
+function liveEstate(local) {
+  let previous;
+  const listeners = /* @__PURE__ */ new Set();
+  observeLiveOffice(() => {
+    const s = liveOffice.snapshot;
+    const before = previous?.relocation, after = s.relocation;
+    previous = s;
+    if (!s.run) return;
+    const event = after ? { kind: before?.id === after.id ? "progress" : "staged", relocation: after } : before ? { kind: s.layout.edition === before.to.edition ? "committed" : "cancelled", relocation: { ...before, progress: 1 } } : void 0;
+    if (event) for (const listener of listeners) listener(event);
+  });
+  return new Proxy(local, { get(target, key2) {
+    if (key2 === "subscribe") return (listener) => {
+      listeners.add(listener);
+      const off = target.subscribe(listener);
+      return () => {
+        listeners.delete(listener);
+        off();
+      };
+    };
+    const s = liveOffice.snapshot;
+    if (s?.run) {
+      if (key2 === "current") return s.layout;
+      if (key2 === "relocation") return s.relocation;
+      if (key2 === "moving") return !!s.relocation;
+      if (key2 === "displayed") return s.relocation && s.relocation.progress >= 0.72 ? s.relocation.to : s.layout;
+      if (key2 === "advance") return () => {
+      };
+      if (["request", "reorganize"].includes(String(key2))) return () => {
+        liveOffice.connection?.command({ kind: "estate", method: key2 });
+        return s.layout;
+      };
+      if (["finish", "cancel"].includes(String(key2))) return () => false;
+    }
+    const value = Reflect.get(target, key2, target);
+    return typeof value === "function" ? value.bind(target) : value;
+  } });
+}
+
 // web/office-incident-model.ts
 function flightInterval(mandate, sequence) {
   let hash3 = 2166136261;
@@ -926,7 +1036,7 @@ var OfficeIncidentCoordinator = class {
 };
 
 // web/office-incidents.ts
-var officeIncidents = new OfficeIncidentCoordinator();
+var officeIncidents = liveIncidentGate(new OfficeIncidentCoordinator());
 
 // web/office-layout.ts
 var layoutVersion = "estate-v1";
@@ -1146,6 +1256,11 @@ var RelocationCoordinator = class {
   get current() {
     return this.value;
   }
+  /** Restore a validated shared-session charter before production starts. */
+  restore(layout) {
+    if (this.pending) throw Error("A moving estate cannot be replaced.");
+    this.value = sealEstate(layout);
+  }
   get moving() {
     return !!this.pending;
   }
@@ -1295,7 +1410,7 @@ try {
   }
 } catch {
 }
-var officeEstate = new OfficeEstate(initial);
+var officeEstate = liveEstate(new OfficeEstate(initial));
 officeEstate.subscribe((event) => {
   if (event.kind !== "committed") return;
   estateRecords.notice = "";
@@ -1386,10 +1501,17 @@ function characterStory(c) {
 }
 
 // web/office-flight.ts
-var officeFlight = new FlightCoordinator(officeIncidents);
+var officeFlight = liveIncident("flight", new FlightCoordinator(officeIncidents));
+var paused = false;
+function setFlightPaused(value) {
+  officeFlight.advance(performance.now(), false);
+  paused = value;
+  scheduler.refresh();
+}
 var scheduler = new PresentationScheduler(() => !document.hidden && document.body.dataset.sitePage === "demo");
 function tick(now) {
-  officeFlight.advance(now, !officeEstate.moving);
+  if (liveRunning()) return;
+  officeFlight.advance(now, !paused && !officeEstate.moving);
   if (officeFlight.active) scheduler.request(tick);
 }
 officeFlight.subscribe(() => {
@@ -1399,7 +1521,7 @@ officeFlight.subscribe(() => {
 for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "office-fullscreen-change"]) document.addEventListener(event, () => scheduler.refresh());
 addEventListener("pagehide", () => {
   scheduler.cancel();
-  officeFlight.finish("cancelled");
+  if (!liveRunning()) officeFlight.finish("cancelled");
 }, { once: true });
 var PaperAviationDesk = class {
   constructor(mayInterrupt) {
@@ -2044,27 +2166,22 @@ function isTransientOperation(path, method = "GET") {
   return method === "GET" && ["/premises/rehearsal", "/companions/catalog", "/companions/strategies", "/companions/window", "/operations/runtime", "/fizzbuzz/window", "/fizzbuzz/window/explained", "/capacity/forecast/extended", "/procurement/dossier", "/onboarding/rehearsal", "/precedent/rehearsal"].includes(path.split("?")[0]);
 }
 
-// web/runtime.ts
-var configurationKey = /* @__PURE__ */ Symbol.for("slopbuzz:runtime-configuration:v1");
-var configurationURL = releaseFile("runtime-config.json").href;
-var configurations = globalThis;
-if (configurations[configurationKey] && configurations[configurationKey].url !== configurationURL) throw Error("A different release configuration already owns this page.");
-configurations[configurationKey] ||= { url: configurationURL, load: fetch(configurationURL, { cache: "no-cache" }).then((r) => {
-  if (!r.ok) throw Error("Deployment configuration is unavailable");
-  return r.json();
-}) };
-var config = await configurations[configurationKey].load;
+// web/runtime-core.ts
 var BrowserRuntimeClient = class _BrowserRuntimeClient {
-  constructor(configuration = config, isolated, transient = false) {
+  constructor(configuration, scope2, isolated, transient = false, externalOwner = false) {
     this.configuration = configuration;
+    this.scope = scope2;
     if (!navigator.locks || !globalThis.crypto?.subtle) throw new Error("This browser requires a secure context, Web Locks, IndexedDB and Web Crypto.");
-    this.channel = new BroadcastChannel(`slopbuzz:${scope}${isolated ? `:rehearsal:${isolated}` : ""}`);
+    this.channel = new BroadcastChannel(`slopbuzz:${scope2}${isolated ? `:rehearsal:${isolated}` : ""}`);
     this.channel.onmessage = (event) => this.pending.get(event.data.id)?.(event.data);
-    this.worker = new Worker(new URL(`${configuration.assets}runtime-worker.js`, scope));
-    this.worker.postMessage({ config: configuration, scope, isolated, transient });
+    if (!externalOwner) {
+      this.worker = new Worker(new URL(`${configuration.assets}runtime-worker.js`, scope2));
+      this.worker.postMessage({ config: configuration, scope: scope2, isolated, transient });
+    }
     addEventListener("pagehide", this.onHide, { once: true });
   }
   configuration;
+  scope;
   channel;
   worker;
   pending = /* @__PURE__ */ new Map();
@@ -2078,7 +2195,7 @@ var BrowserRuntimeClient = class _BrowserRuntimeClient {
     this.closed = true;
     removeEventListener("pagehide", this.onHide);
     this.transientClient?.close();
-    this.worker.terminate();
+    this.worker?.terminate();
     this.channel.close();
   }
   async owner() {
@@ -2101,6 +2218,9 @@ var BrowserRuntimeClient = class _BrowserRuntimeClient {
       send();
     });
   }
+  ownerIdentity() {
+    return this.owner();
+  }
   async request(path, options = {}) {
     const owner = await this.owner();
     if (owner.error) throw new Error(owner.error);
@@ -2110,7 +2230,7 @@ var BrowserRuntimeClient = class _BrowserRuntimeClient {
       }
       await this.compatibleOwners.get(owner.leader);
       if (isTransientOperation(path, options.method)) {
-        this.transientClient ||= new _BrowserRuntimeClient(this.configuration, crypto.randomUUID(), true);
+        this.transientClient ||= new _BrowserRuntimeClient(this.configuration, this.scope, crypto.randomUUID(), true);
         return this.transientClient.request(path, options);
       }
     }
@@ -2123,7 +2243,7 @@ var BrowserRuntimeClient = class _BrowserRuntimeClient {
       if (!this.compatibleOwners.has(owner.leader)) this.compatibleOwners.set(owner.leader, this.verifyCompatibility(owner));
       await this.compatibleOwners.get(owner.leader);
       if (isTransientOperation(path)) {
-        this.transientClient ||= new _BrowserRuntimeClient(this.configuration, crypto.randomUUID(), true);
+        this.transientClient ||= new _BrowserRuntimeClient(this.configuration, this.scope, crypto.randomUUID(), true);
         return this.transientClient.proclamation(path);
       }
     }
@@ -2161,9 +2281,13 @@ var BrowserRuntimeClient = class _BrowserRuntimeClient {
   }
 };
 var ServerRuntimeClient = class {
+  constructor(config2) {
+    this.config = config2;
+  }
+  config;
   capabilities;
   request(path, options = {}) {
-    return fetch(`${(config.apiBaseUrl || "").replace(/\/$/, "")}${path}`, { ...options, cache: "no-store" });
+    return fetch(`${(this.config.apiBaseUrl || "").replace(/\/$/, "")}${path}`, { ...options, cache: "no-store" });
   }
   async proclamation(path) {
     this.capabilities ||= this.request("/operations/runtime").then(async (response) => response.ok ? response.json() : {});
@@ -2181,33 +2305,9 @@ function annotate(response, info) {
   headers.set("X-SlopBuzz-Execution-Runtime", JSON.stringify(safe).replace(/[^\x20-\x7e]/g, (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0")));
   return new Response(response.body, { status: response.status, headers });
 }
-if (!["browser", "server"].includes(config.mode)) throw new Error("Unrecognized runtime mode");
-var ownerKey = /* @__PURE__ */ Symbol.for("slopbuzz:runtime-owner:v1");
-var owners = globalThis;
-var edition = [scope, config.mode, config.revision, config.engine].join("|");
-if (owners[ownerKey] && owners[ownerKey].edition !== edition) throw Error("A different release already owns this page. Finish the current mandate before refreshing.");
-owners[ownerKey] ||= { edition, client: config.mode === "server" ? new ServerRuntimeClient() : new BrowserRuntimeClient() };
-var runtime = owners[ownerKey].client;
-var proclamation = (path) => runtime.proclamation(path);
-var request = (path, options) => path === "/openapi.json" && (!options?.method || options.method === "GET") ? fetch(releaseFile("openapi.json")) : runtime.request(path, options);
-if ("serviceWorker" in navigator && config.mode === "browser") {
-  void navigator.serviceWorker.register(new URL("sw.js", scope), { scope: new URL(scope).pathname }).catch((error) => console.warn("Offline installation unavailable", error));
-}
-var desks = /^\/(?:companions\/|fizzbuzz|onboarding\/rehearsal|precedent\/rehearsal|procurement\/dossier|capacity\/forecast|healthz|readyz|cache\/status|operations\/|audit\/)/;
-function mapOperationalLinks() {
-  if (config.mode === "browser") document.querySelectorAll("a[href]").forEach((link) => {
-    const url = new URL(link.href);
-    const base = new URL(scope).pathname.replace(/\/$/, "");
-    const path = url.pathname.slice(base.length) + url.search;
-    if (url.origin !== location.origin || !desks.test(path)) return;
-    link.href = new URL(`response/?path=${encodeURIComponent(path)}`, scope).href;
-  });
-}
-if (!owners[ownerKey].linksBound) {
-  owners[ownerKey].linksBound = true;
-  document.addEventListener("site-page-change", mapOperationalLinks);
-}
-mapOperationalLinks();
+
+// web/live-office-protocol.ts
+var liveOfficeProtocol = 1;
 
 // web/discovery-model.ts
 var seedPolicy = "mandate-v1";
@@ -2250,6 +2350,903 @@ function discoveryLink(d, scope2) {
   url.search = new URLSearchParams({ limit: d.mandate, authority: d.strategy, catalog: d.catalogVersion, seedPolicy: d.seedPolicy, ordinal: d.assignment.ordinal, companion: d.companion.id }).toString();
   return url.href;
 }
+
+// web/portfolio-model.ts
+var portfolioRules = "companion-portfolio/v1";
+var portfolioStorageKey = "slopbuzz:companion-portfolio:v1";
+var pointRates = Object.freeze({ Common: 10n, Uncommon: 25n, Rare: 100n, Legendary: 400n, Mythic: 1000n });
+var scoreRarities = Object.keys(pointRates);
+var scorePolicies = ["factor-resonance-v1", "ordinal-constellation-v1"];
+var decimal2 = (value) => typeof value === "string" && /^(0|[1-9][0-9]*)$/.test(value);
+var appointmentCount = (r) => scoreRarities.reduce((sum2, tier) => sum2 + BigInt(r.counts[tier]), 0n);
+var portfolioPoints = (r) => scoreRarities.reduce((sum2, tier) => sum2 + BigInt(r.counts[tier]) * pointRates[tier], 0n);
+function newPortfolio(id, mandate, authority, now) {
+  if (!decimal2(mandate) || !scorePolicies.includes(authority)) throw Error("Invalid portfolio mandate or authority");
+  return { rules: portfolioRules, id, mandate, seedPolicy, catalogVersion: "", startedAt: now, updatedAt: now, status: "active", through: "0", counts: { Common: "0", Uncommon: "0", Rare: "0", Legendary: "0", Mythic: "0" }, seen: [], disabled: "0", unscored: "0", initialAuthority: authority, lastAuthority: authority, authorityChanges: "0", authorities: {} };
+}
+function decodePortfolio(value) {
+  try {
+    const r = value;
+    if (!r || r.rules !== portfolioRules || r.seedPolicy !== seedPolicy || typeof r.id !== "string" || !r.id || !decimal2(r.mandate) || !decimal2(r.through) || BigInt(r.through) > BigInt(r.mandate)) return;
+    if (!["active", "completed", "stopped", "replaced", "interrupted"].includes(r.status) || ![r.startedAt, r.updatedAt].every((d) => typeof d === "string" && Number.isFinite(Date.parse(d)))) return;
+    if (typeof r.catalogVersion !== "string" || !scoreRarities.every((tier) => decimal2(r.counts?.[tier])) || !["disabled", "unscored", "authorityChanges"].every((key2) => decimal2(r[key2]))) return;
+    if (![r.initialAuthority, r.lastAuthority].every((p) => scorePolicies.includes(p))) return;
+    if (!r.authorities || Object.entries(r.authorities).some(([key2, count2]) => !scorePolicies.includes(key2) || !decimal2(count2))) return;
+    if (!Array.isArray(r.seen) || r.seen.length > 3200 || r.seen.some((id) => typeof id !== "string" || !id) || new Set(r.seen).size !== r.seen.length) return;
+    const count = appointmentCount(r), through = BigInt(r.through), eligible = through / 3n + through / 5n - through / 15n;
+    if (count + BigInt(r.disabled) + BigInt(r.unscored) !== eligible || BigInt(r.seen.length) > count || Object.values(r.authorities).reduce((n, c) => n + BigInt(c), 0n) !== count) return;
+    if (count > 0n) {
+      const h = r.highest;
+      if (!r.catalogVersion || !h || !r.seen.includes(h.id) || typeof h.name !== "string" || !h.name || typeof h.emoji !== "string" || !h.emoji || !scoreRarities.includes(h.rarity) || !decimal2(h.ordinal) || BigInt(h.ordinal) < 1n || BigInt(h.ordinal) > through) return;
+      if (scoreRarities.some((tier) => BigInt(r.counts[tier]) > 0n && pointRates[tier] > pointRates[h.rarity])) return;
+    } else if (r.highest || r.seen.length) return;
+    return structuredClone(r);
+  } catch {
+    return;
+  }
+}
+var PortfolioRun = class {
+  receipt;
+  constructor(receipt) {
+    this.receipt = structuredClone(receipt);
+  }
+  snapshot() {
+    return structuredClone(this.receipt);
+  }
+  close(status, now) {
+    this.receipt.status = status;
+    this.receipt.updatedAt = now;
+  }
+  disclose(start, lines2, authority, finds, now, unavailable = false) {
+    const old = this.receipt, first = BigInt(start), end = first + BigInt(lines2.length) - 1n;
+    if (!lines2.length || end <= BigInt(old.through)) return false;
+    if (first !== BigInt(old.through) + 1n || end > BigInt(old.mandate)) throw Error("Portfolio disclosure is not the next authorized range");
+    if (authority && !scorePolicies.includes(authority)) throw Error("Unknown portfolio authority");
+    const expected = /* @__PURE__ */ new Map();
+    for (const [i, line] of lines2.entries()) {
+      const n = first + BigInt(i), flavor = n % 15n === 0n ? "FizzBuzz" : n % 3n === 0n ? "Fizz" : n % 5n === 0n ? "Buzz" : String(n);
+      if (line !== flavor) throw Error("Portfolio disclosure is not certified FizzBuzz");
+      if (flavor !== String(n)) expected.set(String(n), flavor);
+    }
+    const next = structuredClone(old);
+    if (authority) {
+      if (authority !== next.lastAuthority) next.authorityChanges = String(BigInt(next.authorityChanges) + 1n);
+      next.lastAuthority = authority;
+    }
+    if (!authority || unavailable) {
+      const key2 = authority ? "unscored" : "disabled";
+      next[key2] = String(BigInt(next[key2]) + BigInt(expected.size));
+    } else {
+      const seen = new Set(next.seen), ordinals = /* @__PURE__ */ new Set();
+      if (finds.length !== expected.size) throw Error("Incomplete companion scoring evidence");
+      for (const d of finds) {
+        if (!validDiscovery(d) || d.mandate !== old.mandate || d.strategy !== authority || expected.get(d.assignment.ordinal) !== d.assignment.flavor || ordinals.has(d.assignment.ordinal) || next.catalogVersion && next.catalogVersion !== d.catalogVersion) throw Error("Companion scoring evidence belongs to a different appointment");
+        next.catalogVersion = d.catalogVersion;
+        ordinals.add(d.assignment.ordinal);
+        seen.add(d.companion.id);
+        const c = d.companion;
+        next.counts[c.rarity] = String(BigInt(next.counts[c.rarity]) + 1n);
+        if (!next.highest || pointRates[c.rarity] > pointRates[next.highest.rarity]) next.highest = { id: c.id, name: c.name, emoji: c.emoji, rarity: c.rarity, ordinal: d.assignment.ordinal };
+      }
+      if (seen.size > 3200) throw Error("Companion scoring exceeded the catalog");
+      next.seen = [...seen];
+      next.authorities[authority] = String(BigInt(next.authorities[authority] || "0") + BigInt(finds.length));
+    }
+    next.through = String(end);
+    next.updatedAt = now;
+    this.receipt = next;
+    return true;
+  }
+};
+
+// web/scoring-feedback.ts
+function meritPoints(id, facts = {}, factor = 1) {
+  const rule = ruleById.get(id);
+  if (!rule) return 0n;
+  const quantity = BigInt(facts.quantity ?? 1);
+  if (quantity < 0n) throw Error("Negative award quantity");
+  return evaluate(rule.formula, { quantity, ...facts }, rarityTables) * BigInt(rule.scope === "flat" ? 1 : factor);
+}
+var workByKind = {
+  ASSEMBLY: { context: "3", visitor: "1" },
+  CONTINUATION: { ballot: "2", continuation: "1" },
+  CLASSIFICATION: { classification: "3", witness: "1" },
+  EXTENDED_CLASSIFICATION: { classification: "2" },
+  VISITOR: { printer: "1" },
+  PREMISES_CERTIFICATE: { vacancyCertificate: "1" },
+  PREMISES_RELEASE: { release: "1" },
+  TRANSACTION_BEGIN: { transaction: "1" },
+  REQUISITION: { requisition: "1" },
+  DELIVERY: { delivery: "1" },
+  GLYPH_ACCEPTED: { acceptedGlyph: "1" },
+  GLYPH_ASSEMBLED: { assembly: "1" },
+  FRAGMENT: { fragment: "1" },
+  NOTARY: { notary: "1" },
+  EXTENDED_NOTARY: { notary: "1" },
+  PUBLICATION: { payload: "1" },
+  AUDIT_APPEND: { audit: "1" },
+  QUEUE_ENQUEUED: { enqueue: "1" },
+  QUEUE_ACK: { acknowledge: "1" },
+  TRANSACTION_COMMIT: { commit: "1" },
+  TRANSACTION_CLEANUP: { cleanup: "1" },
+  SUCCESSION: { successionPetition: "1", successor: "1" },
+  HR_REJECTED: { rejection: "1" }
+};
+var premises = {
+  "Premises Allocation Office": "premises",
+  "Character-by-Character Vacancy Inspector": "vacancy",
+  "Hidden Occupant Eviction Authority": "evictionDecision",
+  "Vacancy Reinspection Office": "reinspection",
+  "Single-Use Occupancy Lease Authority": "lease",
+  "Independent Premises Auditor": "premisesAudit"
+};
+var personnel = { "Headcount Planning": "hrPlanning", "Recruitment": "hrRecruitment", "Identity Office": "hrIdentity", "Offer Authority": "hrOffer", "Induction": "hrInduction", "Probation Review": "hrProbation", "Independent Audit": "hrAudit" };
+function observedWork(event) {
+  if (event.kind === "NUMERAL") return { numeral: "1", digit: String(event.ordinal?.length || 0) };
+  if (event.kind === "HR_APPROVED" && personnel[event.office]) return { [personnel[event.office]]: "1" };
+  if (event.kind.startsWith("PREMISES_") && premises[event.office]) return { [event.kind === "PREMISES_REJECTED" ? "rejection" : premises[event.office]]: "1" };
+  return workByKind[event.kind] || {};
+}
+var PendingWorkPoints = class {
+  receipts = {};
+  cycles = /* @__PURE__ */ new Map();
+  get total() {
+    let total = 0n;
+    for (const cycle of this.cycles.values()) total += cycle.points;
+    return total;
+  }
+  receive(receipts) {
+    this.clear();
+    this.receipts = receipts;
+  }
+  observe(event, id, factor) {
+    const ordinal = event.ordinal;
+    if (!ordinal) return 0n;
+    const receipt = this.receipts[ordinal];
+    if (!receipt) return 0n;
+    const cycle = this.cycles.get(ordinal) || { seen: /* @__PURE__ */ new Set(), used: {}, points: 0n };
+    if (cycle.seen.has(id)) return 0n;
+    cycle.seen.add(id);
+    this.cycles.set(ordinal, cycle);
+    let points = 0n;
+    for (const [rule, requested] of Object.entries(observedWork(event))) {
+      const remaining = BigInt(receipt[rule] || "0") - (cycle.used[rule] || 0n), quantity = BigInt(requested) < remaining ? BigInt(requested) : remaining;
+      if (quantity <= 0n) continue;
+      cycle.used[rule] = (cycle.used[rule] || 0n) + quantity;
+      points += meritPoints(rule, { quantity }, factor);
+    }
+    cycle.points += points;
+    return points;
+  }
+  settle(ordinal) {
+    this.cycles.delete(ordinal);
+  }
+  clear() {
+    this.cycles.clear();
+    this.receipts = {};
+  }
+};
+
+// web/scoring-service.ts
+var scoringStorageKey = "slopbuzz:enterprise-score:v2";
+var cabinetStorageKey = "slopbuzz:badge-cabinet:v2";
+var heistDebitIntervalMs = 500;
+var increment = (object, key2, amount) => object[key2] = String(BigInt(object[key2] || "0") + amount);
+var netPoints = (r) => BigInt(r.gross) - BigInt(r.stolen) + BigInt(r.recovered) + BigInt(r.dividend);
+function cycleAuthority(cycle) {
+  const value = BigInt(cycle);
+  if (value <= 1n) return { factor: 1, remaining: 0, milestone: "0" };
+  const interval = BigInt(boostSchedule.at(-1).every), latest = (value - 1n) / interval * interval;
+  if (latest > 0n) {
+    const policy = boostSchedule.find((p) => latest % BigInt(p.every) === 0n);
+    const offset = value - latest;
+    if (offset <= BigInt(policy.cycles)) return { factor: policy.factor, remaining: policy.cycles - Number(offset) + 1, milestone: String(latest) };
+  }
+  return { factor: 1, remaining: 0, milestone: "0" };
+}
+function heistFinancials(opening, elapsed, successful = false) {
+  const time = Math.max(0, Math.floor(elapsed)), budget = evaluate(financialRules.budget, { openingScore: opening }), stolen = evaluate(financialRules.stolen, { budget, elapsedMs: time });
+  const recoveryBasisPoints = time >= scoringPolicy.chaseMs ? 0n : evaluate(financialRules.recoveryBasisPoints, { elapsedMs: time });
+  const recovery = successful ? evaluate(financialRules.recovery, { stolen, recoveryBasisPoints }) : 0n;
+  return { budget, stolen, recoveryBasisPoints, recovery };
+}
+var decimal3 = (s) => typeof s === "string" && /^(0|[1-9][0-9]*)$/.test(s);
+function decodeScoringRun(value) {
+  try {
+    const r = value;
+    if (!r || r.rules !== scoringVersion || !/^[a-f0-9]{8}$/.test(r.identity) || !r.id || !decodePortfolio(r.verification) || r.verification.id !== r.id || r.verification.status !== r.status || ![r.startedAt, r.updatedAt].every((d) => Number.isFinite(Date.parse(d)))) return;
+    if (!["gross", "stolen", "recovered", "dividend", "warrants", "pendingResume"].every((k) => decimal3(r[k])) || BigInt(r.recovered) > BigInt(r.stolen) || netPoints(r) < 0n) return;
+    if (!Array.isArray(r.recent) || r.recent.length > scoringPolicy.recentReceipts || !Array.isArray(r.inspections) || r.inspections.length > 1e4 || Object.keys(r.identities).length > scoringPolicy.companionIdentities) return;
+    for (const map of [r.counters, r.badges, r.identities, r.categories]) if (!map || Object.values(map).some((v) => !decimal3(v))) return;
+    if (!r.buckets || Object.keys(r.buckets).length > 2e3 || Object.entries(r.buckets).some(([id, b]) => !/^\w+\|[1-9][0-9]*$/.test(id) || ![b.points, b.quantity, b.awards].every(decimal3))) return;
+    const total = BigInt(r.gross) + BigInt(r.dividend);
+    if (Object.values(r.buckets).reduce((sum2, b) => sum2 + BigInt(b.points), 0n) !== total || Object.values(r.categories).reduce((sum2, p) => sum2 + BigInt(p), 0n) !== total) return;
+    if (r.recent.some((x) => !/^\w+$/.test(x.rule) || ![x.points, x.quantity, x.factor].every(decimal3))) return;
+    if (![r.rarities, r.pilots, r.partitions, r.departments, r.bingo].every((a) => Array.isArray(a) && a.length <= 3200 && a.every((v) => typeof v === "string"))) return;
+    if (r.incident && (![r.incident.opening, r.incident.budget, r.incident.stolen, r.incident.recovered].every(decimal3) || !Number.isFinite(r.incident.elapsed) || r.incident.elapsed < 0 || BigInt(r.incident.budget) > BigInt(r.incident.opening) || BigInt(r.incident.stolen) > BigInt(r.incident.budget) || BigInt(r.incident.recovered) > BigInt(r.incident.stolen))) return;
+    return structuredClone(r);
+  } catch {
+    return;
+  }
+}
+var EnterpriseScoringService = class {
+  presenting = false;
+  presentedPending = 0n;
+  forwardInspection;
+  /** A view displays authoritative receipts and never finalizes them on navigation. */
+  presenter(forward) {
+    this.presenting = true;
+    this.forwardInspection = forward;
+    this.active = void 0;
+  }
+  present(state, points = [], pending = 0n) {
+    if (!this.presenting) throw Error("Only a presenter may accept session receipts.");
+    this.current = structuredClone(state.current);
+    this.saved = structuredClone(state.saved);
+    this.legacy = structuredClone(state.legacy);
+    this.cabinet = structuredClone(state.cabinet);
+    this.persistent = state.persistent;
+    this.presentedPending = pending;
+    for (const event of points) for (const listener of this.pointListeners) listener(event);
+    for (const listener of this.listeners) listener();
+  }
+  current;
+  saved;
+  legacy;
+  active;
+  verification;
+  adjudicating;
+  evidence;
+  evidenceThrough = "0";
+  lastEvidenceStart = "0";
+  cabinet = {};
+  persistent;
+  listeners = /* @__PURE__ */ new Set();
+  storage;
+  clock;
+  id;
+  publicationStates = /* @__PURE__ */ new Map();
+  pendingWork = new PendingWorkPoints();
+  pointListeners = /* @__PURE__ */ new Set();
+  pointActor;
+  pointSequence = 0;
+  pointQueue = [];
+  constructor(storage2, clock = () => (/* @__PURE__ */ new Date()).toISOString(), id = () => crypto.randomUUID(), recover = true) {
+    this.storage = storage2;
+    this.clock = clock;
+    this.id = id;
+    this.persistent = !!storage2;
+    try {
+      const data = JSON.parse(storage2?.getItem(scoringStorageKey) || "null");
+      this.current = decodeScoringRun(data?.current);
+      this.saved = decodeScoringRun(data?.saved);
+      const old = JSON.parse(storage2?.getItem(portfolioStorageKey) || "null");
+      this.legacy = decodePortfolio(old?.current) || decodePortfolio(old?.saved);
+      this.mergeCabinet(JSON.parse(storage2?.getItem(cabinetStorageKey) || "{}"), false);
+      if (recover && this.current?.status === "active") {
+        if (this.current.publicationProtocol === 1) this.current.publicationInterrupted = { revision: this.current.revision, updatedAt: this.current.updatedAt, incident: structuredClone(this.current.incident), closedHeists: structuredClone(this.current.closedHeists) };
+        this.current.status = "interrupted";
+        this.current.verification.status = "interrupted";
+        if (this.current.incident?.kind === "heist") (this.current.closedHeists ??= []).push(structuredClone(this.current.incident));
+        this.current.incident = void 0;
+        this.current.updatedAt = this.clock();
+        if (this.current.publicationProtocol === 1) this.current.revision = (this.current.revision || 0) + 1;
+      }
+    } catch {
+      this.persistent = false;
+    }
+    for (const run of [this.current, this.saved]) if (run?.publicationProtocol === 1) this.publicationStates.set(run.id, JSON.stringify({ ...run, revision: void 0 }));
+  }
+  snapshot() {
+    return structuredClone({ current: this.current, saved: this.saved, legacy: this.legacy, cabinet: this.cabinet, persistent: this.persistent });
+  }
+  /** Persist a recovered owner receipt once; presenters never call this. */
+  checkpoint() {
+    if (!this.presenting) this.publish();
+  }
+  get runId() {
+    return (this.presenting && this.current?.status === "active" ? this.current : this.active)?.id;
+  }
+  get through() {
+    return (this.presenting ? this.current : this.active)?.verification.through || "0";
+  }
+  get partial() {
+    return (this.presenting ? this.current : this.active)?.partial ?? true;
+  }
+  get incident() {
+    const r = this.presenting ? this.current : this.active;
+    return r?.incident ? structuredClone(r.incident) : void 0;
+  }
+  /** Positive account movements only: theft must not hide a simultaneous award. */
+  get positivePoints() {
+    const r = this.current;
+    return r ? { runId: r.id, total: BigInt(r.gross) + BigInt(r.dividend) + BigInt(r.recovered) } : void 0;
+  }
+  get pendingPoints() {
+    return this.presenting ? this.presentedPending : this.pendingWork.total;
+  }
+  get creditedPoints() {
+    return this.current ? netPoints(this.current) : 0n;
+  }
+  subscribePoints(listener) {
+    this.pointListeners.add(listener);
+    return () => this.pointListeners.delete(listener);
+  }
+  /** Observation can preview proven work, but cannot credit it or publish a receipt. */
+  observeWork(event, id, runId = this.runId) {
+    const r = this.active, ordinal = event.ordinal;
+    if (!r || r.id !== runId || !ordinal || BigInt(ordinal) <= BigInt(r.verification.through)) return;
+    const points = this.pendingWork.observe(event, id, cycleAuthority(ordinal).factor);
+    if (points > 0n) this.emitPoints({ runId: r.id, kind: "pending", points });
+  }
+  emitPoints(event) {
+    if (event.runId !== this.current?.id) return;
+    const value = { ...event, id: ++this.pointSequence };
+    for (const listener of this.pointListeners) listener(value);
+  }
+  queuePoints(kind, points, runId) {
+    if (points <= 0n) return;
+    const previous = this.pointQueue.find((e) => e.kind === kind && e.runId === runId && e.actorIndex === this.pointActor);
+    if (previous) previous.points += points;
+    else this.pointQueue.push({ runId, kind, points, ...this.pointActor === void 0 ? {} : { actorIndex: this.pointActor } });
+  }
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  mergeCabinet(value, publish = true) {
+    if (value && typeof value === "object") for (const badge of badgeRules) {
+      const candidate = value[badge.id];
+      if (!candidate || !decimal3(candidate.tier) || !Number.isFinite(Date.parse(candidate.firstEarned))) continue;
+      const old = this.cabinet[badge.id];
+      this.cabinet[badge.id] = { tier: old && BigInt(old.tier) > BigInt(candidate.tier) ? old.tier : candidate.tier, firstEarned: old && old.firstEarned < candidate.firstEarned ? old.firstEarned : candidate.firstEarned };
+    }
+    if (publish) {
+      try {
+        if (this.storage) {
+          this.mergeCabinet(JSON.parse(this.storage.getItem(cabinetStorageKey) || "{}"), false);
+          this.storage.setItem(cabinetStorageKey, JSON.stringify(this.cabinet));
+        }
+      } catch {
+        this.persistent = false;
+      }
+      for (const listener of this.listeners) listener();
+    }
+  }
+  publish() {
+    if (this.active) this.active.updatedAt = this.clock();
+    for (const run of [this.current, this.saved]) if (run?.publicationProtocol === 1) {
+      const serialized = JSON.stringify({ ...run, revision: void 0 });
+      if (this.publicationStates.get(run.id) !== serialized) {
+        run.revision = (run.revision || 0) + 1;
+        this.publicationStates.set(run.id, serialized);
+      }
+    }
+    for (const id of this.publicationStates.keys()) if (id !== this.current?.id && id !== this.saved?.id) this.publicationStates.delete(id);
+    try {
+      if (!this.storage) throw Error("Storage unavailable");
+      this.mergeCabinet(JSON.parse(this.storage.getItem(cabinetStorageKey) || "{}"), false);
+      this.storage.setItem(scoringStorageKey, JSON.stringify({ current: this.current, saved: this.saved }));
+      this.storage.setItem(cabinetStorageKey, JSON.stringify(this.cabinet));
+      this.persistent = true;
+    } catch {
+      this.persistent = false;
+    }
+    const points = this.pointQueue;
+    this.pointQueue = [];
+    for (const event of points) this.emitPoints(event);
+    for (const listener of this.listeners) listener();
+  }
+  begin(mandate, authority, conditions = {}) {
+    this.finish("replaced");
+    this.saved = this.current || this.saved;
+    const now = this.clock(), verification = newPortfolio(this.id(), mandate, authority, now);
+    this.verification = new PortfolioRun(verification);
+    this.current = this.active = { publicationProtocol: 1, revision: 0, closedHeists: [], rules: scoringVersion, identity: rulesIdentity, id: verification.id, status: "active", startedAt: now, updatedAt: now, verification, conditions, gross: "0", stolen: "0", recovered: "0", dividend: "0", categories: {}, buckets: {}, recent: [], counters: {}, badges: {}, identities: {}, rarities: [], pilots: [], partitions: [], departments: [], inspections: [], bingo: [], warrants: scoringPolicy.initialWarrants, pendingResume: "0", lastIncidents: {}, partial: false };
+    this.evidence = void 0;
+    this.evidenceThrough = "0";
+    this.lastEvidenceStart = "0";
+    this.pendingWork.clear();
+    this.emitPoints({ runId: this.current.id, kind: "reset", points: 0n });
+    this.award("mandate");
+    this.award("bounds");
+    this.award("boundDigit", { quantity: mandate.length });
+    this.publish();
+  }
+  markPartial() {
+    if (this.active) {
+      this.active.partial = true;
+      this.publish();
+    }
+  }
+  /** Receipts are request-local, uncapped by the narrative trace, and released with their output. */
+  receive(evidence, runId = this.runId) {
+    const r = this.active;
+    if (!r || runId !== r.id || BigInt(evidence.end) < BigInt(evidence.start) - 1n || BigInt(evidence.start) <= BigInt(this.evidenceThrough) || evidence.start === this.lastEvidenceStart) return;
+    this.evidence = evidence;
+    this.evidenceThrough = evidence.end;
+    this.lastEvidenceStart = evidence.start;
+    this.pendingWork.receive(evidence.cycles);
+    if (!evidence.complete) r.partial = true;
+    this.work(evidence.global, 1);
+    if (evidence.end === "0") this.work(evidence.closing, 1);
+    this.publish();
+  }
+  work(receipt, factor) {
+    const run = this.adjudicating || this.active;
+    for (const [id, quantity] of Object.entries(receipt)) {
+      const rule = ruleById.get(id);
+      if (!rule || rule.category !== "Procedural work" || !decimal3(quantity)) {
+        run.partial = true;
+        continue;
+      }
+      if (["runtime", "ownership"].includes(id) && run.buckets[id + "|1"]) continue;
+      this.award(id, { quantity }, factor);
+    }
+  }
+  /** Capture ownership before asynchronous companion evidence; old work never enters a newer run. */
+  async disclose(start, lines2, authority, load) {
+    const run = this.active, verification = this.verification, packet = this.evidence;
+    if (!run || !verification) return;
+    let finds = [];
+    let unavailable = false;
+    try {
+      finds = authority ? await load() : [];
+    } catch {
+      unavailable = true;
+    }
+    if (run !== this.current && run !== this.saved || run.status === "completed") return;
+    try {
+      if (!verification.disclose(start, lines2, authority, finds, this.clock(), unavailable)) return;
+    } catch {
+      unavailable = true;
+      finds = [];
+      if (!verification.disclose(start, lines2, authority, [], this.clock(), true)) return;
+    }
+    const byOrdinal = new Map(finds.map((d) => [d.assignment.ordinal, d]));
+    this.adjudicating = run;
+    try {
+      for (const [index, text2] of lines2.entries()) {
+        const ordinal = BigInt(start) + BigInt(index), factor = cycleAuthority(ordinal).factor;
+        const facts = packet?.cycles[String(ordinal)];
+        if (facts) this.work(facts, factor);
+        else if (packet?.complete !== true) run.partial = true;
+        this.award("line", {}, factor);
+        this.award("character", { quantity: text2.length }, factor);
+        this.award("separator", {}, factor);
+        const flavor = ["Fizz", "Buzz", "FizzBuzz"].includes(text2) ? text2.toLowerCase() : "numeral";
+        if (flavor !== "numeral") this.award(flavor, {}, factor);
+        for (const id of ["digitSum", "zeroes", "palindrome", "identical", "powerTen"]) this.award(id, { ordinal }, factor);
+        if (!run.bingo.includes(flavor)) run.bingo.push(flavor);
+        if (run.bingo.length === 4) {
+          run.bingo = [];
+          this.count("bingo");
+        }
+        const discovery = byOrdinal.get(String(ordinal));
+        if (discovery && !unavailable) {
+          const c = discovery.companion, count = BigInt(run.identities[c.id] || "0") + 1n;
+          run.identities[c.id] = String(count);
+          this.award("appointment", { rarity: c.rarity, paired: c.kind === "pair" ? 1 : 0, loyalty: count % BigInt(scoringPolicy.loyaltyEvery) === 0n ? 1 : 0, first: count === 1n ? 1 : 0 }, factor);
+          this.award("entrance", { rarity: c.rarity });
+          this.count("appointments");
+          if (!run.rarities.includes(c.rarity)) {
+            run.rarities.push(c.rarity);
+            this.count("rarities");
+          }
+          if (c.rarity === "Legendary") this.count("legendary");
+          if (c.rarity === "Mythic") this.count("mythic");
+        }
+        this.count("lines");
+        if (factor > 1) this.count("boosted");
+        if (ordinal % BigInt(scoringPolicy.reorganizationEvery) === 0n) run.warrants = String(BigInt(run.warrants) + 1n);
+        if (/^10+$/.test(String(ordinal))) {
+          this.award("magnitude", { threshold: ordinal });
+          this.count("magnitude");
+        }
+        if (BigInt(run.pendingResume) > 0n) {
+          this.award("moveResume", { quantity: run.pendingResume });
+          run.pendingResume = "0";
+        }
+        if (packet && String(ordinal) === packet.end) this.work(packet.closing, 1);
+        if (run === this.active) this.pendingWork.settle(String(ordinal));
+      }
+      run.verification = verification.snapshot();
+      run.updatedAt = this.clock();
+      if (unavailable) run.partial = true;
+    } finally {
+      this.adjudicating = void 0;
+    }
+    this.publish();
+  }
+  award(id, facts = {}, factor = 1) {
+    const r = this.adjudicating || this.active, rule = ruleById.get(id);
+    if (!r || !rule) return;
+    const quantity = BigInt(facts.quantity ?? 1);
+    if (quantity < 0n) throw Error("Negative award quantity");
+    const multiplier = rule.scope === "flat" ? 1 : factor, points = meritPoints(id, facts, factor);
+    if (points <= 0n) return;
+    this.queuePoints(this.adjudicating || rule.category === "Completion dividend" || id === "raceCompletion" ? "banked" : "earned", points, r.id);
+    if (rule.category === "Completion dividend") r.dividend = String(BigInt(r.dividend) + points);
+    else r.gross = String(BigInt(r.gross) + points);
+    increment(r.categories, rule.category, points);
+    const key2 = id + "|" + multiplier, bucket = r.buckets[key2] ??= { quantity: "0", points: "0", awards: "0" };
+    increment(bucket, "quantity", quantity);
+    increment(bucket, "points", points);
+    increment(bucket, "awards", 1n);
+    r.recent.push({ rule: id, quantity: String(quantity), factor: String(multiplier), points: String(points), at: this.clock(), detail: Object.entries(facts).filter(([key3]) => key3 !== "quantity").map(([key3, value]) => key3 + "=" + value).join("; ") });
+    if (r.recent.length > scoringPolicy.recentReceipts) r.recent.splice(0, r.recent.length - scoringPolicy.recentReceipts);
+  }
+  count(counter, amount = 1n) {
+    const r = this.adjudicating || this.active;
+    increment(r.counters, counter, amount);
+    for (const badge of badgeRules.filter((b) => b.counter === counter)) {
+      const progress = BigInt(r.counters[counter]), tier = badge.repeat ? progress / BigInt(badge.target) : progress >= BigInt(badge.target) ? 1n : 0n, previous = BigInt(r.badges[badge.id] || "0");
+      if (tier <= previous) continue;
+      r.badges[badge.id] = String(tier);
+      if (badge.award) this.award(badge.award, { quantity: tier - previous });
+      const old = this.cabinet[badge.id];
+      this.cabinet[badge.id] = { firstEarned: old?.firstEarned || this.clock(), tier: old && BigInt(old.tier) > tier ? old.tier : String(tier) };
+    }
+  }
+  startIncident(kind, id, ordinal, rarity, runId = this.runId) {
+    const r = this.active;
+    if (!r || runId !== r.id || r.incident || BigInt(ordinal) > BigInt(r.verification.through) || !rarityTables.rarity[rarity] || BigInt(id) <= BigInt(r.lastIncidents[kind] || "0")) return false;
+    r.lastIncidents[kind] = id;
+    const opening = netPoints(r);
+    r.incident = { kind, id, ordinal, rarity, boost: cycleAuthority(ordinal).factor, counts: {}, opening: String(opening), budget: String(kind === "heist" ? heistFinancials(opening, 0).budget : 0), stolen: "0", recovered: "0", elapsed: 0, settled: false, recoveryBasisPoints: "10000", resumed: false };
+    this.publish();
+    return true;
+  }
+  incidentWork(id, work, runId = this.runId, actorIndex) {
+    const r = this.active, i = r?.incident;
+    if (!r || !i || i.id !== id || r.id !== runId) return;
+    if (actorIndex !== void 0 && (i.kind !== "race" || !Number.isInteger(actorIndex) || actorIndex < 0 || actorIndex > 2)) return;
+    let changed = false;
+    for (const [ruleId, quantity] of Object.entries(work)) {
+      const rule = ruleById.get(ruleId);
+      if (!rule || !ruleId.startsWith(i.kind) || !Number.isSafeInteger(quantity) || quantity < 0) continue;
+      const key2 = actorIndex === void 0 ? ruleId : ruleId + "_" + actorIndex, total = BigInt(i.counts[ruleId] || "0"), before = BigInt(i.counts[key2] || "0"), count = BigInt(Math.min(quantity, rule.cap ?? 1)), remaining = BigInt(rule.cap ?? 1) - total, delta = count - before < remaining ? count - before : remaining;
+      if (delta > 0n) {
+        i.counts[key2] = String(before + delta);
+        i.counts[ruleId] = String(total + delta);
+        this.pointActor = actorIndex;
+        try {
+          this.award(ruleId, { quantity: delta }, i.boost * Number(rarityTables.rarity[i.rarity]));
+        } finally {
+          this.pointActor = void 0;
+        }
+        changed = true;
+      }
+    }
+    if (changed) this.publish();
+  }
+  advanceHeist(id, elapsed, resolution, runId = this.runId) {
+    const r = this.active, i = r?.incident;
+    if (!r || !i || i.kind !== "heist" || i.id !== id || r.id !== runId || i.settled) return;
+    if (!Number.isFinite(elapsed) || elapsed < i.elapsed) return;
+    const f = heistFinancials(BigInt(i.opening), elapsed, resolution === "player"), delta = f.stolen - BigInt(i.stolen);
+    i.elapsed = elapsed;
+    i.stolen = String(f.stolen);
+    i.recoveryBasisPoints = String(f.recoveryBasisPoints);
+    r.stolen = String(BigInt(r.stolen) + delta);
+    this.queuePoints("stolen", delta, r.id);
+    if (resolution === "player" && elapsed < scoringPolicy.chaseMs) this.queuePoints("recovered", f.recovery, r.id);
+    if (resolution) {
+      i.settled = true;
+      if (resolution === "player" && elapsed < scoringPolicy.chaseMs) {
+        i.recovered = String(f.recovery);
+        r.recovered = String(BigInt(r.recovered) + f.recovery);
+        this.incidentWork(id, { heistCatch: 1 }, runId);
+        if (f.budget > 0n && f.stolen === 0n) this.count("untouched");
+        if (f.recovery > 0n) this.count("reappropriation");
+        this.count("heists");
+      }
+    }
+    this.publish();
+  }
+  finishIncident(id, successful, personality2, runId = this.runId, race) {
+    const r = this.active, i = r?.incident;
+    if (!r || !i || i.id !== id || r.id !== runId) return;
+    if (i.kind === "heist") (r.closedHeists ??= []).push(structuredClone(i));
+    if (i.kind === "race" && successful) {
+      this.count("races");
+      if (race?.underdog) this.count("raceUnderdogs");
+      if (race?.relocated) this.count("raceMoves");
+    }
+    if (i.kind === "flight" && successful) {
+      if (personality2 && !r.pilots.includes(personality2)) {
+        r.pilots.push(personality2);
+        this.incidentWork(id, { flightFirstPilot: 1 }, runId);
+        this.count("pilots");
+      }
+      this.count("flights");
+    }
+    const earned = Object.entries(i.counts).reduce((sum2, [rule, quantity]) => sum2 + (ruleById.has(rule) ? meritPoints(rule, { quantity }, i.boost * Number(rarityTables.rarity[i.rarity])) : 0n), 0n);
+    r.incident = void 0;
+    this.publish();
+    return earned;
+  }
+  reorganized(partitions, amenity, interrupted, runId = this.runId) {
+    const r = this.active;
+    if (!r || r.id !== runId || BigInt(r.warrants) < 1n) return false;
+    r.warrants = String(BigInt(r.warrants) - 1n);
+    for (const [id, quantity] of Object.entries({ moveCharter: 1, movePack: 8, moveRoom: 8, moveUnpack: 8, moveAddress: 8, movePartition: 8, moveRoute: 56, moveAmenity: amenity ? 1 : 0, moveMinutes: 1 })) this.award(id, { quantity });
+    for (const style of partitions) if (!r.partitions.includes(style)) {
+      r.partitions.push(style);
+      this.count("partitions");
+    }
+    if (interrupted) r.pendingResume = String(BigInt(r.pendingResume) + 1n);
+    if (r.incident) r.incident.resumed = true;
+    this.publish();
+    return true;
+  }
+  resumedIncident(id, runId = this.runId) {
+    const r = this.active, i = r?.incident;
+    if (!r || !i || i.id !== id || r.id !== runId || !i.resumed) return;
+    i.resumed = false;
+    this.incidentWork(id, { [i.kind + "Resume"]: 1 }, runId);
+    if (BigInt(r.pendingResume) > 0n) {
+      this.award("moveResume", { quantity: r.pendingResume });
+      r.pendingResume = "0";
+    }
+    this.publish();
+  }
+  inspect(kind, identity) {
+    if (this.presenting) {
+      this.forwardInspection?.(kind, identity);
+      return;
+    }
+    const r = this.active;
+    if (!r || !identity || identity.length > 200 || kind === "biography" && !r.identities[identity]) return;
+    const key2 = kind + "|" + identity;
+    if (r.inspections.includes(key2) || r.inspections.length >= 1e4) return;
+    r.inspections.push(key2);
+    this.award(kind);
+    if (kind === "department" && !r.departments.includes(identity)) {
+      r.departments.push(identity);
+      this.count("departments");
+    }
+    this.publish();
+  }
+  finish(status) {
+    if (this.presenting) return;
+    const r = this.active;
+    if (!r) return;
+    if (status === "completed" && (r.incident || r.verification.through !== r.verification.mandate)) throw Error("Cannot bank unfinished proceedings");
+    if (r.incident?.kind === "heist") (r.closedHeists ??= []).push(structuredClone(r.incident));
+    if (status === "completed" && BigInt(r.verification.through) > 0n) {
+      this.award("dividend", { completed: r.verification.through, netScore: netPoints(r) });
+      this.count("completed");
+    }
+    r.status = status;
+    r.updatedAt = this.clock();
+    this.verification?.close(status, this.clock());
+    r.verification = this.verification.snapshot();
+    r.incident = void 0;
+    this.active = void 0;
+    this.verification = void 0;
+    this.evidence = void 0;
+    this.publish();
+    this.pendingWork.clear();
+    this.emitPoints({ runId: r.id, kind: "pending", points: 0n });
+  }
+};
+var scoreCategories = [...new Set(meritRules.map((r) => r.category))];
+
+// web/live-office-storage.ts
+var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey];
+
+// web/live-office-connection.ts
+var LiveOfficeConnection = class {
+  constructor(worker) {
+    this.worker = worker;
+    worker.port.start();
+    worker.port.onmessage = (event) => this.receive(event.data);
+  }
+  worker;
+  pending = /* @__PURE__ */ new Map();
+  listeners = /* @__PURE__ */ new Set();
+  heartbeat;
+  closed = false;
+  presenting = false;
+  snapshot;
+  joined;
+  audio = false;
+  publisher = false;
+  session = "";
+  notice = "";
+  receive(message) {
+    if ("id" in message) {
+      const waiter = this.pending.get(message.id);
+      if (waiter) {
+        clearTimeout(waiter.timer);
+        this.pending.delete(message.id);
+        if (message.kind === "reply" && message.error) waiter.reject(Error(message.error));
+        else waiter.resolve(message);
+      }
+    }
+    if (message.kind === "reply" || message.kind === "ready") return;
+    if (message.kind === "snapshot") this.snapshot = message.snapshot;
+    if (message.kind === "joined") {
+      this.joined = message;
+      this.snapshot = message.snapshot;
+    }
+    if (this.joined) {
+      if (message.kind === "snapshot") {
+        if (this.joined.snapshot.run !== message.snapshot.run) {
+          this.joined.folios = [];
+          this.joined.finds = [];
+          this.joined.packet = void 0;
+          this.joined.headers = {};
+        }
+        this.joined.snapshot = message.snapshot;
+      }
+      if (message.kind === "score") {
+        this.joined.score = message.state;
+        this.joined.pending = message.pending;
+      }
+      if (message.kind === "discoveries") this.joined.discoveries = message.state;
+      if (message.kind === "packet") {
+        this.joined.packet = message.packet;
+        this.joined.headers = message.headers;
+      }
+      if (message.kind === "disclosed") {
+        this.joined.folios = [...this.joined.folios, ...message.folios].slice(-1e3);
+        this.joined.finds = [...this.joined.finds, ...message.finds].slice(-100);
+      }
+    }
+    if (message.kind === "presenter") {
+      this.audio = message.audio;
+      this.publisher = message.publisher;
+    }
+    try {
+      for (const listener of this.listeners) listener(message);
+    } finally {
+      if ((message.kind === "snapshot" || message.kind === "joined") && !this.closed) this.send({ kind: "ack", sequence: message.snapshot.sequence });
+    }
+  }
+  send(message) {
+    if (this.closed) throw Error("The live office connection has closed.");
+    this.worker.port.postMessage(message);
+  }
+  rpc(message, timeout = 12e4) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(message.id);
+        reject(Error("The shared runtime stopped responding. The outcome is unknown; inspect the audit before resubmitting."));
+      }, timeout);
+      this.pending.set(message.id, { resolve, reject, timer });
+      this.send(message);
+    });
+  }
+  async connect(config2, scope2) {
+    const legacy = {};
+    try {
+      for (const key2 of liveLegacyKeys) {
+        const value = localStorage.getItem(key2);
+        if (value) legacy[key2] = value;
+      }
+    } catch {
+    }
+    const reply = await this.rpc({ kind: "connect", id: crypto.randomUUID(), protocol: liveOfficeProtocol, config: config2, scope: scope2, session: new URL(location.href).searchParams.get("session") || void 0, legacy }, 15e3);
+    if (reply.kind !== "ready") throw Error("The shared office could not be opened.");
+    this.session = reply.session;
+    this.notice = reply.notice || "";
+    const presence = () => this.presence();
+    for (const event of ["visibilitychange", "site-page-change", "demo-desk-change"]) document.addEventListener(event, presence);
+    addEventListener("focus", presence);
+    addEventListener("blur", presence);
+    this.heartbeat = setInterval(presence, 5e3);
+    this.presence();
+    addEventListener("pagehide", (event) => {
+      if (event.persisted) this.send({ kind: "presence", visible: false, eligible: false, focused: false, presenting: this.presenting });
+      else this.close();
+    });
+    addEventListener("pageshow", () => this.presence());
+    return this;
+  }
+  presenterReady() {
+    this.presenting = true;
+    this.presence();
+  }
+  presence() {
+    if (this.closed) return;
+    this.send({ kind: "presence", visible: !document.hidden, eligible: this.presenting && document.body?.dataset.sitePage === "demo", focused: document.hasFocus(), presenting: this.presenting });
+  }
+  subscribe(listener) {
+    this.listeners.add(listener);
+    if (this.joined) listener({ ...this.joined, snapshot: this.snapshot || this.joined.snapshot });
+    return () => this.listeners.delete(listener);
+  }
+  command(action) {
+    if (!this.snapshot) return;
+    this.send({ kind: "command", command: { id: crypto.randomUUID(), session: this.session, run: this.snapshot.run, action } });
+  }
+  async request(path, options = {}, proclamation2 = false) {
+    const reply = await this.rpc({ kind: "request", id: crypto.randomUUID(), path, method: options.method, headers: Object.fromEntries(new Headers(options.headers)), proclamation: proclamation2 });
+    if (reply.kind !== "reply" || !reply.result) throw Error("Unrecognized runtime reply.");
+    return new Response(reply.result.body, { status: reply.result.status, headers: reply.result.headers });
+  }
+  proclamation(path) {
+    return this.request(path, {}, true);
+  }
+  close() {
+    if (this.closed) return;
+    this.send({ kind: "detach" });
+    this.closed = true;
+    clearInterval(this.heartbeat);
+    this.worker.port.close();
+    for (const p of this.pending.values()) {
+      clearTimeout(p.timer);
+      p.reject(Error("The view closed; the shared run may still be active."));
+    }
+    this.pending.clear();
+  }
+};
+var connectionKey = /* @__PURE__ */ Symbol.for("slopbuzz:live-office-connection:v1");
+async function connectLiveOffice(config2, scope2) {
+  const host = globalThis;
+  return host[connectionKey] ??= (async () => {
+    if (typeof SharedWorker === "undefined") {
+      document.documentElement.dataset.liveOfficeUnavailable = "This browser does not support shared office sessions. The demo and live tour run together in this tab.";
+      return;
+    }
+    let connection;
+    try {
+      connection = new LiveOfficeConnection(new SharedWorker(new URL(config2.assets + "live-office-worker.js", scope2), { name: "slopbuzz-live-v1:" + scope2 + ":" + config2.revision }));
+      return await connection.connect(config2, scope2);
+    } catch (error) {
+      connection?.close();
+      document.documentElement.dataset.liveOfficeUnavailable = error.message;
+      console.info("Separate-tab tours unavailable:", error.message);
+      return;
+    }
+  })();
+}
+
+// web/runtime.ts
+var configurationKey = /* @__PURE__ */ Symbol.for("slopbuzz:runtime-configuration:v1");
+var configurationURL = releaseFile("runtime-config.json").href;
+var configurations = globalThis;
+if (configurations[configurationKey] && configurations[configurationKey].url !== configurationURL) throw Error("A different release configuration already owns this page.");
+configurations[configurationKey] ||= { url: configurationURL, load: fetch(configurationURL, { cache: "no-cache" }).then((r) => {
+  if (!r.ok) throw Error("Deployment configuration is unavailable");
+  return r.json();
+}) };
+var config = await configurations[configurationKey].load;
+var BrowserRuntimeClient2 = class extends BrowserRuntimeClient {
+  constructor(configuration = config, isolated, transient = false) {
+    super(configuration, scope, isolated, transient);
+  }
+};
+if (!["browser", "server"].includes(config.mode)) throw new Error("Unrecognized runtime mode");
+var ownerKey = /* @__PURE__ */ Symbol.for("slopbuzz:runtime-owner:v1");
+var owners = globalThis;
+var edition = [scope, config.mode, config.revision, config.engine].join("|");
+if (owners[ownerKey] && owners[ownerKey].edition !== edition) throw Error("A different release already owns this page. Finish the current mandate before refreshing.");
+var liveConnection = await connectLiveOffice(config, scope);
+owners[ownerKey] ||= { edition, client: liveConnection || (config.mode === "server" ? new ServerRuntimeClient(config) : new BrowserRuntimeClient2(config)) };
+var runtime = owners[ownerKey].client;
+var proclamation = (path) => runtime.proclamation(path);
+var request = (path, options) => path === "/openapi.json" && (!options?.method || options.method === "GET") ? fetch(releaseFile("openapi.json")) : runtime.request(path, options);
+if ("serviceWorker" in navigator && config.mode === "browser") {
+  void navigator.serviceWorker.register(new URL("sw.js", scope), { scope: new URL(scope).pathname }).catch((error) => console.warn("Offline installation unavailable", error));
+}
+var desks = /^\/(?:companions\/|fizzbuzz|onboarding\/rehearsal|precedent\/rehearsal|procurement\/dossier|capacity\/forecast|healthz|readyz|cache\/status|operations\/|audit\/)/;
+function mapOperationalLinks() {
+  if (config.mode === "browser") document.querySelectorAll("a[href]").forEach((link) => {
+    const url = new URL(link.href);
+    const base = new URL(scope).pathname.replace(/\/$/, "");
+    const path = url.pathname.slice(base.length) + url.search;
+    if (url.origin !== location.origin || !desks.test(path)) return;
+    link.href = new URL(`response/?path=${encodeURIComponent(path)}`, scope).href;
+  });
+}
+if (!owners[ownerKey].linksBound) {
+  owners[ownerKey].linksBound = true;
+  document.addEventListener("site-page-change", mapOperationalLinks);
+}
+mapOperationalLinks();
 
 // web/companion-dialog.ts
 var controllerSymbol = /* @__PURE__ */ Symbol.for("slopbuzz.companion-dialog.v1");
@@ -2542,6 +3539,18 @@ var CompanionDesk = class {
     });
   }
   office;
+  present(folios, finds) {
+    for (const f of folios) this.visible.set(f.ordinal, f.text);
+    for (const d of finds) {
+      this.entries.set(d.companion.id, d.companion);
+      this.assigned.set(d.assignment.ordinal, d.assignment);
+      this.version = d.catalogVersion;
+      this.office?.remember(d);
+    }
+    while (this.visible.size > 1e3) this.visible.delete(this.visible.keys().next().value);
+    while (this.assigned.size > 1e3) this.assigned.delete(this.assigned.keys().next().value);
+    if (this.enabled.checked) this.render();
+  }
   enabled = document.querySelector("#emoji-companions");
   policy = document.querySelector("#companion-strategy");
   list = document.querySelector("#companion-list");
@@ -2652,7 +3661,7 @@ var CompanionDesk = class {
     try {
       const catalog = await companionCatalog();
       if (generation !== this.generation) return;
-      if (!this.entries.size) {
+      if (this.entries.size !== catalog.entries.length) {
         this.entries = new Map(catalog.entries.map((c) => [c.id, c]));
         this.version = catalog.version;
       }
@@ -2720,7 +3729,7 @@ var CompanionDesk = class {
 };
 
 // web/office-heist.ts
-var officeHeist = new HeistCoordinator(officeIncidents);
+var officeHeist = liveIncident("heist", new HeistCoordinator(officeIncidents));
 var scheduler2 = new PresentationScheduler(() => !document.hidden && document.body.dataset.sitePage === "demo");
 var userPaused = false;
 function controlsVisible() {
@@ -2737,9 +3746,9 @@ function controlsVisible() {
     });
   });
 }
-function setHeistPaused(paused3) {
+function setHeistPaused(paused4) {
   officeHeist.advance(performance.now(), false);
-  userPaused = paused3;
+  userPaused = paused4;
   scheduler2.refresh();
 }
 function actOnHeist(action) {
@@ -2748,8 +3757,8 @@ function actOnHeist(action) {
   action();
 }
 function tick2(now) {
-  const rehearsal = officeHeist.snapshot?.plan.source === "rehearsal";
-  officeHeist.advance(now, !officeEstate.moving && (rehearsal || !userPaused && controlsVisible()));
+  if (liveRunning()) return;
+  officeHeist.advance(now, !officeEstate.moving && !userPaused);
   if (officeHeist.active) scheduler2.request(tick2);
 }
 officeHeist.subscribe(() => {
@@ -2762,7 +3771,7 @@ for (const event of ["visibilitychange", "site-page-change", "demo-desk-change",
 });
 addEventListener("pagehide", () => {
   scheduler2.cancel();
-  officeHeist.finish("cancelled");
+  if (!liveRunning()) officeHeist.finish("cancelled");
 }, { once: true });
 var StampHeistDesk = class {
   constructor(mayInterrupt, wake) {
@@ -3144,8 +4153,8 @@ var RaceCoordinator = class {
 };
 
 // web/office-race.ts
-var officeRace = new RaceCoordinator(officeIncidents);
-var paused = false;
+var officeRace = liveIncident("race", new RaceCoordinator(officeIncidents));
+var paused2 = false;
 var visible = () => !document.hidden && document.body.dataset.sitePage === "demo" && !document.querySelector("dialog[open]:not(#office-fullscreen)") && [...document.querySelectorAll(".race-panel[data-active]")].some((p) => {
   const r = p.getBoundingClientRect();
   return !p.closest("[inert]") && r.width > 0 && r.bottom > 0 && r.top < innerHeight;
@@ -3153,14 +4162,15 @@ var visible = () => !document.hidden && document.body.dataset.sitePage === "demo
 var scheduler3 = new PresentationScheduler(visible);
 function setRacePaused(value) {
   officeRace.advance(performance.now(), false);
-  paused = value;
+  paused2 = value;
   scheduler3.refresh();
 }
 function actOnRace(action) {
   if (!officeEstate.moving && visible()) action();
 }
 function tick3(now) {
-  officeRace.advance(now, !paused && !officeEstate.moving && visible());
+  if (liveRunning()) return;
+  officeRace.advance(now, !paused2 && !officeEstate.moving);
   if (officeRace.active) scheduler3.request(tick3);
 }
 officeRace.subscribe(() => {
@@ -3177,7 +4187,7 @@ for (const event of ["visibilitychange", "site-page-change", "demo-desk-change",
 });
 addEventListener("pagehide", () => {
   scheduler3.cancel();
-  officeRace.finish("cancelled");
+  if (!liveRunning()) officeRace.finish("cancelled");
 }, { once: true });
 var ChairRaceDesk = class {
   constructor(mayInterrupt) {
@@ -3430,6 +4440,7 @@ var propSounds = {
 function installOfficeSounds() {
   let flight = officeFlight.snapshot, heist = officeHeist.snapshot, race = officeRace.snapshot, relocationPhase2 = "", sequence = 0;
   const emit = (ids, scope2) => {
+    if (liveOffice.synchronizing) return;
     for (const id of ids) soundCue(id, `${scope2}:${++sequence}`, scope2);
   };
   const flightUpdate = () => {
@@ -3506,658 +4517,6 @@ function installControlSounds() {
     soundCue(detail.kind === "qualified" ? "leaderboard-qualified" : "leaderboard-submitted", detail.run + ":leaderboard:" + detail.kind, "recognition");
   });
 }
-
-// web/portfolio-model.ts
-var portfolioRules = "companion-portfolio/v1";
-var portfolioStorageKey = "slopbuzz:companion-portfolio:v1";
-var pointRates = Object.freeze({ Common: 10n, Uncommon: 25n, Rare: 100n, Legendary: 400n, Mythic: 1000n });
-var scoreRarities = Object.keys(pointRates);
-var scorePolicies = ["factor-resonance-v1", "ordinal-constellation-v1"];
-var decimal2 = (value) => typeof value === "string" && /^(0|[1-9][0-9]*)$/.test(value);
-var appointmentCount = (r) => scoreRarities.reduce((sum2, tier) => sum2 + BigInt(r.counts[tier]), 0n);
-var portfolioPoints = (r) => scoreRarities.reduce((sum2, tier) => sum2 + BigInt(r.counts[tier]) * pointRates[tier], 0n);
-function newPortfolio(id, mandate, authority, now) {
-  if (!decimal2(mandate) || !scorePolicies.includes(authority)) throw Error("Invalid portfolio mandate or authority");
-  return { rules: portfolioRules, id, mandate, seedPolicy, catalogVersion: "", startedAt: now, updatedAt: now, status: "active", through: "0", counts: { Common: "0", Uncommon: "0", Rare: "0", Legendary: "0", Mythic: "0" }, seen: [], disabled: "0", unscored: "0", initialAuthority: authority, lastAuthority: authority, authorityChanges: "0", authorities: {} };
-}
-function decodePortfolio(value) {
-  try {
-    const r = value;
-    if (!r || r.rules !== portfolioRules || r.seedPolicy !== seedPolicy || typeof r.id !== "string" || !r.id || !decimal2(r.mandate) || !decimal2(r.through) || BigInt(r.through) > BigInt(r.mandate)) return;
-    if (!["active", "completed", "stopped", "replaced", "interrupted"].includes(r.status) || ![r.startedAt, r.updatedAt].every((d) => typeof d === "string" && Number.isFinite(Date.parse(d)))) return;
-    if (typeof r.catalogVersion !== "string" || !scoreRarities.every((tier) => decimal2(r.counts?.[tier])) || !["disabled", "unscored", "authorityChanges"].every((key2) => decimal2(r[key2]))) return;
-    if (![r.initialAuthority, r.lastAuthority].every((p) => scorePolicies.includes(p))) return;
-    if (!r.authorities || Object.entries(r.authorities).some(([key2, count2]) => !scorePolicies.includes(key2) || !decimal2(count2))) return;
-    if (!Array.isArray(r.seen) || r.seen.length > 3200 || r.seen.some((id) => typeof id !== "string" || !id) || new Set(r.seen).size !== r.seen.length) return;
-    const count = appointmentCount(r), through = BigInt(r.through), eligible = through / 3n + through / 5n - through / 15n;
-    if (count + BigInt(r.disabled) + BigInt(r.unscored) !== eligible || BigInt(r.seen.length) > count || Object.values(r.authorities).reduce((n, c) => n + BigInt(c), 0n) !== count) return;
-    if (count > 0n) {
-      const h = r.highest;
-      if (!r.catalogVersion || !h || !r.seen.includes(h.id) || typeof h.name !== "string" || !h.name || typeof h.emoji !== "string" || !h.emoji || !scoreRarities.includes(h.rarity) || !decimal2(h.ordinal) || BigInt(h.ordinal) < 1n || BigInt(h.ordinal) > through) return;
-      if (scoreRarities.some((tier) => BigInt(r.counts[tier]) > 0n && pointRates[tier] > pointRates[h.rarity])) return;
-    } else if (r.highest || r.seen.length) return;
-    return structuredClone(r);
-  } catch {
-    return;
-  }
-}
-var PortfolioRun = class {
-  receipt;
-  constructor(receipt) {
-    this.receipt = structuredClone(receipt);
-  }
-  snapshot() {
-    return structuredClone(this.receipt);
-  }
-  close(status, now) {
-    this.receipt.status = status;
-    this.receipt.updatedAt = now;
-  }
-  disclose(start, lines2, authority, finds, now, unavailable = false) {
-    const old = this.receipt, first = BigInt(start), end = first + BigInt(lines2.length) - 1n;
-    if (!lines2.length || end <= BigInt(old.through)) return false;
-    if (first !== BigInt(old.through) + 1n || end > BigInt(old.mandate)) throw Error("Portfolio disclosure is not the next authorized range");
-    if (authority && !scorePolicies.includes(authority)) throw Error("Unknown portfolio authority");
-    const expected = /* @__PURE__ */ new Map();
-    for (const [i, line] of lines2.entries()) {
-      const n = first + BigInt(i), flavor = n % 15n === 0n ? "FizzBuzz" : n % 3n === 0n ? "Fizz" : n % 5n === 0n ? "Buzz" : String(n);
-      if (line !== flavor) throw Error("Portfolio disclosure is not certified FizzBuzz");
-      if (flavor !== String(n)) expected.set(String(n), flavor);
-    }
-    const next = structuredClone(old);
-    if (authority) {
-      if (authority !== next.lastAuthority) next.authorityChanges = String(BigInt(next.authorityChanges) + 1n);
-      next.lastAuthority = authority;
-    }
-    if (!authority || unavailable) {
-      const key2 = authority ? "unscored" : "disabled";
-      next[key2] = String(BigInt(next[key2]) + BigInt(expected.size));
-    } else {
-      const seen = new Set(next.seen), ordinals = /* @__PURE__ */ new Set();
-      if (finds.length !== expected.size) throw Error("Incomplete companion scoring evidence");
-      for (const d of finds) {
-        if (!validDiscovery(d) || d.mandate !== old.mandate || d.strategy !== authority || expected.get(d.assignment.ordinal) !== d.assignment.flavor || ordinals.has(d.assignment.ordinal) || next.catalogVersion && next.catalogVersion !== d.catalogVersion) throw Error("Companion scoring evidence belongs to a different appointment");
-        next.catalogVersion = d.catalogVersion;
-        ordinals.add(d.assignment.ordinal);
-        seen.add(d.companion.id);
-        const c = d.companion;
-        next.counts[c.rarity] = String(BigInt(next.counts[c.rarity]) + 1n);
-        if (!next.highest || pointRates[c.rarity] > pointRates[next.highest.rarity]) next.highest = { id: c.id, name: c.name, emoji: c.emoji, rarity: c.rarity, ordinal: d.assignment.ordinal };
-      }
-      if (seen.size > 3200) throw Error("Companion scoring exceeded the catalog");
-      next.seen = [...seen];
-      next.authorities[authority] = String(BigInt(next.authorities[authority] || "0") + BigInt(finds.length));
-    }
-    next.through = String(end);
-    next.updatedAt = now;
-    this.receipt = next;
-    return true;
-  }
-};
-
-// web/scoring-feedback.ts
-function meritPoints(id, facts = {}, factor = 1) {
-  const rule = ruleById.get(id);
-  if (!rule) return 0n;
-  const quantity = BigInt(facts.quantity ?? 1);
-  if (quantity < 0n) throw Error("Negative award quantity");
-  return evaluate(rule.formula, { quantity, ...facts }, rarityTables) * BigInt(rule.scope === "flat" ? 1 : factor);
-}
-var workByKind = {
-  ASSEMBLY: { context: "3", visitor: "1" },
-  CONTINUATION: { ballot: "2", continuation: "1" },
-  CLASSIFICATION: { classification: "3", witness: "1" },
-  EXTENDED_CLASSIFICATION: { classification: "2" },
-  VISITOR: { printer: "1" },
-  PREMISES_CERTIFICATE: { vacancyCertificate: "1" },
-  PREMISES_RELEASE: { release: "1" },
-  TRANSACTION_BEGIN: { transaction: "1" },
-  REQUISITION: { requisition: "1" },
-  DELIVERY: { delivery: "1" },
-  GLYPH_ACCEPTED: { acceptedGlyph: "1" },
-  GLYPH_ASSEMBLED: { assembly: "1" },
-  FRAGMENT: { fragment: "1" },
-  NOTARY: { notary: "1" },
-  EXTENDED_NOTARY: { notary: "1" },
-  PUBLICATION: { payload: "1" },
-  AUDIT_APPEND: { audit: "1" },
-  QUEUE_ENQUEUED: { enqueue: "1" },
-  QUEUE_ACK: { acknowledge: "1" },
-  TRANSACTION_COMMIT: { commit: "1" },
-  TRANSACTION_CLEANUP: { cleanup: "1" },
-  SUCCESSION: { successionPetition: "1", successor: "1" },
-  HR_REJECTED: { rejection: "1" }
-};
-var premises = {
-  "Premises Allocation Office": "premises",
-  "Character-by-Character Vacancy Inspector": "vacancy",
-  "Hidden Occupant Eviction Authority": "evictionDecision",
-  "Vacancy Reinspection Office": "reinspection",
-  "Single-Use Occupancy Lease Authority": "lease",
-  "Independent Premises Auditor": "premisesAudit"
-};
-var personnel = { "Headcount Planning": "hrPlanning", "Recruitment": "hrRecruitment", "Identity Office": "hrIdentity", "Offer Authority": "hrOffer", "Induction": "hrInduction", "Probation Review": "hrProbation", "Independent Audit": "hrAudit" };
-function observedWork(event) {
-  if (event.kind === "NUMERAL") return { numeral: "1", digit: String(event.ordinal?.length || 0) };
-  if (event.kind === "HR_APPROVED" && personnel[event.office]) return { [personnel[event.office]]: "1" };
-  if (event.kind.startsWith("PREMISES_") && premises[event.office]) return { [event.kind === "PREMISES_REJECTED" ? "rejection" : premises[event.office]]: "1" };
-  return workByKind[event.kind] || {};
-}
-var PendingWorkPoints = class {
-  receipts = {};
-  cycles = /* @__PURE__ */ new Map();
-  get total() {
-    let total = 0n;
-    for (const cycle of this.cycles.values()) total += cycle.points;
-    return total;
-  }
-  receive(receipts) {
-    this.clear();
-    this.receipts = receipts;
-  }
-  observe(event, id, factor) {
-    const ordinal = event.ordinal;
-    if (!ordinal) return 0n;
-    const receipt = this.receipts[ordinal];
-    if (!receipt) return 0n;
-    const cycle = this.cycles.get(ordinal) || { seen: /* @__PURE__ */ new Set(), used: {}, points: 0n };
-    if (cycle.seen.has(id)) return 0n;
-    cycle.seen.add(id);
-    this.cycles.set(ordinal, cycle);
-    let points = 0n;
-    for (const [rule, requested] of Object.entries(observedWork(event))) {
-      const remaining = BigInt(receipt[rule] || "0") - (cycle.used[rule] || 0n), quantity = BigInt(requested) < remaining ? BigInt(requested) : remaining;
-      if (quantity <= 0n) continue;
-      cycle.used[rule] = (cycle.used[rule] || 0n) + quantity;
-      points += meritPoints(rule, { quantity }, factor);
-    }
-    cycle.points += points;
-    return points;
-  }
-  settle(ordinal) {
-    this.cycles.delete(ordinal);
-  }
-  clear() {
-    this.cycles.clear();
-    this.receipts = {};
-  }
-};
-
-// web/scoring-service.ts
-var scoringStorageKey = "slopbuzz:enterprise-score:v2";
-var cabinetStorageKey = "slopbuzz:badge-cabinet:v2";
-var heistDebitIntervalMs = 500;
-var increment = (object, key2, amount) => object[key2] = String(BigInt(object[key2] || "0") + amount);
-var netPoints = (r) => BigInt(r.gross) - BigInt(r.stolen) + BigInt(r.recovered) + BigInt(r.dividend);
-function cycleAuthority(cycle) {
-  const value = BigInt(cycle);
-  if (value <= 1n) return { factor: 1, remaining: 0, milestone: "0" };
-  const interval = BigInt(boostSchedule.at(-1).every), latest = (value - 1n) / interval * interval;
-  if (latest > 0n) {
-    const policy = boostSchedule.find((p) => latest % BigInt(p.every) === 0n);
-    const offset = value - latest;
-    if (offset <= BigInt(policy.cycles)) return { factor: policy.factor, remaining: policy.cycles - Number(offset) + 1, milestone: String(latest) };
-  }
-  return { factor: 1, remaining: 0, milestone: "0" };
-}
-function heistFinancials(opening, elapsed, successful = false) {
-  const time = Math.max(0, Math.floor(elapsed)), budget = evaluate(financialRules.budget, { openingScore: opening }), stolen = evaluate(financialRules.stolen, { budget, elapsedMs: time });
-  const recoveryBasisPoints = time >= scoringPolicy.chaseMs ? 0n : evaluate(financialRules.recoveryBasisPoints, { elapsedMs: time });
-  const recovery = successful ? evaluate(financialRules.recovery, { stolen, recoveryBasisPoints }) : 0n;
-  return { budget, stolen, recoveryBasisPoints, recovery };
-}
-var decimal3 = (s) => typeof s === "string" && /^(0|[1-9][0-9]*)$/.test(s);
-function decodeScoringRun(value) {
-  try {
-    const r = value;
-    if (!r || r.rules !== scoringVersion || !/^[a-f0-9]{8}$/.test(r.identity) || !r.id || !decodePortfolio(r.verification) || r.verification.id !== r.id || r.verification.status !== r.status || ![r.startedAt, r.updatedAt].every((d) => Number.isFinite(Date.parse(d)))) return;
-    if (!["gross", "stolen", "recovered", "dividend", "warrants", "pendingResume"].every((k) => decimal3(r[k])) || BigInt(r.recovered) > BigInt(r.stolen) || netPoints(r) < 0n) return;
-    if (!Array.isArray(r.recent) || r.recent.length > scoringPolicy.recentReceipts || !Array.isArray(r.inspections) || r.inspections.length > 1e4 || Object.keys(r.identities).length > scoringPolicy.companionIdentities) return;
-    for (const map of [r.counters, r.badges, r.identities, r.categories]) if (!map || Object.values(map).some((v) => !decimal3(v))) return;
-    if (!r.buckets || Object.keys(r.buckets).length > 2e3 || Object.entries(r.buckets).some(([id, b]) => !/^\w+\|[1-9][0-9]*$/.test(id) || ![b.points, b.quantity, b.awards].every(decimal3))) return;
-    const total = BigInt(r.gross) + BigInt(r.dividend);
-    if (Object.values(r.buckets).reduce((sum2, b) => sum2 + BigInt(b.points), 0n) !== total || Object.values(r.categories).reduce((sum2, p) => sum2 + BigInt(p), 0n) !== total) return;
-    if (r.recent.some((x) => !/^\w+$/.test(x.rule) || ![x.points, x.quantity, x.factor].every(decimal3))) return;
-    if (![r.rarities, r.pilots, r.partitions, r.departments, r.bingo].every((a) => Array.isArray(a) && a.length <= 3200 && a.every((v) => typeof v === "string"))) return;
-    if (r.incident && (![r.incident.opening, r.incident.budget, r.incident.stolen, r.incident.recovered].every(decimal3) || !Number.isFinite(r.incident.elapsed) || r.incident.elapsed < 0 || BigInt(r.incident.budget) > BigInt(r.incident.opening) || BigInt(r.incident.stolen) > BigInt(r.incident.budget) || BigInt(r.incident.recovered) > BigInt(r.incident.stolen))) return;
-    return structuredClone(r);
-  } catch {
-    return;
-  }
-}
-var EnterpriseScoringService = class {
-  current;
-  saved;
-  legacy;
-  active;
-  verification;
-  adjudicating;
-  evidence;
-  evidenceThrough = "0";
-  lastEvidenceStart = "0";
-  cabinet = {};
-  persistent;
-  listeners = /* @__PURE__ */ new Set();
-  storage;
-  clock;
-  id;
-  publicationStates = /* @__PURE__ */ new Map();
-  pendingWork = new PendingWorkPoints();
-  pointListeners = /* @__PURE__ */ new Set();
-  pointActor;
-  pointSequence = 0;
-  pointQueue = [];
-  constructor(storage2, clock = () => (/* @__PURE__ */ new Date()).toISOString(), id = () => crypto.randomUUID()) {
-    this.storage = storage2;
-    this.clock = clock;
-    this.id = id;
-    this.persistent = !!storage2;
-    try {
-      const data = JSON.parse(storage2?.getItem(scoringStorageKey) || "null");
-      this.current = decodeScoringRun(data?.current);
-      this.saved = decodeScoringRun(data?.saved);
-      const old = JSON.parse(storage2?.getItem(portfolioStorageKey) || "null");
-      this.legacy = decodePortfolio(old?.current) || decodePortfolio(old?.saved);
-      this.mergeCabinet(JSON.parse(storage2?.getItem(cabinetStorageKey) || "{}"), false);
-      if (this.current?.status === "active") {
-        if (this.current.publicationProtocol === 1) this.current.publicationInterrupted = { revision: this.current.revision, updatedAt: this.current.updatedAt, incident: structuredClone(this.current.incident), closedHeists: structuredClone(this.current.closedHeists) };
-        this.current.status = "interrupted";
-        this.current.verification.status = "interrupted";
-        if (this.current.incident?.kind === "heist") (this.current.closedHeists ??= []).push(structuredClone(this.current.incident));
-        this.current.incident = void 0;
-        this.current.updatedAt = this.clock();
-        if (this.current.publicationProtocol === 1) this.current.revision = (this.current.revision || 0) + 1;
-      }
-    } catch {
-      this.persistent = false;
-    }
-    for (const run of [this.current, this.saved]) if (run?.publicationProtocol === 1) this.publicationStates.set(run.id, JSON.stringify({ ...run, revision: void 0 }));
-  }
-  snapshot() {
-    return structuredClone({ current: this.current, saved: this.saved, legacy: this.legacy, cabinet: this.cabinet, persistent: this.persistent });
-  }
-  get runId() {
-    return this.active?.id;
-  }
-  get through() {
-    return this.active?.verification.through || "0";
-  }
-  get partial() {
-    return this.active?.partial ?? true;
-  }
-  get incident() {
-    return this.active?.incident ? structuredClone(this.active.incident) : void 0;
-  }
-  /** Positive account movements only: theft must not hide a simultaneous award. */
-  get positivePoints() {
-    const r = this.current;
-    return r ? { runId: r.id, total: BigInt(r.gross) + BigInt(r.dividend) + BigInt(r.recovered) } : void 0;
-  }
-  get pendingPoints() {
-    return this.pendingWork.total;
-  }
-  get creditedPoints() {
-    return this.current ? netPoints(this.current) : 0n;
-  }
-  subscribePoints(listener) {
-    this.pointListeners.add(listener);
-    return () => this.pointListeners.delete(listener);
-  }
-  /** Observation can preview proven work, but cannot credit it or publish a receipt. */
-  observeWork(event, id, runId = this.runId) {
-    const r = this.active, ordinal = event.ordinal;
-    if (!r || r.id !== runId || !ordinal || BigInt(ordinal) <= BigInt(r.verification.through)) return;
-    const points = this.pendingWork.observe(event, id, cycleAuthority(ordinal).factor);
-    if (points > 0n) this.emitPoints({ runId: r.id, kind: "pending", points });
-  }
-  emitPoints(event) {
-    if (event.runId !== this.current?.id) return;
-    const value = { ...event, id: ++this.pointSequence };
-    for (const listener of this.pointListeners) listener(value);
-  }
-  queuePoints(kind, points, runId) {
-    if (points <= 0n) return;
-    const previous = this.pointQueue.find((e) => e.kind === kind && e.runId === runId && e.actorIndex === this.pointActor);
-    if (previous) previous.points += points;
-    else this.pointQueue.push({ runId, kind, points, ...this.pointActor === void 0 ? {} : { actorIndex: this.pointActor } });
-  }
-  subscribe(listener) {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  }
-  mergeCabinet(value, publish = true) {
-    if (value && typeof value === "object") for (const badge of badgeRules) {
-      const candidate = value[badge.id];
-      if (!candidate || !decimal3(candidate.tier) || !Number.isFinite(Date.parse(candidate.firstEarned))) continue;
-      const old = this.cabinet[badge.id];
-      this.cabinet[badge.id] = { tier: old && BigInt(old.tier) > BigInt(candidate.tier) ? old.tier : candidate.tier, firstEarned: old && old.firstEarned < candidate.firstEarned ? old.firstEarned : candidate.firstEarned };
-    }
-    if (publish) {
-      try {
-        if (this.storage) {
-          this.mergeCabinet(JSON.parse(this.storage.getItem(cabinetStorageKey) || "{}"), false);
-          this.storage.setItem(cabinetStorageKey, JSON.stringify(this.cabinet));
-        }
-      } catch {
-        this.persistent = false;
-      }
-      for (const listener of this.listeners) listener();
-    }
-  }
-  publish() {
-    if (this.active) this.active.updatedAt = this.clock();
-    for (const run of [this.current, this.saved]) if (run?.publicationProtocol === 1) {
-      const serialized = JSON.stringify({ ...run, revision: void 0 });
-      if (this.publicationStates.get(run.id) !== serialized) {
-        run.revision = (run.revision || 0) + 1;
-        this.publicationStates.set(run.id, serialized);
-      }
-    }
-    for (const id of this.publicationStates.keys()) if (id !== this.current?.id && id !== this.saved?.id) this.publicationStates.delete(id);
-    try {
-      if (!this.storage) throw Error("Storage unavailable");
-      this.mergeCabinet(JSON.parse(this.storage.getItem(cabinetStorageKey) || "{}"), false);
-      this.storage.setItem(scoringStorageKey, JSON.stringify({ current: this.current, saved: this.saved }));
-      this.storage.setItem(cabinetStorageKey, JSON.stringify(this.cabinet));
-      this.persistent = true;
-    } catch {
-      this.persistent = false;
-    }
-    const points = this.pointQueue;
-    this.pointQueue = [];
-    for (const event of points) this.emitPoints(event);
-    for (const listener of this.listeners) listener();
-  }
-  begin(mandate, authority, conditions = {}) {
-    this.finish("replaced");
-    this.saved = this.current || this.saved;
-    const now = this.clock(), verification = newPortfolio(this.id(), mandate, authority, now);
-    this.verification = new PortfolioRun(verification);
-    this.current = this.active = { publicationProtocol: 1, revision: 0, closedHeists: [], rules: scoringVersion, identity: rulesIdentity, id: verification.id, status: "active", startedAt: now, updatedAt: now, verification, conditions, gross: "0", stolen: "0", recovered: "0", dividend: "0", categories: {}, buckets: {}, recent: [], counters: {}, badges: {}, identities: {}, rarities: [], pilots: [], partitions: [], departments: [], inspections: [], bingo: [], warrants: scoringPolicy.initialWarrants, pendingResume: "0", lastIncidents: {}, partial: false };
-    this.evidence = void 0;
-    this.evidenceThrough = "0";
-    this.lastEvidenceStart = "0";
-    this.pendingWork.clear();
-    this.emitPoints({ runId: this.current.id, kind: "reset", points: 0n });
-    this.award("mandate");
-    this.award("bounds");
-    this.award("boundDigit", { quantity: mandate.length });
-    this.publish();
-  }
-  markPartial() {
-    if (this.active) {
-      this.active.partial = true;
-      this.publish();
-    }
-  }
-  /** Receipts are request-local, uncapped by the narrative trace, and released with their output. */
-  receive(evidence, runId = this.runId) {
-    const r = this.active;
-    if (!r || runId !== r.id || BigInt(evidence.end) < BigInt(evidence.start) - 1n || BigInt(evidence.start) <= BigInt(this.evidenceThrough) || evidence.start === this.lastEvidenceStart) return;
-    this.evidence = evidence;
-    this.evidenceThrough = evidence.end;
-    this.lastEvidenceStart = evidence.start;
-    this.pendingWork.receive(evidence.cycles);
-    if (!evidence.complete) r.partial = true;
-    this.work(evidence.global, 1);
-    if (evidence.end === "0") this.work(evidence.closing, 1);
-    this.publish();
-  }
-  work(receipt, factor) {
-    const run = this.adjudicating || this.active;
-    for (const [id, quantity] of Object.entries(receipt)) {
-      const rule = ruleById.get(id);
-      if (!rule || rule.category !== "Procedural work" || !decimal3(quantity)) {
-        run.partial = true;
-        continue;
-      }
-      if (["runtime", "ownership"].includes(id) && run.buckets[id + "|1"]) continue;
-      this.award(id, { quantity }, factor);
-    }
-  }
-  /** Capture ownership before asynchronous companion evidence; old work never enters a newer run. */
-  async disclose(start, lines2, authority, load) {
-    const run = this.active, verification = this.verification, packet = this.evidence;
-    if (!run || !verification) return;
-    let finds = [];
-    let unavailable = false;
-    try {
-      finds = authority ? await load() : [];
-    } catch {
-      unavailable = true;
-    }
-    if (run !== this.current && run !== this.saved || run.status === "completed") return;
-    try {
-      if (!verification.disclose(start, lines2, authority, finds, this.clock(), unavailable)) return;
-    } catch {
-      unavailable = true;
-      finds = [];
-      if (!verification.disclose(start, lines2, authority, [], this.clock(), true)) return;
-    }
-    const byOrdinal = new Map(finds.map((d) => [d.assignment.ordinal, d]));
-    this.adjudicating = run;
-    try {
-      for (const [index, text2] of lines2.entries()) {
-        const ordinal = BigInt(start) + BigInt(index), factor = cycleAuthority(ordinal).factor;
-        const facts = packet?.cycles[String(ordinal)];
-        if (facts) this.work(facts, factor);
-        else if (packet?.complete !== true) run.partial = true;
-        this.award("line", {}, factor);
-        this.award("character", { quantity: text2.length }, factor);
-        this.award("separator", {}, factor);
-        const flavor = ["Fizz", "Buzz", "FizzBuzz"].includes(text2) ? text2.toLowerCase() : "numeral";
-        if (flavor !== "numeral") this.award(flavor, {}, factor);
-        for (const id of ["digitSum", "zeroes", "palindrome", "identical", "powerTen"]) this.award(id, { ordinal }, factor);
-        if (!run.bingo.includes(flavor)) run.bingo.push(flavor);
-        if (run.bingo.length === 4) {
-          run.bingo = [];
-          this.count("bingo");
-        }
-        const discovery = byOrdinal.get(String(ordinal));
-        if (discovery && !unavailable) {
-          const c = discovery.companion, count = BigInt(run.identities[c.id] || "0") + 1n;
-          run.identities[c.id] = String(count);
-          this.award("appointment", { rarity: c.rarity, paired: c.kind === "pair" ? 1 : 0, loyalty: count % BigInt(scoringPolicy.loyaltyEvery) === 0n ? 1 : 0, first: count === 1n ? 1 : 0 }, factor);
-          this.award("entrance", { rarity: c.rarity });
-          this.count("appointments");
-          if (!run.rarities.includes(c.rarity)) {
-            run.rarities.push(c.rarity);
-            this.count("rarities");
-          }
-          if (c.rarity === "Legendary") this.count("legendary");
-          if (c.rarity === "Mythic") this.count("mythic");
-        }
-        this.count("lines");
-        if (factor > 1) this.count("boosted");
-        if (ordinal % BigInt(scoringPolicy.reorganizationEvery) === 0n) run.warrants = String(BigInt(run.warrants) + 1n);
-        if (/^10+$/.test(String(ordinal))) {
-          this.award("magnitude", { threshold: ordinal });
-          this.count("magnitude");
-        }
-        if (BigInt(run.pendingResume) > 0n) {
-          this.award("moveResume", { quantity: run.pendingResume });
-          run.pendingResume = "0";
-        }
-        if (packet && String(ordinal) === packet.end) this.work(packet.closing, 1);
-        if (run === this.active) this.pendingWork.settle(String(ordinal));
-      }
-      run.verification = verification.snapshot();
-      run.updatedAt = this.clock();
-      if (unavailable) run.partial = true;
-    } finally {
-      this.adjudicating = void 0;
-    }
-    this.publish();
-  }
-  award(id, facts = {}, factor = 1) {
-    const r = this.adjudicating || this.active, rule = ruleById.get(id);
-    if (!r || !rule) return;
-    const quantity = BigInt(facts.quantity ?? 1);
-    if (quantity < 0n) throw Error("Negative award quantity");
-    const multiplier = rule.scope === "flat" ? 1 : factor, points = meritPoints(id, facts, factor);
-    if (points <= 0n) return;
-    this.queuePoints(this.adjudicating || rule.category === "Completion dividend" || id === "raceCompletion" ? "banked" : "earned", points, r.id);
-    if (rule.category === "Completion dividend") r.dividend = String(BigInt(r.dividend) + points);
-    else r.gross = String(BigInt(r.gross) + points);
-    increment(r.categories, rule.category, points);
-    const key2 = id + "|" + multiplier, bucket = r.buckets[key2] ??= { quantity: "0", points: "0", awards: "0" };
-    increment(bucket, "quantity", quantity);
-    increment(bucket, "points", points);
-    increment(bucket, "awards", 1n);
-    r.recent.push({ rule: id, quantity: String(quantity), factor: String(multiplier), points: String(points), at: this.clock(), detail: Object.entries(facts).filter(([key3]) => key3 !== "quantity").map(([key3, value]) => key3 + "=" + value).join("; ") });
-    if (r.recent.length > scoringPolicy.recentReceipts) r.recent.splice(0, r.recent.length - scoringPolicy.recentReceipts);
-  }
-  count(counter, amount = 1n) {
-    const r = this.adjudicating || this.active;
-    increment(r.counters, counter, amount);
-    for (const badge of badgeRules.filter((b) => b.counter === counter)) {
-      const progress = BigInt(r.counters[counter]), tier = badge.repeat ? progress / BigInt(badge.target) : progress >= BigInt(badge.target) ? 1n : 0n, previous = BigInt(r.badges[badge.id] || "0");
-      if (tier <= previous) continue;
-      r.badges[badge.id] = String(tier);
-      if (badge.award) this.award(badge.award, { quantity: tier - previous });
-      const old = this.cabinet[badge.id];
-      this.cabinet[badge.id] = { firstEarned: old?.firstEarned || this.clock(), tier: old && BigInt(old.tier) > tier ? old.tier : String(tier) };
-    }
-  }
-  startIncident(kind, id, ordinal, rarity, runId = this.runId) {
-    const r = this.active;
-    if (!r || runId !== r.id || r.incident || BigInt(ordinal) > BigInt(r.verification.through) || !rarityTables.rarity[rarity] || BigInt(id) <= BigInt(r.lastIncidents[kind] || "0")) return false;
-    r.lastIncidents[kind] = id;
-    const opening = netPoints(r);
-    r.incident = { kind, id, ordinal, rarity, boost: cycleAuthority(ordinal).factor, counts: {}, opening: String(opening), budget: String(kind === "heist" ? heistFinancials(opening, 0).budget : 0), stolen: "0", recovered: "0", elapsed: 0, settled: false, recoveryBasisPoints: "10000", resumed: false };
-    this.publish();
-    return true;
-  }
-  incidentWork(id, work, runId = this.runId, actorIndex) {
-    const r = this.active, i = r?.incident;
-    if (!r || !i || i.id !== id || r.id !== runId) return;
-    if (actorIndex !== void 0 && (i.kind !== "race" || !Number.isInteger(actorIndex) || actorIndex < 0 || actorIndex > 2)) return;
-    let changed = false;
-    for (const [ruleId, quantity] of Object.entries(work)) {
-      const rule = ruleById.get(ruleId);
-      if (!rule || !ruleId.startsWith(i.kind) || !Number.isSafeInteger(quantity) || quantity < 0) continue;
-      const key2 = actorIndex === void 0 ? ruleId : ruleId + "_" + actorIndex, total = BigInt(i.counts[ruleId] || "0"), before = BigInt(i.counts[key2] || "0"), count = BigInt(Math.min(quantity, rule.cap ?? 1)), remaining = BigInt(rule.cap ?? 1) - total, delta = count - before < remaining ? count - before : remaining;
-      if (delta > 0n) {
-        i.counts[key2] = String(before + delta);
-        i.counts[ruleId] = String(total + delta);
-        this.pointActor = actorIndex;
-        try {
-          this.award(ruleId, { quantity: delta }, i.boost * Number(rarityTables.rarity[i.rarity]));
-        } finally {
-          this.pointActor = void 0;
-        }
-        changed = true;
-      }
-    }
-    if (changed) this.publish();
-  }
-  advanceHeist(id, elapsed, resolution, runId = this.runId) {
-    const r = this.active, i = r?.incident;
-    if (!r || !i || i.kind !== "heist" || i.id !== id || r.id !== runId || i.settled) return;
-    if (!Number.isFinite(elapsed) || elapsed < i.elapsed) return;
-    const f = heistFinancials(BigInt(i.opening), elapsed, resolution === "player"), delta = f.stolen - BigInt(i.stolen);
-    i.elapsed = elapsed;
-    i.stolen = String(f.stolen);
-    i.recoveryBasisPoints = String(f.recoveryBasisPoints);
-    r.stolen = String(BigInt(r.stolen) + delta);
-    this.queuePoints("stolen", delta, r.id);
-    if (resolution === "player" && elapsed < scoringPolicy.chaseMs) this.queuePoints("recovered", f.recovery, r.id);
-    if (resolution) {
-      i.settled = true;
-      if (resolution === "player" && elapsed < scoringPolicy.chaseMs) {
-        i.recovered = String(f.recovery);
-        r.recovered = String(BigInt(r.recovered) + f.recovery);
-        this.incidentWork(id, { heistCatch: 1 }, runId);
-        if (f.budget > 0n && f.stolen === 0n) this.count("untouched");
-        if (f.recovery > 0n) this.count("reappropriation");
-        this.count("heists");
-      }
-    }
-    this.publish();
-  }
-  finishIncident(id, successful, personality2, runId = this.runId, race) {
-    const r = this.active, i = r?.incident;
-    if (!r || !i || i.id !== id || r.id !== runId) return;
-    if (i.kind === "heist") (r.closedHeists ??= []).push(structuredClone(i));
-    if (i.kind === "race" && successful) {
-      this.count("races");
-      if (race?.underdog) this.count("raceUnderdogs");
-      if (race?.relocated) this.count("raceMoves");
-    }
-    if (i.kind === "flight" && successful) {
-      if (personality2 && !r.pilots.includes(personality2)) {
-        r.pilots.push(personality2);
-        this.incidentWork(id, { flightFirstPilot: 1 }, runId);
-        this.count("pilots");
-      }
-      this.count("flights");
-    }
-    const earned = Object.entries(i.counts).reduce((sum2, [rule, quantity]) => sum2 + (ruleById.has(rule) ? meritPoints(rule, { quantity }, i.boost * Number(rarityTables.rarity[i.rarity])) : 0n), 0n);
-    r.incident = void 0;
-    this.publish();
-    return earned;
-  }
-  reorganized(partitions, amenity, interrupted, runId = this.runId) {
-    const r = this.active;
-    if (!r || r.id !== runId || BigInt(r.warrants) < 1n) return false;
-    r.warrants = String(BigInt(r.warrants) - 1n);
-    for (const [id, quantity] of Object.entries({ moveCharter: 1, movePack: 8, moveRoom: 8, moveUnpack: 8, moveAddress: 8, movePartition: 8, moveRoute: 56, moveAmenity: amenity ? 1 : 0, moveMinutes: 1 })) this.award(id, { quantity });
-    for (const style of partitions) if (!r.partitions.includes(style)) {
-      r.partitions.push(style);
-      this.count("partitions");
-    }
-    if (interrupted) r.pendingResume = String(BigInt(r.pendingResume) + 1n);
-    if (r.incident) r.incident.resumed = true;
-    this.publish();
-    return true;
-  }
-  resumedIncident(id, runId = this.runId) {
-    const r = this.active, i = r?.incident;
-    if (!r || !i || i.id !== id || r.id !== runId || !i.resumed) return;
-    i.resumed = false;
-    this.incidentWork(id, { [i.kind + "Resume"]: 1 }, runId);
-    if (BigInt(r.pendingResume) > 0n) {
-      this.award("moveResume", { quantity: r.pendingResume });
-      r.pendingResume = "0";
-    }
-    this.publish();
-  }
-  inspect(kind, identity) {
-    const r = this.active;
-    if (!r || !identity || identity.length > 200 || kind === "biography" && !r.identities[identity]) return;
-    const key2 = kind + "|" + identity;
-    if (r.inspections.includes(key2) || r.inspections.length >= 1e4) return;
-    r.inspections.push(key2);
-    this.award(kind);
-    if (kind === "department" && !r.departments.includes(identity)) {
-      r.departments.push(identity);
-      this.count("departments");
-    }
-    this.publish();
-  }
-  finish(status) {
-    const r = this.active;
-    if (!r) return;
-    if (status === "completed" && (r.incident || r.verification.through !== r.verification.mandate)) throw Error("Cannot bank unfinished proceedings");
-    if (r.incident?.kind === "heist") (r.closedHeists ??= []).push(structuredClone(r.incident));
-    if (status === "completed" && BigInt(r.verification.through) > 0n) {
-      this.award("dividend", { completed: r.verification.through, netScore: netPoints(r) });
-      this.count("completed");
-    }
-    r.status = status;
-    r.updatedAt = this.clock();
-    this.verification?.close(status, this.clock());
-    r.verification = this.verification.snapshot();
-    r.incident = void 0;
-    this.active = void 0;
-    this.verification = void 0;
-    this.evidence = void 0;
-    this.publish();
-    this.pendingWork.clear();
-    this.emitPoints({ runId: r.id, kind: "pending", points: 0n });
-  }
-};
-var scoreCategories = [...new Set(meritRules.map((r) => r.category))];
 
 // web/sound-recognition.ts
 var SoundRecognition = class {
@@ -6105,6 +6464,17 @@ async function saveOfficePack() {
 var byId2 = (id) => document.getElementById(id);
 var curiosityKey = "slopbuzz:office-curiosities:v1";
 var OfficeTourDesk = class {
+  liveState;
+  liveCue;
+  liveMode = false;
+  selectedMode = false;
+  followingActivity = false;
+  liveBar = node("div");
+  modeLive = node("button", "\u25CF Live");
+  modeRecorded = node("button", "Recorded");
+  activityFollow = node("button", "Follow activity");
+  liveStatus = node("p");
+  livePause = node("button", "Pause run");
   design;
   designMode = false;
   designPause = false;
@@ -6140,6 +6510,45 @@ var OfficeTourDesk = class {
   media = matchMedia("(prefers-reduced-motion: reduce)");
   directory = /* @__PURE__ */ new Map();
   constructor() {
+    this.liveBar.className = "office-live-bar";
+    this.liveBar.setAttribute("role", "group");
+    this.liveBar.setAttribute("aria-label", "Office viewing mode");
+    for (const b of [this.modeLive, this.modeRecorded, this.activityFollow, this.livePause]) b.type = "button";
+    this.modeLive.id = "office-mode-live";
+    this.modeRecorded.id = "office-mode-recorded";
+    this.activityFollow.id = "office-follow-activity";
+    this.liveStatus.id = "office-live-status";
+    this.liveStatus.setAttribute("role", "status");
+    this.modeLive.addEventListener("click", () => {
+      this.selectedMode = true;
+      this.setLiveMode(true);
+    });
+    this.modeRecorded.addEventListener("click", () => {
+      this.selectedMode = true;
+      this.setLiveMode(false);
+    });
+    this.activityFollow.addEventListener("click", () => {
+      this.followingActivity = !this.followingActivity;
+      this.syncRenderer();
+      this.activityFollow.setAttribute("aria-pressed", String(this.followingActivity));
+    });
+    this.livePause.addEventListener("click", () => {
+      if (liveOffice.connection) liveOffice.connection.command({ kind: "pause", value: !this.liveState?.paused });
+      else byId2("pause-reading").click();
+    });
+    const stop = node("button", "Stop run");
+    stop.type = "button";
+    stop.id = "office-stop-run";
+    stop.addEventListener("click", () => byId2("stop-reading").click());
+    this.liveBar.append(this.modeLive, this.modeRecorded, this.activityFollow, this.livePause, stop, this.liveStatus);
+    byId2("office-stage").before(this.liveBar);
+    this.setLiveMode(false);
+    document.addEventListener("office-live-cue", (event) => {
+      if (liveOffice.connection) return;
+      this.liveCue = event.detail;
+      if (!this.selectedMode) this.setLiveMode(true);
+      this.syncRenderer();
+    });
     this.design = new OfficeDesignEditor((open) => {
       if (open !== this.designMode) {
         if (open) {
@@ -6311,6 +6720,8 @@ var OfficeTourDesk = class {
     byId2("office-evidence").addEventListener("wheel", () => this.retainFile(), { passive: true });
     this.fileSelect.addEventListener("change", () => {
       const value = this.fileSelect.value;
+      this.selectedMode = true;
+      this.setLiveMode(false);
       this.archive.choose(value, this.offeredFiles.get(value), this.offeredCompanions.get(value));
       this.follow.checked = value === "latest";
       this.renderEvidence();
@@ -6367,13 +6778,16 @@ var OfficeTourDesk = class {
     const observer = new IntersectionObserver(() => this.activity(), { rootMargin: "100px" });
     observer.observe(byId2("office-stage"));
     new ResizeObserver(() => this.renderer?.resize()).observe(byId2("office-stage"));
-    document.addEventListener("visibilitychange", () => {
-      this.activity();
-    });
-    addEventListener("pagehide", () => {
-      this.renderer?.dispose();
+    for (const event of ["visibilitychange", "demo-desk-change", "score-dialog-change"]) document.addEventListener(event, () => this.activity());
+    addEventListener("pagehide", (event) => {
+      if (event.persisted) this.renderer?.active(false);
+      else this.renderer?.dispose();
       stopSoundScope("walking");
-    }, { once: true });
+    });
+    addEventListener("pageshow", () => {
+      this.activity();
+      this.renderer?.resize();
+    });
     this.renderRoom();
     this.updateFiles();
     this.updateRoute();
@@ -6447,6 +6861,7 @@ var OfficeTourDesk = class {
     byId2("office-status").textContent = text2;
   }
   async open(scroll = true, focus = scroll) {
+    if (!this.selectedMode && liveOffice.connection) this.setLiveMode(liveRunning());
     soundCue("office-door-open", void 0, "tour");
     this.opened = true;
     this.root.hidden = false;
@@ -6506,6 +6921,7 @@ var OfficeTourDesk = class {
         this.status("The estate is open. Select any room or object; its actual evidence and fictional arrangements are labeled separately.");
       }, onProblem: () => this.fallback() });
       this.canvas.dataset.renderer = "babylon";
+      this.syncRenderer();
       if (this.room !== "reception" || this.selectedProp) this.renderer.selectRoom(this.room);
       this.activity();
       readiness = setTimeout(() => {
@@ -6538,9 +6954,7 @@ var OfficeTourDesk = class {
   }
   close(target = this.enter) {
     this.design.close(false);
-    officeIncidents.finish("skipped");
     if (officeFullscreen().mode === "facilities") officeFullscreen().close(false);
-    officeEstate.finish();
     this.exitFocus = target;
     this.opened = false;
     ++this.opening;
@@ -6744,17 +7158,59 @@ var OfficeTourDesk = class {
   }
   syncRenderer() {
     try {
-      this.renderer?.update(this.sceneState());
+      const state = this.sceneState();
+      if (this.liveMode) {
+        state.cameraMode = this.followingActivity ? "follow" : "free";
+        state.route = [];
+        state.ordinal = this.liveCue?.step.ordinal || "";
+        state.text = this.liveCue?.step.text || "";
+        if (this.liveState?.design && !this.design?.editing) state.design = this.liveState.design;
+      } else if (liveRunning()) {
+        state.heist = void 0;
+        state.flight = void 0;
+        state.race = void 0;
+      }
+      this.renderer?.update(state);
+      this.renderer?.direct(this.liveMode ? this.liveCue || null : null);
     } catch {
       this.fallback();
     }
+  }
+  setLiveMode(value) {
+    this.liveMode = value;
+    this.root.dataset.tourMode = value ? "live" : "recorded";
+    this.modeLive.setAttribute("aria-pressed", String(value));
+    this.modeRecorded.setAttribute("aria-pressed", String(!value));
+    this.activityFollow.hidden = !value;
+    this.livePause.hidden = !value;
+    this.liveBar.querySelector("#office-stop-run").hidden = !value;
+    this.liveStatus.hidden = !value;
+    byId2("office-route").hidden = value;
+    byId2("office-route-status").hidden = value;
+    byId2("office-pause").closest(".office-playback").hidden = value;
+    this.syncRenderer();
+  }
+  presentLive(snapshot) {
+    this.liveState = snapshot;
+    this.liveCue = snapshot.cue;
+    const activity = snapshot.heist ? "Stamp heist" : snapshot.flight ? "Paper airplane flight" : snapshot.race ? "Chair Grand Prix" : snapshot.cue?.step.event.office || "Reception";
+    const text2 = (snapshot.paused ? "Paused" : snapshot.status === "running" ? "Live" : snapshot.status) + " \xB7 " + activity + " \xB7 " + snapshot.through + " / " + snapshot.mandate;
+    if (this.liveStatus.textContent !== text2) this.liveStatus.textContent = text2;
+    this.livePause.textContent = snapshot.paused ? "Resume run" : "Pause run";
+    this.livePause.disabled = !["running", "requesting"].includes(snapshot.status);
+    this.syncRenderer();
+  }
+  openLive() {
+    this.selectedMode = true;
+    this.setLiveMode(true);
+    void this.open();
   }
   points(gain) {
     if (this.opened) this.renderer?.points?.(gain);
   }
   activity() {
-    const rect = byId2("office-stage").getBoundingClientRect();
-    this.renderer?.active(this.opened && rect.height > 0 && rect.bottom > -100 && rect.top < innerHeight + 100 && !document.hidden);
+    const rect = byId2("office-stage").getBoundingClientRect(), covered = !!document.querySelector("dialog[open]:not(#office-fullscreen):not(#office-modal)");
+    this.renderer?.active(this.opened && document.body.dataset.sitePage === "demo" && !covered && rect.height > 0 && rect.bottom > -100 && rect.top < innerHeight + 100 && !document.hidden);
   }
   shareLink() {
     byId2("office-share-link").value = officeShare(scope, this.archive.mandate, this.room, this.selectedProp?.id, byId2("companion-strategy").value || "factor-resonance-v1", this.selectedAction, layoutToken(officeEstate.current), designToken(officeDesign.approved));
@@ -7017,7 +7473,7 @@ var OfficeSupervisionDesk = class {
     element("supervision-next").addEventListener("click", () => {
       if (!this.authority.reading() || !this.authority.paused() || officeEstate.moving || officeIncidents.active) return;
       if (!element("office-fullscreen").open) element("mandate-output").scrollIntoView({ block: "start", behavior: "instant" });
-      this.credits = 1;
+      if (!liveRunning()) this.credits = 1;
       this.authority.wake();
     });
     const resize = new ResizeObserver(() => {
@@ -7039,11 +7495,14 @@ var OfficeSupervisionDesk = class {
       requestAnimationFrame(() => this.renderer?.resize());
     });
     this.media.addEventListener("change", () => this.updateScene());
-    addEventListener("pagehide", () => {
-      this.interrupt();
-      this.renderer?.dispose();
+    addEventListener("pagehide", (event) => {
+      if (event.persisted) this.renderer?.active(false);
+      else {
+        this.interrupt();
+        this.renderer?.dispose();
+      }
       clearTimeout(this.readiness);
-    }, { once: true });
+    });
     this.applyMode(false);
   }
   authority;
@@ -7101,7 +7560,7 @@ var OfficeSupervisionDesk = class {
     officeEstate.finish();
     if (!this.enabled) return;
     this.checkbox.checked = false;
-    this.applyMode(false);
+    this.checkbox.dispatchEvent(new Event("change"));
     this.authority.wake();
   }
   applyMode(user) {
@@ -7126,12 +7585,12 @@ var OfficeSupervisionDesk = class {
     if (user) this.authority.wake();
   }
   syncControls() {
-    const reading2 = this.authority.reading(), paused3 = this.authority.paused();
+    const reading2 = this.authority.reading(), paused4 = this.authority.paused();
     const button2 = element("supervision-pause");
-    playbackIcon(button2, paused3 ? "play" : "pause", paused3 ? "Resume" : "Pause");
+    playbackIcon(button2, paused4 ? "play" : "pause", paused4 ? "Resume" : "Pause");
     button2.setAttribute("aria-disabled", String(!reading2));
-    button2.setAttribute("aria-pressed", String(paused3));
-    element("supervision-next").setAttribute("aria-disabled", String(!reading2 || !paused3 || officeEstate.moving || officeIncidents.active));
+    button2.setAttribute("aria-pressed", String(paused4));
+    element("supervision-next").setAttribute("aria-disabled", String(!reading2 || !paused4 || officeEstate.moving || officeIncidents.active));
     if (officeEstate.moving && reading2) this.authority.notice("Facilities has suspended disclosure while all eight departments reconsider their addresses. Your pause and current decision are retained.");
     else if (officeIncidents.kind === "race" && reading2) this.authority.notice("The Grand Prix holds proceedings at this completed number. Your Pause setting is retained.");
     else if (officeIncidents.kind === "flight" && reading2) this.authority.notice("Paperwork is airborne. Proceedings will resume here after landing. Your Pause setting is retained.");
@@ -7239,11 +7698,31 @@ var OfficeSupervisionDesk = class {
     }
     this.syncControls();
   }
+  presentLive(snapshot) {
+    this.mandate = snapshot.mandate;
+    this.observed = snapshot.observed;
+    this.pane.dataset.observedSteps = String(this.observed);
+    const cue = snapshot.cue;
+    if (cue) {
+      if (this.latestCue?.step.id !== cue.step.id) this.show(cue.step, snapshot.stepIndex, snapshot.stepCount, snapshot.status === "running" && this.enabled);
+      this.latestCue = cue;
+      this.activeStep = cue.step;
+      this.pane.dataset.phase = cue.phase;
+      this.folio = { ordinal: cue.step.ordinal, text: cue.step.text, events: [], cache: "UNKNOWN", recorded: true, runtime: {} };
+      this.published = !!cue.step.ordinal && BigInt(cue.step.ordinal) <= BigInt(snapshot.through);
+      this.updateScene();
+      this.renderer?.direct(cue);
+    }
+    this.pane.dataset.state = snapshot.paused ? "paused" : snapshot.status;
+    this.syncControls();
+    this.activity();
+    if (this.enabled) void this.ensureScene();
+  }
   current(text2) {
     element("supervision-current").textContent = text2;
   }
   sceneState(step = this.activeStep || this.lastStep) {
-    return { design: officeDesign.approved, room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot };
+    return { design: liveOffice.snapshot?.design || officeDesign.approved, room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot };
   }
   painted(frame) {
     this.paintedAt = frame.now;
@@ -7257,8 +7736,8 @@ var OfficeSupervisionDesk = class {
   updateScene(step = this.activeStep || this.lastStep) {
     try {
       this.renderer?.update(this.sceneState(step));
-    } catch {
-      this.graphicsFailure();
+    } catch (error) {
+      this.graphicsFailure(String(error));
     }
   }
   visible() {
@@ -7280,7 +7759,7 @@ var OfficeSupervisionDesk = class {
       }
     }
     if (active && this.ready && !this.fallback && performance.now() - Math.max(this.sceneStartedAt, this.paintCompletedAt) > 3e3) {
-      this.graphicsFailure();
+      this.graphicsFailure("No completed visible frame for three seconds.");
       return;
     }
     this.scheduler.refresh();
@@ -7341,7 +7820,8 @@ var OfficeSupervisionDesk = class {
     });
     return this.loading;
   }
-  graphicsFailure() {
+  graphicsFailure(reason = "The office renderer could not finish opening.") {
+    console.warn("Office graphics fallback:", reason);
     clearTimeout(this.readiness);
     const renderer = this.renderer;
     this.renderer = void 0;
@@ -7370,7 +7850,7 @@ var OfficeSupervisionDesk = class {
     });
     loading.replaceChildren(node("p", "The 3D display is unavailable. Executive observation continues through the supplied evidence below. The numbers remain employable."), retry);
   }
-  show(step, index, total) {
+  show(step, index, total, announce2 = true) {
     this.activeStep = step;
     this.pane.dataset.room = step.shot.room;
     document.dispatchEvent(new CustomEvent("office-location", { detail: { view: "supervision" } }));
@@ -7380,7 +7860,7 @@ var OfficeSupervisionDesk = class {
     this.pane.dataset.state = "running";
     const status = element("supervision-current");
     status.replaceChildren(node("strong", index + 1 + " / " + total + " \xB7 " + step.event.office + " \xB7 Address " + officeEstate.current.placements.find((p) => p.room === step.shot.room).address), document.createTextNode(step.event.finding));
-    this.authority.notice((this.authority.paused() ? "Paused observation" : "Observing") + " \xB7 " + (index + 1) + " / " + total + " \xB7 " + step.event.office);
+    if (announce2) this.authority.notice((this.authority.paused() ? "Paused observation" : "Observing") + " \xB7 " + (index + 1) + " / " + total + " \xB7 " + step.event.office);
     element("supervision-caption").scrollTop = 0;
     const source = step.source === "rehearsal" ? "Read-only personnel specimen. Numerical output is retained." : step.source === "disclosure" ? "Observed result or cache receipt. Fresh production work is not inferred." : this.mode === "replay" ? "Retained Java evidence. No business operation is being repeated." : "Recorded Java evidence. The operation has already completed; its UI disclosure is being choreographed.";
     element("supervision-source").textContent = source + (this.envelope?.omitted ? " The source dossier omitted " + this.envelope.omitted + " entries; absent work is not reconstructed." : "");
@@ -7439,9 +7919,9 @@ var OfficeSupervisionDesk = class {
           this.updateScene(step);
         }
         this.activity();
-        const moving = officeEstate.moving || officeIncidents.active, paused3 = this.authority.paused();
+        const moving = officeEstate.moving || officeIncidents.active, paused4 = this.authority.paused();
         if (!shown) {
-          if (!moving && (!paused3 || this.credits > 0)) {
+          if (!moving && (!paused4 || this.credits > 0)) {
             shown = true;
             this.show(step, index, total);
           } else {
@@ -7449,15 +7929,16 @@ var OfficeSupervisionDesk = class {
             return;
           }
         }
-        if (!moving && paused3 && this.credits > 0) {
+        if (!moving && paused4 && this.credits > 0) {
           this.credits = 0;
           manual = true;
         }
-        const allow = !moving && (!paused3 || manual);
+        const allow = !moving && (!paused4 || manual);
         const painting = this.sceneActive && this.ready && !this.fallback;
         clockAt = Math.max(clockAt, painting ? this.paintedAt : now);
         const cue = clock.tick(clockAt, allow, manual, this.governor.budget(this.cadence.value, step, clock.elapsed, arrivalFrames, this.sceneActive, this.media.matches));
         this.latestCue = cue;
+        document.dispatchEvent(new CustomEvent("office-live-cue", { detail: cue }));
         if (this.ready) this.renderer?.direct(cue);
         if (this.pane.dataset.phase !== cue.phase) {
           this.pane.dataset.phase = cue.phase;
@@ -7535,8 +8016,16 @@ addEventListener("pagehide", () => {
   officeEstate.finish();
 }, { once: true });
 function requestReorganization() {
+  if (liveOffice.connection && liveOffice.snapshot?.run) {
+    liveOffice.connection.command({ kind: "estate", method: reduced.matches ? "reorganize" : "request" });
+    return;
+  }
   officeEstate.request();
   if (reduced.matches) officeEstate.finish();
+}
+function finishReorganization() {
+  if (liveOffice.connection && liveOffice.snapshot?.run) liveOffice.connection.command({ kind: "estate", method: "finish" });
+  else officeEstate.finish();
 }
 
 // web/office-reorganization.ts
@@ -7626,7 +8115,7 @@ var ReorganizationPanel = class {
     this.skip.type = "button";
     this.skip.addEventListener("click", () => {
       this.button.focus({ preventScroll: true });
-      officeEstate.finish();
+      finishReorganization();
     });
     this.progress.max = 1;
     this.progress.setAttribute("aria-label", "Facilities relocation progress");
@@ -7920,13 +8409,13 @@ var PortfolioDesk = class extends EnterpriseScoringService {
   inventory = "";
   restoreFocus = true;
   lastFinancialStage = "";
-  constructor() {
+  constructor(recover = true) {
     let storage2;
     try {
       storage2 = localStorage;
     } catch {
     }
-    super(storage2);
+    super(storage2, void 0, void 0, recover);
     this.dialog.id = "score-dialog";
     this.dialog.className = "score-dialog";
     this.dialog.setAttribute("aria-labelledby", "score-title");
@@ -8220,6 +8709,11 @@ var LeaderboardHTTPError = class extends Error {
   }
 };
 var LeaderboardClient = class {
+  mayPublish = () => true;
+  publicationAuthority(allow) {
+    this.mayPublish = allow;
+    this.resume();
+  }
   state = { choice: "undecided", error: "", stale: false, enabled: false, sitekey: "", invitation: false };
   listeners = /* @__PURE__ */ new Set();
   queue = /* @__PURE__ */ new Map();
@@ -8457,6 +8951,7 @@ var LeaderboardClient = class {
     }, delay);
   }
   async flush() {
+    if (!this.mayPublish()) return;
     if (this.busy || this.disposed) return;
     const now = this.now();
     if (now < this.retryAt) {
@@ -8744,6 +9239,7 @@ var HighScoreDesk = class {
   interval;
   restoreFocus = true;
   trophyOfferRun;
+  mayInvite = () => true;
   lastClientError = "";
   verificationPromise;
   challengeHost;
@@ -8871,6 +9367,10 @@ var HighScoreDesk = class {
   attach(scoring) {
     this.client.attach(scoring);
   }
+  publicationAuthority(allow) {
+    this.mayInvite = allow;
+    this.client.publicationAuthority(allow);
+  }
   mountPage() {
     const host = document.getElementById("high-scores-list");
     if (host && this.pageView?.host !== host) this.pageView = new RankingView(host, this.client);
@@ -8879,7 +9379,7 @@ var HighScoreDesk = class {
   }
   qualifiesForInvitation() {
     const s = this.client.state;
-    if (s.choice !== "undecided" || !s.enabled || s.stale || !s.current) return false;
+    if (!this.mayInvite() || s.choice !== "undecided" || !s.enabled || s.stale || !s.current) return false;
     return Object.values(s.personal?.standings || { "all-time": s.personal?.entry }).some((e) => e?.runId === s.current.id && e.rank <= 1e3) || s.qualification?.runId === s.current.id && !!(s.qualification.qualifiesAny ?? s.qualification.qualifies);
   }
   open(mode, invoker) {
@@ -9066,27 +9566,8 @@ function raceOutcome(s) {
   return { underdog: s.order[0] === s.supported && s.plan.actors[s.supported].rarity === "Common" && s.plan.actors.some((a) => a.rarity === "Legendary" || a.rarity === "Mythic"), relocated: s.resumed };
 }
 
-// web/scoring-office.ts
-var OfficeScoringAdapter = class {
-  constructor(scoring) {
-    this.scoring = scoring;
-    officeFlight.subscribe(() => this.sync());
-    officeHeist.subscribe(() => this.sync());
-    officeRace.subscribe(() => this.sync());
-    scoring.subscribe(() => this.sync());
-    officeEstate.subscribe((event) => {
-      if (event.kind === "staged") {
-        this.moveRun = scoring.runId;
-        this.moveHadWork = !!scoring.runId && (BigInt(scoring.through) > 0n || officeFlight.active || officeHeist.active);
-      }
-      if (event.kind === "committed") {
-        scoring.reorganized(event.relocation.to.placements.map((p) => p.partition).filter((p) => p !== "classic"), !!event.relocation.to.amenity, this.moveHadWork, this.moveRun);
-        this.moveRun = void 0;
-      }
-      if (event.kind === "cancelled") this.moveRun = void 0;
-    });
-  }
-  scoring;
+// web/scoring-office-core.ts
+var OfficeScoringCore = class {
   busy = false;
   seenFlight = 0;
   seenHeist = 0;
@@ -9099,28 +9580,55 @@ var OfficeScoringAdapter = class {
   raceOwner;
   seenRace = 0;
   raceElapsed = 0;
+  scoring;
+  officeFlight;
+  officeHeist;
+  officeRace;
+  officeEstate;
+  constructor(scoring, officeFlight2, officeHeist2, officeRace2, officeEstate2) {
+    this.scoring = scoring;
+    this.officeFlight = officeFlight2;
+    this.officeHeist = officeHeist2;
+    this.officeRace = officeRace2;
+    this.officeEstate = officeEstate2;
+    this.officeFlight.subscribe(() => this.sync());
+    this.officeHeist.subscribe(() => this.sync());
+    this.officeRace.subscribe(() => this.sync());
+    scoring.subscribe(() => this.sync());
+    this.officeEstate.subscribe((event) => {
+      if (event.kind === "staged") {
+        this.moveRun = scoring.runId;
+        this.moveHadWork = !!scoring.runId && (BigInt(scoring.through) > 0n || this.officeFlight.active || this.officeHeist.active);
+      }
+      if (event.kind === "committed") {
+        scoring.reorganized(event.relocation.to.placements.map((p) => p.partition).filter((p) => p !== "classic"), !!event.relocation.to.amenity, this.moveHadWork, this.moveRun);
+        this.moveRun = void 0;
+      }
+      if (event.kind === "cancelled") this.moveRun = void 0;
+    });
+  }
   sync() {
     if (this.busy) return;
     this.busy = true;
     try {
-      const race = officeRace.snapshot;
+      const race = this.officeRace.snapshot;
       if (race && this.raceOwner?.id !== race.id) this.raceOwner = { id: race.id, run: this.scoring.runId };
       if (race) this.race(race);
       else {
-        const ended = officeRace.records.at(-1);
+        const ended = this.officeRace.records.at(-1);
         if (ended && ended.id > this.seenRace) this.race(ended.snapshot, ended.resolution);
       }
-      const flight = officeFlight.snapshot, heist = officeHeist.snapshot;
+      const flight = this.officeFlight.snapshot, heist = this.officeHeist.snapshot;
       if (flight && this.flightOwner?.id !== flight.id) this.flightOwner = { id: flight.id, run: this.scoring.runId };
       if (heist && this.heistOwner?.id !== heist.id) this.heistOwner = { id: heist.id, run: this.scoring.runId };
       if (flight) this.flight(flight);
       else {
-        const ended = officeFlight.records.at(-1);
+        const ended = this.officeFlight.records.at(-1);
         if (ended && ended.id > this.seenFlight) this.flight(ended.snapshot, ended.resolution);
       }
       if (heist) this.heist(heist);
       else {
-        const ended = officeHeist.records.at(-1);
+        const ended = this.officeHeist.records.at(-1);
         if (ended && ended.id > this.seenHeist) this.heist(ended.snapshot, ended.resolution);
       }
     } finally {
@@ -9142,7 +9650,7 @@ var OfficeScoringAdapter = class {
     if (resolution) {
       this.seenRace = s.id;
       const points = this.scoring.finishIncident(id, finished, void 0, run, raceOutcome(s));
-      if (points !== void 0) officeRace.recordPoints(s.id, points);
+      if (points !== void 0) this.officeRace.recordPoints(s.id, points);
       this.raceElapsed = 0;
     }
   }
@@ -9209,6 +9717,13 @@ var OfficeScoringAdapter = class {
       this.scoring.finishIncident(id, closed, void 0, run);
       this.priorElapsed = 0;
     }
+  }
+};
+
+// web/scoring-office.ts
+var OfficeScoringAdapter = class extends OfficeScoringCore {
+  constructor(scoring) {
+    super(scoring, officeFlight, officeHeist, officeRace, officeEstate);
   }
 };
 
@@ -9385,13 +9900,15 @@ function trackUsage(detail) {
   window.dispatchEvent(new CustomEvent("slopbuzz:usage", { detail }));
 }
 
-// web/onboarding.ts
+// web/onboarding-model.ts
 function parseDossier(value) {
   const data = value;
   if (!data || data.schema !== "slopbuzz-onboarding/v1" || typeof data.caseId !== "string" || !["MANDATE", "REHEARSAL"].includes(data.purpose) || !Number.isInteger(data.candidate) || !["APPROVED", "REJECTED"].includes(data.status) || !Array.isArray(data.steps) || data.steps.length !== 7 || data.steps.some((step) => !step || !["APPROVED", "REJECTED", "NOT_REACHED"].includes(step.state) || ["office", "rule", "received", "finding", "document"].some((key2) => typeof step[key2] !== "string"))) throw new Error("The personnel record has an unsupported format.");
   if (data.status === "APPROVED" && (data.candidate !== 1 || data.startingOrdinal !== 1 || data.steps.some((step) => step.state !== "APPROVED")) || data.status === "REJECTED" && (data.startingOrdinal !== null || !data.steps.some((step) => step.state === "REJECTED"))) throw new Error("The personnel verdict contradicts its recorded decisions.");
   return data;
 }
+
+// web/onboarding.ts
 var PersonnelProceedings = class {
   constructor(actions, prefix = "") {
     this.actions = actions;
@@ -9590,140 +10107,6 @@ var PersonnelProceedings = class {
     this.setBusy(false);
     if (this.dossier && this.visible < 7) this.text("personnel-status", `Reading adjourned after ${this.visible} of 7 offices. Replay or inspect the completed record when ready.`);
     else if (!this.dossier) this.clear("Proceedings adjourned before a personnel file was disclosed.");
-  }
-};
-
-// web/precedent.ts
-function parsePrecedent(value) {
-  const d = value;
-  if (!d || d.schema !== "slopbuzz-precedent/v1" || !["MANDATE", "REHEARSAL"].includes(d.purpose) || typeof d.caseId !== "string" || !["APPROVED", "REJECTED"].includes(d.status) || !Number.isSafeInteger(d.limit) || d.limit < 0 || d.limit > 1e3 || !Number.isSafeInteger(d.repositoryLimit) || !Number.isSafeInteger(d.bodyCharacters) || d.bodyCharacters < 0 || !Array.isArray(d.steps) || d.steps.length !== 5 || d.steps.some((s) => !s || !["APPROVED", "REJECTED", "NOT_REACHED"].includes(s.state) || ["office", "rule", "received", "finding", "document"].some((k) => typeof s[k] !== "string"))) throw new Error("The court returned an unrecognized case file.");
-  const rejected = d.steps.findIndex((s) => s.state === "REJECTED");
-  if (d.status === "APPROVED" ? d.certifiedLines !== d.limit || d.steps.some((s) => s.state !== "APPROVED") : d.certifiedLines !== null || rejected < 0 || d.steps.some((s, i) => s.state !== (i < rejected ? "APPROVED" : i === rejected ? "REJECTED" : "NOT_REACHED"))) throw new Error("The court returned inconsistent decisions.");
-  return d;
-}
-function element3(tag, text2) {
-  const n = document.createElement(tag);
-  if (text2 !== void 0) n.textContent = text2;
-  return n;
-}
-var PrecedentView = class {
-  constructor(prefix = "") {
-    this.prefix = prefix;
-    this.form = document.getElementById(prefix + "precedent-form");
-    this.button = document.getElementById(prefix + "precedent-submit");
-    this.list = this.el("precedent-steps");
-    this.expand = this.el("precedent-expand");
-    this.form?.addEventListener("submit", (event) => {
-      event.preventDefault();
-      if (!this.busy) void this.rehearse();
-    });
-    this.expand.addEventListener("click", () => {
-      const details = [...this.list.querySelectorAll("details")];
-      const open = details.some((d) => !d.open);
-      details.forEach((d) => d.open = open);
-      this.synchronize();
-    });
-    this.el("precedent-latest").addEventListener("click", () => {
-      if (this.latest) {
-        ++this.serial;
-        this.setBusy(false);
-        this.show(this.latest);
-      }
-    });
-  }
-  prefix;
-  el(id) {
-    return byId(this.prefix + id);
-  }
-  text(id, value) {
-    this.el(id).textContent = String(value);
-  }
-  serial = 0;
-  busy = false;
-  latest;
-  form;
-  button;
-  list;
-  expand;
-  setBusy(busy) {
-    this.busy = busy;
-    this.button?.setAttribute("aria-disabled", String(busy));
-    this.list.setAttribute("aria-busy", String(busy));
-  }
-  synchronize() {
-    const details = [...this.list.querySelectorAll("details")], all = details.length > 0 && details.every((d) => d.open);
-    this.expand.setAttribute("aria-expanded", String(all));
-    this.expand.textContent = all ? "Collapse court documents" : "Expand court documents";
-  }
-  waiting(extended = false) {
-    ++this.serial;
-    this.latest = void 0;
-    this.setBusy(false);
-    this.clear(extended ? "Extended proceedings bypass retained institutional memory. No prior-work court is convened." : "Awaiting a repository result. The court convenes only if prior text is offered.");
-  }
-  mandate(data, cache) {
-    ++this.serial;
-    this.setBusy(false);
-    this.latest = data;
-    this.el("precedent-latest").setAttribute("aria-disabled", String(!data));
-    if (data) this.show(data);
-    else this.clear(cache === "HIT" ? "An earlier administration reused institutional memory without forwarding current court papers. Historical approvals are not reconstructed." : cache === "MISS" ? "The repository offered no prior text. Fresh production proceeded without convening a reuse court." : "The repository was bypassed. No prior-work license was required.");
-  }
-  clear(message) {
-    this.text("precedent-source", message);
-    this.text("precedent-status", "No court case is open.");
-    this.list.replaceChildren();
-    this.expand.hidden = true;
-    this.el("precedent-latest").setAttribute("aria-disabled", String(!this.latest));
-    this.synchronize();
-  }
-  show(d) {
-    this.text("precedent-source", `${d.purpose === "MANDATE" ? "Actual mandate reuse proceedings" : "Read-only specimen rehearsal"} \xB7 Case ${d.caseId} \xB7 Requested ${d.limit} lines \xB7 Repository key ${d.repositoryLimit}. These are current reuse decisions, not the original production history.${d.purpose === "MANDATE" && d.status === "REJECTED" ? " This cached candidate was refused before the ordinary fresh-production path was attempted. The numerical result is shown above." : ""}`);
-    const objection = d.steps.find((s) => s.state === "REJECTED");
-    this.text("precedent-status", d.status === "APPROVED" ? `Reuse approved. Certificate of Authorized Non-Performance issued for ${d.certifiedLines} lines.` : `Reuse rejected by ${objection.office}. ${objection.finding}`);
-    const rows = d.steps.map((step, index) => {
-      const item2 = element3("li");
-      item2.dataset.verdict = step.state;
-      const details = element3("details"), summary = element3("summary");
-      const order = element3("span", String(index + 1).padStart(2, "0"));
-      order.className = "personnel-index";
-      order.setAttribute("aria-hidden", "true");
-      const office2 = element3("span", step.office);
-      office2.className = "personnel-office";
-      const state = element3("span", step.state === "APPROVED" ? "Approved" : step.state === "REJECTED" ? "Rejected" : "Not reached");
-      state.className = "personnel-badge";
-      summary.append(order, office2, state);
-      details.append(summary);
-      const facts = element3("dl");
-      for (const [label, text2] of [["Published rule", step.rule], ["Received", step.received], ["Finding", step.finding], ["Issued document", step.document]]) {
-        const row = element3("div");
-        row.append(element3("dt", label), element3("dd", text2));
-        facts.append(row);
-      }
-      details.append(facts);
-      details.addEventListener("toggle", () => this.synchronize());
-      item2.append(details);
-      return item2;
-    });
-    this.list.replaceChildren(...rows);
-    this.expand.hidden = false;
-    this.synchronize();
-  }
-  async rehearse() {
-    const serial = ++this.serial, scenario = this.el("precedent-scenario").value;
-    this.setBusy(true);
-    this.text("precedent-status", "The court is examining a read-only specimen. Your numerical output and cache are retained.");
-    try {
-      const response = await request(`/precedent/rehearsal?scenario=${encodeURIComponent(scenario)}`);
-      if (!response.ok) throw new Error(`Court desk returned ${response.status}.`);
-      const data = parsePrecedent(await response.json());
-      if (data.purpose !== "REHEARSAL") throw new Error("The specimen desk returned a different purpose.");
-      if (serial === this.serial) this.show(data);
-    } catch (error) {
-      if (serial === this.serial) this.text("precedent-status", `The court rehearsal could not be opened: ${error.message} No numerical mandate was submitted.`);
-    } finally {
-      if (serial === this.serial) this.setBusy(false);
-    }
   }
 };
 
@@ -10354,48 +10737,48 @@ function parsePremises(value) {
 }
 
 // web/premises.ts
-function element4(tag, text2, className) {
+function element3(tag, text2, className) {
   const n = document.createElement(tag);
   if (text2 !== void 0) n.textContent = text2;
   if (className) n.className = className;
   return n;
 }
 function premisesCard(d, details = false) {
-  const card = element4("div", void 0, "premises-card");
+  const card = element3("div", void 0, "premises-card");
   card.dataset.premisesOrdinal = d.ordinal;
   card.dataset.premisesVerdict = d.status;
-  card.append(element4("p", `Premises inspection \xB7 Ordinal ${d.ordinal}`, "eyebrow"));
+  card.append(element3("p", `Premises inspection \xB7 Ordinal ${d.ordinal}`, "eyebrow"));
   const verdict = d.status === "REJECTED" ? "Occupancy refused" : d.tenants.length ? "Hidden occupants removed; vacancy certified" : "Vacancy certified; lease issued";
-  card.append(element4("p", verdict, "premises-verdict"));
-  const plan = element4("dl", void 0, "premises-floorplan");
+  card.append(element3("p", verdict, "premises-verdict"));
+  const plan = element3("dl", void 0, "premises-floorplan");
   const before = d.initialLength === null ? "No valid initial survey received" : d.tenants.length ? `${d.initialLength} UTF-16 unit${d.initialLength === 1 ? "" : "s"} occupied` : "Empty: 0 characters";
   for (const [label, text2] of [["Initial survey", before], ["Before numerical occupancy", d.vacancyCertified ? "Reinspection confirmed 0 characters" : "Vacancy authorization withheld"], ["Lease", d.status === "APPROVED" ? "Issued to this request and this premises" : "No usable lease issued"]]) {
-    const row = element4("div");
-    row.append(element4("dt", label), element4("dd", text2));
+    const row = element3("div");
+    row.append(element3("dt", label), element3("dd", text2));
     plan.append(row);
   }
   card.append(plan);
   if (d.tenants.length) {
-    const list = element4("ul", void 0, "premises-tenants");
+    const list = element3("ul", void 0, "premises-tenants");
     for (const tenant of d.tenants) {
-      const row = element4("li");
-      row.append(element4("strong", `${tenant.name} \xB7 ${tenant.codePoint}`), element4("p", `Position ${tenant.position}. ${tenant.excuse}`));
+      const row = element3("li");
+      row.append(element3("strong", `${tenant.name} \xB7 ${tenant.codePoint}`), element3("p", `Position ${tenant.position}. ${tenant.excuse}`));
       list.append(row);
     }
     card.append(list);
   }
-  card.append(element4("p", d.purpose === "REHEARSAL" ? "Read-only specimen. Its lease is closed after inspection; no numerical output, cache entry or audit transaction is created." : "This is the actual pre-occupancy inspection. Authorized numerical text moves in after vacancy is certified.", "field-help"));
+  card.append(element3("p", d.purpose === "REHEARSAL" ? "Read-only specimen. Its lease is closed after inspection; no numerical output, cache entry or audit transaction is created." : "This is the actual pre-occupancy inspection. Authorized numerical text moves in after vacancy is certified.", "field-help"));
   if (details) {
-    const list = element4("ol", void 0, "personnel-steps");
+    const list = element3("ol", void 0, "personnel-steps");
     list.setAttribute("aria-label", "Six premises office decisions");
     for (const [index, step] of d.steps.entries()) {
-      const item2 = element4("li");
+      const item2 = element3("li");
       item2.dataset.verdict = step.state;
-      const disclosure = element4("details"), summary = element4("summary");
-      const number2 = element4("span", String(index + 1).padStart(2, "0"), "personnel-index");
+      const disclosure = element3("details"), summary = element3("summary");
+      const number2 = element3("span", String(index + 1).padStart(2, "0"), "personnel-index");
       number2.setAttribute("aria-hidden", "true");
-      summary.append(number2, element4("span", step.office, "personnel-office"), element4("span", step.state.replaceAll("_", " ").toLowerCase(), "personnel-badge"));
-      disclosure.append(summary, element4("p", step.finding), element4("p", step.document, "field-help"));
+      summary.append(number2, element3("span", step.office, "personnel-office"), element3("span", step.state.replaceAll("_", " ").toLowerCase(), "personnel-badge"));
+      disclosure.append(summary, element3("p", step.finding), element3("p", step.document, "field-help"));
       item2.append(disclosure);
       list.append(item2);
     }
@@ -10449,7 +10832,16 @@ var PremisesDesk = class {
   }
 };
 
-// web/chronicle.ts
+// web/precedent-model.ts
+function parsePrecedent(value) {
+  const d = value;
+  if (!d || d.schema !== "slopbuzz-precedent/v1" || !["MANDATE", "REHEARSAL"].includes(d.purpose) || typeof d.caseId !== "string" || !["APPROVED", "REJECTED"].includes(d.status) || !Number.isSafeInteger(d.limit) || d.limit < 0 || d.limit > 1e3 || !Number.isSafeInteger(d.repositoryLimit) || !Number.isSafeInteger(d.bodyCharacters) || d.bodyCharacters < 0 || !Array.isArray(d.steps) || d.steps.length !== 5 || d.steps.some((s) => !s || !["APPROVED", "REJECTED", "NOT_REACHED"].includes(s.state) || ["office", "rule", "received", "finding", "document"].some((k) => typeof s[k] !== "string"))) throw new Error("The court returned an unrecognized case file.");
+  const rejected = d.steps.findIndex((s) => s.state === "REJECTED");
+  if (d.status === "APPROVED" ? d.certifiedLines !== d.limit || d.steps.some((s) => s.state !== "APPROVED") : d.certifiedLines !== null || rejected < 0 || d.steps.some((s, i) => s.state !== (i < rejected ? "APPROVED" : i === rejected ? "REJECTED" : "NOT_REACHED"))) throw new Error("The court returned inconsistent decisions.");
+  return d;
+}
+
+// web/execution-packet.ts
 async function readProclamation(response) {
   const runtime2 = JSON.parse(response.headers.get("X-SlopBuzz-Execution-Runtime") || "{}");
   const packet = { text: "", events: [], omitted: 0, cache: response.headers.get("X-SlopBuzz-Cache") || "UNKNOWN", runtime: runtime2, recorded: false };
@@ -10472,6 +10864,8 @@ async function readProclamation(response) {
   if (data?.schema !== "slopbuzz-execution/v1" || typeof data.text !== "string" || !Array.isArray(data.trace?.events) || data.trace.events.length > 5e4 || !Number.isSafeInteger(data.trace.omitted) || data.trace.omitted < 0 || data.trace.events.some((e) => !e || e.ordinal !== null && (typeof e.ordinal !== "string" || !/^\d+$/.test(e.ordinal)) || ["kind", "office", "finding"].some((k) => typeof e[k] !== "string") || e.document !== null && typeof e.document !== "string")) throw new Error("The execution dossier could not be read. No second mandate was submitted.");
   return { ...packet, text: data.text, events: data.trace.events, omitted: data.trace.omitted, recorded: true, work: parseStructuredWork(data.trace.work) };
 }
+
+// web/chronicle.ts
 function node2(tag, text2, className) {
   const result = document.createElement(tag);
   if (text2 !== void 0) result.textContent = text2;
@@ -10869,6 +11263,133 @@ var ExecutiveChronicle = class {
   }
 };
 
+// web/precedent.ts
+function element4(tag, text2) {
+  const n = document.createElement(tag);
+  if (text2 !== void 0) n.textContent = text2;
+  return n;
+}
+var PrecedentView = class {
+  constructor(prefix = "") {
+    this.prefix = prefix;
+    this.form = document.getElementById(prefix + "precedent-form");
+    this.button = document.getElementById(prefix + "precedent-submit");
+    this.list = this.el("precedent-steps");
+    this.expand = this.el("precedent-expand");
+    this.form?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!this.busy) void this.rehearse();
+    });
+    this.expand.addEventListener("click", () => {
+      const details = [...this.list.querySelectorAll("details")];
+      const open = details.some((d) => !d.open);
+      details.forEach((d) => d.open = open);
+      this.synchronize();
+    });
+    this.el("precedent-latest").addEventListener("click", () => {
+      if (this.latest) {
+        ++this.serial;
+        this.setBusy(false);
+        this.show(this.latest);
+      }
+    });
+  }
+  prefix;
+  el(id) {
+    return byId(this.prefix + id);
+  }
+  text(id, value) {
+    this.el(id).textContent = String(value);
+  }
+  serial = 0;
+  busy = false;
+  latest;
+  form;
+  button;
+  list;
+  expand;
+  setBusy(busy) {
+    this.busy = busy;
+    this.button?.setAttribute("aria-disabled", String(busy));
+    this.list.setAttribute("aria-busy", String(busy));
+  }
+  synchronize() {
+    const details = [...this.list.querySelectorAll("details")], all = details.length > 0 && details.every((d) => d.open);
+    this.expand.setAttribute("aria-expanded", String(all));
+    this.expand.textContent = all ? "Collapse court documents" : "Expand court documents";
+  }
+  waiting(extended = false) {
+    ++this.serial;
+    this.latest = void 0;
+    this.setBusy(false);
+    this.clear(extended ? "Extended proceedings bypass retained institutional memory. No prior-work court is convened." : "Awaiting a repository result. The court convenes only if prior text is offered.");
+  }
+  mandate(data, cache) {
+    ++this.serial;
+    this.setBusy(false);
+    this.latest = data;
+    this.el("precedent-latest").setAttribute("aria-disabled", String(!data));
+    if (data) this.show(data);
+    else this.clear(cache === "HIT" ? "An earlier administration reused institutional memory without forwarding current court papers. Historical approvals are not reconstructed." : cache === "MISS" ? "The repository offered no prior text. Fresh production proceeded without convening a reuse court." : "The repository was bypassed. No prior-work license was required.");
+  }
+  clear(message) {
+    this.text("precedent-source", message);
+    this.text("precedent-status", "No court case is open.");
+    this.list.replaceChildren();
+    this.expand.hidden = true;
+    this.el("precedent-latest").setAttribute("aria-disabled", String(!this.latest));
+    this.synchronize();
+  }
+  show(d) {
+    this.text("precedent-source", `${d.purpose === "MANDATE" ? "Actual mandate reuse proceedings" : "Read-only specimen rehearsal"} \xB7 Case ${d.caseId} \xB7 Requested ${d.limit} lines \xB7 Repository key ${d.repositoryLimit}. These are current reuse decisions, not the original production history.${d.purpose === "MANDATE" && d.status === "REJECTED" ? " This cached candidate was refused before the ordinary fresh-production path was attempted. The numerical result is shown above." : ""}`);
+    const objection = d.steps.find((s) => s.state === "REJECTED");
+    this.text("precedent-status", d.status === "APPROVED" ? `Reuse approved. Certificate of Authorized Non-Performance issued for ${d.certifiedLines} lines.` : `Reuse rejected by ${objection.office}. ${objection.finding}`);
+    const rows = d.steps.map((step, index) => {
+      const item2 = element4("li");
+      item2.dataset.verdict = step.state;
+      const details = element4("details"), summary = element4("summary");
+      const order = element4("span", String(index + 1).padStart(2, "0"));
+      order.className = "personnel-index";
+      order.setAttribute("aria-hidden", "true");
+      const office2 = element4("span", step.office);
+      office2.className = "personnel-office";
+      const state = element4("span", step.state === "APPROVED" ? "Approved" : step.state === "REJECTED" ? "Rejected" : "Not reached");
+      state.className = "personnel-badge";
+      summary.append(order, office2, state);
+      details.append(summary);
+      const facts = element4("dl");
+      for (const [label, text2] of [["Published rule", step.rule], ["Received", step.received], ["Finding", step.finding], ["Issued document", step.document]]) {
+        const row = element4("div");
+        row.append(element4("dt", label), element4("dd", text2));
+        facts.append(row);
+      }
+      details.append(facts);
+      details.addEventListener("toggle", () => this.synchronize());
+      item2.append(details);
+      return item2;
+    });
+    this.list.replaceChildren(...rows);
+    this.expand.hidden = false;
+    this.synchronize();
+  }
+  async rehearse() {
+    const serial = ++this.serial, scenario = this.el("precedent-scenario").value;
+    this.setBusy(true);
+    this.text("precedent-status", "The court is examining a read-only specimen. Your numerical output and cache are retained.");
+    try {
+      const response = await request(`/precedent/rehearsal?scenario=${encodeURIComponent(scenario)}`);
+      if (!response.ok) throw new Error(`Court desk returned ${response.status}.`);
+      const data = parsePrecedent(await response.json());
+      if (data.purpose !== "REHEARSAL") throw new Error("The specimen desk returned a different purpose.");
+      if (serial === this.serial) this.show(data);
+    } catch (error) {
+      if (serial === this.serial) this.text("precedent-status", `The court rehearsal could not be opened: ${error.message} No numerical mandate was submitted.`);
+    } finally {
+      if (serial === this.serial) this.setBusy(false);
+    }
+  }
+};
+
 // web/demo-workspace-model.ts
 var desks2 = ["authorize", "observe", "experiment", "facilities", "evidence"];
 var watchViews = ["overview", "output", "office", "companions", "commentary"];
@@ -11094,7 +11615,7 @@ var DemoWorkspace = class {
       byId("watch-waive").focus({ preventScroll: true });
     });
     byId("watch-waive").addEventListener("click", () => {
-      officeEstate.finish();
+      finishReorganization();
       byId("watch-settings-toggle").focus({ preventScroll: true });
     });
     byId("watch-settings-toggle").before(byId("watch-waive"));
@@ -11223,10 +11744,14 @@ var DemoWorkspace = class {
   get observing() {
     return onDemoPage() && this.desk === "observe";
   }
+  seenIncident = "";
   flightSpotlight() {
     const flight = officeFlight.snapshot || officeHeist.snapshot || officeRace.snapshot, kind = officeFlight.snapshot ? "flight" : officeHeist.snapshot ? "heist" : "race";
     if (flight) {
-      if (this.flightView || !this.committed || !onDemoPage()) return;
+      const identity = kind + ":" + flight.id;
+      if (this.seenIncident === identity) return;
+      this.seenIncident = identity;
+      if (this.flightView || !this.committed || !onDemoPage() || document.hidden || this.desk !== "observe" || document.querySelector("dialog[open]:not(#office-fullscreen)")) return;
       this.flightView = { id: flight.id, kind, desk: this.desk, watch: this.watch.value, manual: this.manualView, settings: !byId("watch-settings").hidden, x: scrollX, y: scrollY, focus: document.activeElement, positions: ["output", "chronicle-scroll", "companion-scroll", "watch-prose"].map((id) => {
         const node3 = byId(id);
         return { node: node3, top: node3.scrollTop, left: node3.scrollLeft };
@@ -11238,7 +11763,7 @@ var DemoWorkspace = class {
       this.watch.disabled = true;
       this.settings(false);
       officeFullscreen().inspection(false);
-      const facilities = officeFullscreen().mode === "facilities" || this.desk === "facilities" && !byId("office-experience").hidden;
+      const facilities = officeFullscreen().mode === "facilities";
       if (!facilities) {
         this.watch.value = "office";
         if (!officeFullscreen().mode) this.show("observe", false, false);
@@ -11258,7 +11783,7 @@ var DemoWorkspace = class {
     this.watch.disabled = false;
     this.watch.value = saved.watch;
     this.manualView = saved.manual;
-    if (onDemoPage()) {
+    if (onDemoPage() && this.desk === saved.desk && !document.querySelector("dialog[open]:not(#office-fullscreen)")) {
       if (!officeFullscreen().mode) this.show(saved.desk, false, false);
       else this.layout();
       this.settings(saved.settings);
@@ -11266,7 +11791,7 @@ var DemoWorkspace = class {
         position.node.scrollTop = position.top;
         position.node.scrollLeft = position.left;
       }
-      if (saved.focus instanceof HTMLElement && saved.focus.getClientRects().length) saved.focus.focus({ preventScroll: true });
+      if (!document.querySelector("dialog[open]:not(#office-fullscreen)") && saved.focus instanceof HTMLElement && saved.focus.getClientRects().length) saved.focus.focus({ preventScroll: true });
       if (!officeFullscreen().mode) window.scrollTo({ left: saved.x, top: saved.y, behavior: "instant" });
       const result = saved.kind === "flight" ? officeFlight.records.find((r) => r.id === saved.id) : void 0;
       if (result && ["landed", "redirected", "expedited"].includes(result.resolution)) {
@@ -11288,9 +11813,9 @@ var DemoWorkspace = class {
       }
     }
   }
-  runActivity(active, paused3 = false, mode = "mandate", interruption = "") {
+  runActivity(active, paused4 = false, mode = "mandate", interruption = "") {
     this.running = active;
-    this.held = paused3;
+    this.held = paused4;
     this.activity = mode;
     this.interruption = interruption;
     const warning = byId("mandate-collision-warning");
@@ -11333,6 +11858,26 @@ var DemoWorkspace = class {
   }
   live() {
     return this.policy();
+  }
+  presentRun(mandate, policy) {
+    this.activeMandate = mandate;
+    this.committed = true;
+    this.applying = true;
+    this.select("display-speed").value = policy.cadence;
+    this.select("companion-strategy").value = policy.authority;
+    for (const [id, value] of [["emoji-companions", policy.companions], ["require-companion-roll-call", policy.roll], ["executive-hovering", policy.hovering], ["stamp-heists", policy.heists], ["paper-flights", policy.flights], ["chair-races", policy.races ?? true]]) {
+      const input = this.input(id);
+      if (input.checked !== value) {
+        input.checked = value;
+        input.dispatchEvent(new Event("change"));
+      }
+    }
+    this.applying = false;
+    byId("observed-mandate").textContent = "Mandate " + (mandate.length > 28 ? mandate.slice(0, 12) + "\u2026" : mandate);
+    byId("observe-empty").hidden = true;
+    this.stage.hidden = false;
+    byId("resume-current").hidden = false;
+    this.layout();
   }
   copyLiveToDraft() {
     for (const id of this.policyIds) {
@@ -11638,7 +12183,7 @@ var streaming = false;
 var followOutput = byId("follow-output");
 var reading = false;
 var productionActive = false;
-var paused2 = false;
+var paused3 = false;
 var revealAll = false;
 var wakeReading;
 var activityMode = "mandate";
@@ -11653,7 +12198,7 @@ var heists;
 var aviation;
 var races;
 var office = new OfficeTourDesk();
-var supervision = new OfficeSupervisionDesk({ reading: () => reading, paused: () => paused2, pause: setReadingPaused, wake: () => {
+var supervision = new OfficeSupervisionDesk({ reading: () => reading, paused: () => paused3, pause: setReadingPaused, wake: () => {
   wakeReading?.();
   readingControls();
 }, notice: (text2) => setText("run-status", text2), worked: (step) => {
@@ -11685,10 +12230,15 @@ var companions = new CompanionDesk({ remember: (discovery) => {
     if (event.kind !== "progress") listener();
   });
 } });
-var portfolio = new PortfolioDesk();
+var portfolio = new PortfolioDesk(!liveConnection);
+if (liveConnection) {
+  portfolio.presenter((category, identity) => liveConnection.command({ kind: "inspect", category, identity }));
+  if (liveConnection.joined) portfolio.present(liveConnection.joined.score);
+}
 recognition = new SoundRecognition(portfolio);
+if (liveConnection) highScoreDesk().publicationAuthority(() => liveConnection.publisher);
 highScoreDesk().attach(portfolio);
-new OfficeScoringAdapter(portfolio);
+if (!liveConnection) new OfficeScoringAdapter(portfolio);
 var scoreFeedback = new ScoreFeedbackView(portfolio);
 var releasePointGains = portfolio.subscribePoints((event) => {
   recognition?.points(event);
@@ -11757,7 +12307,7 @@ async function observeLine(folio, sequence, publish) {
     if (generation === supervision.generation || !supervision.enabled) break;
   }
   if (sequence !== mandateSequence) return false;
-  while ((officeEstate.moving || officeIncidents.active || paused2 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
+  while ((officeEstate.moving || officeIncidents.active || paused3 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
   if (sequence !== mandateSequence) return false;
   release();
   await pendingPortfolio;
@@ -11767,40 +12317,50 @@ async function observeLine(folio, sequence, publish) {
   return sequence === mandateSequence;
 }
 function readingControls() {
-  demoSound().setPaused(reading && paused2);
-  workspace?.runActivity(productionActive || reading, reading && paused2, activityMode, officeIncidents.kind === "race" ? "Chair Grand Prix \xB7 proceedings held" : officeIncidents.kind === "flight" ? "Paperwork airborne \xB7 proceedings held" : officeIncidents.active ? "Approval stamp missing \xB7 proceedings held" : "");
+  demoSound().setPaused(reading && paused3);
+  workspace?.runActivity(productionActive || reading, reading && paused3, activityMode, officeIncidents.kind === "race" ? "Chair Grand Prix \xB7 proceedings held" : officeIncidents.kind === "flight" ? "Paperwork airborne \xB7 proceedings held" : officeIncidents.active ? "Approval stamp missing \xB7 proceedings held" : "");
   for (const panel of reorganizationPanels) panel.setReading(reading);
   stopButton.setAttribute("aria-disabled", String(!reading));
   revealButton.textContent = activityMode === "replay" ? "Reveal completed proceedings" : streaming ? "Waive disclosure delays" : "Reveal complete output";
   pauseButton.setAttribute("aria-disabled", String(!reading));
   revealButton.setAttribute("aria-disabled", String(!reading));
-  playbackIcon(pauseButton, paused2 ? "play" : "pause", paused2 ? "Resume reading" : "Pause reading");
-  pauseButton.setAttribute("aria-pressed", String(paused2));
+  playbackIcon(pauseButton, paused3 ? "play" : "pause", paused3 ? "Resume run" : "Pause run");
+  pauseButton.setAttribute("aria-pressed", String(paused3));
   if (supervision.enabled) revealButton.textContent = "Restore autonomy and reveal output";
   supervision.syncControls();
 }
 function setReadingPaused(value) {
+  if (liveConnection && liveRunning()) {
+    liveConnection.command({ kind: "pause", value });
+    return;
+  }
   if (!reading) return;
-  if (paused2 === value) return;
-  paused2 = value;
+  if (paused3 === value) return;
+  paused3 = value;
   demoSound().setPaused(value);
   soundCue(value ? "mandate-paused" : "mandate-resumed", void 0, "ui");
   setHeistPaused(value);
   setRacePaused(value);
+  setFlightPaused(value);
   const office2 = supervision.enabled ? byId("supervision-current").querySelector("strong")?.textContent : void 0;
-  setText("run-status", office2 ? "Observation " + (paused2 ? "paused" : "resumed") + " \xB7 " + office2 : paused2 ? "Ceremonial reading paused. Resume or reveal the complete output when ready." : "Ceremonial reading resumed.");
+  setText("run-status", office2 ? "Observation " + (paused3 ? "paused" : "resumed") + " \xB7 " + office2 : paused3 ? "Ceremonial reading paused. Resume or reveal the complete output when ready." : "Ceremonial reading resumed.");
   readingControls();
   wakeReading?.();
 }
-pauseButton.addEventListener("click", () => setReadingPaused(!paused2));
+pauseButton.addEventListener("click", () => setReadingPaused(!paused3));
 revealButton.addEventListener("click", () => {
+  if (liveConnection && liveRunning()) {
+    liveConnection.command({ kind: "reveal" });
+    return;
+  }
   if (!reading) return;
   supervision.disable();
   demoSound().setPaused(false);
   revealAll = true;
-  paused2 = false;
+  paused3 = false;
   setHeistPaused(false);
   setRacePaused(false);
+  setFlightPaused(false);
   wakeReading?.();
 });
 speedControl.addEventListener("change", () => wakeReading?.());
@@ -11877,6 +12437,10 @@ function validateLimit() {
   return limit;
 }
 stopButton.addEventListener("click", () => {
+  if (liveConnection && liveRunning()) {
+    liveConnection.command({ kind: "stop" });
+    return;
+  }
   if (!reading) return;
   heists?.cancel();
   aviation?.cancel();
@@ -11884,7 +12448,7 @@ stopButton.addEventListener("click", () => {
   officeEstate.finish(), ++mandateSequence;
   reading = false;
   streaming = false;
-  paused2 = false;
+  paused3 = false;
   finishProduction("stopped");
   wakeReading?.();
   readingControls();
@@ -11932,7 +12496,7 @@ async function revealOutput(text2, sequence, serviceMillis) {
   if (supervision.enabled) await supervision.prelude(() => sequence === mandateSequence);
   for (let index = 0; index < lines2.length; index++) {
     if (sequence !== mandateSequence) return;
-    while ((officeEstate.moving || officeIncidents.active || paused2 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
+    while ((officeEstate.moving || officeIncidents.active || paused3 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
     if (sequence !== mandateSequence) return;
     if (immediate()) {
       discloseLines(String(index + 1), lines2.slice(index));
@@ -11973,7 +12537,7 @@ async function streamMandate(limit, sequence, started) {
   let first = true;
   streaming = true;
   reading = true;
-  paused2 = false;
+  paused3 = false;
   revealAll = false;
   readingControls();
   const output = byId("output");
@@ -11997,7 +12561,7 @@ async function streamMandate(limit, sequence, started) {
     setText("output-count", `${disclosed} of ${bound} lines \xB7 latest ${Math.min(1e3, output.childNodes.length)} retained`);
   }
   while (sequence === mandateSequence) {
-    while ((officeIncidents.active || officeEstate.moving || paused2 && (!supervision.enabled || !supervision.hasStepCredit)) && sequence === mandateSequence) await waitForPace();
+    while ((officeIncidents.active || officeEstate.moving || paused3 && (!supervision.enabled || !supervision.hasStepCredit)) && sequence === mandateSequence) await waitForPace();
     if (sequence !== mandateSequence) return;
     const count = windowCount(next, limit);
     const answer = await proclamation(`/fizzbuzz/window?start=${next}&count=${count}`);
@@ -12029,7 +12593,7 @@ async function streamMandate(limit, sequence, started) {
     }
     if (!answer.ok) throw new Error(`Extended proclamation desk returned ${answer.status}.`);
     for (let i = 0; i < lines2.length; ) {
-      while ((officeIncidents.active || officeEstate.moving || paused2 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
+      while ((officeIncidents.active || officeEstate.moving || paused3 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
       if (sequence !== mandateSequence) return;
       if (immediate()) {
         append(lines2.slice(i));
@@ -12065,6 +12629,12 @@ async function runMandate(event) {
   event.preventDefault();
   const limit = validateLimit();
   if (limit === null) return;
+  if (liveConnection) {
+    workspace.commitDraft(String(limit));
+    demoSound().begin();
+    liveConnection.command({ kind: "start", mandate: String(limit), policy: { ...workspace.live(), runtime: config.mode, engine: config.engine || "auto" }, layout: officeEstate.current, design: officeDesign.approved });
+    return;
+  }
   const sequence = ++mandateSequence;
   demoSound().begin();
   heists?.cancel();
@@ -12136,7 +12706,7 @@ async function runMandate(event) {
     runButton.removeAttribute("aria-disabled");
     byId("output").removeAttribute("aria-busy");
     reading = true;
-    paused2 = false;
+    paused3 = false;
     revealAll = false;
     readingControls();
     const record2 = personnel2.responseRecord(answer);
@@ -12182,7 +12752,7 @@ function beginPersonnelActivity(mode) {
   manualStep = mode === "inspection";
   reading = mode !== "inspection";
   streaming = false;
-  paused2 = false;
+  paused3 = false;
   revealAll = false;
   runButton.removeAttribute("aria-disabled");
   byId("output").removeAttribute("aria-busy");
@@ -12211,7 +12781,7 @@ async function replayPersonnel() {
     if (supervision.enabled) await supervision.prelude(() => sequence === mandateSequence);
   }
   for (let i = 0; i < saved.folios.length; ) {
-    while ((officeIncidents.active || officeEstate.moving || paused2 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
+    while ((officeIncidents.active || officeEstate.moving || paused3 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
     if (sequence !== mandateSequence) return;
     const batch = immediate() ? saved.folios.slice(i) : saved.folios.slice(i, i + 1), shown = i + batch.length;
     const publish = () => {
@@ -12256,6 +12826,249 @@ function stepPersonnel() {
   setText("personnel-step", inspection.index < inspection.folios.length ? "Next ordinal" : "Step through");
   setText("run-status", "Inspecting completed execution: " + Math.min(inspection.index, inspection.folios.length) + " of " + inspection.folios.length + " retained ordinals. Numerical output is retained.");
 }
+var applyingLive = false;
+function installLiveView() {
+  const connection = liveConnection;
+  if (!connection) return;
+  attachLiveOffice(connection);
+  let run, policyKey = "", lastState = "", lastSound = "", lastSnapshot;
+  const showPacket = (packet, headers, latency) => {
+    receivedPacket = packet;
+    chronicle.receive(packet);
+    office.receive(packet);
+    precedent.mandate(packet.precedent, packet.cache);
+    setText("cache-result", packet.cache);
+    setText("trace-result", headers["x-slopbuzz-trace-id"] || "UNAVAILABLE");
+    if (latency !== void 0) setText("latency", Math.round(latency) + " ms");
+    const record2 = personnel2.responseRecord(new Response(packet.text, { headers }));
+    if (record2) {
+      personnel2.prepare(record2);
+      personnel2.disclose(7);
+    }
+  };
+  const showFolios = (folios, finds) => {
+    if (!folios.length) return;
+    const output = byId("output");
+    if (output.dataset.liveRun !== run) {
+      output.dataset.liveRun = run;
+      output.textContent = "";
+    }
+    for (const f of folios) output.append(document.createTextNode(f.text + "\n"));
+    while (output.childNodes.length > 1e3) output.firstChild.remove();
+    chronicle.discloseFolios(folios);
+    office.disclose(currentLimit, folios);
+    companions.present(folios, finds);
+    workspace.disclosed(folios.at(-1));
+    followLatest();
+    const through = folios.at(-1).ordinal;
+    setText("output-count", through + " of " + currentLimit + " lines");
+    lastPlayback = { kind: "mandate", folios: chronicle.records, limit: currentLimit, packet: receivedPacket, personnel: personnel2.record };
+    personnel2.setPlaybackAvailable(true);
+  };
+  const showSnapshot = (s, announceAudio = true) => {
+    lastSnapshot = s;
+    document.body.dataset.liveSession = s.session;
+    document.body.dataset.liveRun = s.run || "";
+    document.body.dataset.liveSequence = String(s.sequence);
+    document.body.dataset.liveThrough = s.through;
+    document.body.dataset.liveStatus = s.status;
+    if (!s.run) return;
+    applyingLive = true;
+    try {
+      if (run !== s.run) {
+        run = s.run;
+        ++mandateSequence;
+        wakeReading?.();
+        currentLimit = s.mandate;
+        activityMode = "mandate";
+        lastPlayback = void 0;
+        receivedPacket = void 0;
+        chronicle.begin(currentLimit);
+        office.begin(currentLimit);
+        supervision.begin(currentLimit);
+        companions.reset(currentLimit);
+        byId("output").textContent = "";
+        byId("output").dataset.liveRun = run;
+        policyKey = "";
+        if (announceAudio) {
+          demoSound().begin();
+          soundCue("mandate-authorized", run + ":start", "ui");
+        }
+      }
+      const nextPolicy = JSON.stringify(s.policy);
+      if (nextPolicy !== policyKey) {
+        policyKey = nextPolicy;
+        workspace.presentRun(s.mandate, s.policy);
+      }
+      reading = productionActive = ["running", "requesting"].includes(s.status);
+      paused3 = s.paused;
+      demoSound().setPaused(s.paused);
+      streaming = BigInt(s.mandate) > 1000n;
+      if (announceAudio && lastState !== s.status) {
+        if (s.status === "completed") soundCue(s.mandate === "0" ? "mandate-zero-completed" : "mandate-completed", s.run + ":finish", "ui");
+        else if (s.status === "stopped") soundCue("mandate-stopped", s.run + ":finish", "ui");
+        else if (s.status === "interrupted") soundCue("runtime-request-failed", s.run + ":finish", "ui");
+      }
+      if (lastState !== s.status) {
+        lastState = s.status;
+        if (s.status === "completed") {
+          chronicle.finish(s.mandate === "0");
+          office.complete(s.mandate === "0");
+          setText("run-status", "Mandate complete. " + s.through + " lines disclosed.");
+          if (s.mandate === "0") byId("output").textContent = "The zero-number mandate produces no lines.";
+        }
+        if (s.status === "stopped") setText("run-status", "Proceedings stopped. Already disclosed lines remain visible.");
+        if (s.status === "interrupted") setText("run-status", s.error || "The live run was interrupted. Its saved evidence is retained.");
+      }
+      office.presentLive(s);
+      supervision.presentLive(s);
+      readingControls();
+      playbackIcon(pauseButton, s.paused ? "play" : "pause", s.paused ? "Resume run" : "Pause run");
+      stopButton.setAttribute("aria-label", "Stop run");
+      if (s.status !== "requesting") {
+        runButton.removeAttribute("aria-disabled");
+        byId("output").removeAttribute("aria-busy");
+      }
+      const cue = s.cue;
+      if (cue && cue.work === 1 && lastSound !== cue.step.id) {
+        lastSound = cue.step.id;
+        if (announceAudio) soundCue(productionSound(cue.step), s.run + ":" + cue.step.id, "production");
+      }
+    } finally {
+      applyingLive = false;
+    }
+  };
+  let latestDiscoveries;
+  const discoveryKey = provisionalDiscoveryPrefix + "live:" + encodeURIComponent(scope);
+  const showDiscoveries = (state) => {
+    latestDiscoveries = state;
+    if (!connection.publisher) return;
+    try {
+      if (state.run) localStorage.setItem(discoveryKey, encodeDiscoveries(state.provisional));
+      else localStorage.removeItem(discoveryKey);
+      discoveryStore().remember(state.settled);
+      discoveryStore().reconcile();
+    } catch {
+    }
+  };
+  const publisher = () => {
+    document.body.dataset.liveAudio = String(connection.audio);
+    document.body.dataset.livePublisher = String(connection.publisher);
+    highScoreDesk().publicationAuthority(() => connection.publisher);
+    if (connection.publisher) try {
+      const state = portfolio.snapshot();
+      localStorage.setItem(scoringStorageKey, JSON.stringify({ current: state.current, saved: state.saved }));
+      localStorage.setItem(cabinetStorageKey, JSON.stringify(state.cabinet));
+    } catch {
+    }
+    if (latestDiscoveries) showDiscoveries(latestDiscoveries);
+    document.dispatchEvent(new Event("live-audio-change"));
+  };
+  publisher();
+  connection.subscribe((event) => {
+    if (event.kind === "presenter") {
+      publisher();
+      return;
+    }
+    if (event.kind === "joined") {
+      if (run && run === event.snapshot.run) {
+        chronicle.begin(event.snapshot.mandate);
+        office.begin(event.snapshot.mandate);
+        companions.reset(event.snapshot.mandate);
+        byId("output").textContent = "";
+      }
+      showSnapshot(event.snapshot, false);
+      portfolio.present(event.score, [], BigInt(event.pending));
+      showDiscoveries(event.discoveries);
+      if (event.packet) showPacket(event.packet, event.headers);
+      showFolios(event.folios, event.finds);
+      return;
+    }
+    if (event.kind === "discoveries") {
+      showDiscoveries(event.state);
+      return;
+    }
+    if (event.kind === "snapshot") {
+      showSnapshot(event.snapshot);
+      return;
+    }
+    if (event.kind === "score") {
+      portfolio.present(event.state, event.points, BigInt(event.pending));
+      if (connection.publisher) try {
+        localStorage.setItem(scoringStorageKey, JSON.stringify({ current: event.state.current, saved: event.state.saved }));
+        localStorage.setItem(cabinetStorageKey, JSON.stringify(event.state.cabinet));
+      } catch {
+      }
+    } else if (event.kind === "packet" && event.run === run) {
+      showPacket(event.packet, event.headers, event.latency);
+      if (event.packet.cache === "HIT") soundCue("runtime-cache-hit", run + ":cache", "production");
+    } else if (event.kind === "disclosed" && event.run === run) {
+      showFolios(event.folios, event.finds);
+      const last = event.folios.at(-1);
+      if (last && event.folios.length === 1 && (lastSnapshot?.policy.hovering || Number(lastSnapshot?.policy.cadence) > 0)) soundCue(last.text === "Fizz" ? "output-fizz" : last.text === "Buzz" ? "output-buzz" : last.text === "FizzBuzz" ? "output-fizzbuzz" : "output-number", run + ":output:" + last.ordinal, "output");
+    } else if (event.kind === "rejected") setText("run-status", event.reason);
+  });
+  const updatePolicy = () => {
+    if (!applyingLive && liveRunning()) connection.command({ kind: "policy", policy: workspace.live() });
+  };
+  for (const id of ["display-speed", "executive-hovering", "emoji-companions", "companion-strategy", "stamp-heists", "paper-flights", "chair-races"]) byId(id).addEventListener("change", updatePolicy);
+  byId("supervision-next").addEventListener("click", () => {
+    if (liveRunning()) connection.command({ kind: "step" });
+  });
+  let designKey = "";
+  officeDesign.subscribe(() => {
+    if (applyingLive || !connection.snapshot?.run) return;
+    const key2 = JSON.stringify([officeDesign.approved, officeDesign.editing]);
+    if (key2 === designKey) return;
+    designKey = key2;
+    connection.command({ kind: "design", design: officeDesign.approved, editing: officeDesign.editing });
+  });
+  connection.presenterReady();
+}
+installLiveView();
+function liveTourControls() {
+  const controls = document.createElement("div");
+  controls.className = "live-tour-controls";
+  const tour = document.createElement("button");
+  tour.type = "button";
+  tour.id = "tour-live-office";
+  tour.textContent = "Tour live office";
+  tour.addEventListener("click", () => {
+    workspace.navigate("facilities");
+    office.openLive();
+  });
+  const link = document.createElement("a");
+  link.id = "tour-live-new-tab";
+  link.textContent = "Open tour in new tab \u2197";
+  link.target = "_blank";
+  link.rel = "noopener";
+  if (liveConnection) {
+    const url = new URL(location.href);
+    url.search = "";
+    url.hash = "";
+    url.searchParams.set("desk", "facilities");
+    url.searchParams.set("tour", "live");
+    url.searchParams.set("session", liveConnection.session);
+    link.href = url.href;
+  } else {
+    link.setAttribute("aria-disabled", "true");
+    link.title = "This browser does not allow a shared office session. Tour in this tab.";
+  }
+  controls.append(tour, link);
+  byId("watch-view").parentElement.after(controls);
+  const notice = liveConnection?.notice || document.documentElement.dataset.liveOfficeUnavailable;
+  if (notice) {
+    const message = document.createElement("p");
+    message.className = "field-help";
+    message.textContent = notice;
+    controls.append(message);
+  }
+  if (new URL(location.href).searchParams.get("tour") === "live") {
+    workspace.navigate("facilities");
+    office.openLive();
+  }
+}
+liveTourControls();
 runForm.addEventListener("submit", runMandate);
 document.querySelectorAll("[data-limit]").forEach((button2) => {
   button2.addEventListener("click", () => {

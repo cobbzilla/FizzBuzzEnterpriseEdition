@@ -1,4 +1,5 @@
 import {HeistCoordinator,heistEligible,planHeist,heistAntic} from './office-heist-model.ts';
+import {liveIncident,liveRunning} from './office-live-state';
 import {officeIncidents} from './office-incidents';
 import {officeEstate} from './office-estate';
 import {PresentationScheduler} from './presentation-scheduler';
@@ -7,7 +8,7 @@ import {companionCatalog} from './companions';
 import type {Discovery} from './discovery-model';
 
 /** This singleton stays in demo.js; GPU scenes receive immutable snapshots. */
-export const officeHeist=new HeistCoordinator(officeIncidents);
+export const officeHeist=liveIncident('heist',new HeistCoordinator(officeIncidents));
 const scheduler=new PresentationScheduler(()=>!document.hidden&&document.body.dataset.sitePage==='demo');
 let userPaused=false;
 function controlsVisible(){
@@ -22,10 +23,10 @@ function controlsVisible(){
 }
 export function setHeistPaused(paused:boolean){officeHeist.advance(performance.now(),false);userPaused=paused;scheduler.refresh();}
 export function actOnHeist(action:()=>void){if(!controlsVisible())return;officeHeist.advance(performance.now(),!userPaused);action();}
-function tick(now:number){const rehearsal=officeHeist.snapshot?.plan.source==='rehearsal';officeHeist.advance(now,!officeEstate.moving&&(rehearsal||!userPaused&&controlsVisible()));if(officeHeist.active)scheduler.request(tick);}
+function tick(now:number){if(liveRunning())return;officeHeist.advance(now,!officeEstate.moving&&!userPaused);if(officeHeist.active)scheduler.request(tick);}
 officeHeist.subscribe(()=>{if(officeHeist.active)scheduler.request(tick);else scheduler.cancel();});
 for(const event of ['visibilitychange','site-page-change','demo-desk-change','office-fullscreen-change','score-dialog-change'])document.addEventListener(event,()=>{officeHeist.advance(performance.now(),false);scheduler.refresh();});
-addEventListener('pagehide',()=>{scheduler.cancel();officeHeist.finish('cancelled');},{once:true});
+addEventListener('pagehide',()=>{scheduler.cancel();if(!liveRunning())officeHeist.finish('cancelled');},{once:true});
 
 export class StampHeistDesk {
  private mandate='';private active=false;private seen=new Set<string>();private companions=new Map<string,Discovery>();private count=0;private last='0';private enabled=true;private rehearsalSerial=0;

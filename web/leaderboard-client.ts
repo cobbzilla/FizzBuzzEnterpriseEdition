@@ -9,6 +9,8 @@ export interface LeaderboardClientState {
 }
 /** Coalesce receipts, serialize network writes and keep local scoring independent of the network. */
 export class LeaderboardClient {
+ private mayPublish=()=>true;
+ publicationAuthority(allow:()=>boolean){this.mayPublish=allow;this.resume();}
  readonly state:LeaderboardClientState={choice:'undecided',error:'',stale:false,enabled:false,sitekey:'',invitation:false};
  private listeners=new Set<()=>void>();private queue=new Map<string,LeaderboardReceipt>();private accepted=new Map<string,number>();private rejected=new Map<string,number>();
  private timer?:ReturnType<typeof setTimeout>;private polling?:ReturnType<typeof setInterval>;private busy=false;private disposed=false;private connected=false;private failures=0;private retryAt=0;private lastSend=0;private lastCheck=0;private lastPoll=0;private cutoff:string|null|undefined;
@@ -79,6 +81,7 @@ export class LeaderboardClient {
  private failure(error:unknown){this.state.error=error instanceof Error?error.message:'The register could not be reached.';this.state.stale=true;this.failures++;this.retryAt=this.now()+Math.max(error instanceof LeaderboardHTTPError?error.retryAfter:0,Math.min(60000,1000*2**Math.min(6,this.failures)));}
  private schedule(delay:number){if(this.disposed)return;const at=this.now()+delay;if(this.timer&&this.timerAt<=at)return;clearTimeout(this.timer);this.timerAt=at;this.timer=setTimeout(()=>{this.timer=undefined;this.timerAt=Infinity;void this.flush();},delay);}
  async flush(){
+  if(!this.mayPublish())return;
   if(this.busy||this.disposed)return;
   const now=this.now();if(now<this.retryAt){this.schedule(this.retryAt-now);return;}
   this.busy=true;

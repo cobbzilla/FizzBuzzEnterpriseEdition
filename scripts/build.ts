@@ -15,6 +15,7 @@ const run = (command: string, args: string[]) => execFileSync(command, args, {st
 await build({entryPoints:['web/site-shell.ts','web/analytics.ts','web/site.ts','web/demo.ts','web/api.ts','web/response.ts','web/validation.ts','web/bestiary.ts','web/rarity-register.ts','web/rare-finds.ts','web/high-scores.ts'],outdir:'src/main/resources/web',bundle:true,format:'esm',target:'es2022',banner:{js:'// Generated from web/*.ts by scripts/build.ts. Do not edit.'}});
 await build({entryPoints:['web/office-world.ts'],outfile:'src/main/resources/web/office-world.js',bundle:true,format:'esm',target:'es2022',minify:true,legalComments:'eof',banner:{js:'// Generated from web/office-world.ts. Babylon.js license: office-licenses.txt.'}});
 await build({entryPoints:['web/reset.ts'],outfile:'src/main/resources/web/reset.js',bundle:true,format:'esm',target:'es2022',banner:{js:'// Generated from web/reset.ts by scripts/build.ts. Do not edit.'}});
+await build({entryPoints:['web/live-office-worker.ts'],outfile:'src/main/resources/web/live-office-worker.js',bundle:true,format:'iife',target:'es2022',banner:{js:'// Generated from web/live-office-worker.ts by scripts/build.ts. Do not edit.'}});
 if (!process.argv.includes('--assets-only')) {
   run('mvn', ['-q', 'install']);
   run('mvn', ['-q', '-f', 'browser/pom.xml', 'package']);
@@ -44,6 +45,7 @@ const entryScripts=['site-shell','analytics','site','demo','api','response','val
 await build({entryPoints:entryScripts.map(name=>`web/${name}.ts`),outdir:'dist/assets',bundle:true,format:'esm',target:'es2022',define:{RELEASE_ASSET_DIRECTORY:JSON.stringify(assets)}});
 for(const name of entryScripts) await cp(`dist/assets/${name}.js`,`dist/assets/${name}.${identity}.js`);
 await build({entryPoints:['web/runtime-worker.ts'],outfile:`dist/${assets}runtime-worker.js`,bundle:true,format:'iife',target:'es2022'});
+await build({entryPoints:['web/live-office-worker.ts'],outfile:`dist/${assets}live-office-worker.js`,bundle:true,format:'iife',target:'es2022'});
 for (const asset of ['site.css','api.css','office.css','office-preview.svg','office-licenses.txt','mark.svg','openapi.json']) await cp(`src/main/resources/web/${asset}`, `dist/${asset === 'openapi.json' ? '' : 'assets/'}${asset}`);
 // Older offline workers ignore query strings. New markup needs its own CSS path.
 for (const stylesheet of ['site.css','api.css','office.css','office-preview.svg','office-licenses.txt']) await cp(`src/main/resources/web/${stylesheet}`, `dist/${assets}${stylesheet}`);
