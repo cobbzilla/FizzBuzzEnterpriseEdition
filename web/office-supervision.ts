@@ -30,7 +30,7 @@ export class OfficeSupervisionDesk {
  private readonly checkbox=element<HTMLInputElement>('executive-hovering');
  private readonly cadence=element<HTMLSelectElement>('display-speed');
  private readonly pane=element('supervision-pane');
- private readonly canvas=element<HTMLCanvasElement>('supervision-canvas');
+ private canvas=element<HTMLCanvasElement>('supervision-canvas');
  private readonly media=matchMedia('(prefers-reduced-motion: reduce)');
  private readonly normalPaceHelp=element('pace-help').textContent||'';
  private readonly governor=new OfficeCadenceGovernor();private paintedAt=0;private paintCompletedAt=0;private paintedCue?:OfficeCue;
@@ -147,6 +147,15 @@ export class OfficeSupervisionDesk {
   return rect.width>0&&Math.min(rect.bottom,bottom)-Math.max(rect.top,0)>=Math.min(60,rect.height*.2);
  }
  private activity(force=false){
+  if(document.hidden&&this.renderer){
+   const renderer=this.renderer;this.renderer=undefined;this.ready=false;this.sceneActive=false;this.paintedCue=undefined;this.paintedAt=0;this.paintCompletedAt=0;clearTimeout(this.readiness);
+   this.canvas.removeAttribute('data-rendered');this.canvas.dataset.renderer='suspended';
+   try{renderer.dispose(true);}catch{/* A hidden display's cleanup cannot hold the live run. */}
+   // A lost WebGL context belongs to its canvas. Keep the display attributes,
+   // but give the next visible scene a fresh context instead of retaining GPU caches.
+   const replacement=this.canvas.cloneNode(true) as HTMLCanvasElement;
+   this.canvas.replaceWith(replacement);this.canvas=replacement;
+  }
   const rect=this.canvas.getBoundingClientRect(),active=this.visible()&&!this.canvas.hidden&&rect.width>0&&rect.height>0;
   if(force||active!==this.sceneActive){this.sceneActive=active;this.sceneStartedAt=performance.now();if(force&&active)this.renderer?.active(false);this.renderer?.active(active);if(active){this.renderer?.resize();if(this.renderer&&!this.ready)this.armReadiness();}}
   // A slow shader compilation still produced a frame. Watch for missing completed
@@ -166,7 +175,7 @@ export class OfficeSupervisionDesk {
   this.loading=(async()=>{
    try{
     this.module ||= import(releaseAsset('office-world.js').href) as Promise<typeof import('./office-world')>;
-    const module=await this.module;if(!this.enabled)return;
+    const module=await this.module;if(!this.enabled||!this.visible())return;
     this.canvas.hidden=false;this.canvas.dataset.module=releaseAsset('office-world.js').href;this.canvas.dataset.renderer='babylon';
     this.renderer=module.createOffice({canvas:this.canvas,state:this.sceneState(),interactive:false,onRoom:()=>{},onProp:()=>{},onStep:()=>{},onView:()=>{},onRaceRacer:(index,id)=>actOnRace(()=>officeRace.support(index,id)),onRaceChoice:(index,id)=>actOnRace(()=>{const r=officeRace.snapshot;if(!r||r.id!==id)return;if(index===0)officeRace.chooseRoute(r.route==='direct'?'smooth':'direct',id);else officeRace.chooseHandoff(r.handoff==='stop'?'rolling':'stop',id);}),onHeistSuspect:(index,id)=>actOnHeist(()=>officeHeist.intercept(index,id)),onHeistFootprint:()=>actOnHeist(()=>officeHeist.follow()),onFlightFan:(index,id)=>officeFlight.turn(index,id),onFlightRunway:(room,id)=>officeFlight.destination(room,id),onFrame:frame=>this.painted(frame),onReady:()=>{this.ready=true;if(this.latestCue)this.renderer?.direct(this.latestCue);clearTimeout(this.readiness);const loading=element('supervision-loading'),focused=loading.contains(document.activeElement);loading.hidden=true;if(focused)element('supervision-title').focus({preventScroll:true});},onProblem:()=>this.graphicsFailure()});
     this.sceneActive=!this.visible();this.activity();this.renderer.resize();this.armReadiness();

@@ -7799,6 +7799,25 @@ var OfficeSupervisionDesk = class {
     return rect.width > 0 && Math.min(rect.bottom, bottom) - Math.max(rect.top, 0) >= Math.min(60, rect.height * 0.2);
   }
   activity(force = false) {
+    if (document.hidden && this.renderer) {
+      const renderer = this.renderer;
+      this.renderer = void 0;
+      this.ready = false;
+      this.sceneActive = false;
+      this.paintedCue = void 0;
+      this.paintedAt = 0;
+      this.paintCompletedAt = 0;
+      clearTimeout(this.readiness);
+      this.canvas.removeAttribute("data-rendered");
+      this.canvas.dataset.renderer = "suspended";
+      try {
+        renderer.dispose(true);
+      } catch {
+      }
+      const replacement = this.canvas.cloneNode(true);
+      this.canvas.replaceWith(replacement);
+      this.canvas = replacement;
+    }
     const rect = this.canvas.getBoundingClientRect(), active = this.visible() && !this.canvas.hidden && rect.width > 0 && rect.height > 0;
     if (force || active !== this.sceneActive) {
       this.sceneActive = active;
@@ -7840,7 +7859,7 @@ var OfficeSupervisionDesk = class {
       try {
         this.module ||= import(releaseAsset("office-world.js").href);
         const module = await this.module;
-        if (!this.enabled) return;
+        if (!this.enabled || !this.visible()) return;
         this.canvas.hidden = false;
         this.canvas.dataset.module = releaseAsset("office-world.js").href;
         this.canvas.dataset.renderer = "babylon";
