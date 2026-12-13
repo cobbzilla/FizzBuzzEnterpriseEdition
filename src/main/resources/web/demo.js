@@ -6271,7 +6271,9 @@ var paths2 = {
   evidence: "M14 3H5v18h8M14 3l5 5h-5V3ZM8 8h3M8 12h3M8 16h3M20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 20l2 2",
   waive: "M3 5l8 7-8 7V5ZM12 5l8 7-8 7V5ZM22 5v14",
   fullscreen: "M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5",
-  restore: "M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"
+  restore: "M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5",
+  tour: "m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15",
+  external: "M14 3h7v7m0-7L10 14M10 3H3v18h18v-7"
 };
 function playbackIcon(button2, icon, label) {
   button2.setAttribute("aria-label", label);
@@ -13095,16 +13097,21 @@ function liveTourControls() {
   const tour = document.createElement("button");
   tour.type = "button";
   tour.id = "tour-live-office";
-  tour.textContent = "Tour live office";
   tour.addEventListener("click", () => {
     workspace.navigate("facilities");
     office.openLive();
   });
   const link = document.createElement("a");
   link.id = "tour-live-new-tab";
-  link.textContent = "Open tour in new tab \u2197";
   link.target = "_blank";
   link.rel = "noopener";
+  for (const [control, icon, label] of [[tour, "tour", "Tour live office"], [link, "external", "Open tour in new tab"]]) {
+    playbackIcon(control, icon, label);
+    const text2 = document.createElement("span");
+    text2.className = "live-tour-label";
+    text2.textContent = label;
+    control.append(text2);
+  }
   if (liveConnection) {
     const url = new URL(location.href);
     url.search = "";

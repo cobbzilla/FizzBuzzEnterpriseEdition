@@ -1,6 +1,8 @@
 # Live office sessions
 
 Start a mandate in **Authorize**, then choose **Tour live office** in Observe.
+On compact screens, the map icon opens the tour and the adjacent arrow opens a
+second tab; both controls retain their names and tooltips.
 Facilities offers **Live** and **Recorded** views. Live shows the run's current
 production decision and incidents. Recorded keeps the existing disclosed-file
 inspections and route playback.

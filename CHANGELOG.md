@@ -24,6 +24,8 @@ archive. Ordered new-run identity, evidence and completion during accelerated
 cached mandates and delayed presenter acknowledgement.
 Extended suspension and replacement controls across pending evidence acquisition;
 late responses cannot disclose unauthorized lines or credit an obsolete mandate.
+Consolidated small-screen tour entry into labelled map and external-view controls,
+retaining usable observation space and full-sized interaction targets.
 
 ## 2026-12-08 — `slopbuzz-visual-decorating-studio`
 

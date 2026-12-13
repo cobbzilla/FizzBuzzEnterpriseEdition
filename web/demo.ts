@@ -506,8 +506,9 @@ function installLiveView(){
 installLiveView();
 function liveTourControls(){
  const controls=document.createElement('div');controls.className='live-tour-controls';
- const tour=document.createElement('button');tour.type='button';tour.id='tour-live-office';tour.textContent='Tour live office';tour.addEventListener('click',()=>{workspace!.navigate('facilities');office.openLive();});
- const link=document.createElement('a');link.id='tour-live-new-tab';link.textContent='Open tour in new tab ↗';link.target='_blank';link.rel='noopener';
+ const tour=document.createElement('button');tour.type='button';tour.id='tour-live-office';tour.addEventListener('click',()=>{workspace!.navigate('facilities');office.openLive();});
+ const link=document.createElement('a');link.id='tour-live-new-tab';link.target='_blank';link.rel='noopener';
+ for(const [control,icon,label] of [[tour,'tour','Tour live office'],[link,'external','Open tour in new tab']] as const){playbackIcon(control,icon,label);const text=document.createElement('span');text.className='live-tour-label';text.textContent=label;control.append(text);}
  if(liveConnection){const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('desk','facilities');url.searchParams.set('tour','live');url.searchParams.set('session',liveConnection.session);link.href=url.href;}else{link.setAttribute('aria-disabled','true');link.title='This browser does not allow a shared office session. Tour in this tab.';}
  controls.append(tour,link);byId('watch-view').parentElement!.after(controls);
  const notice=liveConnection?.notice||document.documentElement.dataset.liveOfficeUnavailable;if(notice){const message=document.createElement('p');message.className='field-help';message.textContent=notice;controls.append(message);}

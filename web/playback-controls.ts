@@ -1,4 +1,4 @@
-export type PlaybackIcon = 'pause' | 'play' | 'stop' | 'next' | 'options' | 'evidence' | 'waive' | 'fullscreen' | 'restore';
+export type PlaybackIcon = 'pause' | 'play' | 'stop' | 'next' | 'options' | 'evidence' | 'waive' | 'fullscreen' | 'restore' | 'tour' | 'external';
 const paths: Record<PlaybackIcon, string> = {
  pause: 'M9 5v14M15 5v14',
  play: 'M8 5l11 7-11 7V5Z',
@@ -8,11 +8,13 @@ const paths: Record<PlaybackIcon, string> = {
  evidence: 'M14 3H5v18h8M14 3l5 5h-5V3ZM8 8h3M8 12h3M8 16h3M20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 20l2 2',
  waive: 'M3 5l8 7-8 7V5ZM12 5l8 7-8 7V5ZM22 5v14',
  fullscreen: 'M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5',
- restore: 'M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5'
+ restore: 'M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5',
+ tour: 'm3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15',
+ external: 'M14 3h7v7m0-7L10 14M10 3H3v18h18v-7'
 };
 
 /** SVGs carry no competing text; the button keeps its live accessible name and tooltip. */
-export function playbackIcon(button: HTMLButtonElement, icon: PlaybackIcon, label: string) {
+export function playbackIcon(button: HTMLButtonElement | HTMLAnchorElement, icon: PlaybackIcon, label: string) {
  button.setAttribute('aria-label', label);button.title=label;button.classList.add('playback-icon');
  if(button.dataset.icon===icon)return;
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
