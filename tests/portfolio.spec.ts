@@ -9,10 +9,12 @@ import {bestiary,catalogVersion} from '../catalog/bestiary';
 test.beforeEach(async({page},info)=>{await page.route('**/runtime-config.json',async route=>{const response=await route.fetch();await route.fulfill({json:{...await response.json(),engine:info.project.metadata.engine}});});});
 async function ready(page:Page){await page.goto('/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');}
 async function run(page:Page,limit='15',pace='0'){
+ const previous=await receipt(page);
  await department(page,'authorize');await demoAction(page,'fill','#limit',limit);await demoAction(page,'selectOption','#display-speed',pace);await demoAction(page,'click','#run-button');
+ await expect.poll(async()=>{const current=await receipt(page);return !!current&&current.id!==previous?.id&&current.verification.mandate===limit;}).toBe(true);
  if(pace==='0')await expect(page.locator('#run-status')).toContainText('Mandate complete');
 }
-async function receipt(page:Page){return page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).current as ScoringRun,scoringStorageKey);}
+async function receipt(page:Page){return page.evaluate(key=>JSON.parse(localStorage.getItem(key)||'{}').current as ScoringRun,scoringStorageKey);}
 async function breakdown(page:Page){await watch(page);await page.click('#portfolio-open');await expect(page.locator('#score-dialog')).toBeVisible();await expect(page.locator('#portfolio-record')).toBeVisible();}
 async function close(page:Page){await page.click('#score-close');await expect(page.locator('#score-dialog')).not.toBeVisible();}
 async function expectedAppointments(page:Page,limit:number){
