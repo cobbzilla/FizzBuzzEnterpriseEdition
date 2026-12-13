@@ -275,10 +275,16 @@ The gate starts a fresh browser process for each case, verifies its exit before
 continuing, monitors container pressure, and stops after any failure. A failure
 also removes that verified container; unrelated containers remain untouched.
 Publish explicit loopback host ports, rather than dynamically assigned ports.
-Between successful cases the gate restarts its verified container after twenty
-cases or when idle residency exceeds 384 MiB. This retires server/display state
+Between successful cases the gate restarts its verified container. This retires server/display state
 and charged file cache; the fixed endpoints and 1.5 GiB cap remain unchanged.
 It never restarts a failed test automatically.
+
+Concurrent live-view checks use standard pixel density and explicitly deliver
+tab visibility changes (automation pages otherwise behave as separate visible
+windows). In the capped container, they request garbage collection after hiding
+the default view so its disposed scene is reclaimed before constructing the
+second real WebGL view. They still verify rendered activity, shared controls,
+walking and restoration of the original display.
 
 Atrium and breakroom reload checks are separate cases. Each still renders its
 chosen layout, reloads it, and compares the full estate before and after. This

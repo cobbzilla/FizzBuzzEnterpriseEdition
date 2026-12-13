@@ -13,7 +13,12 @@ async function ready(page:Page){page.on('console',m=>{if(m.text().includes('Sepa
 async function diagnostics(page:Page):Promise<OfficeDiagnostics>{return page.locator('#office-canvas').evaluate(async canvas=>{const m=await import((canvas as HTMLCanvasElement).dataset.module!);return m.inspectOffice(canvas);});}
 // Automation pages are separate visible windows. Model switching browser tabs
 // explicitly so background rendering and restoration receive the real signal.
-async function background(page:Page,hidden:boolean){await page.evaluate(hidden=>{Object.defineProperty(document,'hidden',{value:hidden,configurable:true});document.dispatchEvent(new Event('visibilitychange'));},hidden);}
+async function background(page:Page,hidden:boolean){
+ await page.evaluate(hidden=>{Object.defineProperty(document,'hidden',{value:hidden,configurable:true});document.dispatchEvent(new Event('visibilitychange'));},hidden);
+ // WebKit sizes its heap against VM RAM, not our smaller container budget.
+ // Reclaim the discarded scene before allocating the second real WebGL view.
+ if(hidden&&process.env.SLOPBUZZ_BROWSER_CONTAINER)await page.requestGC();
+}
 async function audit(page:Page){return page.evaluate(async()=>{const m=await import(new URL('/assets/tribunal.js',location.href).href),client=new m.BrowserRuntimeClient();try{const r=await(await client.request('/audit/evidence')).json();return {journalEntries:r.journalEntries,headDigest:r.headDigest,pending:r.pending,deadLetters:r.deadLetters};}finally{client.close();}});}
 async function rendered(page:Page){try{await expect(page.locator('#office-canvas')).toHaveAttribute('data-rendered','true');}catch(error){console.log('Tour rendering diagnostic',await page.evaluate(()=>{const c=document.querySelector('#office-canvas')!;return {visibility:document.visibilityState,desk:document.body.dataset.desk,scrollY,rect:c.getBoundingClientRect().toJSON(),status:document.querySelector('#office-status')?.textContent,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id)};}));throw error;}}
 test('live session smoke: a second view attaches to the same completed run without replaying business',async({page,context})=>{
