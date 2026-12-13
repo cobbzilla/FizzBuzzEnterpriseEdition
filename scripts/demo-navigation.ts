@@ -21,7 +21,7 @@ export function demoNavigator(page:Page){
   watch:async(view:string)=>{await desk('observe');await page.selectOption('#watch-view',view);},
   experiment:async(kind:string)=>{await desk('experiment');await page.selectOption('#experiment-view',kind);},
   evidence:async(kind:string)=>{await desk('evidence');await page.selectOption('#evidence-view',kind);},
-  options:async(change:()=>Promise<unknown>)=>{await desk('observe');if(await page.locator('#watch-settings').isHidden())await page.click('#watch-settings-toggle');await change();if(await page.locator('#watch-settings').isVisible())await page.click('#watch-settings-close');},
+  options:async(change:()=>Promise<unknown>)=>{await desk('observe');if(await page.locator('#watch-settings').isHidden())await page.click('#watch-settings-toggle');await change();if(await page.locator('#watch-settings').isVisible()){await page.keyboard.press('Escape');await expect(page.locator('#watch-settings')).toBeHidden();}},
   run:async(limit='15')=>{
    await desk('authorize');await (await paintedControl(page,page.locator('#limit'))).fill(limit);await (await paintedControl(page,page.locator('#authorize-executive-hovering'))).uncheck();await (await paintedControl(page,page.locator('#authorize-display-speed'))).selectOption('0');
    const prior=await page.locator('body').getAttribute('data-live-run');

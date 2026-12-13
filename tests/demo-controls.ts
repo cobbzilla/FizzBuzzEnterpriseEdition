@@ -29,5 +29,9 @@ export async function demoAction(page:Page,action:'click'|'fill'|'selectOption'|
  await mounted(page);
  // These legacy ordinary-reading scenarios explicitly opt out of the default office.
  if(action==='selectOption'&&selector==='#display-speed'&&await page.locator('body').getAttribute('data-desk')==='authorize')await (await paintedControl(page,page.locator('#authorize-executive-hovering'))).uncheck();
- const control=await demoControl(page,selector);if(['click','fill','selectOption','check','uncheck','hover','tap'].includes(action))await paintedControl(page,control);const result=await Reflect.apply(control[action],control,args);if(['selectOption','check','uncheck'].includes(action)&&await page.locator('#watch-settings').isVisible()&&!await page.locator('dialog[open]').count())await page.locator('#watch-settings-close').click();return result;
+ const control=await demoControl(page,selector);if(['click','fill','selectOption','check','uncheck','hover','tap'].includes(action))await paintedControl(page,control);const result=await Reflect.apply(control[action],control,args);
+ // An incident-ending setting can asynchronously restore a view and close this
+ // panel. Escape dismisses the focused settings without waiting for a vanished
+ // close button; the final hidden assertion still verifies the intended state.
+ if(['selectOption','check','uncheck'].includes(action)&&await page.locator('#watch-settings').isVisible()&&!await page.locator('dialog[open]').count()){await page.keyboard.press('Escape');await expect(page.locator('#watch-settings')).toBeHidden();}return result;
 }
