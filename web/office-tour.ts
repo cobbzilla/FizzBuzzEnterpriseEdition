@@ -78,6 +78,7 @@ export class OfficeTourDesk {
  complete(zero=false){if(zero&&!this.archive.current()){this.completedZero=true;this.updateRoute();}}
  receive(packet:ExecutionPacket){this.archive.receive(packet.events,packet.omitted);if(this.opened)this.renderEvidence();}
  disclose(mandate:string,folios:readonly Folio[]){if(mandate!==this.archive.mandate)return;this.archive.disclose(folios);if(this.follow.checked)this.archive.selected='latest';if(this.opened){this.updateFiles();this.renderEvidence();this.updateRoute();this.syncRenderer();}}
+ resynchronize(folios:readonly Folio[],finds:readonly Discovery[]){this.archive.resynchronize(folios,finds);if(this.opened){this.updateFiles();this.renderEvidence();this.updateRoute();this.syncRenderer();}}
  inspect(f:Folio){this.follow.checked=false;this.archive.inspect(f);this.updateFiles();this.renderEvidence();this.updateRoute();this.syncRenderer();}
  remember(d:Discovery){this.archive.remember(d);if(this.opened){this.renderCompanion();this.syncRenderer();}}
  clearCompanions(){this.archive.companions.clear();this.offeredCompanions.clear();if(this.opened){this.renderCompanion();this.syncRenderer();}}

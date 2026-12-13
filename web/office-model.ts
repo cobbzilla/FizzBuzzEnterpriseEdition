@@ -21,6 +21,17 @@ export class OfficeArchive {
  disclose(folios:readonly Folio[]){for(const f of folios){if(!this.files.has(f.ordinal))this.disclosed++;this.latest=f.ordinal;this.files.set(f.ordinal,{mandate:this.mandate,ordinal:f.ordinal,text:f.text,events:f.events.slice(0,300),cache:f.cache,recorded:f.recorded,omitted:Math.max(0,f.events.length-300),globals:this.globals,sourceOmitted:this.omitted});}
   this.trim();
  }
+ /** Replace a same-run catch-up window without discarding the reader's papers. */
+ resynchronize(folios:readonly Folio[],finds:readonly Discovery[]){
+  const retained=[this.files.get('1'),this.selected==='latest'?undefined:this.current()].filter((file):file is OfficeFile=>!!file);
+  const companions=retained.map(file=>this.companions.get(file.ordinal)).filter((find):find is Discovery=>!!find);
+  this.files.clear();this.companions.clear();this.latest=undefined;this.disclosed=0;this.disclose(folios);
+  // Keep the source packet attached to papers already being inspected, even
+  // when the new window includes that ordinal with a newer packet envelope.
+  for(const file of retained)this.files.set(file.ordinal,file);
+  for(const find of [...finds,...companions])this.remember(find);
+  this.trim();
+ }
  private trim(){while(this.files.size>32){const victim=[...this.files.keys()].find(k=>k!=='1'&&k!==this.selected&&k!==this.latest);if(!victim)break;this.files.delete(victim);this.companions.delete(victim);}}
  choose(ordinal:string,snapshot?:OfficeFile,companion?:Discovery){if(ordinal==='latest'){this.selected='latest';return;}if(!this.files.has(ordinal)){if(!snapshot||snapshot.ordinal!==ordinal||snapshot.mandate!==this.mandate)return;this.files.set(ordinal,snapshot);}this.selected=ordinal;if(companion)this.remember(companion);this.trim();}
  inspect(f:Folio){if(!this.files.has(f.ordinal))this.files.set(f.ordinal,{mandate:this.mandate,ordinal:f.ordinal,text:f.text,events:f.events.slice(0,300),cache:f.cache,recorded:f.recorded,omitted:Math.max(0,f.events.length-300),globals:[],sourceOmitted:0});this.selected=f.ordinal;this.mode='inspection';this.trim();}

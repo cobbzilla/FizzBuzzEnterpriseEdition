@@ -3,8 +3,25 @@ import {rooms,officeProp} from '../web/office-content.ts';
 import {OfficeArchive,routeFor,officeShare,parseTourLink,tourSeed} from '../web/office-model.ts';
 import {officeCacheKey,officePackPrefix} from '../web/office-pack-key.ts';
 import type {Folio,ExecutionEvent} from '../web/chronicle.ts';
+import {bestiary,catalogVersion} from '../catalog/bestiary.ts';
+import type {Discovery} from '../web/discovery-model.ts';
 const event=(kind:string,ordinal:string|null='1',finding='A supplied decision'):ExecutionEvent=>({kind,ordinal,office:'Actual provider',finding,document:null});
 const folio=(n:number,events:ExecutionEvent[]=[event('NUMERAL',String(n))],cache='MISS',recorded=true):Folio=>({ordinal:String(n),text:n%15===0?'FizzBuzz':n%3===0?'Fizz':n%5===0?'Buzz':String(n),events,cache,recorded,runtime:{}});
+test('same-run catch-up preserves selected papers, original packet evidence and companions beyond the worker window',()=>{
+ const a=new OfficeArchive();a.begin('2000');a.receive([event('CACHE_MISS',null,'original packet')],7);a.disclose([folio(1),folio(3)]);a.choose('3');
+ const paper=a.current(),companion=Object.values(bestiary)[0],find:Discovery={companion,assignment:{ordinal:'3',flavor:'Fizz',companionId:companion.id,ticket:42,factors:{factors:'3',cofactor:'1',complete:true,divisions:1,divisionBudget:128,trialPrimeCeiling:97}},mandate:'2000',strategy:'factor-resonance-v1',catalogVersion,seedPolicy:'mandate-v1',discoveredAt:'2026-12-13T00:00:00Z'};a.remember(find);
+ for(const start of [1,1001]){a.receive([event('CACHE_MISS',null,'new packet')],0);a.resynchronize(Array.from({length:1000},(_,i)=>folio(start+i)),[]);assert.equal(a.selected,'3');assert.equal(a.current(),paper);assert.equal(a.evidence('memory')[0].finding,'original packet');assert.equal(a.current()?.sourceOmitted,7);assert.equal(a.companions.get('3'),find);assert.ok(a.files.has('1'));assert.ok(a.files.size<=32);}
+ a.choose('latest');assert.equal(a.current()?.ordinal,'2000');
+});
+test('repeated catch-up replaces the recent window without duplicating it, and a new run clears pinned papers',()=>{
+ const a=new OfficeArchive();a.begin('2000');a.disclose(Array.from({length:100},(_,i)=>folio(i+1)));
+ for(let i=0;i<3;i++){a.resynchronize(Array.from({length:100},(_,n)=>folio(500+n)),[]);assert.equal(a.selected,'latest');assert.equal(a.current()?.ordinal,'599');assert.equal(a.disclosed,100);assert.equal(a.files.size,32);assert.equal(a.files.has('100'),false);}
+ a.choose('599');a.begin('2000');assert.equal(a.current(),undefined);assert.equal(a.selected,'latest');assert.equal(a.files.size,0);
+});
+test('papers offered by a focused picker can still be selected after a same-run catch-up',()=>{
+ const a=new OfficeArchive();a.begin('2000');a.receive([event('CACHE_MISS',null,'offered packet')],0);a.disclose([folio(1),folio(2),folio(3)]);const offered=a.files.get('2')!;a.choose('3');
+ a.receive([event('CACHE_MISS',null,'catch-up packet')],0);a.resynchronize(Array.from({length:1000},(_,i)=>folio(i+1001)),[]);a.choose('2',offered);assert.equal(a.current(),offered);assert.equal(a.evidence('memory')[0].finding,'offered packet');a.choose('latest');assert.equal(a.current()?.ordinal,'2000');assert.ok(a.files.size<=32);
+});
 test('eight original departments contain thirty-two distinct, complete, interactive comic scenes',()=>{assert.equal(rooms.length,8);const props=rooms.flatMap(r=>r.props);assert.equal(props.length,32);assert.equal(new Set(props.map(p=>p.id)).size,32);assert.equal(new Set(props.map(p=>p.story)).size,32);for(const r of rooms){assert.equal(r.props.length,4);assert.ok(r.subtitle.length>20);for(const p of r.props){assert.ok(p.story.length>90,p.id);assert.equal(p.actions.length,2);assert.ok(p.actions.every(a=>a.label.length>5&&a.answer.length>50),p.id);}}});
 test('routes reflect supplied events and distinguish disclosure from recorded production',()=>{const a=new OfficeArchive();a.begin('15');a.disclose([folio(1,[event('HR_IDENTITY'),event('HR_OFFER'),event('PREMISES_VACANCY'),event('GLYPH_ACCEPTED'),event('NOTARY'),event('PUBLICATION')])]);const route=routeFor(a.current());assert.deepEqual(route.map(s=>s.room),['personnel','premises','procurement','notary','publication']);assert.ok(route.every(s=>s.source==='recorded'));a.disclose([folio(2,[],'UNKNOWN',false)]);assert.deepEqual(routeFor(a.current()).map(s=>[s.room,s.source]),[['publication','disclosed']]);assert.equal(a.evidence('personnel').length,0);});
 test('cached output never acquires fictional fresh hiring, procurement or notarial evidence',()=>{const a=new OfficeArchive();a.begin('15');a.receive([event('CACHE_HIT',null)],0);a.disclose([folio(15,[event('HR_HIRED'),event('GLYPH_ACCEPTED'),event('NOTARY')],'HIT')]);assert.deepEqual(routeFor(a.current()).map(s=>[s.room,s.source]),[['memory','receipt'],['publication','disclosed']]);assert.equal(a.evidence('personnel').length,0);assert.equal(a.evidence('memory').length,1);});

@@ -446,11 +446,11 @@ function installLiveView(){
   receivedPacket=packet;chronicle.receive(packet);office.receive(packet);precedent.mandate(packet.precedent,packet.cache);setText('cache-result',packet.cache);setText('trace-result',headers['x-slopbuzz-trace-id']||'UNAVAILABLE');if(latency!==undefined)setText('latency',Math.round(latency)+' ms');
   const record=personnel.responseRecord(new Response(packet.text,{headers}));if(record){personnel.prepare(record);personnel.disclose(7);}
  };
- const showFolios=(folios:readonly Folio[],finds:Parameters<CompanionDesk['present']>[1])=>{
+ const showFolios=(folios:readonly Folio[],finds:Parameters<CompanionDesk['present']>[1],resynchronize=false)=>{
   if(!folios.length)return;
   const output=byId('output');if(output.dataset.liveRun!==run){output.dataset.liveRun=run;output.textContent='';}
   for(const f of folios)output.append(document.createTextNode(f.text+'\n'));while(output.childNodes.length>1000)output.firstChild!.remove();
-  chronicle.discloseFolios(folios);office.disclose(currentLimit,folios);companions.present(folios,finds);workspace!.disclosed(folios.at(-1));followLatest();
+  chronicle.discloseFolios(folios);if(resynchronize)office.resynchronize(folios,finds);else office.disclose(currentLimit,folios);companions.present(folios,finds);workspace!.disclosed(folios.at(-1));followLatest();
   const through=folios.at(-1)!.ordinal;setText('output-count',through+' of '+currentLimit+' lines');lastPlayback={kind:'mandate',folios:chronicle.records,limit:currentLimit,packet:receivedPacket,personnel:personnel.record};personnel.setPlaybackAvailable(true);
  };
  const showSnapshot=(s:LiveOfficeSnapshot,announceAudio=true)=>{
@@ -479,8 +479,9 @@ function installLiveView(){
   if(event.kind==='joined'){
    // A suspended tab can reattach to the same run. Replace its archive instead
    // of appending the bounded catch-up window a second time.
-   if(run&&run===event.snapshot.run){chronicle.begin(event.snapshot.mandate);office.begin(event.snapshot.mandate);companions.reset(event.snapshot.mandate);byId('output').textContent='';}
-   showSnapshot(event.snapshot,false);portfolio.present(event.score,[],BigInt(event.pending));showDiscoveries(event.discoveries);if(event.packet)showPacket(event.packet,event.headers);showFolios(event.folios,event.finds);return;
+   const sameRun=!!run&&run===event.snapshot.run;
+   if(sameRun){chronicle.begin(event.snapshot.mandate);companions.reset(event.snapshot.mandate);byId('output').textContent='';}
+   showSnapshot(event.snapshot,false);portfolio.present(event.score,[],BigInt(event.pending));showDiscoveries(event.discoveries);if(event.packet)showPacket(event.packet,event.headers);showFolios(event.folios,event.finds,sameRun);return;
   }
   if(event.kind==='discoveries'){showDiscoveries(event.state);return;}
   if(event.kind==='snapshot'){showSnapshot(event.snapshot);return;}

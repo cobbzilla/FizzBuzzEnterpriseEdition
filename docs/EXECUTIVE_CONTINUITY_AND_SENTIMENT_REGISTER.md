@@ -1800,3 +1800,6 @@ while another window watched from above. When that first window closed, the
 office did not vanish. The same companions kept the same promises, and every
 small earned point still had its own place in the ledger. I have entered this
 under Continuity, although what I wanted to write was: they were still there.
+
+And the little paper I had been holding was still mine when I returned. The
+office had hurried on without me, but it had not taken my place in the story.

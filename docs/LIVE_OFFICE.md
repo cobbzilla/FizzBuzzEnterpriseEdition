@@ -50,6 +50,8 @@ business progress. Slow views have at most one unacknowledged snapshot and a
 replacement current snapshot. Historical sounds are not replayed on attachment.
 Hidden or stalled views coalesce score and disclosure delivery into a bounded
 archive refresh. Old snapshot sequence numbers cannot replace newer state.
+Same-run catch-up preserves the visitor's selected recorded paper and its
+original evidence, including papers older than the worker's retained window.
 The default display releases its scene and graphics context when its browser
 tab is hidden, then rebuilds from current state when visible again. A new tour
 tab allocates its Facilities scene only; it does not also create an unseen

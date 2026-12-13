@@ -18,7 +18,8 @@ tabs. Authorized uninterrupted walking during office mischief, reversible activi
 following, shared intervention commands and continued operations after the
 original presenter departs. Introduced bounded snapshot delivery, persistent
 session receipts, stale-command rejection and single-presenter publication and
-audio responsibilities.
+audio responsibilities. Preserved selected recorded papers and their source
+evidence when a presenter receives a replacement catch-up archive.
 
 ## 2026-12-08 — `slopbuzz-visual-decorating-studio`
 

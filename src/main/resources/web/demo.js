@@ -5199,6 +5199,19 @@ var OfficeArchive = class {
     }
     this.trim();
   }
+  /** Replace a same-run catch-up window without discarding the reader's papers. */
+  resynchronize(folios, finds) {
+    const retained = [this.files.get("1"), this.selected === "latest" ? void 0 : this.current()].filter((file) => !!file);
+    const companions2 = retained.map((file) => this.companions.get(file.ordinal)).filter((find) => !!find);
+    this.files.clear();
+    this.companions.clear();
+    this.latest = void 0;
+    this.disclosed = 0;
+    this.disclose(folios);
+    for (const file of retained) this.files.set(file.ordinal, file);
+    for (const find of [...finds, ...companions2]) this.remember(find);
+    this.trim();
+  }
   trim() {
     while (this.files.size > 32) {
       const victim = [...this.files.keys()].find((k) => k !== "1" && k !== this.selected && k !== this.latest);
@@ -6879,6 +6892,15 @@ var OfficeTourDesk = class {
     if (mandate !== this.archive.mandate) return;
     this.archive.disclose(folios);
     if (this.follow.checked) this.archive.selected = "latest";
+    if (this.opened) {
+      this.updateFiles();
+      this.renderEvidence();
+      this.updateRoute();
+      this.syncRenderer();
+    }
+  }
+  resynchronize(folios, finds) {
+    this.archive.resynchronize(folios, finds);
     if (this.opened) {
       this.updateFiles();
       this.renderEvidence();
@@ -12873,7 +12895,7 @@ function installLiveView() {
       personnel2.disclose(7);
     }
   };
-  const showFolios = (folios, finds) => {
+  const showFolios = (folios, finds, resynchronize = false) => {
     if (!folios.length) return;
     const output = byId("output");
     if (output.dataset.liveRun !== run) {
@@ -12883,7 +12905,8 @@ function installLiveView() {
     for (const f of folios) output.append(document.createTextNode(f.text + "\n"));
     while (output.childNodes.length > 1e3) output.firstChild.remove();
     chronicle.discloseFolios(folios);
-    office.disclose(currentLimit, folios);
+    if (resynchronize) office.resynchronize(folios, finds);
+    else office.disclose(currentLimit, folios);
     companions.present(folios, finds);
     workspace.disclosed(folios.at(-1));
     followLatest();
@@ -12998,9 +13021,9 @@ function installLiveView() {
       return;
     }
     if (event.kind === "joined") {
-      if (run && run === event.snapshot.run) {
+      const sameRun = !!run && run === event.snapshot.run;
+      if (sameRun) {
         chronicle.begin(event.snapshot.mandate);
-        office.begin(event.snapshot.mandate);
         companions.reset(event.snapshot.mandate);
         byId("output").textContent = "";
       }
@@ -13008,7 +13031,7 @@ function installLiveView() {
       portfolio.present(event.score, [], BigInt(event.pending));
       showDiscoveries(event.discoveries);
       if (event.packet) showPacket(event.packet, event.headers);
-      showFolios(event.folios, event.finds);
+      showFolios(event.folios, event.finds, sameRun);
       return;
     }
     if (event.kind === "discoveries") {
