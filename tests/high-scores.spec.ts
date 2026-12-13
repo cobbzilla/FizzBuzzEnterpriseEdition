@@ -36,9 +36,13 @@ async function mockRegister(page:Page,holdQualification=false,rank=1){
 }
 test.beforeEach(async({page},info)=>{await page.route('**/runtime-config.json',async route=>{const response=await route.fetch();await route.fulfill({json:{...await response.json(),engine:info.project.metadata.engine}});});});
 async function run(page:Page,limit='150',pace='225'){
+ const previous=await current(page);
  await department(page,'authorize');await demoAction(page,'fill','#limit',limit);await demoAction(page,'selectOption','#display-speed',pace);await demoAction(page,'click','#run-button');
+ // Starting a shared run crosses a worker boundary. Capture a baseline only
+ // after its new receipt arrives, never the previous run or an empty register.
+ await expect.poll(async()=>{const receipt=await current(page);return !!receipt&&receipt.id!==previous?.id&&receipt.verification.mandate===limit;}).toBe(true);
 }
-async function current(page:Page){return page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).current as ScoringRun,scoringStorageKey);}
+async function current(page:Page){return page.evaluate(key=>JSON.parse(localStorage.getItem(key)||'{}').current as ScoringRun,scoringStorageKey);}
 test('qualifies mid-run, keeps the dialog score live while typing, and publishes subsequent gains',async({page},info)=>{
  const register=await mockRegister(page);await page.goto('/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');await run(page);
  await expect.poll(async()=>({
