@@ -11164,6 +11164,9 @@ var ExecutiveChronicle = class {
     }
     this.followTop();
   }
+  resynchronize(folios) {
+    this.discloseFolios(folios.map((folio) => this.snapshots.get(folio.ordinal) || folio));
+  }
   render(folio) {
     const article = node2("article", void 0, "chronicle-folio");
     article.dataset.ordinal = folio.ordinal;
@@ -12904,9 +12907,13 @@ function installLiveView() {
     }
     for (const f of folios) output.append(document.createTextNode(f.text + "\n"));
     while (output.childNodes.length > 1e3) output.firstChild.remove();
-    chronicle.discloseFolios(folios);
-    if (resynchronize) office.resynchronize(folios, finds);
-    else office.disclose(currentLimit, folios);
+    if (resynchronize) {
+      chronicle.resynchronize(folios);
+      office.resynchronize(folios, finds);
+    } else {
+      chronicle.discloseFolios(folios);
+      office.disclose(currentLimit, folios);
+    }
     companions.present(folios, finds);
     workspace.disclosed(folios.at(-1));
     followLatest();
@@ -13023,7 +13030,6 @@ function installLiveView() {
     if (event.kind === "joined") {
       const sameRun = !!run && run === event.snapshot.run;
       if (sameRun) {
-        chronicle.begin(event.snapshot.mandate);
         companions.reset(event.snapshot.mandate);
         byId("output").textContent = "";
       }

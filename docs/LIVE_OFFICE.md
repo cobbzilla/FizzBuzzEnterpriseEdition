@@ -52,6 +52,8 @@ Hidden or stalled views coalesce score and disclosure delivery into a bounded
 archive refresh. Old snapshot sequence numbers cannot replace newer state.
 Same-run catch-up preserves the visitor's selected recorded paper and its
 original evidence, including papers older than the worker's retained window.
+Chronicle inspections, reading positions and follow preferences also remain local
+to the view during catch-up; previously rendered prose retains its wording.
 The default display releases its scene and graphics context when its browser
 tab is hidden, then rebuilds from current state when visible again. A new tour
 tab allocates its Facilities scene only; it does not also create an unseen

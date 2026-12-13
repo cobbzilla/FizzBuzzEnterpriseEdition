@@ -113,6 +113,7 @@ export class ExecutiveChronicle {
   for(const folio of folios.slice(-24)){const old=this.rendered.get(folio.ordinal);if(old){old.remove();this.rendered.delete(folio.ordinal);}const article=this.render(folio);this.rendered.set(folio.ordinal,article);this.entries.prepend(article);}
   this.trim();const last=folios.at(-1);if(last&&!this.inspected){this.selector.value='latest';setText('chronicle-current',`Ordinal ${last.ordinal}: ${title(last)}. Official output: ${last.text}.`);}this.followTop();
  }
+ resynchronize(folios:readonly Folio[]){this.discloseFolios(folios.map(folio=>this.snapshots.get(folio.ordinal)||folio));}
  private render(folio:Folio){
   const article=node('article',undefined,'chronicle-folio');article.dataset.ordinal=folio.ordinal;
   article.append(node('p',`Ordinal ${folio.ordinal} · ${folio.cache==='HIT'?'Institutional memory':folio.recorded?'Recorded Java proceedings':folio.events.length?'Recorded personnel · procedure explained':'Observed output · procedure explained'}`,'chronicle-source'),node('h3',title(folio)));

@@ -1,4 +1,5 @@
 import {demoControl,demoAction,department} from './demo-controls';
+import {paintedControl} from '../scripts/demo-navigation';
 import {test,expect,type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {rooms} from '../web/office-content';
@@ -82,5 +83,5 @@ test('walking turns with arrows, strafes with Option, runs with Shift and stops 
  await page.keyboard.down('ArrowRight');await expect.poll(async()=>(await diagnostics(page)).camera.yaw).toBeGreaterThan(start.yaw+.35);await page.keyboard.up('ArrowRight');const turned=(await diagnostics(page)).camera;expect(Math.hypot(turned.x-start.x,turned.z-start.z)).toBeLessThan(.05);
  await page.keyboard.down('Alt');await page.keyboard.down('Shift');await page.keyboard.down('ArrowRight');await expect.poll(async()=>{const p=(await diagnostics(page)).camera;return Math.hypot(p.x-turned.x,p.z-turned.z);}).toBeGreaterThan(.4);await page.keyboard.up('ArrowRight');await page.keyboard.up('Shift');await page.keyboard.up('Alt');expect((await diagnostics(page)).camera.yaw).toBeCloseTo(turned.yaw,2);
  await page.keyboard.down('ArrowLeft');await page.locator('#office-walk').focus();const stopped=(await diagnostics(page)).camera.yaw;await page.waitForTimeout(250);expect((await diagnostics(page)).camera.yaw).toBeCloseTo(stopped,2);await page.keyboard.up('ArrowLeft');
- await canvas.focus();const box=(await canvas.boundingBox())!,before=(await diagnostics(page)).camera.yaw;await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width/2+120,box.y+box.height/2,{steps:6});await page.mouse.up();await expect.poll(async()=>Math.abs((await diagnostics(page)).camera.yaw-before)).toBeGreaterThan(.1);
+ await canvas.focus();await paintedControl(page,canvas);const box=(await canvas.boundingBox())!,before=(await diagnostics(page)).camera.yaw;expect(await canvas.evaluate(el=>{const r=el.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;})).toBe(true);await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width/2+120,box.y+box.height/2,{steps:6});await page.mouse.up();await expect.poll(async()=>Math.abs((await diagnostics(page)).camera.yaw-before)).toBeGreaterThan(.1);
 });

@@ -56,6 +56,17 @@ test('an archive inspection survives new output and Latest restores newest-first
  expect(await page.locator('.chronicle-folio').first().getAttribute('data-ordinal')).toBe('100');await top(page);
 });
 
+test('background catch-up preserves the inspected chronicle and its reading preferences',async({page})=>{
+ await page.goto('/demo/');await demoAction(page,'selectOption','#display-speed','225');await demoAction(page,'fill','#limit','100');await demoAction(page,'click','#run-button');
+ await expect(page.locator('#chronicle-ordinal option[value="2"]')).toHaveCount(1);await demoAction(page,'selectOption','#chronicle-ordinal','2');const before=await page.locator('#chronicle-entries').textContent(),inspection=await page.locator('.chronicle-inspection').textContent();
+ const visibility=async(hidden:boolean)=>page.evaluate(hidden=>{Object.defineProperty(document,'hidden',{value:hidden,configurable:true});document.dispatchEvent(new Event('visibilitychange'));},hidden);
+ const lines=async()=>(await page.locator('#output').textContent())!.trim().split('\n').length;
+ await visibility(true);
+ let held:number;
+ try{held=await lines();await expect.poll(async()=>Number(await page.locator('body').getAttribute('data-live-through'))).toBeGreaterThan(held+3);}finally{await visibility(false);}
+ await expect.poll(lines).toBeGreaterThan(held!+3);await expect(page.locator('.chronicle-inspection')).toHaveAttribute('data-ordinal','2');await expect(page.locator('#follow-chronicle')).not.toBeChecked();await expect(page.locator('#chronicle-ordinal')).toHaveValue('2');expect(await page.locator('#chronicle-entries').textContent()).toBe(before);expect(await page.locator('.chronicle-inspection').textContent()).toBe(inspection);await demoAction(page,'click','#stop-reading');
+});
+
 test('scrolling down pauses automatic following and reaching the top resumes it',async({page})=>{
  await page.goto('/demo/');await demoAction(page,'selectOption','#display-speed','225');await demoAction(page,'fill','#limit','100');await demoAction(page,'click','#run-button');await expect(page.locator('#chronicle-ordinal option[value="3"]')).toHaveCount(1);await top(page);
  const scroll=page.locator('#chronicle-scroll');

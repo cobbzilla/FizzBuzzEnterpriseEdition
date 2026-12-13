@@ -450,7 +450,7 @@ function installLiveView(){
   if(!folios.length)return;
   const output=byId('output');if(output.dataset.liveRun!==run){output.dataset.liveRun=run;output.textContent='';}
   for(const f of folios)output.append(document.createTextNode(f.text+'\n'));while(output.childNodes.length>1000)output.firstChild!.remove();
-  chronicle.discloseFolios(folios);if(resynchronize)office.resynchronize(folios,finds);else office.disclose(currentLimit,folios);companions.present(folios,finds);workspace!.disclosed(folios.at(-1));followLatest();
+  if(resynchronize){chronicle.resynchronize(folios);office.resynchronize(folios,finds);}else{chronicle.discloseFolios(folios);office.disclose(currentLimit,folios);}companions.present(folios,finds);workspace!.disclosed(folios.at(-1));followLatest();
   const through=folios.at(-1)!.ordinal;setText('output-count',through+' of '+currentLimit+' lines');lastPlayback={kind:'mandate',folios:chronicle.records,limit:currentLimit,packet:receivedPacket,personnel:personnel.record};personnel.setPlaybackAvailable(true);
  };
  const showSnapshot=(s:LiveOfficeSnapshot,announceAudio=true)=>{
@@ -477,10 +477,10 @@ function installLiveView(){
  connection.subscribe(event=>{
   if(event.kind==='presenter'){publisher();return;}
   if(event.kind==='joined'){
-   // A suspended tab can reattach to the same run. Replace its archive instead
-   // of appending the bounded catch-up window a second time.
+   // Rebuild the output window on same-run catch-up, while preserving each
+   // reader's selected papers, inspected prose and follow preferences.
    const sameRun=!!run&&run===event.snapshot.run;
-   if(sameRun){chronicle.begin(event.snapshot.mandate);companions.reset(event.snapshot.mandate);byId('output').textContent='';}
+   if(sameRun){companions.reset(event.snapshot.mandate);byId('output').textContent='';}
    showSnapshot(event.snapshot,false);portfolio.present(event.score,[],BigInt(event.pending));showDiscoveries(event.discoveries);if(event.packet)showPacket(event.packet,event.headers);showFolios(event.folios,event.finds,sameRun);return;
   }
   if(event.kind==='discoveries'){showDiscoveries(event.state);return;}
