@@ -453,16 +453,20 @@ function installLiveView(){
   if(resynchronize){chronicle.resynchronize(folios);office.resynchronize(folios,finds);}else{chronicle.discloseFolios(folios);office.disclose(currentLimit,folios);}companions.present(folios,finds);workspace!.disclosed(folios.at(-1));followLatest();
   const through=folios.at(-1)!.ordinal;setText('output-count',through+' of '+currentLimit+' lines');lastPlayback={kind:'mandate',folios:chronicle.records,limit:currentLimit,packet:receivedPacket,personnel:personnel.record};personnel.setPlaybackAvailable(true);
  };
- const showSnapshot=(s:LiveOfficeSnapshot,announceAudio=true)=>{
+ const showSnapshot=(s:LiveOfficeSnapshot,announceAudio=true,hydrate?:()=>void)=>{
   lastSnapshot=s;document.body.dataset.liveSession=s.session;document.body.dataset.liveRun=s.run||'';document.body.dataset.liveSequence=String(s.sequence);document.body.dataset.liveThrough=s.through;document.body.dataset.liveStatus=s.status;
   if(!s.run)return;
   applyingLive=true;
   try{
-   if(run!==s.run){run=s.run;++mandateSequence;wakeReading?.();currentLimit=s.mandate;activityMode='mandate';lastPlayback=undefined;receivedPacket=undefined;chronicle.begin(currentLimit);office.begin(currentLimit);supervision.begin(currentLimit);companions.reset(currentLimit);byId('output').textContent='';byId('output').dataset.liveRun=run;policyKey='';if(announceAudio){demoSound().begin();soundCue('mandate-authorized',run+':start','ui');}}
+   if(run!==s.run){run=s.run;++mandateSequence;wakeReading?.();currentLimit=s.mandate;activityMode='mandate';lastPlayback=undefined;receivedPacket=undefined;chronicle.begin(currentLimit);office.begin(currentLimit);supervision.begin(currentLimit);companions.reset(currentLimit);byId('output').textContent='';byId('output').dataset.liveRun=run;policyKey='';lastState='';lastSound='';if(announceAudio){demoSound().begin();soundCue('mandate-authorized',run+':start','ui');}}
    const nextPolicy=JSON.stringify(s.policy);if(nextPolicy!==policyKey){policyKey=nextPolicy;workspace!.presentRun(s.mandate,s.policy);}
+   // A catch-up may introduce an already completed run. Install its evidence
+   // after initializing that run and before writing its completion narrative.
+   hydrate?.();
    reading=productionActive=['running','requesting'].includes(s.status);paused=s.paused;demoSound().setPaused(s.paused);streaming=BigInt(s.mandate)>1000n;
    if(announceAudio&&lastState!==s.status){if(s.status==='completed')soundCue(s.mandate==='0'?'mandate-zero-completed':'mandate-completed',s.run+':finish','ui');else if(s.status==='stopped')soundCue('mandate-stopped',s.run+':finish','ui');else if(s.status==='interrupted')soundCue('runtime-request-failed',s.run+':finish','ui');}
    if(lastState!==s.status){lastState=s.status;if(s.status==='completed'){chronicle.finish(s.mandate==='0');office.complete(s.mandate==='0');setText('run-status','Mandate complete. '+s.through+' lines disclosed.');if(s.mandate==='0')byId('output').textContent='The zero-number mandate produces no lines.';}if(s.status==='stopped')setText('run-status','Proceedings stopped. Already disclosed lines remain visible.');if(s.status==='interrupted')setText('run-status',s.error||'The live run was interrupted. Its saved evidence is retained.');}
+   if(s.status==='completed'&&s.mandate==='0')byId('output').textContent='The zero-number mandate produces no lines.';
    office.presentLive(s);supervision.presentLive(s);readingControls();
    playbackIcon(pauseButton,s.paused?'play':'pause',s.paused?'Resume run':'Pause run');stopButton.setAttribute('aria-label','Stop run');
    if(s.status!=='requesting'){runButton.removeAttribute('aria-disabled');byId('output').removeAttribute('aria-busy');}
@@ -480,8 +484,9 @@ function installLiveView(){
    // Rebuild the output window on same-run catch-up, while preserving each
    // reader's selected papers, inspected prose and follow preferences.
    const sameRun=!!run&&run===event.snapshot.run;
-   if(sameRun){companions.reset(event.snapshot.mandate);byId('output').textContent='';}
-   showSnapshot(event.snapshot,false);portfolio.present(event.score,[],BigInt(event.pending));showDiscoveries(event.discoveries);if(event.packet)showPacket(event.packet,event.headers);showFolios(event.folios,event.finds,sameRun);return;
+   if(sameRun)byId('output').textContent='';
+   const hydrate=()=>{portfolio.present(event.score,[],BigInt(event.pending));showDiscoveries(event.discoveries);if(event.packet)showPacket(event.packet,event.headers);showFolios(event.folios,event.finds,sameRun);};
+   if(event.snapshot.run)showSnapshot(event.snapshot,false,hydrate);else{showSnapshot(event.snapshot,false);hydrate();}return;
   }
   if(event.kind==='discoveries'){showDiscoveries(event.state);return;}
   if(event.kind==='snapshot'){showSnapshot(event.snapshot);return;}

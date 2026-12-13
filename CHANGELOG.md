@@ -19,7 +19,9 @@ following, shared intervention commands and continued operations after the
 original presenter departs. Introduced bounded snapshot delivery, persistent
 session receipts, stale-command rejection and single-presenter publication and
 audio responsibilities. Preserved selected recorded papers, source evidence and
-chronicle reading preferences when a presenter receives a catch-up archive.
+chronicle and companion reading preferences when a presenter receives a catch-up
+archive. Ordered new-run identity, evidence and completion during accelerated
+cached mandates and delayed presenter acknowledgement.
 
 ## 2026-12-08 — `slopbuzz-visual-decorating-studio`
 

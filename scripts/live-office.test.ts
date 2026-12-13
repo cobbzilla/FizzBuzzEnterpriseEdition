@@ -7,6 +7,8 @@ import {foundingEstate} from '../web/office-layout.ts';
 import {bestiary,catalogVersion} from '../catalog/bestiary.ts';
 import type {LiveOfficeAction,LiveOfficePolicy,LiveOfficeSnapshot} from '../web/live-office-protocol.ts';
 import {LiveOfficeStorage} from '../web/live-office-storage.ts';
+import {LiveOfficeDelivery} from '../web/live-office-delivery.ts';
+import type {LiveOfficeReply} from '../web/live-office-protocol.ts';
 import {liveOffice,liveEstate} from '../web/office-live-state.ts';
 import {RelocationCoordinator,type EstateEvent} from '../web/office-relocation-model.ts';
 const text=(n:number)=>n%15===0?'FizzBuzz':n%3===0?'Fizz':n%5===0?'Buzz':String(n);
@@ -30,6 +32,37 @@ function fixture(policy:Partial<LiveOfficePolicy>={}){
 }
 test('one DOM-free owner completes exact numerical output and a bounded retained archive',async()=>{
  const f=fixture({hovering:false});f.start('1100');await f.until(s=>s.status==='completed');assert.equal(f.engine.snapshot().through,'1100');assert.equal(f.engine.joined().folios.length,1000);assert.equal(f.requests.length,11);assert.equal(f.scoring.snapshot().current!.verification.status,'completed');assert.ok(netPoints(f.scoring.snapshot().current!)>0n);
+});
+for(const mandate of ['0','15'])test(`a coalesced ${mandate}-line run delivers its identity, evidence and completion together`,async()=>{
+ const f=fixture({hovering:false,companions:false}),received:LiveOfficeReply[]=[];
+ const delivery=new LiveOfficeDelivery(event=>received.push(structuredClone(event)),()=>f.engine.joined());delivery.visible=true;
+ delivery.synchronize();const initial=f.engine.snapshot().sequence;f.engine.subscribe(event=>delivery.post(event));
+ f.start(mandate);await f.until(s=>s.status==='completed');
+ // The initial view has not acknowledged: a fast new run must not leak its
+ // packet, score or disclosures into that older view, even within 250 ms.
+ assert.equal(received[0].kind,'joined');assert.ok(received.slice(1).every(event=>event.kind==='discoveries'&&!event.state.run));received.length=0;
+ delivery.acknowledge(initial);assert.equal(received.length,1);
+ const caughtUp=received[0];assert.equal(caughtUp.kind,'joined');if(caughtUp.kind!=='joined')return;
+ assert.equal(caughtUp.snapshot.run,f.engine.snapshot().run);assert.equal(caughtUp.snapshot.status,'completed');assert.ok(caughtUp.packet);assert.equal(caughtUp.folios.length,Number(mandate));assert.equal(caughtUp.score.current?.id,caughtUp.snapshot.run);
+ delivery.acknowledge(caughtUp.snapshot.sequence);delivery.flush();assert.equal(received.length,1);assert.equal(f.requests.length,1);
+});
+test('even an immediately responsive presenter sees a new run before its incremental evidence',async()=>{
+ const f=fixture({hovering:false,companions:false});let run:string|undefined;const packets:string[]=[];
+ const delivery=new LiveOfficeDelivery(event=>{
+  if(event.kind==='joined'||event.kind==='snapshot'){run=event.snapshot.run;delivery.acknowledge(event.snapshot.sequence);}
+  if(event.kind==='packet'||event.kind==='disclosed'){assert.equal(event.run,run);if(event.kind==='packet')packets.push(run!);}
+  if(event.kind==='score')assert.equal(event.state.current?.id,run);
+ },()=>f.engine.joined());delivery.visible=true;delivery.synchronize();f.engine.subscribe(event=>delivery.post(event));
+ f.start('15');await f.until(s=>s.status==='completed');f.start('0');await f.until(s=>s.status==='completed');assert.equal(new Set(packets).size,2);
+});
+test('stale acknowledgements cannot release a slow view or duplicate its catch-up disclosures',async()=>{
+ const f=fixture({hovering:false,companions:false}),received:LiveOfficeReply[]=[];let now=1000;
+ const delivery=new LiveOfficeDelivery(event=>received.push(structuredClone(event)),()=>f.engine.joined(),()=>now);delivery.visible=true;
+ f.start('100');delivery.synchronize();const sequence=f.engine.snapshot().sequence;f.engine.subscribe(event=>delivery.post(event));now+=300;
+ await f.until(s=>s.status==='completed');delivery.acknowledge(sequence-1);delivery.flush();assert.equal(received.length,1);
+ delivery.acknowledge(sequence);assert.equal(received.length,2);const caughtUp=received[1];assert.equal(caughtUp.kind,'joined');if(caughtUp.kind!=='joined')return;
+ assert.equal(caughtUp.folios.length,100);assert.equal(new Set(caughtUp.folios.map(f=>f.ordinal)).size,100);
+ delivery.acknowledge(sequence);delivery.acknowledge(caughtUp.snapshot.sequence);delivery.flush();assert.equal(received.length,2);
 });
 for(const kind of ['heist','flight','race'] as const)test(`${kind} naturally completes without a view or paint acknowledgement`,async()=>{
  const f=fixture({[kind==='heist'?'heists':kind==='flight'?'flights':'races']:true});f.start();await f.until(s=>!!s[kind]);const first=f.engine.snapshot()[kind]!;const through=f.engine.snapshot().through;

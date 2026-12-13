@@ -49,6 +49,17 @@ test('streamed companions are bounded and do not pull a reader down older encoun
  const scroller=page.locator('#companion-scroll');await scroller.evaluate(el=>{el.scrollTop=0;el.dispatchEvent(new Event('scroll'));});const top=await scroller.evaluate(el=>el.scrollTop);await expect(page.locator('#companion-latest')).toBeVisible();expect(await scroller.evaluate(el=>el.scrollTop)).toBe(top);await demoAction(page,'click','#companion-latest');await expect(page.locator('#companion-latest')).toBeHidden();await demoAction(page,'click','#stop-reading');
 });
 
+test('background catch-up retains a companion reader and resumes at the latest encounter on request',async({page})=>{
+ await page.goto('/demo/');await demoAction(page,'fill','#limit','100');await demoAction(page,'selectOption','#display-speed','225');await demoAction(page,'click','#run-button');await watch(page,'companions');await expect.poll(()=>page.locator('#companion-list li').count()).toBeGreaterThan(7);
+ const reader=page.locator('#companion-list button').first();await reader.focus();const label=await reader.textContent(),rows=await page.locator('#companion-list').textContent();
+ const visibility=async(hidden:boolean)=>page.evaluate(hidden=>{Object.defineProperty(document,'hidden',{value:hidden,configurable:true});document.dispatchEvent(new Event('visibilitychange'));},hidden);
+ const lines=async()=>(await page.locator('#output').textContent())!.trim().split('\n').length;
+ await visibility(true);let held:number;
+ try{held=await lines();await expect.poll(async()=>Number(await page.locator('body').getAttribute('data-live-through'))).toBeGreaterThan(held+5);}finally{await visibility(false);}
+ await expect.poll(lines).toBeGreaterThan(held!+5);await expect(reader).toBeFocused();expect(await reader.textContent()).toBe(label);expect(await page.locator('#companion-list').textContent()).toBe(rows);await expect(page.locator('#companion-latest')).toBeVisible();
+ await demoAction(page,'click','#companion-latest');await expect(page.locator('#companion-latest')).toBeHidden();expect(await page.locator('#companion-list').textContent()).not.toBe(rows);await demoAction(page,'click','#stop-reading');
+});
+
 test('the API charter executes both strategies with exact decimal controls',async({page})=>{
  await page.goto('/api/');const card=page.locator('#operation-inspectCompanionWindow');await card.locator('summary').first().click();await card.getByRole('combobox',{name:'Assignment authority'}).selectOption('ordinal-constellation-v1');await card.getByRole('button',{name:'Send GET request to /companions/window'}).click();await expect(card.getByRole('status')).toContainText('HTTP 200');await expect(card.getByRole('region',{name:'GET /companions/window response'})).toContainText('"strategy":"ordinal-constellation-v1"');await card.getByLabel('Mandate seed (optional)').fill('9007199254740993');await card.getByRole('button',{name:'Send GET request to /companions/window'}).click();await expect(card.getByRole('region',{name:'GET /companions/window response'})).toContainText('"mandateSeed":"9007199254740993"');
 });

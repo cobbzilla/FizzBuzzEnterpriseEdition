@@ -54,6 +54,9 @@ Same-run catch-up preserves the visitor's selected recorded paper and its
 original evidence, including papers older than the worker's retained window.
 Chronicle inspections, reading positions and follow preferences also remain local
 to the view during catch-up; previously rendered prose retains its wording.
+Companion readers retain their focused encounter and choose when to follow newer
+arrivals. New-run evidence waits for its run identity; a coalesced completed run
+installs its packet before describing completion, including cached zero mandates.
 The default display releases its scene and graphics context when its browser
 tab is hidden, then rebuilds from current state when visible again. A new tour
 tab allocates its Facilities scene only; it does not also create an unseen

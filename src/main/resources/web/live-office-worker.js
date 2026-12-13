@@ -3202,6 +3202,66 @@
     }
   };
 
+  // web/live-office-delivery.ts
+  var LiveOfficeDelivery = class {
+    visible = false;
+    awaiting = false;
+    sequence;
+    run;
+    dirty = false;
+    pending;
+    sentAt = 0;
+    send;
+    joined;
+    now;
+    constructor(send, joined, now = Date.now) {
+      this.send = send;
+      this.joined = joined;
+      this.now = now;
+    }
+    post(message) {
+      if (message.kind === "score" || message.kind === "packet" || message.kind === "disclosed" || message.kind === "discoveries") {
+        const run = message.kind === "score" ? message.state.current?.id : message.kind === "discoveries" ? message.state.run ?? this.run : message.run;
+        if (this.dirty || run !== this.run || !this.visible || this.awaiting && this.now() - this.sentAt > 250) {
+          this.dirty = true;
+          return;
+        }
+      }
+      if (message.kind === "snapshot") {
+        if (this.dirty && !this.awaiting && this.visible) {
+          this.synchronize();
+          return;
+        }
+        if (this.awaiting || !this.visible && this.now() - this.sentAt < 1e3) {
+          this.pending = message;
+          return;
+        }
+      }
+      if (message.kind === "snapshot" || message.kind === "joined") {
+        this.awaiting = true;
+        this.sequence = message.snapshot.sequence;
+        this.run = message.snapshot.run;
+        this.sentAt = this.now();
+        this.pending = void 0;
+      }
+      this.send(message);
+    }
+    synchronize() {
+      this.dirty = false;
+      this.post(this.joined());
+    }
+    acknowledge(sequence) {
+      if (sequence !== this.sequence) return;
+      this.awaiting = false;
+      this.flush();
+    }
+    flush() {
+      if (this.awaiting) return;
+      if (this.dirty && this.visible) this.synchronize();
+      else if (this.pending) this.post(this.pending);
+    }
+  };
+
   // web/live-office-protocol.ts
   var liveOfficeProtocol = 1;
 
@@ -3214,35 +3274,7 @@
   var audio;
   var publisher;
   function post(client, message) {
-    if (["score", "packet", "disclosed", "discoveries"].includes(message.kind) && (!client.visible || client.awaiting && Date.now() - (client.sentAt || 0) > 250)) {
-      client.resync = true;
-      return;
-    }
-    if (message.kind === "snapshot") {
-      if (client.resync && !client.awaiting && client.visible) {
-        resync(client);
-        return;
-      }
-      if (client.awaiting || !client.visible && Date.now() - (client.sentAt || 0) < 1e3) {
-        client.pendingSnapshot = message;
-        return;
-      }
-    }
-    if (message.kind === "snapshot" || message.kind === "joined") {
-      client.awaiting = true;
-      client.sentSequence = message.snapshot.sequence;
-      client.sentAt = Date.now();
-      client.pendingSnapshot = void 0;
-    }
-    try {
-      client.port.postMessage(message);
-    } catch {
-      clients.delete(client);
-    }
-  }
-  function resync(client) {
-    client.resync = false;
-    post(client, engine.joined());
+    client.delivery.post(message);
   }
   function election() {
     const previousAudio = audio, previousPublisher = publisher;
@@ -3253,7 +3285,15 @@
     if (audio !== previousAudio || publisher !== previousPublisher) for (const c of clients) post(c, { kind: "presenter", audio: c === audio, publisher: c === publisher });
   }
   self.onconnect = (event) => {
-    const client = { port: event.ports[0], visible: false, eligible: false, focused: false, last: Date.now(), ready: false };
+    const port = event.ports[0];
+    const delivery = new LiveOfficeDelivery((message) => {
+      try {
+        port.postMessage(message);
+      } catch {
+        clients.delete(client);
+      }
+    }, () => engine.joined());
+    const client = { port, delivery, visible: false, eligible: false, focused: false, last: Date.now(), ready: false };
     clients.add(client);
     client.port.start();
     client.port.onmessage = async (event2) => {
@@ -3306,8 +3346,7 @@
               engine.tick(performance.now());
               for (const c of clients) {
                 if (Date.now() - c.last > 45e3) clients.delete(c);
-                else if (c.resync && c.visible && !c.awaiting) resync(c);
-                else if (c.pendingSnapshot && !c.awaiting) post(c, c.pendingSnapshot);
+                else c.delivery.flush();
               }
               engine.incidents.designEditing = [...clients].some((c) => c.editing);
               election();
@@ -3333,17 +3372,15 @@
           }
           engine.command(message.command);
         } else if (message.kind === "ack") {
-          if (message.sequence !== client.sentSequence) return;
-          client.awaiting = false;
-          if (client.resync && client.visible) resync(client);
-          else if (client.pendingSnapshot) post(client, client.pendingSnapshot);
+          delivery.acknowledge(message.sequence);
         } else if (message.kind === "presence") {
           if (!clients.has(client)) {
             clients.add(client);
-            resync(client);
+            delivery.synchronize();
           }
           Object.assign(client, { visible: message.visible, eligible: message.eligible, focused: message.focused, presenting: message.presenting });
-          if (client.resync && client.visible && !client.awaiting) resync(client);
+          delivery.visible = message.visible;
+          delivery.flush();
           election();
         } else if (message.kind === "detach") {
           clients.delete(client);

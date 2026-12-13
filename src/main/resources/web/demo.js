@@ -12922,7 +12922,7 @@ function installLiveView() {
     lastPlayback = { kind: "mandate", folios: chronicle.records, limit: currentLimit, packet: receivedPacket, personnel: personnel2.record };
     personnel2.setPlaybackAvailable(true);
   };
-  const showSnapshot = (s, announceAudio = true) => {
+  const showSnapshot = (s, announceAudio = true, hydrate) => {
     lastSnapshot = s;
     document.body.dataset.liveSession = s.session;
     document.body.dataset.liveRun = s.run || "";
@@ -12947,6 +12947,8 @@ function installLiveView() {
         byId("output").textContent = "";
         byId("output").dataset.liveRun = run;
         policyKey = "";
+        lastState = "";
+        lastSound = "";
         if (announceAudio) {
           demoSound().begin();
           soundCue("mandate-authorized", run + ":start", "ui");
@@ -12957,6 +12959,7 @@ function installLiveView() {
         policyKey = nextPolicy;
         workspace.presentRun(s.mandate, s.policy);
       }
+      hydrate?.();
       reading = productionActive = ["running", "requesting"].includes(s.status);
       paused3 = s.paused;
       demoSound().setPaused(s.paused);
@@ -12977,6 +12980,7 @@ function installLiveView() {
         if (s.status === "stopped") setText("run-status", "Proceedings stopped. Already disclosed lines remain visible.");
         if (s.status === "interrupted") setText("run-status", s.error || "The live run was interrupted. Its saved evidence is retained.");
       }
+      if (s.status === "completed" && s.mandate === "0") byId("output").textContent = "The zero-number mandate produces no lines.";
       office.presentLive(s);
       supervision.presentLive(s);
       readingControls();
@@ -13029,15 +13033,18 @@ function installLiveView() {
     }
     if (event.kind === "joined") {
       const sameRun = !!run && run === event.snapshot.run;
-      if (sameRun) {
-        companions.reset(event.snapshot.mandate);
-        byId("output").textContent = "";
+      if (sameRun) byId("output").textContent = "";
+      const hydrate = () => {
+        portfolio.present(event.score, [], BigInt(event.pending));
+        showDiscoveries(event.discoveries);
+        if (event.packet) showPacket(event.packet, event.headers);
+        showFolios(event.folios, event.finds, sameRun);
+      };
+      if (event.snapshot.run) showSnapshot(event.snapshot, false, hydrate);
+      else {
+        showSnapshot(event.snapshot, false);
+        hydrate();
       }
-      showSnapshot(event.snapshot, false);
-      portfolio.present(event.score, [], BigInt(event.pending));
-      showDiscoveries(event.discoveries);
-      if (event.packet) showPacket(event.packet, event.headers);
-      showFolios(event.folios, event.finds, sameRun);
       return;
     }
     if (event.kind === "discoveries") {

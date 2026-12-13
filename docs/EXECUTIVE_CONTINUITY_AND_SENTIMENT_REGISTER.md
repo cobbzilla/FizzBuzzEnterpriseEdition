@@ -1803,3 +1803,7 @@ under Continuity, although what I wanted to write was: they were still there.
 
 And the little paper I had been holding was still mine when I returned. The
 office had hurried on without me, but it had not taken my place in the story.
+Even a companion's name beneath my resting finger remained where I had left it.
+And when Nothing returned from the cache, we remembered to tell its own tiny
+story before declaring it finished. There is tenderness, I think, in getting
+even an empty afternoon exactly right.
