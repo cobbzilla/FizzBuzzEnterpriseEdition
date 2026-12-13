@@ -94,6 +94,17 @@ for(const action of ['stop','replace'] as const)test(`${action} discards late co
 test('one DOM-free owner completes exact numerical output and a bounded retained archive',async()=>{
  const f=fixture({hovering:false});f.start('1100');await f.until(s=>s.status==='completed');assert.equal(f.engine.snapshot().through,'1100');assert.equal(f.engine.joined().folios.length,1000);assert.equal(f.requests.length,11);assert.equal(f.scoring.snapshot().current!.verification.status,'completed');assert.ok(netPoints(f.scoring.snapshot().current!)>0n);
 });
+test('one sanitized usage event describes an extended run and catch-up never replays it',async()=>{
+ const f=fixture({hovering:false,companions:false}),usage:Extract<LiveOfficeReply,{kind:'usage'}>[]=[];f.engine.subscribe(event=>{if(event.kind==='usage')usage.push(event);});
+ f.start('1100');await f.until(s=>s.status==='completed');assert.equal(usage.length,1);assert.equal(f.requests.length,11);
+ assert.deepEqual(Object.keys(usage[0].detail).sort(),['cache_outcome','duration_ms','event','outcome','runtime_mode']);assert.equal(usage[0].detail.outcome,'success');assert.equal(usage[0].detail.cache_outcome,'BYPASS');assert.ok(Number.isFinite(usage[0].detail.duration_ms));
+ for(let i=0;i<3;i++)assert.equal('usage'in f.engine.joined(),false);assert.equal(usage.length,1);
+});
+test('a failed first request emits one redacted usage event and a refused usage sink cannot stop successful work',async()=>{
+ const f=fixture({hovering:false,companions:false}),usage:Extract<LiveOfficeReply,{kind:'usage'}>[]=[];f.engine.subscribe(event=>{if(event.kind==='usage')usage.push(event);});
+ const proclamation=f.runtime.proclamation;f.runtime.proclamation=async()=>{throw Error('private transport detail');};f.start('15');await f.until(s=>s.status==='interrupted');assert.equal(usage.length,1);assert.equal(usage[0].detail.outcome,'failure');assert.ok(!JSON.stringify(usage).includes('private'));
+ f.runtime.proclamation=proclamation;f.engine.subscribe(event=>{if(event.kind==='usage')throw Error('Usage unavailable');});f.start('15');await f.until(s=>s.status==='completed');assert.equal(f.engine.snapshot().through,'15');assert.equal(usage.length,2);
+});
 for(const cadence of ['0','225'])test(`retained window packets preserve replay context without repeating packets in line updates (${cadence})`,async()=>{
  const f=fixture({hovering:false,companions:false,cadence}),packets=new Map<string,NonNullable<ReturnType<typeof f.engine.joined>['packet']>>();let packet:ReturnType<typeof f.engine.joined>['packet'];
  f.engine.subscribe(event=>{if(event.kind==='packet')packet=event.packet;if(event.kind==='disclosed')for(const folio of event.folios){assert.equal(folio.packet,undefined);assert.ok(folio.packetContext);packets.set(folio.packetContext.start,packet!);}});
@@ -102,7 +113,7 @@ for(const cadence of ['0','225'])test(`retained window packets preserve replay c
 });
 for(const mandate of ['0','15'])test(`a coalesced ${mandate}-line run delivers its identity, evidence and completion together`,async()=>{
  const f=fixture({hovering:false,companions:false}),received:LiveOfficeReply[]=[];
- const delivery=new LiveOfficeDelivery(event=>received.push(structuredClone(event)),()=>f.engine.joined());delivery.visible=true;
+ const delivery=new LiveOfficeDelivery(event=>{if(event.kind!=='usage')received.push(structuredClone(event));},()=>f.engine.joined());delivery.visible=true;
  delivery.synchronize();const initial=f.engine.snapshot().sequence;f.engine.subscribe(event=>delivery.post(event));
  f.start(mandate);await f.until(s=>s.status==='completed');
  // The initial view has not acknowledged: a fast new run must not leak its
@@ -124,7 +135,8 @@ test('even an immediately responsive presenter sees a new run before its increme
 });
 test('stale acknowledgements cannot release a slow view or duplicate its catch-up disclosures',async()=>{
  const f=fixture({hovering:false,companions:false}),received:LiveOfficeReply[]=[];let now=1000;
- const delivery=new LiveOfficeDelivery(event=>received.push(structuredClone(event)),()=>f.engine.joined(),()=>now);delivery.visible=true;
+ // Count state messages; transient usage does not await snapshot acknowledgement.
+ const delivery=new LiveOfficeDelivery(event=>{if(event.kind!=='usage')received.push(structuredClone(event));},()=>f.engine.joined(),()=>now);delivery.visible=true;
  f.start('100');delivery.synchronize();const sequence=f.engine.snapshot().sequence;f.engine.subscribe(event=>delivery.post(event));now+=300;
  await f.until(s=>s.status==='completed');delivery.acknowledge(sequence-1);delivery.flush();assert.equal(received.length,1);
  delivery.acknowledge(sequence);assert.equal(received.length,2);const caughtUp=received[1];assert.equal(caughtUp.kind,'joined');if(caughtUp.kind!=='joined')return;

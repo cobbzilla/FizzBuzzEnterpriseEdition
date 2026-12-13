@@ -2811,6 +2811,12 @@
     emit(event) {
       for (const listener of this.listeners) listener(event);
     }
+    usage(detail) {
+      try {
+        this.emit({ kind: "usage", detail });
+      } catch {
+      }
+    }
     snapshot() {
       return { protocol: 1, session: this.session, sequence: this.sequence, run: this.runId, mandate: this.mandate, through: this.through, status: this.status, paused: this.paused, policy: this.policy, cue: this.cue, stepIndex: this.stepIndex, stepCount: this.stepCount, observed: this.observed, error: this.error, heist: this.heist.snapshot, flight: this.flight.snapshot, race: this.race.snapshot, heistRecords: this.heist.records, flightRecords: this.flight.records, raceRecords: this.race.records, layout: this.estate.current, relocation: this.estate.relocation, design: this.design };
     }
@@ -2980,12 +2986,20 @@
       do {
         if (!await this.unheld(generation)) return;
         const count = stream ? Number(limit - start + 1n < 100n ? limit - start + 1n : 100n) : Number(limit), began = performance.now();
-        const answer = await this.runtime.proclamation(stream ? `/fizzbuzz/window?start=${start}&count=${count}` : `/fizzbuzz?limit=${limit}`);
-        const packet = await readProclamation(answer);
+        const runtime_mode = this.policy.runtime === "server" ? "server" : "browser";
+        let answer, packet, lines;
+        try {
+          answer = await this.runtime.proclamation(stream ? `/fizzbuzz/window?start=${start}&count=${count}` : `/fizzbuzz?limit=${limit}`);
+          packet = await readProclamation(answer);
+          if (!answer.ok) throw Error(`Proclamation desk returned ${answer.status}. No second request was submitted.`);
+          lines = packet.text ? packet.text.trimEnd().split(/\r?\n/) : [];
+          if (lines.length !== count) throw Error("The response did not contain the authorized number of lines.");
+        } catch (error) {
+          if (start === 1n) this.usage({ event: "slopbuzz_demo_run", outcome: "failure", runtime_mode, duration_ms: performance.now() - began });
+          throw error;
+        }
+        if (start === 1n) this.usage({ event: "slopbuzz_demo_run", outcome: "success", runtime_mode, duration_ms: performance.now() - began, cache_outcome: stream ? "BYPASS" : packet.cache });
         if (!this.current(generation)) return;
-        if (!answer.ok) throw Error(`Proclamation desk returned ${answer.status}. No second request was submitted.`);
-        const lines = packet.text ? packet.text.trimEnd().split(/\r?\n/) : [];
-        if (lines.length !== count) throw Error("The response did not contain the authorized number of lines.");
         if (!await this.unheld(generation)) return;
         this.packet = packet;
         this.headers = Object.fromEntries(answer.headers);
@@ -3363,6 +3377,10 @@
             engine = new LiveOfficeEngine(crypto.randomUUID(), runtime, scoring, layout, new LiveDiscoveryLedger(storage), design);
             let persistedAt = 0;
             engine.subscribe((event3) => {
+              if (event3.kind === "usage") {
+                if (publisher?.ready) post(publisher, event3);
+                return;
+              }
               for (const c of clients) if (c.ready) post(c, event3);
               if (event3.kind === "snapshot" && (Date.now() - persistedAt > 1e3 || !["running", "requesting"].includes(event3.snapshot.status))) {
                 persistedAt = Date.now();

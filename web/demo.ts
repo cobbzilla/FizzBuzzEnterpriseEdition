@@ -479,6 +479,7 @@ function installLiveView(){
  const publisher=()=>{document.body.dataset.liveAudio=String(connection.audio);document.body.dataset.livePublisher=String(connection.publisher);highScoreDesk().publicationAuthority(()=>connection.publisher);if(connection.publisher)try{const state=portfolio.snapshot();localStorage.setItem(scoringStorageKey,JSON.stringify({current:state.current,saved:state.saved}));localStorage.setItem(cabinetStorageKey,JSON.stringify(state.cabinet));}catch{}if(latestDiscoveries)showDiscoveries(latestDiscoveries);document.dispatchEvent(new Event('live-audio-change'));};
  publisher();
  connection.subscribe(event=>{
+  if(event.kind==='usage'){trackUsage(event.detail);return;}
   if(event.kind==='presenter'){publisher();return;}
   if(event.kind==='joined'){
    // Rebuild the output window on same-run catch-up, while preserving each

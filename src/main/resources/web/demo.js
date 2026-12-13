@@ -13044,6 +13044,10 @@ function installLiveView() {
   };
   publisher();
   connection.subscribe((event) => {
+    if (event.kind === "usage") {
+      trackUsage(event.detail);
+      return;
+    }
     if (event.kind === "presenter") {
       publisher();
       return;

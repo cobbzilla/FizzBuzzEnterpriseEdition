@@ -12,6 +12,7 @@ import type {ScoringState} from './scoring-service.ts';
 import type {PointsEvent} from './scoring-feedback.ts';
 import type {Discovery} from './discovery-model.ts';
 import type {PresentationPolicy} from './demo-workspace-model.ts';
+import type {Usage} from './telemetry.ts';
 
 export const liveOfficeProtocol=1;
 export interface LiveOfficePolicy extends PresentationPolicy {runtime:string;engine:string}
@@ -34,6 +35,7 @@ export type LiveOfficeAction=
  |{kind:'inspect';category:'biography'|'evidence'|'department'|'curiosity';identity:string};
 export interface LiveOfficeCommand {id:string;session:string;run?:string;action:LiveOfficeAction}
 export type LiveOfficeEvent=
+ |{kind:'usage';detail:Usage}
  |{kind:'discoveries';state:LiveDiscoveries}
  |{kind:'snapshot';snapshot:LiveOfficeSnapshot}
  |{kind:'score';state:ScoringState;points:PointsEvent[];pending:string}

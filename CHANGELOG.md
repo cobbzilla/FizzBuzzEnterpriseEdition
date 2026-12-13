@@ -32,6 +32,8 @@ Preserved provisional-companion departure ceremonies when shared mandates are
 replaced, while completed appointments retain their original register entries.
 Transferred in-run security rehearsals to shared incident custody, retaining
 unscored stand-ins and synchronized cancellation on Stop or mandate replacement.
+Retained sanitized usage reporting through one presenter without duplication
+on attachment, catch-up or ownership handoff.
 
 ## 2026-12-08 — `slopbuzz-visual-decorating-studio`
 

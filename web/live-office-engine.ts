@@ -18,6 +18,7 @@ import type {Discovery} from './discovery-model.ts';
 import type {OfficeDesign} from './office-design-model.ts';
 import type {LiveOfficeCommand,LiveOfficeEvent,LiveOfficePolicy,LiveOfficeSnapshot} from './live-office-protocol.ts';
 import type {PointsEvent} from './scoring-feedback.ts';
+import type {Usage} from './telemetry.ts';
 
 export interface LiveRuntime extends RuntimeClient {proclamation(path:string):Promise<Response>}
 export const defaultLivePolicy:LiveOfficePolicy={cadence:'800',companions:true,authority:'factor-resonance-v1',roll:false,hovering:true,heists:true,flights:true,races:true,runtime:'browser',engine:'auto'};
@@ -49,6 +50,7 @@ export class LiveOfficeEngine {
  }
  subscribe(listener:(event:LiveOfficeEvent)=>void){this.listeners.add(listener);return()=>this.listeners.delete(listener);}
  private emit(event:LiveOfficeEvent){for(const listener of this.listeners)listener(event);}
+ private usage(detail:Usage){try{this.emit({kind:'usage',detail});}catch{/* Usage delivery cannot interrupt numerical work. */}}
  snapshot():LiveOfficeSnapshot{return {protocol:1,session:this.session,sequence:this.sequence,run:this.runId,mandate:this.mandate,through:this.through,status:this.status,paused:this.paused,policy:this.policy,cue:this.cue,stepIndex:this.stepIndex,stepCount:this.stepCount,observed:this.observed,error:this.error,heist:this.heist.snapshot,flight:this.flight.snapshot,race:this.race.snapshot,heistRecords:this.heist.records,flightRecords:this.flight.records,raceRecords:this.race.records,layout:this.estate.current,relocation:this.estate.relocation,design:this.design};}
  joined():Extract<LiveOfficeEvent,{kind:'joined'}>{return {kind:'joined',snapshot:this.snapshot(),score:this.scoring.snapshot(),pending:String(this.scoring.pendingPoints),discoveries:this.discoveries.snapshot(),folios:this.folios,finds:this.finds,packet:this.packet,headers:this.headers};}
  private publish(){this.sequence++;this.emit({kind:'snapshot',snapshot:this.snapshot()});}
@@ -120,10 +122,15 @@ export class LiveOfficeEngine {
   do{
    if(!await this.unheld(generation))return;
    const count=stream?Number(limit-start+1n<100n?limit-start+1n:100n):Number(limit),began=performance.now();
-   const answer=await this.runtime.proclamation(stream?`/fizzbuzz/window?start=${start}&count=${count}`:`/fizzbuzz?limit=${limit}`);
-   const packet=await readProclamation(answer);if(!this.current(generation))return;
-   if(!answer.ok)throw Error(`Proclamation desk returned ${answer.status}. No second request was submitted.`);
-   const lines=packet.text?packet.text.trimEnd().split(/\r?\n/):[];if(lines.length!==count)throw Error('The response did not contain the authorized number of lines.');
+   const runtime_mode=this.policy.runtime==='server'?'server':'browser';let answer:Response,packet:ExecutionPacket,lines:string[];
+   try{
+    answer=await this.runtime.proclamation(stream?`/fizzbuzz/window?start=${start}&count=${count}`:`/fizzbuzz?limit=${limit}`);
+    packet=await readProclamation(answer);
+    if(!answer.ok)throw Error(`Proclamation desk returned ${answer.status}. No second request was submitted.`);
+    lines=packet.text?packet.text.trimEnd().split(/\r?\n/):[];if(lines.length!==count)throw Error('The response did not contain the authorized number of lines.');
+   }catch(error){if(start===1n)this.usage({event:'slopbuzz_demo_run',outcome:'failure',runtime_mode,duration_ms:performance.now()-began});throw error;}
+   if(start===1n)this.usage({event:'slopbuzz_demo_run',outcome:'success',runtime_mode,duration_ms:performance.now()-began,cache_outcome:stream?'BYPASS':packet.cache});
+   if(!this.current(generation))return;
    if(!await this.unheld(generation))return;
    this.packet=packet;this.headers=Object.fromEntries(answer.headers);this.status='running';
    this.scoring.receive(scoringEvidence(packet.work,String(start),lines.length,this.mandate));

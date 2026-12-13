@@ -81,6 +81,9 @@ overlapping one-shot mixer. One view publishes score receipts and presents
 leaderboard invitations; the existing run/revision protocol also protects
 publication during a presenter handoff. Views display scoring receipts without
 locally inferring that an attached run was interrupted.
+The elected publisher also relays the existing sanitized usage event once per
+run. Attaching, catching up or handing off presenters does not replay usage,
+and a refused analytics delivery cannot interrupt numerical work.
 
 ## Persistence and limits
 

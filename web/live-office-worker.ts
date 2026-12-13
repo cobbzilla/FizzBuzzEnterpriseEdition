@@ -47,7 +47,13 @@ self.onconnect=event=>{
      let layout=foundingEstate,design:OfficeDesign|undefined;
      try{const saved=JSON.parse(storage.getItem('session')||'null');if(saved){layout=parseLayoutToken(layoutToken(saved.layout));if(saved.design)design=readDesign(saved.design);}}catch{}
      engine=new LiveOfficeEngine(crypto.randomUUID(),runtime,scoring,layout,new LiveDiscoveryLedger(storage),design);
-     let persistedAt=0;engine.subscribe(event=>{for(const c of clients)if(c.ready)post(c,event);if(event.kind==='snapshot'&&(Date.now()-persistedAt>1000||!['running','requesting'].includes(event.snapshot.status))){persistedAt=Date.now();storage.setItem('session',JSON.stringify(event.snapshot));}});
+     let persistedAt=0;engine.subscribe(event=>{
+      // A run has one usage event even when several pages present it. Usage is
+      // transient and is never included in an attachment or catch-up archive.
+      if(event.kind==='usage'){if(publisher?.ready)post(publisher,event);return;}
+      for(const c of clients)if(c.ready)post(c,event);
+      if(event.kind==='snapshot'&&(Date.now()-persistedAt>1000||!['running','requesting'].includes(event.snapshot.status))){persistedAt=Date.now();storage.setItem('session',JSON.stringify(event.snapshot));}
+     });
      setInterval(()=>{engine!.tick(performance.now());for(const c of clients){if(Date.now()-c.last>45000)clients.delete(c);else c.delivery.flush();}engine!.incidents.designEditing=[...clients].some(c=>c.editing);election();},50);
     })();
     await initializing;

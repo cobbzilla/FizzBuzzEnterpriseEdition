@@ -2,6 +2,18 @@ import {demoControl,demoAction} from './demo-controls';
 import {test,expect} from '@playwright/test';
 test.use({serviceWorkers:'block',userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'});
 import {gunzipSync} from 'node:zlib';
+import {demoNavigator} from '../scripts/demo-navigation';
+import type {Usage} from '../web/telemetry';
+test('shared views emit one usage event per run without replay on attachment or presenter handoff',async({page,context})=>{
+ const events:Usage[]=[];await context.exposeBinding('recordSharedUsage',(_source,detail:Usage)=>{if(detail.event==='slopbuzz_demo_run')events.push(detail);});
+ await context.addInitScript(()=>{addEventListener('slopbuzz:usage',event=>{void(window as unknown as {recordSharedUsage:(detail:unknown)=>Promise<void>}).recordSharedUsage((event as CustomEvent).detail);});});
+ await page.goto('/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');const other=await context.newPage();
+ try{
+  await other.goto('/demo/');await expect(other.locator('#health-value')).toHaveText('LIVE');await demoNavigator(page).run('3');await expect.poll(()=>events.length).toBe(1);
+  const run=await page.locator('body').getAttribute('data-live-run');await other.reload();await expect(other.locator('body')).toHaveAttribute('data-live-run',run!);expect(events.length).toBe(1);
+  await page.close();await demoNavigator(other).run('15');await expect.poll(()=>events.length).toBe(2);expect(events.every(e=>e.outcome==='success')).toBe(true);
+ }finally{await other.close();}
+});
 test('cookieless traffic and explicit usage are sanitized and non-blocking',async({page})=>{
  await page.addInitScript(()=>{Object.defineProperty(navigator,'webdriver',{get:()=>false});Object.defineProperty(navigator,'userAgentData',{get:()=>undefined});});
  const direct:string[]=[];page.on('request',r=>{if(r.url().includes('posthog.com'))direct.push(r.url());});
