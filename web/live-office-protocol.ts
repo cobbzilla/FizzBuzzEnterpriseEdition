@@ -51,4 +51,4 @@ export type LiveOfficeMessage=
  |{kind:'presence';visible:boolean;eligible:boolean;focused:boolean;presenting:boolean}
  |{kind:'ack';sequence:number}
  |{kind:'detach'};
-export type LiveOfficeReply=LiveOfficeEvent|{kind:'ready';id:string;session:string;notice?:string}|{kind:'reply';id:string;result?:RuntimeReply;error?:string};
+export type LiveOfficeReply=LiveOfficeEvent|{kind:'hello';instance:string}|{kind:'ready';id:string;session:string;notice?:string}|{kind:'reply';id:string;result?:RuntimeReply;error?:string};

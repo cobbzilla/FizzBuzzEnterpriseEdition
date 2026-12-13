@@ -34,6 +34,9 @@ Transferred in-run security rehearsals to shared incident custody, retaining
 unscored stand-ins and synchronized cancellation on Stop or mandate replacement.
 Retained sanitized usage reporting through one presenter without duplication
 on attachment, catch-up or ownership handoff.
+Established worker-instance recognition and automatic view reconnection after
+browser-driven replacement, preserving completed receipts and explicitly marking
+interrupted operations without duplicating numerical submissions.
 
 ## 2026-12-08 — `slopbuzz-visual-decorating-studio`
 

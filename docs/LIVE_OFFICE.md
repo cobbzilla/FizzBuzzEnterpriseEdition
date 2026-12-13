@@ -93,6 +93,11 @@ session checkpoint. A presenter mirrors receipts for the existing browser
 registers. Closing every tab or the browser may terminate the worker. Saved
 receipts and the Java audit remain recoverable; the application does not promise
 execution while the browser is closed or the operating system is suspended.
+WebKit can also [replace a worker while another tab remains open](https://bugs.webkit.org/show_bug.cgi?id=318873).
+Each worker announces its identity so surviving views reconnect automatically.
+Saved completed or interrupted receipts remain inspectable and a new mandate can
+be authorized. Pending numerical requests are rejected with an unknown-outcome
+message and never replayed; a browser-terminated run is not silently restarted.
 
 Browsers that refuse SharedWorker retain single-tab playback and touring. The
 separate-tab action explains why it is unavailable. An older audit-runtime owner

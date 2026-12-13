@@ -41,6 +41,7 @@ export class LiveOfficeEngine {
  constructor(session:string,runtime:LiveRuntime,scoring:EnterpriseScoringService,layout:EstateLayout=foundingEstate,discoveries=new LiveDiscoveryLedger(),design?:OfficeDesign){
   this.discoveries=discoveries;this.session=session;this.runtime=runtime;this.scoring=scoring;
   const initial=scoring.snapshot();this.runId=initial.current?.id;this.through=initial.current?.verification.through||'0';this.mandate=initial.current?.verification.mandate||'15';this.design=design;
+  if(initial.current){const status=initial.current.status;this.status=status==='active'?'interrupted':status==='replaced'?'stopped':status;if(this.status==='interrupted')this.error='The browser ended the live session. Saved evidence is retained; no numerical operation was resubmitted.';}
   this.estate=new RelocationCoordinator(layout);this.evidence=new LiveCompanionEvidence(runtime);
   this.estate.subscribe(event=>{if(event.kind==='committed')this.race.relocated();});
   new OfficeScoringCore(scoring,this.flight,this.heist,this.race,this.estate);

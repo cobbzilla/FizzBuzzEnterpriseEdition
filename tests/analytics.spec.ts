@@ -5,15 +5,12 @@ import {gunzipSync} from 'node:zlib';
 import {demoNavigator} from '../scripts/demo-navigation';
 import type {Usage} from '../web/telemetry';
 test('shared views emit one usage event per run without replay on attachment or presenter handoff',async({page,context})=>{
- await context.exposeBinding('recordSharedChannel',(_source,detail:unknown)=>console.log('Live channel diagnostic',JSON.stringify(detail)));
- await context.addInitScript(()=>{const Native=SharedWorker;window.SharedWorker=class extends Native{constructor(url:string|URL,options?:string|WorkerOptions){super(url,options);this.port.addEventListener('message',event=>{if(event.data.kind==='channel-diagnostic')void(window as unknown as {recordSharedChannel:(detail:unknown)=>Promise<void>}).recordSharedChannel(event.data);});}};});
  const events:Usage[]=[];await context.exposeBinding('recordSharedUsage',(_source,detail:Usage)=>{if(detail.event==='slopbuzz_demo_run')events.push(detail);});
  await context.addInitScript(()=>{addEventListener('slopbuzz:usage',event=>{void(window as unknown as {recordSharedUsage:(detail:unknown)=>Promise<void>}).recordSharedUsage((event as CustomEvent).detail);});});
  await page.goto('/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');const other=await context.newPage();
  try{
   await other.goto('/demo/');await expect(other.locator('#health-value')).toHaveText('LIVE');await demoNavigator(page).run('3');await expect.poll(()=>events.length).toBe(1);
   const run=await page.locator('body').getAttribute('data-live-run');await other.reload();await expect(other.locator('body')).toHaveAttribute('data-live-run',run!);expect(events.length).toBe(1);
-  await other.evaluate(()=>document.querySelector('#run-form')!.addEventListener('submit',()=>{document.body.dataset.handoffSubmit='true';}));
   await page.close();await demoNavigator(other).run('15');await expect.poll(()=>events.length).toBe(2);expect(events.every(e=>e.outcome==='success')).toBe(true);
  }catch(error){console.log('Shared usage handoff diagnostic',await other.evaluate(()=>({status:document.querySelector('#run-status')?.textContent,body:{...document.body.dataset},limit:(document.querySelector('#limit') as HTMLInputElement)?.value,disabled:document.querySelector('#run-button')?.getAttribute('aria-disabled'),focused:document.hasFocus()})));throw error;
  }finally{await other.close();}

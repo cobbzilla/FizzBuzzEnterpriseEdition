@@ -30,8 +30,14 @@ function fixture(policy:Partial<LiveOfficePolicy>={}){
  const start=(mandate='120')=>command({kind:'start',mandate,policy:{...defaultLivePolicy,cadence:'0',heists:false,flights:false,races:false,...policy},layout:foundingEstate,design:originalDesign()});
  const tick=async(ms=100)=>{now+=ms;engine.tick(now);for(let i=0;i<12;i++)await Promise.resolve();};
  const until=async(predicate:(s:LiveOfficeSnapshot)=>boolean,max=12000)=>{for(let i=0;i<max&&!predicate(engine.snapshot());i++)await tick();assert.ok(predicate(engine.snapshot()),JSON.stringify({status:engine.snapshot().status,through:engine.snapshot().through,error:engine.snapshot().error}));};
- return {engine,scoring,runtime,requests,command,start,tick,until};
+ return {engine,scoring,runtime,requests,command,start,tick,until,storage};
 }
+for(const completed of [false,true])test(`a replacement owner retains a ${completed?'completed':'browser-interrupted'} receipt without restarting its mandate`,async()=>{
+ const f=fixture({hovering:false,companions:false,cadence:completed?'0':'225'});f.start('15');await f.until(s=>completed?s.status==='completed':s.through==='1');const before=f.scoring.snapshot().current!;
+ const scoring=new EnterpriseScoringService({getItem:key=>f.storage.get(key)||null,setItem:(key,value)=>{f.storage.set(key,value);}});
+ const replacement=new LiveOfficeEngine('replacement',f.runtime,scoring);replacement.tick(10000);await Promise.resolve();
+ assert.equal(replacement.snapshot().status,completed?'completed':'interrupted');assert.equal(replacement.snapshot().run,before.id);assert.equal(replacement.snapshot().through,before.verification.through);assert.equal(netPoints(scoring.snapshot().current!),netPoints(before));assert.equal(f.requests.length,1);
+});
 test('a shared rehearsal holds disclosure, respects Pause and finishes without points or appointments',async()=>{
  const f=fixture({hovering:false,companions:false,cadence:'225'});f.start('100');await f.until(s=>s.through==='1');
  const before=f.engine.joined();assert.equal(f.command({kind:'heist-rehearsal',actors:rehearsalCast}),true);

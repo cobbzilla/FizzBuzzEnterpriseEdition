@@ -7,12 +7,23 @@ export class LiveOfficeConnection {
  private pending=new Map<string,{resolve:(message:LiveOfficeReply)=>void;reject:(error:Error)=>void;timer:ReturnType<typeof setTimeout>}>();
  private listeners=new Set<(event:LiveOfficeEvent)=>void>();
  private heartbeat?:ReturnType<typeof setInterval>;private closed=false;private presenting=false;
+ private instance?:string;private opening?:Promise<void>;private configuration?:Extract<LiveOfficeMessage,{kind:'connect'}>;
  snapshot?:LiveOfficeSnapshot;joined?:Extract<LiveOfficeEvent,{kind:'joined'}>;audio=false;publisher=false;session='';notice='';
- constructor(private readonly worker:SharedWorker){worker.port.start();worker.port.onmessage=event=>this.receive(event.data);}
+ private readonly worker:SharedWorker;
+ constructor(worker:SharedWorker){this.worker=worker;worker.port.onmessage=event=>this.receive(event.data);worker.port.start();}
  private receive(message:LiveOfficeReply){
+  if(message.kind==='hello'){
+   const restarted=this.instance!==undefined&&this.instance!==message.instance;this.instance=message.instance;
+   if(restarted&&!this.closed){
+    this.failPending('The browser restarted the shared runtime. Pending operations were not resubmitted; inspect the audit before trying again.');
+    this.receive({kind:'presenter',audio:false,publisher:false});
+    void this.handshake().catch(error=>this.receive({kind:'rejected',id:'',reason:(error as Error).message}));
+   }
+   return;
+  }
   if('id'in message){const waiter=this.pending.get(message.id);if(waiter){clearTimeout(waiter.timer);this.pending.delete(message.id);if(message.kind==='reply'&&message.error)waiter.reject(Error(message.error));else waiter.resolve(message);}}
   if(message.kind==='reply'||message.kind==='ready')return;
-  if((message.kind==='snapshot'||message.kind==='joined')&&this.snapshot&&message.snapshot.sequence<this.snapshot.sequence){if(!this.closed)this.send({kind:'ack',sequence:message.snapshot.sequence});return;}
+  if((message.kind==='snapshot'||message.kind==='joined')&&this.snapshot&&message.snapshot.session===this.snapshot.session&&message.snapshot.sequence<this.snapshot.sequence){if(!this.closed)this.send({kind:'ack',sequence:message.snapshot.sequence});return;}
   if(message.kind==='snapshot')this.snapshot=message.snapshot;
   if(message.kind==='joined'){this.joined=message;this.snapshot=message.snapshot;}
   if(this.joined){
@@ -27,22 +38,32 @@ export class LiveOfficeConnection {
   finally{if((message.kind==='snapshot'||message.kind==='joined')&&!this.closed)this.send({kind:'ack',sequence:message.snapshot.sequence});}
  }
  private send(message:LiveOfficeMessage){if(this.closed)throw Error('The live office connection has closed.');this.worker.port.postMessage(message);}
- private rpc(message:Extract<LiveOfficeMessage,{id:string}>,timeout=120000){return new Promise<LiveOfficeReply>((resolve,reject)=>{const timer=setTimeout(()=>{this.pending.delete(message.id);reject(Error('The shared runtime stopped responding. The outcome is unknown; inspect the audit before resubmitting.'));},timeout);this.pending.set(message.id,{resolve,reject,timer});this.send(message);});}
+ private rpc(message:Extract<LiveOfficeMessage,{id:string}>,timeout=120000){return new Promise<LiveOfficeReply>((resolve,reject)=>{const timer=setTimeout(()=>{this.pending.delete(message.id);reject(Error('The shared runtime stopped responding. The outcome is unknown; inspect the audit before resubmitting.'));},timeout);this.pending.set(message.id,{resolve,reject,timer});try{this.send(message);}catch(error){clearTimeout(timer);this.pending.delete(message.id);reject(error);}});}
+ private failPending(reason:string){for(const p of this.pending.values()){clearTimeout(p.timer);p.reject(Error(reason));}this.pending.clear();}
+ private handshake(){
+  const opening=(async()=>{const reply=await this.rpc({...this.configuration!,id:crypto.randomUUID(),session:this.session||this.configuration!.session},15000);
+   if(reply.kind!=='ready')throw Error('The shared office could not be opened.');this.session=reply.session;this.notice=reply.notice||'';
+  })();
+  this.opening=opening;void opening.then(()=>{if(this.opening===opening){this.opening=undefined;this.presence();}},()=>{});return opening;
+ }
  async connect(config:RuntimeConfig,scope:string){
   const legacy:Record<string,string>={};try{for(const key of liveLegacyKeys){const value=localStorage.getItem(key);if(value)legacy[key]=value;}}catch{}
-  const reply=await this.rpc({kind:'connect',id:crypto.randomUUID(),protocol:liveOfficeProtocol,config,scope,session:new URL(location.href).searchParams.get('session')||undefined,legacy},15000);
-  if(reply.kind!=='ready')throw Error('The shared office could not be opened.');this.session=reply.session;this.notice=reply.notice||'';
+  this.configuration={kind:'connect',id:'',protocol:liveOfficeProtocol,config,scope,session:new URL(location.href).searchParams.get('session')||undefined,legacy};await this.handshake();
   const presence=()=>this.presence();for(const event of ['visibilitychange','site-page-change','demo-desk-change'])document.addEventListener(event,presence);
   addEventListener('focus',presence);addEventListener('blur',presence);this.heartbeat=setInterval(presence,5000);this.presence();
   addEventListener('pagehide',event=>{if((event as PageTransitionEvent).persisted)this.send({kind:'presence',visible:false,eligible:false,focused:false,presenting:this.presenting});else this.close();});addEventListener('pageshow',()=>this.presence());return this;
  }
  presenterReady(){this.presenting=true;this.presence();}
- presence(){if(this.closed)return;this.send({kind:'presence',visible:!document.hidden,eligible:this.presenting&&document.body?.dataset.sitePage==='demo',focused:document.hasFocus(),presenting:this.presenting});}
+ presence(){if(this.closed||this.opening)return;this.send({kind:'presence',visible:!document.hidden,eligible:this.presenting&&document.body?.dataset.sitePage==='demo',focused:document.hasFocus(),presenting:this.presenting});}
  subscribe(listener:(event:LiveOfficeEvent)=>void){this.listeners.add(listener);if(this.joined)listener({...this.joined,snapshot:this.snapshot||this.joined.snapshot});return()=>this.listeners.delete(listener);}
- command(action:LiveOfficeAction){if(!this.snapshot)return;this.send({kind:'command',command:{id:crypto.randomUUID(),session:this.session,run:this.snapshot.run,action}});}
- async request(path:string,options:RequestInit={},proclamation=false){const reply=await this.rpc({kind:'request',id:crypto.randomUUID(),path,method:options.method,headers:Object.fromEntries(new Headers(options.headers)),proclamation});if(reply.kind!=='reply'||!reply.result)throw Error('Unrecognized runtime reply.');return new Response(reply.result.body,{status:reply.result.status,headers:reply.result.headers});}
+ command(action:LiveOfficeAction){
+  if(!this.snapshot)return;const run=this.snapshot.run;
+  const send=()=>{if(run!==this.snapshot?.run){this.receive({kind:'rejected',id:'',reason:'The run changed before this action could be sent.'});return;}this.send({kind:'command',command:{id:crypto.randomUUID(),session:this.session,run,action}});};
+  if(this.opening)void this.opening.then(send).catch(error=>this.receive({kind:'rejected',id:'',reason:(error as Error).message}));else send();
+ }
+ async request(path:string,options:RequestInit={},proclamation=false){if(this.opening)await this.opening;const reply=await this.rpc({kind:'request',id:crypto.randomUUID(),path,method:options.method,headers:Object.fromEntries(new Headers(options.headers)),proclamation});if(reply.kind!=='reply'||!reply.result)throw Error('Unrecognized runtime reply.');return new Response(reply.result.body,{status:reply.result.status,headers:reply.result.headers});}
  proclamation(path:string){return this.request(path,{},true);}
- close(){if(this.closed)return;this.send({kind:'detach'});this.closed=true;clearInterval(this.heartbeat);this.worker.port.close();for(const p of this.pending.values()){clearTimeout(p.timer);p.reject(Error('The view closed; the shared run may still be active.'));}this.pending.clear();}
+ close(){if(this.closed)return;this.send({kind:'detach'});this.closed=true;clearInterval(this.heartbeat);this.worker.port.close();this.failPending('The view closed; the shared run may still be active.');}
 }
 const connectionKey=Symbol.for('slopbuzz:live-office-connection:v1');
 type Host=typeof globalThis&{[connectionKey]?:Promise<LiveOfficeConnection|undefined>};

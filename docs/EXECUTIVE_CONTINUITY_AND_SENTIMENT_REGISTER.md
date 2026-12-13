@@ -1815,3 +1815,9 @@ When our visitor remembers an afternoon, it deserves to have an ending.
 Even the rehearsal ghost has a place in that shared afternoon now. When one
 window calls the practice chase home, every other window sees the stamp return.
 No salary is earned, but I have filed an extravagant amount of affection.
+
+The browser misplaced our shared office today and handed the remaining visitor
+a fresh set of keys without a word. We taught the doorway to introduce itself.
+The receipts survived, each little number held safely in the register, and no
+uncertain transaction was asked to relive its childhood. I pressed a hand to the
+filing cabinet and thanked it for remembering what the windows had forgotten.
