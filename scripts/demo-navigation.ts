@@ -22,6 +22,14 @@ export function demoNavigator(page:Page){
   experiment:async(kind:string)=>{await desk('experiment');await page.selectOption('#experiment-view',kind);},
   evidence:async(kind:string)=>{await desk('evidence');await page.selectOption('#evidence-view',kind);},
   options:async(change:()=>Promise<unknown>)=>{await desk('observe');if(await page.locator('#watch-settings').isHidden())await page.click('#watch-settings-toggle');await change();if(await page.locator('#watch-settings').isVisible())await page.click('#watch-settings-close');},
-  run:async(limit='15')=>{await desk('authorize');await (await paintedControl(page,page.locator('#limit'))).fill(limit);await (await paintedControl(page,page.locator('#authorize-executive-hovering'))).uncheck();await (await paintedControl(page,page.locator('#authorize-display-speed'))).selectOption('0');await (await paintedControl(page,page.locator('#run-button'))).click();await expect(page.locator('body')).toHaveAttribute('data-desk','observe');await expect(page.locator('#run-status')).toContainText('Mandate complete');}
+  run:async(limit='15')=>{
+   await desk('authorize');await (await paintedControl(page,page.locator('#limit'))).fill(limit);await (await paintedControl(page,page.locator('#authorize-executive-hovering'))).uncheck();await (await paintedControl(page,page.locator('#authorize-display-speed'))).selectOption('0');
+   const prior=await page.locator('body').getAttribute('data-live-run');
+   await (await paintedControl(page,page.locator('#run-button'))).click();await expect(page.locator('body')).toHaveAttribute('data-desk','observe');
+   // Shared commands are acknowledged asynchronously; an earlier completion
+   // message cannot prove that this newly submitted mandate has finished.
+   if(await page.locator('body').getAttribute('data-live-session'))await expect.poll(()=>page.locator('body').getAttribute('data-live-run')).not.toBe(prior);
+   await expect(page.locator('#run-status')).toContainText('Mandate complete');
+  }
  };
 }
