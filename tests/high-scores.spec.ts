@@ -90,13 +90,14 @@ test('visiting the public register and returning preserves the active mandate an
 test('opening another tab cannot finalize or freeze the owner’s live high score',async({page,context})=>{
  const register=await mockRegister(page);await page.goto('/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');await run(page,'1000');await expect(page.locator('#high-scores-dialog')).toBeVisible();
  await page.locator('#high-scores-name').fill('Two Tab Clerk');await page.getByRole('button',{name:'Save name',exact:true}).click();await expect.poll(()=>register.receipts.length).toBeGreaterThan(0);await page.keyboard.press('Escape');
- await demoAction(page,'click','#pause-reading');await expect(page.locator('#pause-reading')).toHaveAttribute('aria-label','Resume run');await expect.poll(async()=>register.entry()?.score===String(netPoints(await current(page)))).toBe(true);const paused=await current(page);
+ await demoAction(page,'click','#pause-reading');await expect(page.locator('#pause-reading')).toHaveAttribute('aria-label','Resume run');let paused!:ScoringRun;
+ await expect.poll(async()=>{const receipt=await current(page);if(register.entry()?.score!==String(netPoints(receipt)))return false;paused=receipt;return true;}).toBe(true);
  const count=register.receipts.length,other=await context.newPage();
  try{
   await other.goto('/demo/');await expect(other.locator('#health-value')).toHaveText('LIVE');await expect(other.locator('body')).toHaveAttribute('data-live-run',paused.id);await expect(other.locator('body')).toHaveAttribute('data-live-through',paused.verification.through);await expect(other.locator('#pause-reading')).toHaveAttribute('aria-label','Resume run');
-  // Joining a paused run need not publish an unchanged receipt. Any in-flight
-  // publications still belong to the same active run, never a recovery finalization.
-  expect(register.receipts.slice(count).every(receipt=>receipt.run.id===paused.id&&receipt.run.status==='active')).toBe(true);expect(register.entry()?.status).toBe('active');expect(register.entry()?.runId).toBe(paused.id);expect(register.entry()?.score).toBe(String(netPoints(paused)));expect(register.failures).toEqual([]);
+  // Pending awards may finish settling after Pause. Joining must not publish
+  // an older revision, reduce the bank, or finalize the owner's active run.
+  const publications=register.receipts.slice(Math.max(0,count-1));expect(publications.every((receipt,i)=>receipt.run.id===paused.id&&receipt.run.status==='active'&&(!i||receipt.sequence>=publications[i-1].sequence))).toBe(true);expect(register.entry()?.status).toBe('active');expect(register.entry()?.runId).toBe(paused.id);expect(BigInt(register.entry()!.score)).toBeGreaterThanOrEqual(netPoints(paused));expect(register.failures).toEqual([]);
  }
  finally{await other.close();}
  await demoAction(page,'click','#pause-reading');await expect.poll(async()=>BigInt((await current(page)).verification.through)).toBeGreaterThan(BigInt(paused.verification.through)+2n);await expect.poll(()=>BigInt(register.entry()!.score)).toBeGreaterThan(netPoints(paused));expect(register.failures).toEqual([]);
