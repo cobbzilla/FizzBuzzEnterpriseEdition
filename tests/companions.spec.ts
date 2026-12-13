@@ -5,7 +5,7 @@ import {createStaticServer} from '../scripts/serve.ts';
 test.beforeEach(async({page},info)=>{await page.route('**/runtime-config.json',async route=>{const response=await route.fetch();await route.fulfill({json:{...await response.json(),engine:info.project.metadata.engine}});});});
 async function inspect(page:Page,path='/audit/evidence'){return page.evaluate(async path=>{const m=await import(new URL('/assets/tribunal.js',location.href).href);const client=new m.BrowserRuntimeClient();try{return await(await client.request(path)).json();}finally{client.close();}},path);}
 const output=Array.from({length:15},(_,i)=>{const n=i+1;return n%15===0?'FizzBuzz':n%3===0?'Fizz':n%5===0?'Buzz':String(n);}).join('\n')+'\n';
-async function run(page:Page,limit='15'){await demoAction(page,'fill','#limit',limit);await demoAction(page,'selectOption','#display-speed','0');await demoAction(page,'click','#run-button');await expect(page.locator('#run-status')).toContainText('Mandate complete');await watch(page,'companions');}
+async function run(page:Page,limit='15'){await demoAction(page,'fill','#limit',limit);await demoAction(page,'selectOption','#display-speed','0');const prior=await page.locator('body').getAttribute('data-live-run');await demoAction(page,'click','#run-button');if(await page.locator('body').getAttribute('data-live-session'))await expect.poll(()=>page.locator('body').getAttribute('data-live-run')).not.toBe(prior);await expect(page.locator('#run-status')).toContainText('Mandate complete');await watch(page,'companions');}
 
 test('default companions tell exact stories without changing output or audit; strategies really swap',async({page})=>{
  const network:string[]=[];page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/companions/'))network.push(r.url());});
@@ -45,7 +45,7 @@ test('finite exact-ordinal assignment explains unresolved factors and refuses ma
 
 test('streamed companions are bounded and do not pull a reader down older encounters',async({page})=>{
  await page.goto('/demo/');await run(page,'1200');await expect(page.locator('#companion-list li')).toHaveCount(100);await expect(page.locator('#companion-list')).toContainText('1200 · FizzBuzz');expect(await page.locator('#output').evaluate(el=>el.childNodes.length)).toBe(1000);
- await demoAction(page,'fill','#limit','1600');await demoAction(page,'selectOption','#display-speed','225');await demoAction(page,'click','#run-button');await watch(page,'companions');await expect.poll(()=>page.locator('#companion-list li').count(),{timeout:20000}).toBeGreaterThan(12);
+ await demoAction(page,'fill','#limit','1600');await demoAction(page,'selectOption','#display-speed','225');await demoAction(page,'click','#run-button');await expect(page.locator('#observed-mandate')).toHaveText('Mandate 1600');await watch(page,'companions');await expect.poll(()=>page.locator('#companion-list li').count(),{timeout:20000}).toBeGreaterThan(12);
  const scroller=page.locator('#companion-scroll');await scroller.evaluate(el=>{el.scrollTop=0;el.dispatchEvent(new Event('scroll'));});const top=await scroller.evaluate(el=>el.scrollTop);await expect(page.locator('#companion-latest')).toBeVisible();expect(await scroller.evaluate(el=>el.scrollTop)).toBe(top);await demoAction(page,'click','#companion-latest');await expect(page.locator('#companion-latest')).toBeHidden();await demoAction(page,'click','#stop-reading');
 });
 
