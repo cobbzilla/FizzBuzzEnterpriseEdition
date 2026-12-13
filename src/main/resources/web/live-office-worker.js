@@ -3314,6 +3314,8 @@
   var revision = "";
   var audio;
   var publisher;
+  var diagnosticInstance = crypto.randomUUID();
+  var diagnosticSerial = 0;
   function post(client, message) {
     client.delivery.post(message);
   }
@@ -3327,6 +3329,8 @@
   }
   self.onconnect = (event) => {
     const port = event.ports[0];
+    const diagnostic = ++diagnosticSerial;
+    console.info("Live channel diagnostic", JSON.stringify({ instance: diagnosticInstance, port: diagnostic, phase: "opened", existingHandler: !!port.onmessage }));
     const delivery = new LiveOfficeDelivery((message) => {
       try {
         port.postMessage(message);
@@ -3340,6 +3344,7 @@
     client.port.onmessage = async (event2) => {
       const message = event2.data;
       client.last = Date.now();
+      if (["connect", "command", "detach"].includes(message.kind)) console.info("Live channel diagnostic", JSON.stringify({ instance: diagnosticInstance, port: diagnostic, phase: message.kind, ready: client.ready, engine: !!engine, clients: clients.size }));
       try {
         if (message.kind === "connect") {
           if (message.protocol !== liveOfficeProtocol) throw Error("This tour uses a different office protocol. Open it from the running demo.");
@@ -3406,7 +3411,10 @@
           election();
           return;
         }
-        if (!client.ready || !engine) throw Error("The live office is not connected.");
+        if (!client.ready || !engine) {
+          console.info("Live channel diagnostic", JSON.stringify({ instance: diagnosticInstance, port: diagnostic, phase: "rejected", kind: message.kind, ready: client.ready, engine: !!engine, clients: clients.size }));
+          throw Error("The live office is not connected.");
+        }
         if (message.kind === "request") {
           const response = await (message.proclamation ? runtime.proclamation(message.path) : runtime.request(message.path, { method: message.method, headers: message.headers }));
           post(client, { kind: "reply", id: message.id, result: { status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() } });

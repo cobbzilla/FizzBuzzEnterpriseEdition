@@ -5,6 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {demoNavigator} from '../scripts/demo-navigation';
 import type {Usage} from '../web/telemetry';
 test('shared views emit one usage event per run without replay on attachment or presenter handoff',async({page,context})=>{
+ context.on('console',message=>{if(message.text().includes('Live channel diagnostic'))console.log(message.text());});
  const events:Usage[]=[];await context.exposeBinding('recordSharedUsage',(_source,detail:Usage)=>{if(detail.event==='slopbuzz_demo_run')events.push(detail);});
  await context.addInitScript(()=>{addEventListener('slopbuzz:usage',event=>{void(window as unknown as {recordSharedUsage:(detail:unknown)=>Promise<void>}).recordSharedUsage((event as CustomEvent).detail);});});
  await page.goto('/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');const other=await context.newPage();
