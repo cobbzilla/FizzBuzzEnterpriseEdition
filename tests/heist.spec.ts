@@ -69,10 +69,13 @@ test('a live palindrome freezes disclosure, preserves an explicit pause, and res
  const output=await page.locator('#output').textContent(),observed=await page.locator('#supervision-pane').getAttribute('data-observed-steps'),before=await audit(page);
  await page.waitForTimeout(500);expect(await page.locator('#output').textContent()).toBe(output);expect(await page.locator('#supervision-pane').getAttribute('data-observed-steps')).toBe(observed);
  await expect.poll(async()=>Number((await account(page)).incident!.elapsed),{timeout:12000}).toBeGreaterThan(6000);
- await page.locator('#supervision-pause').click();const paused=await account(page);expect(BigInt(paused.stolen)).toBeGreaterThan(0n);
+ await page.locator('#supervision-pause').click();await expect(page.locator('#supervision-pause')).toHaveAttribute('aria-pressed','true');const paused=await account(page);expect(BigInt(paused.stolen)).toBeGreaterThan(0n);
  await page.waitForTimeout(350);expect((await account(page)).incident!.elapsed).toBe(paused.incident!.elapsed);
  await page.click('#portfolio-open');await expect(page.locator('#score-reconciliation')).toContainText('stolen');await page.waitForTimeout(350);expect((await account(page)).stolen).toBe(paused.stolen);await page.click('#score-close');
- await page.locator('#supervision-heist').getByRole('button',{name:'Offer an amnesty biscuit'}).click();const rescued=await account(page);expect(BigInt(rescued.recovered)).toBeGreaterThan(0n);expect(BigInt(rescued.recovered)).toBeLessThan(BigInt(rescued.stolen));
+ await page.locator('#supervision-heist').getByRole('button',{name:'Offer an amnesty biscuit'}).click();
+ // The worker acknowledges recovery and publishes its receipt asynchronously.
+ // Observe that receipt before comparing the retained stolen/recovered amounts.
+ await expect(page.locator('#supervision-heist')).toContainText('Amnesty accepted');await expect.poll(async()=>BigInt((await account(page)).recovered)).toBeGreaterThan(0n);const rescued=await account(page);expect(BigInt(rescued.recovered)).toBeLessThan(BigInt(rescued.stolen));
  await expect(page.locator('#supervision-pause')).toHaveAttribute('aria-pressed','true');await page.waitForTimeout(250);expect(await page.locator('#output').textContent()).toBe(output);
  await page.locator('#supervision-pause').click();await expect(page.locator('#supervision-heist')).toBeHidden();
  await demoAction(page,'click','#reveal-all');await expect(page.locator('#run-status')).toContainText('Mandate complete');await expect(page.locator('#output')).toHaveText(expected(45));const after=await audit(page);expect(after.journalEntries).toBe(45);expect(after.headDigest).toBe(before.headDigest);
