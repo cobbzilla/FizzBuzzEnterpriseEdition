@@ -13076,16 +13076,19 @@ function installLiveView() {
     } catch {
     }
   };
-  const publisher = () => {
-    document.body.dataset.liveAudio = String(connection.audio);
-    document.body.dataset.livePublisher = String(connection.publisher);
-    highScoreDesk().publicationAuthority(() => connection.publisher);
+  const mirrorScore = () => {
     if (connection.publisher) try {
       const state = portfolio.snapshot();
       localStorage.setItem(scoringStorageKey, JSON.stringify({ current: state.current, saved: state.saved }));
       localStorage.setItem(cabinetStorageKey, JSON.stringify(state.cabinet));
     } catch {
     }
+  };
+  const publisher = () => {
+    document.body.dataset.liveAudio = String(connection.audio);
+    document.body.dataset.livePublisher = String(connection.publisher);
+    highScoreDesk().publicationAuthority(() => connection.publisher);
+    mirrorScore();
     if (latestDiscoveries) showDiscoveries(latestDiscoveries);
     document.dispatchEvent(new Event("live-audio-change"));
   };
@@ -13113,6 +13116,7 @@ function installLiveView() {
         showSnapshot(event.snapshot, false);
         hydrate();
       }
+      mirrorScore();
       return;
     }
     if (event.kind === "discoveries") {
@@ -13125,11 +13129,7 @@ function installLiveView() {
     }
     if (event.kind === "score") {
       portfolio.present(event.state, event.points, BigInt(event.pending));
-      if (connection.publisher) try {
-        localStorage.setItem(scoringStorageKey, JSON.stringify({ current: event.state.current, saved: event.state.saved }));
-        localStorage.setItem(cabinetStorageKey, JSON.stringify(event.state.cabinet));
-      } catch {
-      }
+      mirrorScore();
     } else if (event.kind === "packet" && event.run === run) {
       showPacket(event.packet, event.headers, event.latency);
       if (event.packet.cache === "HIT") soundCue("runtime-cache-hit", run + ":cache", "production");

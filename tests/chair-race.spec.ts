@@ -65,7 +65,7 @@ for(const ending of ['stop','replace','disable'] as const)test(`an active race c
  if(ending==='stop')await page.click('#stop-reading');
  else if(ending==='disable')await demoAction(page,'uncheck','#chair-races');
  else{await department(page,'authorize');await page.fill('#limit','3');await page.uncheck('#authorize-executive-hovering');await page.selectOption('#authorize-display-speed','0');await page.click('#run-button');}
- await expect(panel).toBeHidden();await page.waitForTimeout(300);const after=await current(page);
+ await expect(panel).toBeHidden();if(ending==='replace')await expect.poll(async()=>(await current(page)).id).not.toBe(before.id);await page.waitForTimeout(300);const after=await current(page);
  expect(quantity(after,'raceCompletion')).toBe(0n);expect(quantity(after,'racePodium')).toBe(0n);expect(after.counters.races).toBeUndefined();
  if(ending==='replace'){expect(after.id).not.toBe(before.id);expect(quantity(after,'raceLeg')).toBe(0n);await expect(page.locator('#run-status')).toContainText('Mandate complete');await expect(page.locator('#output')).toHaveText(expected(3));}
  else{expect(after.id).toBe(before.id);expect(quantity(after,'raceLeg')).toBe(legs);expect(await page.locator('#output').textContent()).toBe(output);

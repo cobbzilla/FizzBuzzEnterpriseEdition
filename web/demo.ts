@@ -476,7 +476,8 @@ function installLiveView(){
  let latestDiscoveries:LiveDiscoveries|undefined,presentedDiscoveryRun:string|undefined;
  const discoveryKey=provisionalDiscoveryPrefix+'live:'+encodeURIComponent(scope);
  const showDiscoveries=(state:LiveDiscoveries)=>{latestDiscoveries=state;if(!connection.publisher)return;try{presentLiveDiscoveries(state,localStorage,discoveryStore(),discoveryKey,state.run!==presentedDiscoveryRun);presentedDiscoveryRun=state.run;}catch{}};
- const publisher=()=>{document.body.dataset.liveAudio=String(connection.audio);document.body.dataset.livePublisher=String(connection.publisher);highScoreDesk().publicationAuthority(()=>connection.publisher);if(connection.publisher)try{const state=portfolio.snapshot();localStorage.setItem(scoringStorageKey,JSON.stringify({current:state.current,saved:state.saved}));localStorage.setItem(cabinetStorageKey,JSON.stringify(state.cabinet));}catch{}if(latestDiscoveries)showDiscoveries(latestDiscoveries);document.dispatchEvent(new Event('live-audio-change'));};
+ const mirrorScore=()=>{if(connection.publisher)try{const state=portfolio.snapshot();localStorage.setItem(scoringStorageKey,JSON.stringify({current:state.current,saved:state.saved}));localStorage.setItem(cabinetStorageKey,JSON.stringify(state.cabinet));}catch{}};
+ const publisher=()=>{document.body.dataset.liveAudio=String(connection.audio);document.body.dataset.livePublisher=String(connection.publisher);highScoreDesk().publicationAuthority(()=>connection.publisher);mirrorScore();if(latestDiscoveries)showDiscoveries(latestDiscoveries);document.dispatchEvent(new Event('live-audio-change'));};
  publisher();
  connection.subscribe(event=>{
   if(event.kind==='usage'){trackUsage(event.detail);return;}
@@ -487,13 +488,13 @@ function installLiveView(){
    const sameRun=!!run&&run===event.snapshot.run;
    if(sameRun)byId('output').textContent='';
    const hydrate=()=>{portfolio.present(event.score,[],BigInt(event.pending));showDiscoveries(event.discoveries);if(event.packet)showPacket(event.packet,event.headers);showFolios(event.folios,event.finds,sameRun);};
-   if(event.snapshot.run)showSnapshot(event.snapshot,false,hydrate);else{showSnapshot(event.snapshot,false);hydrate();}return;
+   if(event.snapshot.run)showSnapshot(event.snapshot,false,hydrate);else{showSnapshot(event.snapshot,false);hydrate();}mirrorScore();return;
   }
   if(event.kind==='discoveries'){showDiscoveries(event.state);return;}
   if(event.kind==='snapshot'){showSnapshot(event.snapshot);return;}
   if(event.kind==='score'){
    portfolio.present(event.state,event.points,BigInt(event.pending));
-   if(connection.publisher)try{localStorage.setItem(scoringStorageKey,JSON.stringify({current:event.state.current,saved:event.state.saved}));localStorage.setItem(cabinetStorageKey,JSON.stringify(event.state.cabinet));}catch{}
+   mirrorScore();
   }else if(event.kind==='packet'&&event.run===run){showPacket(event.packet,event.headers,event.latency);if(event.packet.cache==='HIT')soundCue('runtime-cache-hit',run+':cache','production');}
   else if(event.kind==='disclosed'&&event.run===run){showFolios(event.folios,event.finds);const last=event.folios.at(-1);if(last&&event.folios.length===1&&(lastSnapshot?.policy.hovering||Number(lastSnapshot?.policy.cadence)>0))soundCue(last.text==='Fizz'?'output-fizz':last.text==='Buzz'?'output-buzz':last.text==='FizzBuzz'?'output-fizzbuzz':'output-number',run+':output:'+last.ordinal,'output');}
   else if(event.kind==='rejected')setText('run-status',event.reason);
