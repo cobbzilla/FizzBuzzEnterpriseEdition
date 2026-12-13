@@ -69,7 +69,11 @@ test('native fan and runway picking operate in the automatically selected scene'
  test.skip(info.project.metadata.engine==='js','Native rendering is shared.');test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await ready(page);await naturalFlight(page);await expect.poll(async()=>(await scene(page)).flight?.fans.length).toBe(3);
  async function pick(kind:'fan'|'runway'){
   const d=(await scene(page)).flight!,box=(await page.locator('#supervision-canvas').boundingBox())!,points=kind==='fan'?d.fans.map(f=>({...f,value:String(f.index)})):d.runways.filter(r=>r.room!=='memory').map(r=>({...r,value:r.room}));
-  for(const p of points){const x=box.x+p.x,y=box.y+p.y;if(!await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id==='supervision-canvas',{x,y}))continue;await page.mouse.click(x,y);if(kind==='fan'){if(await page.locator('#supervision-flight [data-fan="'+p.value+'"]').getAttribute('data-direction')==='right')return true;}else if(await page.locator('#supervision-flight-destination').inputValue()===p.value)return true;}return false;
+  const clicked:string[]=[];
+  for(const p of points){const x=box.x+p.x,y=box.y+p.y;if(!await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id==='supervision-canvas',{x,y}))continue;clicked.push(p.value);await page.mouse.click(x,y);if(kind==='fan'){if(await page.locator('#supervision-flight [data-fan="'+p.value+'"]').getAttribute('data-direction')==='right')return true;}else if(await page.locator('#supervision-flight-destination').inputValue()===p.value)return true;}
+  // Native picks now cross a MessagePort. A successful click can be awaiting
+  // its authoritative snapshot after all immediately readable candidates.
+  await expect.poll(async()=>kind==='fan'?(await Promise.all(clicked.map(value=>page.locator('#supervision-flight [data-fan="'+value+'"]').getAttribute('data-direction')))).includes('right'):clicked.includes(await page.locator('#supervision-flight-destination').inputValue())).toBe(true);return true;
  }
  expect(await pick('fan')).toBe(true);expect(await pick('runway')).toBe(true);await land(page);
 });
