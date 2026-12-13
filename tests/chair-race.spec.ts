@@ -13,7 +13,7 @@ test.afterEach(async({page})=>expect(errors.get(page)).toEqual([]));
 async function ready(page:Page){await page.goto('/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');}
 async function naturalRace(page:Page,limit='80'){
  await ready(page);await page.fill('#limit',limit);await page.uncheck('#authorize-executive-hovering');await page.uncheck('#authorize-stamp-heists');await page.uncheck('#authorize-paper-flights');await page.selectOption('#authorize-display-speed','225');await page.click('#run-button');
- await expect.poll(async()=>parseInt((await page.locator('#output-count').textContent())!),{timeout:30000}).toBeGreaterThanOrEqual(48);await page.click('#pause-reading');
+ await expect.poll(async()=>parseInt((await page.locator('#output-count').textContent())!),{timeout:30000}).toBeGreaterThanOrEqual(48);await page.click('#pause-reading');await expect(page.locator('#pause-reading')).toHaveAttribute('aria-pressed','true');
  await demoAction(page,'check','#executive-hovering');await demoAction(page,'selectOption','#display-speed','0');await page.selectOption('#watch-view','output');await page.click('#supervision-pause');
  await expect(page.locator('#supervision-race')).toBeVisible({timeout:120000});await page.click('#supervision-pause');await expect(page.locator('#supervision-pause')).toHaveAttribute('aria-pressed','true');
 }
@@ -42,7 +42,7 @@ test('natural race continues under scores and navigation, freezes for moves, and
  await page.screenshot({path:test.info().outputPath('chair-grid.png')});await page.click('#supervision-pause');await expect(panel).toHaveAttribute('data-phase','racing',{timeout:10000});
  await page.click('#portfolio-open');const modalElapsed=Number(await panel.getAttribute('data-elapsed'));await expect.poll(async()=>Number(await panel.getAttribute('data-elapsed'))).toBeGreaterThan(modalElapsed);await page.click('#score-close');
  await page.locator('.brand').click();await expect(page.locator('body')).toHaveAttribute('data-site-page','home');const awayElapsed=Number(await panel.getAttribute('data-elapsed'));await expect.poll(async()=>Number(await panel.getAttribute('data-elapsed'))).toBeGreaterThan(awayElapsed);expect(await page.locator('#output').textContent()).toBe(output);await page.click('#active-run-return');await expect(panel).toBeVisible();
- await expect.poll(async()=>quantity(await current(page),'raceLeg'),{timeout:15000}).toBeGreaterThan(0n);await page.click('#supervision-pause');const elapsed=await panel.getAttribute('data-elapsed'),legs=quantity(await current(page),'raceLeg');expect(Number(elapsed)).toBeGreaterThan(5000);
+ await expect.poll(async()=>quantity(await current(page),'raceLeg'),{timeout:15000}).toBeGreaterThan(0n);await page.click('#supervision-pause');await expect(page.locator('#supervision-pause')).toHaveAttribute('aria-pressed','true');const elapsed=await panel.getAttribute('data-elapsed'),legs=quantity(await current(page),'raceLeg');expect(Number(elapsed)).toBeGreaterThan(5000);
  await page.click('#watch-settings-toggle');await page.click('#watch-reorganize');await expect(panel).toContainText('Chairs secured');await page.waitForTimeout(200);expect(await panel.getAttribute('data-elapsed')).toBe(elapsed);await page.click('#watch-waive');await expect(page.locator('#watch-settings-toggle')).toHaveAttribute('aria-expanded','false');await expect(page.locator('#supervision-race-route')).toHaveValue('smooth');
  expect(quantity(await current(page),'raceLeg')).toBe(legs);expect(await page.locator('#output').textContent()).toBe(output);
  await page.click('#supervision-pause');await expect(panel).toHaveAttribute('data-phase','racing',{timeout:10000});await page.screenshot({path:test.info().outputPath('chair-racing.png')});await expect(panel).toBeHidden({timeout:35000});await expect(page.locator('#watch-view')).toHaveValue('output');await expect(page.locator('#watch-view')).toBeEnabled();
@@ -60,7 +60,7 @@ test('mobile reduced-motion race supports fullscreen keyboard controls and safe 
 
 for(const ending of ['stop','replace','disable'] as const)test(`an active race can ${ending} without phantom completion points`,async({page})=>{
  test.setTimeout(180000);await naturalRace(page);const panel=page.locator('#supervision-race');await page.click('#supervision-pause');
- await expect.poll(async()=>quantity(await current(page),'raceLeg'),{timeout:20000}).toBeGreaterThan(0n);await page.click('#supervision-pause');
+ await expect.poll(async()=>quantity(await current(page),'raceLeg'),{timeout:20000}).toBeGreaterThan(0n);await page.click('#supervision-pause');await expect(page.locator('#supervision-pause')).toHaveAttribute('aria-pressed','true');
  const before=await current(page),output=await page.locator('#output').textContent(),legs=quantity(before,'raceLeg');
  if(ending==='stop')await page.click('#stop-reading');
  else if(ending==='disable')await demoAction(page,'uncheck','#chair-races');
@@ -83,12 +83,12 @@ test('subsequent natural heats share custody with flights while every antic is e
  // No incident is injected and no clock or scoring state is rewritten.
  async function approach(ordinal:number){
   await demoAction(page,'uncheck','#executive-hovering');await demoAction(page,'selectOption','#display-speed','225');await page.click('#pause-reading');
-  await expect.poll(async()=>parseInt((await page.locator('#output-count').textContent())!),{timeout:45000}).toBeGreaterThanOrEqual(ordinal-2);await page.click('#pause-reading');
+  await expect.poll(async()=>parseInt((await page.locator('#output-count').textContent())!),{timeout:45000}).toBeGreaterThanOrEqual(ordinal-2);await page.click('#pause-reading');await expect(page.locator('#pause-reading')).toHaveAttribute('aria-pressed','true');
   await demoAction(page,'check','#executive-hovering');await demoAction(page,'selectOption','#display-speed','0');await page.selectOption('#watch-view','output');await page.click('#supervision-pause');
  }
- await approach(due);await expect(flight).toBeVisible({timeout:120000});await expect(race).toBeHidden();await expect(page.locator('#supervision-heist')).toBeHidden();await page.click('#supervision-pause');const flightOrdinal=BigInt((await current(page)).incident!.ordinal);expect(flightOrdinal-firstOrdinal).toBeGreaterThanOrEqual(30n);
+ await approach(due);await expect(flight).toBeVisible({timeout:120000});await expect(race).toBeHidden();await expect(page.locator('#supervision-heist')).toBeHidden();await page.click('#supervision-pause');await expect(page.locator('#supervision-pause')).toHaveAttribute('aria-pressed','true');const flightOrdinal=BigInt((await current(page)).incident!.ordinal);expect(flightOrdinal-firstOrdinal).toBeGreaterThanOrEqual(30n);
  await flight.getByRole('button',{name:'Land now',exact:true}).click();await expect(flight).toBeHidden();await approach(Number(flightOrdinal)+30);
- await expect(race).toBeVisible({timeout:120000});await page.click('#supervision-pause');await expect(flight).toBeHidden();await expect(page.locator('#supervision-heist')).toBeHidden();const second=await current(page);
+ await expect(race).toBeVisible({timeout:120000});await page.click('#supervision-pause');await expect(page.locator('#supervision-pause')).toHaveAttribute('aria-pressed','true');await expect(flight).toBeHidden();await expect(page.locator('#supervision-heist')).toBeHidden();const second=await current(page);
  expect(BigInt(second.incident!.ordinal)-flightOrdinal).toBeGreaterThanOrEqual(30n);expect(BigInt(second.counters.appointments)).toBeGreaterThanOrEqual(nextAppointments);expect(quantity(second,'raceCharter')).toBe(2n);
  await page.click('#supervision-pause');await expect(race).toBeHidden({timeout:35000});await demoAction(page,'click','#reveal-all');await expect(page.locator('#output')).toHaveText(expected(400));
  const completed=await current(page);expect(quantity(completed,'raceCharter')).toBe(2n);expect(completed.counters.races).toBe('1');expect(completed.counters.flights).toBe('1');await expect(page.locator('#race-records li')).toHaveCount(2);
