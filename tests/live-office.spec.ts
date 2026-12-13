@@ -47,14 +47,17 @@ test('a tour keeps the same live run progressing after the original view closes'
  const run=await page.locator('body').getAttribute('data-live-run'),url=await page.locator('#tour-live-new-tab').getAttribute('href');const tour=await context.newPage();
  try{await tour.goto(url!);await expect(tour.locator('body')).toHaveAttribute('data-live-run',run!);const before=Number(await tour.locator('body').getAttribute('data-live-through'));await page.close();await expect.poll(async()=>Number(await tour.locator('body').getAttribute('data-live-through')),{timeout:20000}).toBeGreaterThan(before+5);await tour.locator('#office-stop-run').click();await expect(tour.locator('body')).toHaveAttribute('data-live-status','stopped');}finally{await tour.close();}
 });
-test('a live security rehearsal reaches the tour and Stop cancels it in both views',async({page,context})=>{
+test('a readable live security rehearsal reaches the 3D tour and Stop cancels it in both views',async({page,context})=>{
+ // This checks shared incident custody, including a readable fallback presenter.
+ // Keep one GPU scene within the guarded container's memory budget.
+ await page.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(this:HTMLCanvasElement,kind:any,...args:any[]){if(String(kind).includes('webgl'))return null;return get.call(this,kind,...args);} as typeof get;});
  await ready(page);await page.fill('#limit','100');await page.uncheck('#authorize-executive-hovering');await page.selectOption('#authorize-display-speed','225');await page.click('#run-button');await expect.poll(async()=>Number(await page.locator('body').getAttribute('data-live-through'))).toBeGreaterThan(1);
- await page.click('#tour-live-office');await rendered(page);await page.locator('.heist-security>summary').click();await page.selectOption('#heist-suspect','🐌');await page.click('#heist-rehearse');await expect(page.locator('#office-heist')).toBeVisible();
+ await page.click('#tour-live-office');await expect(page.locator('#office-canvas')).toHaveAttribute('data-renderer','directory');await page.locator('.heist-security>summary').click();await page.selectOption('#heist-suspect','🐌');await page.click('#heist-rehearse');await expect(page.locator('#office-heist')).toBeVisible();
  await page.getByRole('button',{name:'Pause run',exact:true}).click();await expect(page.getByRole('button',{name:'Resume run',exact:true})).toBeVisible();
  const id=await page.locator('#office-heist').getAttribute('data-heist-id'),through=await page.locator('body').getAttribute('data-live-through'),before=await audit(page),url=await page.locator('#tour-live-new-tab').getAttribute('href');
  await background(page,true);const tour=await context.newPage();
  try{
-  await tour.goto(url!);await expect(tour.locator('#office-heist')).toBeVisible();await expect(tour.locator('#office-heist')).toHaveAttribute('data-heist-id',id!);await expect(tour.locator('#office-heist')).toContainText('Security rehearsal');await expect(tour.locator('body')).toHaveAttribute('data-live-through',through!);
+  await tour.goto(url!);await rendered(tour);await expect(tour.locator('#office-heist')).toBeVisible();await expect(tour.locator('#office-heist')).toHaveAttribute('data-heist-id',id!);await expect(tour.locator('#office-heist')).toContainText('Security rehearsal');await expect(tour.locator('body')).toHaveAttribute('data-live-through',through!);
   await tour.click('#office-stop-run');await expect(tour.locator('body')).toHaveAttribute('data-live-status','stopped');await expect(tour.locator('#office-heist')).toBeHidden();expect(await audit(tour)).toEqual(before);
  }finally{await tour.close();await background(page,false);}
  await expect(page.locator('body')).toHaveAttribute('data-live-status','stopped');await expect(page.locator('#office-heist')).toBeHidden();await expect(page.locator('body')).toHaveAttribute('data-live-through',through!);
