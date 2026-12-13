@@ -55,7 +55,10 @@ test('the top bar follows real values on every other desk and returns to the sam
  await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));expect((await page.locator('#active-run-banner').boundingBox())!.y).toBeCloseTo(0,0);await page.click('#active-run-return');await page.click('#stop-reading');await demoNavigator(page).desk('evidence');await expect(page.locator('#active-run-banner')).toBeHidden();
 });
 
-test('a loading or replacement mandate never advertises a value from the previous run',async({page})=>{
+test('single-tab fallback never advertises an old value while a replacement mandate loads',async({page})=>{
+ // This transport fixture intercepts the page-owned runtime. Shared-owner late
+ // numerical responses are controlled directly in live-office.test.ts.
+ await page.addInitScript(()=>Object.defineProperty(globalThis,'SharedWorker',{value:undefined,configurable:true}));
  await page.addInitScript(()=>{const Native=BroadcastChannel;const host=window as Window&{releaseHeldMandate?:()=>void;heldMandates?:number;oldReply?:boolean};const pending:(()=>void)[]=[],ids=new Set<string>();host.heldMandates=0;host.oldReply=false;host.releaseHeldMandate=()=>pending.splice(0).forEach(send=>send());window.BroadcastChannel=class extends Native{
   constructor(name:string){super(name);this.addEventListener('message',event=>{if(event.data.kind==='reply'&&ids.has(event.data.id))host.oldReply=true;});}
   postMessage(message:{kind?:string;id?:string;path?:string}){if(message.kind==='request'&&message.path?.startsWith('/fizzbuzz')&&new URL(message.path,'https://example.test').searchParams.get('limit')==='15'){host.heldMandates!++;ids.add(message.id!);pending.push(()=>super.postMessage(message));}else super.postMessage(message);}

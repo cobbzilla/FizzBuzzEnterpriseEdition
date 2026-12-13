@@ -74,7 +74,10 @@ test('another reading tab removes withdrawn appointments without resurrecting th
  }finally{await reader.close();}
 });
 
-test('a late assignment response from an aborted run cannot file a new companion',async({page})=>{
+test('single-tab fallback cannot file a companion from an aborted run’s late assignment',async({page})=>{
+ // Keep page-channel fault injection on its transport; the shared owner has
+ // deterministic delayed-evidence and replacement checks in live-office.test.ts.
+ await page.addInitScript(()=>Object.defineProperty(globalThis,'SharedWorker',{value:undefined,configurable:true}));
  await page.addInitScript(()=>{const Native=BroadcastChannel;const host=window as Window&{delayedAppointments?:number;lateAppointments?:number;releaseAppointments?:()=>void};host.delayedAppointments=0;host.lateAppointments=0;const delayed=new Set<string>(),pending:(()=>void)[]=[];host.releaseAppointments=()=>pending.splice(0).forEach(send=>send());window.BroadcastChannel=class extends Native{
   constructor(name:string){super(name);this.addEventListener('message',event=>{if(event.data.kind==='reply'&&delayed.has(event.data.id))host.lateAppointments!++;});}
   postMessage(message:{kind?:string;id?:string;path?:string}){if(message.kind==='request'&&message.path?.startsWith('/companions/window?')){host.delayedAppointments!++;delayed.add(message.id!);pending.push(()=>super.postMessage(message));}else super.postMessage(message);}
@@ -82,7 +85,8 @@ test('a late assignment response from an aborted run cannot file a new companion
  await ready(page);await paced(page);await page.waitForFunction(()=>(window as Window&{delayedAppointments?:number}).delayedAppointments!>0);await demoNavigator(page).desk('authorize');await page.fill('#limit','0');await page.click('#run-button');await expect(page.locator('#run-status')).toContainText('Mandate complete');await page.evaluate(()=>(window as Window&{releaseAppointments?:()=>void}).releaseAppointments!());await page.waitForFunction(()=>(window as Window&{lateAppointments?:number}).lateAppointments!>0);await page.waitForTimeout(50);await expect(page.locator('#discovery-list li')).toHaveCount(0);await expect(page.locator('#companion-list li')).toHaveCount(0);await expect(page.locator('#output')).toContainText('produces no lines');
 });
 
-test('a replacement can start while the old mandate is loading and its late response cannot replace the new output',async({page})=>{
+test('single-tab fallback can replace a loading mandate without accepting its late output',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(globalThis,'SharedWorker',{value:undefined,configurable:true}));
  await page.addInitScript(()=>{const Native=BroadcastChannel;const host=window as Window&{oldMandateReplied?:boolean;releaseMandate?:()=>void};host.oldMandateReplied=false;const delayed=new Set<string>(),pending:(()=>void)[]=[];host.releaseMandate=()=>pending.splice(0).forEach(send=>send());window.BroadcastChannel=class extends Native{
   constructor(name:string){super(name);this.addEventListener('message',event=>{if(event.data.kind==='reply'&&delayed.has(event.data.id))host.oldMandateReplied=true;});}
   postMessage(message:{kind?:string;id?:string;path?:string}){if(message.kind==='request'&&message.path?.startsWith('/fizzbuzz')&&new URL(message.path,'https://example.test').searchParams.get('limit')==='15'){delayed.add(message.id!);pending.push(()=>super.postMessage(message));}else super.postMessage(message);}

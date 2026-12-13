@@ -92,7 +92,8 @@ test('reaching a bestiary pagination boundary retains the initiating control',as
  await page.goto('/bestiary/');await expect(page.locator('#bestiary-status')).toContainText('3200 companions');await demoAction(page,'selectOption','#bestiary-rarity','Mythic');await expect(page.locator('#bestiary-status')).toContainText('32 companions found');await (await demoControl(page,'#bestiary-next')).focus();await page.keyboard.press('Enter');await expect(page.locator('#bestiary-status')).toContainText('Page 2 of 2');await expect(page.locator('#bestiary-next')).toBeFocused();await expect(page.locator('#bestiary-next')).toHaveAttribute('aria-disabled','true');await page.keyboard.press('Enter');await expect(page.locator('#bestiary-status')).toContainText('Page 2 of 2');
 });
 
-test('a late assignment reply cannot undo a newer policy or checkbox decision',async({page})=>{
+test('single-tab fallback ignores a late assignment after a newer policy or checkbox decision',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(globalThis,'SharedWorker',{value:undefined,configurable:true}));
  await page.addInitScript(()=>{
   const Native=BroadcastChannel;const delayed=new Set<string>();const evidence=window as unknown as {companionDelayed:number;companionLateReplies:number};evidence.companionDelayed=0;evidence.companionLateReplies=0;
   window.BroadcastChannel=class extends Native {
