@@ -179,6 +179,11 @@ test('Pause freezes an estate move and an explicit waiver never resumes producti
  await f.tick(60000);assert.equal(f.engine.snapshot().relocation!.progress,progress);assert.equal(f.engine.snapshot().through,before.through);
  f.command({kind:'estate',method:'finish'});await f.tick(10000);assert.equal(f.engine.snapshot().relocation,undefined);assert.equal(f.engine.snapshot().layout.edition,before.layout.edition+1);assert.equal(f.engine.snapshot().paused,true);assert.equal(f.engine.snapshot().through,before.through);
 });
+test('Land now completes a paused flight exactly once without resuming production or repeating numerical work',async()=>{
+ const f=fixture({flights:true});f.start('55');await f.until(s=>!!s.flight);f.command({kind:'pause',value:true});const before=f.engine.snapshot(),id=crypto.randomUUID();
+ const action:LiveOfficeAction={kind:'incident',model:'flight',incident:before.flight!.id,method:'land',args:[]};assert.equal(f.command(action,id),true);assert.equal(f.command(action,id),true);await f.tick(60000);
+ assert.equal(f.engine.snapshot().flight,undefined);assert.equal(f.engine.snapshot().flightRecords.length,1);assert.equal(f.engine.snapshot().flightRecords[0].resolution,'expedited');assert.equal(f.engine.snapshot().paused,true);assert.equal(f.engine.snapshot().through,before.through);assert.equal(f.scoring.snapshot().current!.counters.flights,'1');assert.equal(f.requests.length,1);
+});
 test('a replacement mandate settles the current move without restoring a stale presenter layout',async()=>{
  const f=fixture();f.start();await f.until(s=>s.status==='running');f.command({kind:'estate',method:'request'});await f.tick(1000);assert.ok(f.engine.snapshot().relocation);
  f.start('15');assert.equal(f.engine.snapshot().relocation,undefined);assert.equal(f.engine.snapshot().layout.edition,1);assert.equal(f.engine.snapshot().mandate,'15');

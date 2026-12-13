@@ -2913,8 +2913,8 @@
             if (model.snapshot?.id !== action.incident) throw Error("That incident has already ended.");
             const allowed = { heist: ["intercept", "follow", "recover", "finish"], flight: ["turn", "destination", "land", "finish"], race: ["support", "chooseRoute", "chooseHandoff", "finish"] };
             if (!allowed[action.model].includes(action.method) || this.estate.moving) throw Error("This incident action is unavailable.");
-            const method = model[action.method];
-            method.apply(model, action.args);
+            const method = model[action.method], accepted = method.apply(model, action.args);
+            if (action.model === "flight" && action.method === "land" && accepted && this.paused) this.flight.finish("expedited");
             break;
           }
           case "estate":

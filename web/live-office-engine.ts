@@ -99,7 +99,11 @@ export class LiveOfficeEngine {
      const model=this[action.model];if(model.snapshot?.id!==action.incident)throw Error('That incident has already ended.');
      const allowed={heist:['intercept','follow','recover','finish'],flight:['turn','destination','land','finish'],race:['support','chooseRoute','chooseHandoff','finish']};
      if(!allowed[action.model].includes(action.method)||this.estate.moving)throw Error('This incident action is unavailable.');
-     const method=(model as unknown as Record<string,(...args:unknown[])=>unknown>)[action.method];method.apply(model,action.args);break;
+     const method=(model as unknown as Record<string,(...args:unknown[])=>unknown>)[action.method],accepted=method.apply(model,action.args);
+     // Land now is an explicit resolution even while the global clock is held.
+     // Finish its receipt without advancing production or other incident time.
+     if(action.model==='flight'&&action.method==='land'&&accepted&&this.paused)this.flight.finish('expedited');
+     break;
     }
     case 'estate':this.estate[action.method]();break;
     case 'design':this.design=readDesign(action.design);this.incidents.designEditing=action.editing;break;
