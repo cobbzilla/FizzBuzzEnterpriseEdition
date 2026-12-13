@@ -12,8 +12,7 @@ import type {LiveOfficeSnapshot,LiveOfficeEvent} from './live-office-protocol';
 import {scoringStorageKey,cabinetStorageKey} from './scoring-service';
 import {productionSound} from './sound-office-model';
 import {discoveryStore,provisionalDiscoveryPrefix} from './discovery-store';
-import {encodeDiscoveries} from './discovery-model';
-import type {LiveDiscoveries} from './live-office-discoveries';
+import {presentLiveDiscoveries,type LiveDiscoveries} from './live-office-discoveries';
 import {StampHeistDesk,setHeistPaused} from './office-heist';
 import {OfficeTourDesk} from './office-tour';
 import {OfficeSupervisionDesk} from './office-supervision';
@@ -474,9 +473,9 @@ function installLiveView(){
    const cue=s.cue;if(cue&&cue.work===1&&lastSound!==cue.step.id){lastSound=cue.step.id;if(announceAudio)soundCue(productionSound(cue.step),s.run+':'+cue.step.id,'production');}
   }finally{applyingLive=false;}
  };
- let latestDiscoveries:LiveDiscoveries|undefined;
+ let latestDiscoveries:LiveDiscoveries|undefined,presentedDiscoveryRun:string|undefined;
  const discoveryKey=provisionalDiscoveryPrefix+'live:'+encodeURIComponent(scope);
- const showDiscoveries=(state:LiveDiscoveries)=>{latestDiscoveries=state;if(!connection.publisher)return;try{if(state.run)localStorage.setItem(discoveryKey,encodeDiscoveries(state.provisional));else localStorage.removeItem(discoveryKey);discoveryStore().remember(state.settled);discoveryStore().reconcile();}catch{}};
+ const showDiscoveries=(state:LiveDiscoveries)=>{latestDiscoveries=state;if(!connection.publisher)return;try{presentLiveDiscoveries(state,localStorage,discoveryStore(),discoveryKey,state.run!==presentedDiscoveryRun);presentedDiscoveryRun=state.run;}catch{}};
  const publisher=()=>{document.body.dataset.liveAudio=String(connection.audio);document.body.dataset.livePublisher=String(connection.publisher);highScoreDesk().publicationAuthority(()=>connection.publisher);if(connection.publisher)try{const state=portfolio.snapshot();localStorage.setItem(scoringStorageKey,JSON.stringify({current:state.current,saved:state.saved}));localStorage.setItem(cabinetStorageKey,JSON.stringify(state.cabinet));}catch{}if(latestDiscoveries)showDiscoveries(latestDiscoveries);document.dispatchEvent(new Event('live-audio-change'));};
  publisher();
  connection.subscribe(event=>{

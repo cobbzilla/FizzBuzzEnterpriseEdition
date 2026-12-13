@@ -1,5 +1,13 @@
 import {decodeDiscoveries,encodeDiscoveries,discoveryStorageKey,rarestDiscoveries,type Discovery} from './discovery-model.ts';
+import type {createDiscoveryStore} from './discovery-store.ts';
 export interface LiveDiscoveries {settled:readonly Discovery[];run?:string;provisional:readonly Discovery[]}
+/** Settle completed finds before retiring the provisional receipt. Only actual
+ * withdrawals should move their original glyphs out of the visible register. */
+export function presentLiveDiscoveries(state:LiveDiscoveries,storage:Pick<Storage,'setItem'|'removeItem'>,store:Pick<ReturnType<typeof createDiscoveryStore>,'remember'|'reconcile'>,key:string,changedRun:boolean){
+ store.remember(state.settled);
+ if(state.run)storage.setItem(key,encodeDiscoveries(state.provisional));else storage.removeItem(key);
+ store.reconcile(changedRun);
+}
 const key='slopbuzz:live-discoveries:v1';
 export class LiveDiscoveryLedger {
  private state:LiveDiscoveries;private storage?:Pick<Storage,'getItem'|'setItem'>;

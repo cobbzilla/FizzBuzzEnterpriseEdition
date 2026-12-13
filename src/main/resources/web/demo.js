@@ -5142,6 +5142,14 @@ for (const name of ["site-page-change", "demo-desk-change"]) document.addEventLi
   if (officeDesign.editing && (document.body.dataset.sitePage !== "demo" || document.body.dataset.desk !== "facilities")) officeDesign.close();
 });
 
+// web/live-office-discoveries.ts
+function presentLiveDiscoveries(state, storage2, store, key2, changedRun) {
+  store.remember(state.settled);
+  if (state.run) storage2.setItem(key2, encodeDiscoveries(state.provisional));
+  else storage2.removeItem(key2);
+  store.reconcile(changedRun);
+}
+
 // web/office-model.ts
 var roomForEvent = (e) => {
   const k = e.kind;
@@ -13004,16 +13012,14 @@ function installLiveView() {
       applyingLive = false;
     }
   };
-  let latestDiscoveries;
+  let latestDiscoveries, presentedDiscoveryRun;
   const discoveryKey = provisionalDiscoveryPrefix + "live:" + encodeURIComponent(scope);
   const showDiscoveries = (state) => {
     latestDiscoveries = state;
     if (!connection.publisher) return;
     try {
-      if (state.run) localStorage.setItem(discoveryKey, encodeDiscoveries(state.provisional));
-      else localStorage.removeItem(discoveryKey);
-      discoveryStore().remember(state.settled);
-      discoveryStore().reconcile();
+      presentLiveDiscoveries(state, localStorage, discoveryStore(), discoveryKey, state.run !== presentedDiscoveryRun);
+      presentedDiscoveryRun = state.run;
     } catch {
     }
   };

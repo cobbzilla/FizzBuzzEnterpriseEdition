@@ -21,6 +21,7 @@ test('the emitted portable Java sources match the canonical TypeScript constant'
 // A distinct little register is intentionally independent of the numerical audit database.
 import {rarestDiscoveries,decodeDiscoveries,encodeDiscoveries,discoveryLink,validDiscovery,type Discovery} from '../web/discovery-model.ts';
 import {createDiscoveryStore,provisionalDiscoveryPrefix} from '../web/discovery-store.ts';
+import {presentLiveDiscoveries} from '../web/live-office-discoveries.ts';
 import {companionFlight} from '../web/companion-flight.ts';
 function find(index:number,mandate='9007199254740993'):Discovery{return {companion:entries[index],assignment:{ordinal:'3',flavor:'Fizz',companionId:entries[index].id,ticket:42,factors:{factors:'3',cofactor:'1',complete:true,divisions:1,divisionBudget:128,trialPrimeCeiling:97}},mandate,strategy:'factor-resonance-v1',catalogVersion,seedPolicy:'mandate-v1',discoveredAt:'2026-11-03T00:00:00.000Z'};}
 test('rarest five distinct findings converge across order, repeated encounters and concurrent tabs',()=>{
@@ -36,6 +37,17 @@ test('share links retain exact magnitude and deployment base without executing a
 class RegisterStorage implements Storage {
  private data=new Map<string,string>();get length(){return this.data.size;}key(index:number){return [...this.data.keys()][index]??null;}getItem(key:string){return this.data.get(key)??null;}setItem(key:string,value:string){this.data.set(key,value);}removeItem(key:string){this.data.delete(key);}clear(){this.data.clear();}
 }
+for(const completed of [false,true])test(`shared discovery ${completed?'completion retains':'replacement withdraws'} the original visible encounter exactly once`,()=>{
+ const storage=new RegisterStorage(),store=createDiscoveryStore(storage),key=provisionalDiscoveryPrefix+'live:test',original=find(0),departed:Discovery[]=[];store.subscribe(change=>departed.push(...change.departed));
+ presentLiveDiscoveries({run:'first',settled:[],provisional:[original]},storage,store,key,true);assert.deepEqual(store.snapshot(),[original]);
+ const settled=completed?[original]:[];presentLiveDiscoveries({settled,provisional:[]},storage,store,key,true);presentLiveDiscoveries({settled,provisional:[]},storage,store,key,false);
+ assert.deepEqual(store.snapshot(),settled);assert.deepEqual(departed,completed?[]:[original]);assert.equal(storage.getItem(key),null);
+});
+test('same-run ranking changes never announce withdrawn companions; coalesced replacements do',()=>{
+ const storage=new RegisterStorage(),store=createDiscoveryStore(storage),key=provisionalDiscoveryPrefix+'live:test',old=entries.filter(c=>c.rarity==='Common').slice(0,5).map(c=>find(entries.indexOf(c))),rare=entries.filter(c=>c.rarity==='Mythic').slice(0,5).map(c=>find(entries.indexOf(c))),departed:Discovery[]=[];store.subscribe(change=>departed.push(...change.departed));
+ presentLiveDiscoveries({run:'first',settled:[],provisional:old},storage,store,key,true);presentLiveDiscoveries({run:'first',settled:[],provisional:rare},storage,store,key,false);assert.equal(departed.length,0);
+ presentLiveDiscoveries({run:'second',settled:[],provisional:[]},storage,store,key,true);assert.deepEqual(departed,rarestDiscoveries(rare));assert.deepEqual(store.snapshot(),[]);
+});
 test('withdrawing one run restores the five completed finds it displaced in every reading tab',()=>{
  const storage=new RegisterStorage(),owner=createDiscoveryStore(storage),reader=createDiscoveryStore(storage),baseline=rarestDiscoveries(entries.filter(c=>c.rarity==='Common').slice(0,5).map(c=>find(entries.indexOf(c)))),rarities=entries.filter(c=>c.rarity==='Mythic').slice(0,5).map(c=>find(entries.indexOf(c)));
  owner.remember(baseline);reader.reconcile();const run=owner.beginRun();run.remember(rarities);reader.reconcile();assert.deepEqual(reader.snapshot(),rarestDiscoveries(rarities));let departed:readonly Discovery[]=[];reader.subscribe(change=>departed=change.departed);

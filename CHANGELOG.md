@@ -28,6 +28,8 @@ Consolidated small-screen tour entry into labelled map and external-view control
 retaining usable observation space and full-sized interaction targets.
 Retained original window context for complete replay of opening, publication and
 closing decisions without repeating numerical execution or per-line packet delivery.
+Preserved provisional-companion departure ceremonies when shared mandates are
+replaced, while completed appointments retain their original register entries.
 
 ## 2026-12-08 — `slopbuzz-visual-decorating-studio`
 
