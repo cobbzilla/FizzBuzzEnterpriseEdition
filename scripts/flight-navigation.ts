@@ -13,6 +13,9 @@ export async function naturalFlight(page:Page,{limit='150',view='output'}:{limit
  await expect(page.locator('#pause-reading')).toHaveAttribute('aria-pressed','true');
  await demo.options(async()=>{await page.check('#executive-hovering');await page.selectOption('#display-speed','0');});
  await page.selectOption('#watch-view',view);
+ // A caller exercising timed native flight controls can prepare the visible
+ // renderer while production is explicitly paused, before authorizing takeoff.
+ if(view==='office')await expect(page.locator('#supervision-canvas')).toHaveAttribute('data-rendered','true');
  await page.click('#supervision-pause');
  await expect(page.locator('#supervision-flight')).toBeVisible({timeout:120000});
  await expect(page.locator('#supervision-flight')).toContainText('-30');

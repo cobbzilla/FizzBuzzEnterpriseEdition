@@ -118,5 +118,9 @@ test('Stop and replacement mandates cancel flight custody without resurrecting t
 });
 
 test('an unattended diversion finishes after leaving the demo and retains its delivery finding',async({page})=>{
- test.setTimeout(180000);await ready(page);await naturalFlight(page);await page.locator('#supervision-flight [data-fan="0"]').click();await page.click('#company-menu');await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('link',{name:'About',exact:true}).click();await expect(page.locator('#supervision-flight')).not.toHaveAttribute('data-active','true',{timeout:22000});await page.goBack();await expect(page.locator('#flight-records')).toContainText('ground courier');await expect(page.locator('body')).not.toHaveAttribute('data-flight-spotlight','true');
+ test.setTimeout(180000);await ready(page);await naturalFlight(page,{view:'office'});
+ await page.click('#supervision-pause');await expect(page.locator('#supervision-pause')).toHaveAttribute('aria-pressed','true');
+ const panel=page.locator('#supervision-flight'),fan=panel.locator('[data-fan="0"]');await expect(fan).toHaveAttribute('aria-disabled','false');await fan.click();await expect(fan).toHaveAttribute('data-direction','right');
+ await page.click('#supervision-pause');await expect(page.locator('#supervision-pause')).toHaveAttribute('aria-pressed','false');await expect(panel.locator('.flight-route')).toContainText('Crosswind diversion');
+ await page.click('#company-menu');await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('link',{name:'About',exact:true}).click();await expect(panel).not.toHaveAttribute('data-active','true',{timeout:22000});await page.goBack();await expect(page.locator('#flight-records')).toContainText('ground courier');await expect(page.locator('body')).not.toHaveAttribute('data-flight-spotlight','true');
 });
