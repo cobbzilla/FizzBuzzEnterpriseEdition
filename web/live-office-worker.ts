@@ -13,6 +13,7 @@ declare const self:SharedWorkerGlobalScope;
 interface Client {port:MessagePort;delivery:LiveOfficeDelivery;visible:boolean;eligible:boolean;focused:boolean;last:number;ready:boolean;presenting?:boolean;editing?:boolean}
 const clients=new Set<Client>();let engine:LiveOfficeEngine|undefined,runtime:LiveRuntime,initializing:Promise<void>|undefined,revision='',audio:Client|undefined,publisher:Client|undefined;
 const instance=crypto.randomUUID();
+let checkpoint=()=>{};
 function post(client:Client,message:LiveOfficeReply){client.delivery.post(message);}
 function election(){
  const previousAudio=audio,previousPublisher=publisher;
@@ -45,9 +46,10 @@ self.onconnect=event=>{
      const storage=await LiveOfficeStorage.open('slopbuzz:live-office:'+message.scope,message.legacy);
      const scoreStorage={getItem:(key:string)=>storage.getItem(key),setItem:(key:string,value:string)=>{storage.setItem(key,value);if(!storage.persistent)throw Error('Persistent score storage is unavailable.');}};
      const scoring=new EnterpriseScoringService(scoreStorage);scoring.checkpoint();
-     let layout=foundingEstate,design:OfficeDesign|undefined;
-     try{const saved=JSON.parse(storage.getItem('session')||'null');if(saved){layout=parseLayoutToken(layoutToken(saved.layout));if(saved.design)design=readDesign(saved.design);}}catch{}
-     engine=new LiveOfficeEngine(crypto.randomUUID(),runtime,scoring,layout,new LiveDiscoveryLedger(storage),design);
+     let layout=foundingEstate,design:OfficeDesign|undefined,policy:unknown;
+     try{const saved=JSON.parse(storage.getItem('session')||'null');if(saved){layout=parseLayoutToken(layoutToken(saved.layout));if(saved.design)design=readDesign(saved.design);if(saved.run===scoring.snapshot().current?.id)policy=saved.policy;}}catch{}
+     engine=new LiveOfficeEngine(crypto.randomUUID(),runtime,scoring,layout,new LiveDiscoveryLedger(storage),design,policy);
+     checkpoint=()=>storage.setItem('session',JSON.stringify(engine!.snapshot()));
      let persistedAt=0;engine.subscribe(event=>{
       // A run has one usage event even when several pages present it. Usage is
       // transient and is never included in an attachment or catch-up archive.
@@ -68,7 +70,8 @@ self.onconnect=event=>{
     post(client,{kind:'reply',id:message.id,result:{status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()}});
    }else if(message.kind==='command'){
     if(message.command.action.kind==='design'){client.editing=message.command.action.editing;message.command.action.editing=[...clients].some(c=>c.editing);}
-    engine.command(message.command);
+    // Explicit changes must not wait for the periodic animation checkpoint.
+    if(engine.command(message.command))checkpoint();
    }
    else if(message.kind==='ack'){delivery.acknowledge(message.sequence);}
    else if(message.kind==='presence'){if(!clients.has(client)){clients.add(client);delivery.synchronize();}Object.assign(client,{visible:message.visible,eligible:message.eligible,focused:message.focused,presenting:message.presenting});delivery.visible=message.visible;delivery.flush();election();}

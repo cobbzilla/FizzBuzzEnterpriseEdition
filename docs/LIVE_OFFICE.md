@@ -92,7 +92,9 @@ and a refused analytics delivery cannot interrupt numerical work.
 The worker's score adapter imports existing score, badge and discovery records
 without deleting the originals. IndexedDB stores the authoritative ledger and a
 session checkpoint. A presenter mirrors receipts for the existing browser
-registers. Closing every tab or the browser may terminate the worker. Saved
+registers. Explicit commands checkpoint the current presentation policy, estate
+and approved design immediately; recovered receipts keep their saved settings.
+Closing every tab or the browser may terminate the worker. Saved
 receipts and the Java audit remain recoverable; the application does not promise
 execution while the browser is closed or the operating system is suspended.
 WebKit can also [replace a worker while another tab remains open](https://bugs.webkit.org/show_bug.cgi?id=318873).

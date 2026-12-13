@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {LiveOfficeEngine,defaultLivePolicy,type LiveRuntime} from '../web/live-office-engine.ts';
+import {LiveOfficeEngine,defaultLivePolicy,readLivePolicy,type LiveRuntime} from '../web/live-office-engine.ts';
 import {EnterpriseScoringService,netPoints} from '../web/scoring-service.ts';
 import {originalDesign} from '../web/office-design-model.ts';
 import {foundingEstate} from '../web/office-layout.ts';
@@ -35,8 +35,11 @@ function fixture(policy:Partial<LiveOfficePolicy>={}){
 for(const completed of [false,true])test(`a replacement owner retains a ${completed?'completed':'browser-interrupted'} receipt without restarting its mandate`,async()=>{
  const f=fixture({hovering:false,companions:false,cadence:completed?'0':'225'});f.start('15');await f.until(s=>completed?s.status==='completed':s.through==='1');const before=f.scoring.snapshot().current!;
  const scoring=new EnterpriseScoringService({getItem:key=>f.storage.get(key)||null,setItem:(key,value)=>{f.storage.set(key,value);}});
- const replacement=new LiveOfficeEngine('replacement',f.runtime,scoring);replacement.tick(10000);await Promise.resolve();
+ const policy={...f.engine.snapshot().policy,flights:false,heists:false,races:false};const replacement=new LiveOfficeEngine('replacement',f.runtime,scoring,undefined,undefined,undefined,policy);replacement.tick(10000);await Promise.resolve();assert.deepEqual(replacement.snapshot().policy,policy);
  assert.equal(replacement.snapshot().status,completed?'completed':'interrupted');assert.equal(replacement.snapshot().run,before.id);assert.equal(replacement.snapshot().through,before.verification.through);assert.equal(netPoints(scoring.snapshot().current!),netPoints(before));assert.equal(f.requests.length,1);
+});
+test('malformed saved presentation settings retain safe defaults without losing valid opt-outs',()=>{
+ assert.deepEqual(readLivePolicy(null),defaultLivePolicy);assert.deepEqual(readLivePolicy({flights:false,heists:'false',cadence:'-1',authority:[],runtime:'other',engine:'untrusted',hovering:false}),{...defaultLivePolicy,flights:false,hovering:false});
 });
 test('a shared rehearsal holds disclosure, respects Pause and finishes without points or appointments',async()=>{
  const f=fixture({hovering:false,companions:false,cadence:'225'});f.start('100');await f.until(s=>s.through==='1');

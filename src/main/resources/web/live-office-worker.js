@@ -2728,6 +2728,17 @@
 
   // web/live-office-engine.ts
   var defaultLivePolicy = { cadence: "800", companions: true, authority: "factor-resonance-v1", roll: false, hovering: true, heists: true, flights: true, races: true, runtime: "browser", engine: "auto" };
+  function readLivePolicy(value) {
+    const policy = { ...defaultLivePolicy };
+    if (!value || typeof value !== "object") return policy;
+    const saved = value;
+    for (const key2 of ["companions", "roll", "hovering", "heists", "flights", "races", "pointsAnimations"]) if (typeof saved[key2] === "boolean") policy[key2] = saved[key2];
+    if (typeof saved.cadence === "string" && ["1800", "800", "225", "0"].includes(saved.cadence)) policy.cadence = saved.cadence;
+    if (typeof saved.authority === "string" && /^[a-z][a-z0-9-]{0,99}$/.test(saved.authority)) policy.authority = saved.authority;
+    if (saved.runtime === "browser" || saved.runtime === "server") policy.runtime = saved.runtime;
+    if (saved.engine === "auto" || saved.engine === "js") policy.engine = saved.engine;
+    return policy;
+  }
   var LiveOfficeEngine = class {
     incidents = new OfficeIncidentCoordinator();
     heist = new HeistCoordinator(this.incidents);
@@ -2772,7 +2783,7 @@
     runtime;
     scoring;
     discoveries;
-    constructor(session, runtime2, scoring, layout = foundingEstate, discoveries = new LiveDiscoveryLedger(), design) {
+    constructor(session, runtime2, scoring, layout = foundingEstate, discoveries = new LiveDiscoveryLedger(), design, policy) {
       this.discoveries = discoveries;
       this.session = session;
       this.runtime = runtime2;
@@ -2782,6 +2793,7 @@
       this.through = initial.current?.verification.through || "0";
       this.mandate = initial.current?.verification.mandate || "15";
       this.design = design;
+      this.policy = readLivePolicy(policy);
       if (initial.current) {
         const status = initial.current.status;
         this.status = status === "active" ? "interrupted" : status === "replaced" ? "stopped" : status;
@@ -3320,6 +3332,8 @@
   var audio;
   var publisher;
   var instance = crypto.randomUUID();
+  var checkpoint = () => {
+  };
   function post(client, message) {
     client.delivery.post(message);
   }
@@ -3371,16 +3385,18 @@
             } };
             const scoring = new EnterpriseScoringService(scoreStorage);
             scoring.checkpoint();
-            let layout = foundingEstate, design;
+            let layout = foundingEstate, design, policy;
             try {
               const saved = JSON.parse(storage.getItem("session") || "null");
               if (saved) {
                 layout = parseLayoutToken(layoutToken(saved.layout));
                 if (saved.design) design = readDesign(saved.design);
+                if (saved.run === scoring.snapshot().current?.id) policy = saved.policy;
               }
             } catch {
             }
-            engine = new LiveOfficeEngine(crypto.randomUUID(), runtime, scoring, layout, new LiveDiscoveryLedger(storage), design);
+            engine = new LiveOfficeEngine(crypto.randomUUID(), runtime, scoring, layout, new LiveDiscoveryLedger(storage), design, policy);
+            checkpoint = () => storage.setItem("session", JSON.stringify(engine.snapshot()));
             let persistedAt = 0;
             engine.subscribe((event3) => {
               if (event3.kind === "usage") {
@@ -3421,7 +3437,7 @@
             client.editing = message.command.action.editing;
             message.command.action.editing = [...clients].some((c) => c.editing);
           }
-          engine.command(message.command);
+          if (engine.command(message.command)) checkpoint();
         } else if (message.kind === "ack") {
           delivery.acknowledge(message.sequence);
         } else if (message.kind === "presence") {

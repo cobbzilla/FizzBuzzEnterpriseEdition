@@ -22,6 +22,16 @@ import type {Usage} from './telemetry.ts';
 
 export interface LiveRuntime extends RuntimeClient {proclamation(path:string):Promise<Response>}
 export const defaultLivePolicy:LiveOfficePolicy={cadence:'800',companions:true,authority:'factor-resonance-v1',roll:false,hovering:true,heists:true,flights:true,races:true,runtime:'browser',engine:'auto'};
+/** Recover presentation preferences only; saved policy never restarts execution. */
+export function readLivePolicy(value:unknown):LiveOfficePolicy{
+ const policy={...defaultLivePolicy};if(!value||typeof value!=='object')return policy;const saved=value as Record<string,unknown>;
+ for(const key of ['companions','roll','hovering','heists','flights','races','pointsAnimations'] as const)if(typeof saved[key]==='boolean')policy[key]=saved[key];
+ if(typeof saved.cadence==='string'&&['1800','800','225','0'].includes(saved.cadence))policy.cadence=saved.cadence;
+ if(typeof saved.authority==='string'&&/^[a-z][a-z0-9-]{0,99}$/.test(saved.authority))policy.authority=saved.authority;
+ if(saved.runtime==='browser'||saved.runtime==='server')policy.runtime=saved.runtime;
+ if(saved.engine==='auto'||saved.engine==='js')policy.engine=saved.engine;
+ return policy;
+}
 /** Logical time and business ownership have no dependency on DOM, focus or rendering. */
 export class LiveOfficeEngine {
  readonly incidents=new OfficeIncidentCoordinator();
@@ -38,9 +48,10 @@ export class LiveOfficeEngine {
  private commands=new Map<string,string>();private listeners=new Set<(event:LiveOfficeEvent)=>void>();
  private runId?:string;private through='0';
  readonly session:string;private readonly runtime:LiveRuntime;readonly scoring:EnterpriseScoringService;readonly discoveries:LiveDiscoveryLedger;
- constructor(session:string,runtime:LiveRuntime,scoring:EnterpriseScoringService,layout:EstateLayout=foundingEstate,discoveries=new LiveDiscoveryLedger(),design?:OfficeDesign){
+ constructor(session:string,runtime:LiveRuntime,scoring:EnterpriseScoringService,layout:EstateLayout=foundingEstate,discoveries=new LiveDiscoveryLedger(),design?:OfficeDesign,policy?:unknown){
   this.discoveries=discoveries;this.session=session;this.runtime=runtime;this.scoring=scoring;
   const initial=scoring.snapshot();this.runId=initial.current?.id;this.through=initial.current?.verification.through||'0';this.mandate=initial.current?.verification.mandate||'15';this.design=design;
+  this.policy=readLivePolicy(policy);
   if(initial.current){const status=initial.current.status;this.status=status==='active'?'interrupted':status==='replaced'?'stopped':status;if(this.status==='interrupted')this.error='The browser ended the live session. Saved evidence is retained; no numerical operation was resubmitted.';}
   this.estate=new RelocationCoordinator(layout);this.evidence=new LiveCompanionEvidence(runtime);
   this.estate.subscribe(event=>{if(event.kind==='committed')this.race.relocated();});
