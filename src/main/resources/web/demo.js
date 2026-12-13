@@ -13044,7 +13044,7 @@ function installLiveView() {
           if (s.mandate === "0") byId("output").textContent = "The zero-number mandate produces no lines.";
         }
         if (s.status === "stopped") setText("run-status", "Proceedings stopped. Already disclosed lines remain visible.");
-        if (s.status === "interrupted") setText("run-status", s.error || "The live run was interrupted. Its saved evidence is retained.");
+        if (s.status === "interrupted") setText("run-status", s.error ? "The mandate could not be completed: " + s.error : "The live run was interrupted. Its saved evidence is retained.");
       }
       if (s.status === "completed" && s.mandate === "0") byId("output").textContent = "The zero-number mandate produces no lines.";
       office.presentLive(s);
