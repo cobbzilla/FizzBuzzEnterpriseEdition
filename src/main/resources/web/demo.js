@@ -7814,6 +7814,7 @@ var OfficeSupervisionDesk = class {
       this.graphicsFailure("No completed visible frame for three seconds.");
       return;
     }
+    if (active && !this.renderer && !this.fallback && !this.loading) void this.ensureScene();
     this.scheduler.refresh();
   }
   // Activation rearms this allowance: time spent in another view is not a failed
@@ -7827,6 +7828,7 @@ var OfficeSupervisionDesk = class {
     }, 2e4);
   }
   async ensureScene() {
+    if (!this.visible()) return;
     if (this.renderer) {
       this.activity();
       this.renderer.resize();

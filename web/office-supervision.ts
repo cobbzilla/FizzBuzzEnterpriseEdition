@@ -152,12 +152,16 @@ export class OfficeSupervisionDesk {
   // A slow shader compilation still produced a frame. Watch for missing completed
   // frames, rather than declaring that just-completed work stale from its start time.
   if(active&&this.ready&&!this.fallback&&performance.now()-Math.max(this.sceneStartedAt,this.paintCompletedAt)>3000){this.graphicsFailure('No completed visible frame for three seconds.');return;}
+  if(active&&!this.renderer&&!this.fallback&&!this.loading)void this.ensureScene();
   this.scheduler.refresh();
  }
  // Activation rearms this allowance: time spent in another view is not a failed
  // graphics attempt, and must not consume the first visible frame's deadline.
  private armReadiness(){clearTimeout(this.readiness);this.readiness=setTimeout(()=>{if(this.ready||!this.enabled)return;if(this.sceneActive)this.graphicsFailure();else this.armReadiness();},20000);}
  private async ensureScene(){
+  // A live tour receives supervision state too, but needs only its Facilities
+  // scene. Allocate the default scene when its own view becomes visible.
+  if(!this.visible())return;
   if(this.renderer){this.activity();this.renderer.resize();return;}if(this.fallback)return;if(this.loading)return this.loading;
   this.loading=(async()=>{
    try{
