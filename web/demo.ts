@@ -468,7 +468,7 @@ function installLiveView(){
    if(lastState!==s.status){lastState=s.status;if(s.status==='completed'){chronicle.finish(s.mandate==='0');office.complete(s.mandate==='0');setText('run-status','Mandate complete. '+s.through+' lines disclosed.');if(s.mandate==='0')byId('output').textContent='The zero-number mandate produces no lines.';}if(s.status==='stopped')setText('run-status','Proceedings stopped. Already disclosed lines remain visible.');if(s.status==='interrupted')setText('run-status',s.error||'The live run was interrupted. Its saved evidence is retained.');}
    if(s.status==='completed'&&s.mandate==='0')byId('output').textContent='The zero-number mandate produces no lines.';
    office.presentLive(s);supervision.presentLive(s);readingControls();
-   playbackIcon(pauseButton,s.paused?'play':'pause',s.paused?'Resume run':'Pause run');stopButton.setAttribute('aria-label','Stop run');
+   playbackIcon(pauseButton,s.paused?'play':'pause',s.paused?'Resume run':'Pause run');playbackIcon(stopButton,'stop','Stop run');
    if(s.status!=='requesting'){runButton.removeAttribute('aria-disabled');byId('output').removeAttribute('aria-busy');}
    const cue=s.cue;if(cue&&cue.work===1&&lastSound!==cue.step.id){lastSound=cue.step.id;if(announceAudio)soundCue(productionSound(cue.step),s.run+':'+cue.step.id,'production');}
   }finally{applyingLive=false;}

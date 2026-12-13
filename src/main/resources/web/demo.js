@@ -12998,7 +12998,7 @@ function installLiveView() {
       supervision.presentLive(s);
       readingControls();
       playbackIcon(pauseButton, s.paused ? "play" : "pause", s.paused ? "Resume run" : "Pause run");
-      stopButton.setAttribute("aria-label", "Stop run");
+      playbackIcon(stopButton, "stop", "Stop run");
       if (s.status !== "requesting") {
         runButton.removeAttribute("aria-disabled");
         byId("output").removeAttribute("aria-busy");
