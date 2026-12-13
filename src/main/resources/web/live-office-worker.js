@@ -2841,8 +2841,8 @@
     current(generation) {
       return generation === this.generation;
     }
-    async unheld(generation) {
-      while (this.current(generation) && (this.incidents.active || this.estate.moving || this.paused && !this.stepCredit)) await this.wait();
+    async unheld(generation, manual = false) {
+      while (this.current(generation) && (this.incidents.active || this.estate.moving || this.paused && !this.stepCredit && !manual)) await this.wait();
       return this.current(generation);
     }
     command(command) {
@@ -2977,6 +2977,7 @@
         if (!answer.ok) throw Error(`Proclamation desk returned ${answer.status}. No second request was submitted.`);
         const lines = packet.text ? packet.text.trimEnd().split(/\r?\n/) : [];
         if (lines.length !== count) throw Error("The response did not contain the authorized number of lines.");
+        if (!await this.unheld(generation)) return;
         this.packet = packet;
         this.headers = Object.fromEntries(answer.headers);
         this.status = "running";
@@ -2988,10 +2989,8 @@
         const fast = this.reveal || !this.policy.hovering && Number(this.policy.cadence) === 0;
         if (fast && lines.length) {
           const folios = lines.map((text2, i) => ({ ordinal: String(start + BigInt(i)), text: text2, events: envelope.groups.get(String(start + BigInt(i))) || [], cache: packet.cache, runtime: packet.runtime, recorded: packet.recorded }));
-          const authority = this.policy.companions ? this.policy.authority : void 0;
-          let finds = [];
-          await this.scoring.disclose(String(start), lines, authority, async () => finds = await this.evidence.load(String(start), lines, this.mandate, authority));
-          if (!this.current(generation)) return;
+          const finds = await this.commitDisclosures(String(start), lines, generation);
+          if (!finds) return;
           this.folios = [...this.folios, ...folios].slice(-1e3);
           this.finds = [...this.finds, ...finds].slice(-100);
           this.discoveries.remember(finds);
@@ -3003,10 +3002,10 @@
           if (!await this.unheld(generation)) return;
           const ordinal = String(start + BigInt(i)), folio = { ordinal, text: lines[i], events: envelope.groups.get(ordinal) || [], cache: packet.cache, runtime: packet.runtime, recorded: packet.recorded };
           let disclosed = false;
-          const disclose = async () => {
+          const disclose = async (manual = false) => {
             if (disclosed || !this.current(generation)) return;
             disclosed = true;
-            await this.discloseFolio(folio, generation);
+            await this.discloseFolio(folio, generation, manual);
           };
           if (!await this.play(planFolio(folio, this.scoring.runId + ":" + ordinal, this.previous), generation, disclose)) return;
           await disclose();
@@ -3037,11 +3036,26 @@
       this.emit({ kind: "discoveries", state: this.discoveries.snapshot() });
       this.publish();
     }
-    async discloseFolio(folio, generation) {
+    async commitDisclosures(start, lines, generation, manual = false) {
       const authority = this.policy.companions ? this.policy.authority : void 0;
       let finds = [];
-      await this.scoring.disclose(folio.ordinal, [folio.text], authority, async () => finds = await this.evidence.load(folio.ordinal, [folio.text], this.mandate, authority));
-      if (!this.current(generation)) return;
+      let unavailable = false;
+      if (authority) try {
+        finds = await this.evidence.load(start, lines, this.mandate, authority);
+      } catch {
+        unavailable = true;
+      }
+      if (!await this.unheld(generation, manual)) return;
+      if (this.paused && !manual) this.stepCredit = false;
+      await this.scoring.disclose(start, lines, authority, async () => {
+        if (unavailable) throw Error("Companion evidence unavailable.");
+        return finds;
+      });
+      return this.current(generation) ? finds : void 0;
+    }
+    async discloseFolio(folio, generation, manual = false) {
+      const finds = await this.commitDisclosures(folio.ordinal, [folio.text], generation, manual);
+      if (!finds) return;
       this.folios.push(folio);
       if (this.folios.length > 1e3) this.folios.shift();
       this.finds.push(...finds);
@@ -3065,7 +3079,7 @@
         }
         if (!await this.unheld(generation)) return false;
         this.stepIndex = index;
-        let elapsed = 0;
+        let elapsed = 0, manual = false;
         this.cue = cueAt(step, 0);
         this.publish();
         while (elapsed < stepDuration(step)) {
@@ -3077,6 +3091,7 @@
           }
           if (this.incidents.active || this.estate.moving || this.paused && !this.stepCredit) continue;
           const rate = officeCadenceRate(this.policy.cadence);
+          manual ||= this.stepCredit;
           elapsed = this.stepCredit ? stepDuration(step) : Math.min(stepDuration(step), elapsed + this.advanceMs * (rate === Infinity ? 12 : rate));
           this.cue = cueAt(step, elapsed);
         }
@@ -3084,7 +3099,7 @@
         this.cue = cueAt(step, stepDuration(step));
         this.previous = step;
         if (step.source === "recorded") this.scoring.observeWork(step.event, step.id);
-        if (step.publication) await disclose?.();
+        if (step.publication) await disclose?.(manual);
         if (!this.current(generation)) return false;
         this.observed++;
         this.publish();

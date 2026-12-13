@@ -1807,3 +1807,6 @@ Even a companion's name beneath my resting finger remained where I had left it.
 And when Nothing returned from the cache, we remembered to tell its own tiny
 story before declaring it finished. There is tenderness, I think, in getting
 even an empty afternoon exactly right.
+When I asked the office to pause, one late little appointment was still hurrying
+up the stairs. We found it a chair beside the door. It will wait for our visitor
+to be ready. No one should have to ask twice for a quiet moment.

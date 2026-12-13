@@ -63,7 +63,7 @@ export class LiveOfficeEngine {
  }
  private wait(){return new Promise<void>(resolve=>this.waiters.add(resolve));}
  private current(generation:number){return generation===this.generation;}
- private async unheld(generation:number){while(this.current(generation)&&(this.incidents.active||this.estate.moving||this.paused&&!this.stepCredit))await this.wait();return this.current(generation);}
+ private async unheld(generation:number,manual=false){while(this.current(generation)&&(this.incidents.active||this.estate.moving||this.paused&&!this.stepCredit&&!manual))await this.wait();return this.current(generation);}
  command(command:LiveOfficeCommand):boolean{
   if(command.session!==this.session)return this.reject(command,'This command belongs to another office session.');
   const prior=this.commands.get(command.id);if(prior!==undefined)return prior==='accepted';
@@ -113,6 +113,7 @@ export class LiveOfficeEngine {
    const packet=await readProclamation(answer);if(!this.current(generation))return;
    if(!answer.ok)throw Error(`Proclamation desk returned ${answer.status}. No second request was submitted.`);
    const lines=packet.text?packet.text.trimEnd().split(/\r?\n/):[];if(lines.length!==count)throw Error('The response did not contain the authorized number of lines.');
+   if(!await this.unheld(generation))return;
    this.packet=packet;this.headers=Object.fromEntries(answer.headers);this.status='running';
    this.scoring.receive(scoringEvidence(packet.work,String(start),lines.length,this.mandate));
    this.emit({kind:'packet',run:this.scoring.runId!,packet,headers:this.headers,latency:performance.now()-began});this.publish();
@@ -121,14 +122,13 @@ export class LiveOfficeEngine {
    const fast=this.reveal||!this.policy.hovering&&Number(this.policy.cadence)===0;
    if(fast&&lines.length){
     const folios=lines.map((text,i):Folio=>({ordinal:String(start+BigInt(i)),text,events:envelope.groups.get(String(start+BigInt(i)))||[],cache:packet.cache,runtime:packet.runtime,recorded:packet.recorded}));
-    const authority=this.policy.companions?this.policy.authority:undefined;let finds:Discovery[]=[];
-    await this.scoring.disclose(String(start),lines,authority,async()=>finds=await this.evidence.load(String(start),lines,this.mandate,authority!));if(!this.current(generation))return;
+    const finds=await this.commitDisclosures(String(start),lines,generation);if(!finds)return;
     this.folios=[...this.folios,...folios].slice(-1000);this.finds=[...this.finds,...finds].slice(-100);this.discoveries.remember(finds);this.emit({kind:'discoveries',state:this.discoveries.snapshot()});this.emit({kind:'disclosed',run:this.scoring.runId!,folios,finds});this.publish();
    }
    for(let i=0;!fast&&i<lines.length;i++){
     if(!await this.unheld(generation))return;
     const ordinal=String(start+BigInt(i)),folio:Folio={ordinal,text:lines[i],events:envelope.groups.get(ordinal)||[],cache:packet.cache,runtime:packet.runtime,recorded:packet.recorded};
-    let disclosed=false;const disclose=async()=>{if(disclosed||!this.current(generation))return;disclosed=true;await this.discloseFolio(folio,generation);};
+    let disclosed=false;const disclose=async(manual=false)=>{if(disclosed||!this.current(generation))return;disclosed=true;await this.discloseFolio(folio,generation,manual);};
     if(!await this.play(planFolio(folio,this.scoring.runId+':'+ordinal,this.previous),generation,disclose))return;
     await disclose();if(!this.current(generation))return;
     if(i+1<lines.length){if(!await this.unheld(generation))return;}else{while(this.current(generation)&&(this.incidents.active||this.estate.moving))await this.wait();if(!this.current(generation))return;}
@@ -140,33 +140,43 @@ export class LiveOfficeEngine {
   while(this.current(generation)&&(this.incidents.active||this.estate.moving))await this.wait();if(!this.current(generation))return;
   this.status='completed';this.scoring.finish('completed');this.discoveries.finish();this.emit({kind:'discoveries',state:this.discoveries.snapshot()});this.publish();
  }
- private async discloseFolio(folio:Folio,generation:number){
+ private async commitDisclosures(start:string,lines:readonly string[],generation:number,manual=false):Promise<Discovery[]|undefined>{
   const authority=this.policy.companions?this.policy.authority:undefined;let finds:Discovery[]=[];
-  await this.scoring.disclose(folio.ordinal,[folio.text],authority,async()=>finds=await this.evidence.load(folio.ordinal,[folio.text],this.mandate,authority!));
-  if(!this.current(generation))return;
+  let unavailable=false;
+  if(authority)try{finds=await this.evidence.load(start,lines,this.mandate,authority);}catch{unavailable=true;}
+  // Acquisition may finish after Pause, Stop or replacement. Recheck ownership
+  // and disclosure permission before either accounting or visible output changes.
+  if(!await this.unheld(generation,manual))return;
+  if(this.paused&&!manual)this.stepCredit=false;
+  await this.scoring.disclose(start,lines,authority,async()=>{if(unavailable)throw Error('Companion evidence unavailable.');return finds;});
+  return this.current(generation)?finds:undefined;
+ }
+ private async discloseFolio(folio:Folio,generation:number,manual=false){
+  const finds=await this.commitDisclosures(folio.ordinal,[folio.text],generation,manual);if(!finds)return;
   this.folios.push(folio);if(this.folios.length>1000)this.folios.shift();this.finds.push(...finds);this.finds=this.finds.slice(-100);
   this.discoveries.remember(finds);this.emit({kind:'discoveries',state:this.discoveries.snapshot()});
   this.emit({kind:'disclosed',run:this.scoring.runId!,folios:[folio],finds});
   for(const d of finds)this.appoint(d);this.raceBoundary(folio.ordinal);this.publish();
  }
- private async play(steps:ObservedOfficeStep[],generation:number,disclose?:()=>Promise<void>){
+ private async play(steps:ObservedOfficeStep[],generation:number,disclose?:(manual?:boolean)=>Promise<void>){
   this.stepCount=steps.length;
   for(const [index,step]of steps.entries()){
    if(!this.current(generation))return false;if(!this.policy.hovering||this.reveal){this.previous=step;this.cue=cueAt(step,stepDuration(step));if(step.publication)await disclose?.();continue;}
    if(!await this.unheld(generation))return false;
-   this.stepIndex=index;let elapsed=0;this.cue=cueAt(step,0);this.publish();
+   this.stepIndex=index;let elapsed=0,manual=false;this.cue=cueAt(step,0);this.publish();
    while(elapsed<stepDuration(step)){
     await this.wait();if(!this.current(generation))return false;
     if(!this.policy.hovering||this.reveal){elapsed=stepDuration(step);break;}
     if(this.incidents.active||this.estate.moving||this.paused&&!this.stepCredit)continue;
     const rate=officeCadenceRate(this.policy.cadence);
+    manual||=this.stepCredit;
     // Fast mode remains legible, independent of the renderer's frame acknowledgements.
     elapsed=this.stepCredit?stepDuration(step):Math.min(stepDuration(step),elapsed+this.advanceMs*(rate===Infinity?12:rate));
     this.cue=cueAt(step,elapsed);
    }
    this.stepCredit=false;this.cue=cueAt(step,stepDuration(step));this.previous=step;
    if(step.source==='recorded')this.scoring.observeWork(step.event,step.id);
-   if(step.publication)await disclose?.();if(!this.current(generation))return false;
+   if(step.publication)await disclose?.(manual);if(!this.current(generation))return false;
    this.observed++;this.publish();
   }
   return this.current(generation);

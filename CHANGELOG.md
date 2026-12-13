@@ -22,6 +22,8 @@ audio responsibilities. Preserved selected recorded papers, source evidence and
 chronicle and companion reading preferences when a presenter receives a catch-up
 archive. Ordered new-run identity, evidence and completion during accelerated
 cached mandates and delayed presenter acknowledgement.
+Extended suspension and replacement controls across pending evidence acquisition;
+late responses cannot disclose unauthorized lines or credit an obsolete mandate.
 
 ## 2026-12-08 — `slopbuzz-visual-decorating-studio`
 

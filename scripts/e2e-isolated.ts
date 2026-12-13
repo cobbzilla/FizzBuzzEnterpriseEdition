@@ -31,10 +31,10 @@ export async function isolatedE2E(selection:string[]=[]){
  const collection=folder+'/collection.json';
  execFileSync('pnpm',['exec','playwright','test',...selection,'--list','--reporter=json'],{stdio:'inherit',env:{...process.env,PLAYWRIGHT_JSON_OUTPUT_FILE:collection}});
  const inventory=await json<Report>(collection);
- // Exercise rendering, movement, audio and lifecycle regressions before long
- // natural-flight scenarios. Every collected case still runs, with the complete
+ // Exercise asynchronous receipts, reading state and playback controls before
+ // long natural-incident scenarios. Every collected case still runs, with the complete
  // order sealed into the checkpoint alongside source and artifact hashes.
- const priority=['live-office.spec.ts','reorganization.spec.ts','sounds.spec.ts','score-popups.spec.ts','reset.spec.ts','site-continuity.spec.ts','unbounded.spec.ts','office-design.spec.ts','office-tour.spec.ts','high-scores-admin.spec.ts','high-scores.spec.ts','portfolio.spec.ts','demo-layout.spec.ts','chronicle.spec.ts','heist.spec.ts','office-fullscreen.spec.ts'];
+ const priority=['high-scores.spec.ts','portfolio.spec.ts','chronicle.spec.ts','demo-layout.spec.ts','office-cadence.spec.ts','office-supervision.spec.ts','live-office.spec.ts','reorganization.spec.ts','sounds.spec.ts','score-popups.spec.ts','reset.spec.ts','site-continuity.spec.ts','unbounded.spec.ts','office-design.spec.ts','office-tour.spec.ts','high-scores-admin.spec.ts','heist.spec.ts','office-fullscreen.spec.ts'];
  const rank=(spec:Spec)=>{const index=priority.indexOf(spec.file?.split('/').at(-1)||'');return index<0?priority.length:index;};
  const ordered=specs(inventory).sort((a,b)=>rank(a)-rank(b)),ids=ordered.map(s=>s.id);assert.equal(new Set(ids).size,ids.length);assert(ids.length>0);
  const checkpointPath=folder+'/checkpoint.json';

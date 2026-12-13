@@ -28,8 +28,41 @@ function fixture(policy:Partial<LiveOfficePolicy>={}){
  const start=(mandate='120')=>command({kind:'start',mandate,policy:{...defaultLivePolicy,cadence:'0',heists:false,flights:false,races:false,...policy},layout:foundingEstate,design:originalDesign()});
  const tick=async(ms=100)=>{now+=ms;engine.tick(now);for(let i=0;i<12;i++)await Promise.resolve();};
  const until=async(predicate:(s:LiveOfficeSnapshot)=>boolean,max=12000)=>{for(let i=0;i<max&&!predicate(engine.snapshot());i++)await tick();assert.ok(predicate(engine.snapshot()),JSON.stringify({status:engine.snapshot().status,through:engine.snapshot().through,error:engine.snapshot().error}));};
- return {engine,scoring,requests,command,start,tick,until};
+ return {engine,scoring,runtime,requests,command,start,tick,until};
 }
+for(const unavailable of [false,true])for(const policy of [{hovering:false,cadence:'225'},{hovering:false,cadence:'0'},{hovering:true,cadence:'0'}])test(`Pause holds late ${unavailable?'unavailable':'valid'} companion evidence before disclosure (${JSON.stringify(policy)})`,async()=>{
+ const f=fixture(policy),request=f.runtime.request;let release!:(response:Response)=>void,pending:Response|undefined;
+ f.runtime.request=async path=>{const response=await request(path);if(!path.startsWith('/companions/window'))return response;const answer=unavailable?new Response('{}',{status:503}):response;if(pending)return answer;pending=answer;return new Promise<Response>(resolve=>{release=resolve;});};
+ f.start('15');await f.until(()=>!!release);f.command({kind:'pause',value:true});const before=f.engine.joined();release(pending!);
+ for(let i=0;i<10;i++)await f.tick(1000);
+ assert.equal(f.engine.snapshot().through,before.snapshot.through);assert.deepEqual(f.scoring.snapshot(),before.score);assert.deepEqual(f.engine.joined().folios,before.folios);
+ f.command({kind:'pause',value:false});await f.until(s=>s.status==='completed');assert.equal(f.engine.snapshot().through,'15');assert.equal(f.requests.length,1);assert.equal(new Set(f.engine.joined().folios.map(f=>f.ordinal)).size,15);
+});
+for(const manualFirst of [false,true])test(`a single step releases one delayed publication and retains Pause (${manualFirst?'already stepped':'step after acquisition'})`,async()=>{
+ const f=fixture({hovering:true}),request=f.runtime.request;let release!:(response:Response)=>void,pending:Response|undefined;
+ f.runtime.request=async path=>{const response=await request(path);if(!path.startsWith('/companions/window'))return response;pending=response;return new Promise<Response>(resolve=>{release=resolve;});};
+ f.start('15');
+ if(manualFirst){await f.until(s=>s.status==='running');f.command({kind:'pause',value:true});for(const ordinal of ['1','2']){f.command({kind:'step'});await f.until(s=>s.through===ordinal);}f.command({kind:'step'});}
+ await f.until(()=>!!release);if(!manualFirst)f.command({kind:'pause',value:true});release(pending!);
+ if(!manualFirst){for(let i=0;i<10;i++)await f.tick(1000);assert.equal(f.engine.snapshot().through,'2');f.command({kind:'step'});}
+ await f.until(s=>s.through==='3');for(let i=0;i<10;i++)await f.tick(1000);assert.equal(f.engine.snapshot().through,'3');assert.equal(f.engine.snapshot().paused,true);
+ f.command({kind:'step'});await f.until(s=>s.through==='4');for(let i=0;i<10;i++)await f.tick(1000);assert.equal(f.engine.snapshot().through,'4');assert.equal(f.engine.snapshot().paused,true);
+});
+for(const mandate of ['0','15'])test(`Pause retains a late ${mandate}-line numerical response without repeating the request`,async()=>{
+ const f=fixture({hovering:false,companions:false}),proclamation=f.runtime.proclamation;let release!:()=>void;
+ f.runtime.proclamation=async path=>{const response=await proclamation(path);return new Promise<Response>(resolve=>{release=()=>resolve(response);});};
+ f.start(mandate);await f.until(()=>!!release);f.command({kind:'pause',value:true});const score=f.scoring.snapshot();release();for(let i=0;i<10;i++)await f.tick(1000);
+ assert.equal(f.engine.snapshot().status,'requesting');assert.equal(f.engine.joined().packet,undefined);assert.deepEqual(f.scoring.snapshot(),score);assert.equal(f.requests.length,1);
+ f.command({kind:'pause',value:false});await f.until(s=>s.status==='completed');assert.equal(f.engine.snapshot().through,mandate);assert.equal(f.requests.length,1);
+});
+for(const action of ['stop','replace'] as const)test(`${action} discards late companion evidence without awarding an obsolete run`,async()=>{
+ const f=fixture({hovering:false,cadence:'225'}),request=f.runtime.request;let release!:(response:Response)=>void,pending:Response|undefined;
+ f.runtime.request=async path=>{const response=await request(path);if(!path.startsWith('/companions/window'))return response;pending=response;return new Promise<Response>(resolve=>{release=resolve;});};
+ f.start('15');await f.until(()=>!!release);const prior=f.scoring.snapshot().current!;
+ if(action==='stop')f.command({kind:'stop'});else f.start('1');release(pending!);for(let i=0;i<20;i++)await f.tick(1000);
+ const retained=action==='stop'?f.scoring.snapshot().current!:f.scoring.snapshot().saved!;assert.equal(retained.id,prior.id);assert.equal(retained.verification.through,prior.verification.through);assert.equal(netPoints(retained),netPoints(prior));
+ if(action==='replace'){await f.until(s=>s.status==='completed');assert.equal(f.engine.snapshot().through,'1');}
+});
 test('one DOM-free owner completes exact numerical output and a bounded retained archive',async()=>{
  const f=fixture({hovering:false});f.start('1100');await f.until(s=>s.status==='completed');assert.equal(f.engine.snapshot().through,'1100');assert.equal(f.engine.joined().folios.length,1000);assert.equal(f.requests.length,11);assert.equal(f.scoring.snapshot().current!.verification.status,'completed');assert.ok(netPoints(f.scoring.snapshot().current!)>0n);
 });

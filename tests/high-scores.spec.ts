@@ -95,8 +95,8 @@ test('opening another tab cannot finalize or freeze the owner’s live high scor
  const count=register.receipts.length,other=await context.newPage();
  try{
   await other.goto('/demo/');await expect(other.locator('#health-value')).toHaveText('LIVE');await expect(other.locator('body')).toHaveAttribute('data-live-run',paused.id);await expect(other.locator('body')).toHaveAttribute('data-live-through',paused.verification.through);await expect(other.locator('#pause-reading')).toHaveAttribute('aria-label','Resume run');
-  // Pending awards may finish settling after Pause. Joining must not publish
-  // an older revision, reduce the bank, or finalize the owner's active run.
+  // Serialized publication acknowledgements may still arrive after Pause.
+  // Joining must not publish an older revision or finalize the active run.
   const publications=register.receipts.slice(Math.max(0,count-1));expect(publications.every((receipt,i)=>receipt.run.id===paused.id&&receipt.run.status==='active'&&(!i||receipt.sequence>=publications[i-1].sequence))).toBe(true);expect(register.entry()?.status).toBe('active');expect(register.entry()?.runId).toBe(paused.id);expect(BigInt(register.entry()!.score)).toBeGreaterThanOrEqual(netPoints(paused));expect(register.failures).toEqual([]);
  }
  finally{await other.close();}
