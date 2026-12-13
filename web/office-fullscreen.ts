@@ -90,7 +90,7 @@ class OfficeFullscreen {
       this.restorations.push(() => playback.remove());
       this.move(byId('office-pause'), playback);
       this.move(byId('office-next'), playback);
-      for (const element of [byId('office-camera-help'), document.querySelector<HTMLElement>('.office-inspection')!, document.querySelector<HTMLElement>('.office-playback')!, byId('office-route-status'), byId('office-route'), byId('office-reorganization'), document.querySelector<HTMLElement>('.office-options')!]) this.move(element, 'office-fullscreen-inspection-slot');
+      for (const element of [document.querySelector<HTMLElement>('.office-live-bar')!, byId('office-camera-help'), document.querySelector<HTMLElement>('.office-inspection')!, document.querySelector<HTMLElement>('.office-playback')!, byId('office-route-status'), byId('office-route'), byId('office-reorganization'), document.querySelector<HTMLElement>('.office-options')!]) this.move(element, 'office-fullscreen-inspection-slot');
     }
     const notice = byId(mode === 'observe' ? 'run-status' : 'office-status');
     const previousTabIndex = notice.getAttribute('tabindex');

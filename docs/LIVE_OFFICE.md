@@ -17,6 +17,8 @@ Walking remains available during incidents. **Follow activity** temporarily lend
 the camera to the director; turning it off restores the previous camera position.
 Use arrows or WASD to move and turn, Shift to run, and Alt/Option to strafe.
 Readable incident controls remain available when graphics cannot run.
+In fullscreen Facilities, the inspector contains the Live/Recorded controls and
+returns them to the ordinary view on exit, including after a failed graphics retry.
 
 ## Time and ownership
 

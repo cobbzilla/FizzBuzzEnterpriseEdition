@@ -227,6 +227,8 @@ test('a refused GPU still provides full-screen room inspections and a usable ret
   await reception(page); await demoNavigator(page).desk('facilities'); await page.click('#office-enter');
   await expect(page.locator('#office-canvas')).toHaveAttribute('data-renderer', 'directory');
   await page.click('#office-fullscreen-enter'); await page.click('#office-fullscreen-inspect');
+  await page.locator('#office-mode-live').click();await expect(page.locator('#office-experience')).toHaveAttribute('data-tour-mode','live');await expect(page.locator('#office-pause')).toBeHidden();await expect(page.locator('#office-next')).toBeHidden();
+  await page.locator('#office-mode-recorded').click();await expect(page.locator('#office-experience')).toHaveAttribute('data-tour-mode','recorded');await expect(page.locator('#office-pause')).toBeVisible();
   await page.locator('#office-directory').getByRole('button', {name: /Executive$/}).click();
   await page.locator('#office-props').getByRole('button', {name: 'The Exit Strategy', exact: true}).click();
   await page.locator('#office-story-actions').getByRole('button', {name: 'Inspect the strategy'}).click();
@@ -236,4 +238,5 @@ test('a refused GPU still provides full-screen room inspections and a usable ret
   await expect(page.locator('#office-canvas')).toHaveAttribute('data-renderer', 'directory');
   await expect(page.locator('#office-fullscreen-exit')).toBeFocused();
   await exit(page);
+  await expect(page.locator('#office-experience .office-live-bar')).toBeVisible();
 });

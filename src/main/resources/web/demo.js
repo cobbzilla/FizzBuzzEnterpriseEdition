@@ -6392,7 +6392,7 @@ var OfficeFullscreen = class {
       this.restorations.push(() => playback.remove());
       this.move(byId("office-pause"), playback);
       this.move(byId("office-next"), playback);
-      for (const element5 of [byId("office-camera-help"), document.querySelector(".office-inspection"), document.querySelector(".office-playback"), byId("office-route-status"), byId("office-route"), byId("office-reorganization"), document.querySelector(".office-options")]) this.move(element5, "office-fullscreen-inspection-slot");
+      for (const element5 of [document.querySelector(".office-live-bar"), byId("office-camera-help"), document.querySelector(".office-inspection"), document.querySelector(".office-playback"), byId("office-route-status"), byId("office-route"), byId("office-reorganization"), document.querySelector(".office-options")]) this.move(element5, "office-fullscreen-inspection-slot");
     }
     const notice = byId(mode === "observe" ? "run-status" : "office-status");
     const previousTabIndex = notice.getAttribute("tabindex");
@@ -6576,6 +6576,7 @@ var OfficeTourDesk = class {
   follow = byId2("office-follow");
   media = matchMedia("(prefers-reduced-motion: reduce)");
   directory = /* @__PURE__ */ new Map();
+  routePlayback = byId2("office-pause").closest(".office-playback");
   constructor() {
     this.liveBar.className = "office-live-bar";
     this.liveBar.setAttribute("role", "group");
@@ -7263,7 +7264,8 @@ var OfficeTourDesk = class {
     this.liveStatus.hidden = !value;
     byId2("office-route").hidden = value;
     byId2("office-route-status").hidden = value;
-    byId2("office-pause").closest(".office-playback").hidden = value;
+    this.routePlayback.hidden = value;
+    for (const id of ["office-pause", "office-next"]) byId2(id).hidden = value;
     this.syncRenderer();
   }
   presentLive(snapshot) {
