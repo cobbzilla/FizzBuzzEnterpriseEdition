@@ -66,6 +66,7 @@ let workspace:DemoWorkspace|undefined;
 let heists:StampHeistDesk|undefined;
 let aviation:PaperAviationDesk|undefined;
 let races:ChairRaceDesk|undefined;
+if(liveConnection)attachLiveOffice(liveConnection);
 const office=new OfficeTourDesk();
 const supervision=new OfficeSupervisionDesk({reading:()=>reading,paused:()=>paused,pause:setReadingPaused,wake:()=>{wakeReading?.();readingControls();},notice:text=>setText('run-status',text),worked:step=>{if(productionActive&&activityMode==='mandate')portfolio.observeWork(step.event,step.id);}});
 officeEstate.subscribe(event=>{if(event.kind!=='progress'){wakeReading?.();}});
@@ -334,7 +335,12 @@ async function runMandate(event: Event) {
   event.preventDefault();
   const limit = validateLimit();
   if (limit === null) return;
-  if(liveConnection){workspace!.commitDraft(String(limit));demoSound().begin();liveConnection.command({kind:'start',mandate:String(limit),policy:{...workspace!.live(),runtime:config.mode,engine:config.engine||'auto'},layout:officeEstate.current,design:officeDesign.approved});return;}
+  if(liveConnection){
+   // Settle any idle, local ceremony before handing its layout to the owner.
+   // Once a run exists, the owner settles its own move when replacing a mandate.
+   if(!liveConnection.snapshot?.run)officeEstate.finish();
+   workspace!.commitDraft(String(limit));demoSound().begin();liveConnection.command({kind:'start',mandate:String(limit),policy:{...workspace!.live(),runtime:config.mode,engine:config.engine||'auto'},layout:officeEstate.current,design:officeDesign.approved});return;
+  }
   const sequence = ++mandateSequence;
   demoSound().begin();
   heists?.cancel();aviation?.cancel();races?.cancel();officeEstate.finish();
@@ -435,7 +441,6 @@ function stepPersonnel(){
 let applyingLive=false;
 function installLiveView(){
  const connection=liveConnection;if(!connection)return;
- attachLiveOffice(connection);
  let run:string|undefined,policyKey='',lastState='',lastSound='',lastSnapshot:LiveOfficeSnapshot|undefined;
  const showPacket=(packet:ExecutionPacket,headers:Record<string,string>,latency?:number)=>{
   receivedPacket=packet;chronicle.receive(packet);office.receive(packet);precedent.mandate(packet.precedent,packet.cache);setText('cache-result',packet.cache);setText('trace-result',headers['x-slopbuzz-trace-id']||'UNAVAILABLE');if(latency!==undefined)setText('latency',Math.round(latency)+' ms');

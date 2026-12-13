@@ -38,8 +38,11 @@ export function liveIncidentGate<T extends object>(local:T):T{return new Proxy(l
 export function liveEstate<T extends object>(local:T):T{
  let previous:LiveOfficeSnapshot|undefined;const listeners=new Set<(event:EstateEvent)=>void>();
  observeLiveOffice(()=>{
-  const s=liveOffice.snapshot!;const before=previous?.relocation,after=s.relocation;previous=s;if(!s.run)return;
-  const event:EstateEvent|undefined=after?{kind:before?.id===after.id?'progress':'staged',relocation:after}:before?{kind:s.layout.edition===before.to.edition?'committed':'cancelled',relocation:{...before,progress:1}}:undefined;
+  const s=liveOffice.snapshot!,prior=previous;const before=prior?.relocation,after=s.relocation;previous=s;if(!s.run)return;
+  // Reduced-motion moves, and moves coalesced for a slow view, can arrive
+  // entirely between snapshots. Still notify every estate consumer of the commit.
+  const changed=prior?.run&&(prior.layout.seed!==s.layout.seed||prior.layout.edition!==s.layout.edition);
+  const event:EstateEvent|undefined=after?{kind:before?.id===after.id?'progress':'staged',relocation:after}:before?{kind:s.layout.edition===before.to.edition?'committed':'cancelled',relocation:{...before,progress:1}}:changed?{kind:'committed',relocation:{id:s.layout.edition,from:prior!.layout,to:s.layout,progress:1,phase:'returning'}}:undefined;
   if(event)for(const listener of listeners)listener(event);
  });
  return new Proxy(local,{get(target,key){

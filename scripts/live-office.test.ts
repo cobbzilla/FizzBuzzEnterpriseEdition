@@ -7,6 +7,8 @@ import {foundingEstate} from '../web/office-layout.ts';
 import {bestiary,catalogVersion} from '../catalog/bestiary.ts';
 import type {LiveOfficeAction,LiveOfficePolicy,LiveOfficeSnapshot} from '../web/live-office-protocol.ts';
 import {LiveOfficeStorage} from '../web/live-office-storage.ts';
+import {liveOffice,liveEstate} from '../web/office-live-state.ts';
+import {RelocationCoordinator,type EstateEvent} from '../web/office-relocation-model.ts';
 const text=(n:number)=>n%15===0?'FizzBuzz':n%3===0?'Fizz':n%5===0?'Buzz':String(n);
 const cast=Object.values(bestiary).slice(0,3);
 function response(start:number,count:number){return new Response(JSON.stringify({schema:'slopbuzz-execution/v1',text:Array.from({length:count},(_,i)=>text(start+i)+'\n').join(''),trace:{events:Array.from({length:count},(_,i)=>({ordinal:String(start+i),kind:'PUBLICATION',office:'Publication',finding:'Published the supplied number.',document:text(start+i)})),omitted:0,work:{schema:'slopbuzz-work/v1',complete:true,ordinals:{}}}}),{headers:{'Content-Type':'application/json','X-SlopBuzz-Cache':'MISS'}});}
@@ -62,6 +64,16 @@ test('Pause freezes an estate move and an explicit waiver never resumes producti
 test('a replacement mandate settles the current move without restoring a stale presenter layout',async()=>{
  const f=fixture();f.start();await f.until(s=>s.status==='running');f.command({kind:'estate',method:'request'});await f.tick(1000);assert.ok(f.engine.snapshot().relocation);
  f.start('15');assert.equal(f.engine.snapshot().relocation,undefined);assert.equal(f.engine.snapshot().layout.edition,1);assert.equal(f.engine.snapshot().mandate,'15');
+});
+test('a presenter observes instant and coalesced estate commits exactly once',async()=>{
+ const f=fixture();f.start();await f.until(s=>s.status==='running');
+ const presenter=liveEstate(new RelocationCoordinator()),events:EstateEvent[]=[];const off=presenter.subscribe(event=>events.push(event));
+ const deliver=()=>{liveOffice.snapshot=f.engine.snapshot();for(const listener of liveOffice.listeners)listener();};deliver();
+ f.command({kind:'estate',method:'reorganize'});deliver();deliver();
+ assert.equal(presenter.current.edition,1);assert.deepEqual(events.map(e=>[e.kind,e.relocation.from.edition,e.relocation.to.edition]),[['committed',0,1]]);
+ f.command({kind:'estate',method:'reorganize'});f.command({kind:'estate',method:'reorganize'});deliver();
+ assert.equal(presenter.current.edition,3);assert.deepEqual(events.map(e=>[e.kind,e.relocation.from.edition,e.relocation.to.edition]),[['committed',0,1],['committed',1,3]]);
+ off();liveOffice.snapshot=undefined;
 });
 test('presenter receipt updates and page cleanup cannot finalize a live score',async()=>{
  const f=fixture();f.start();await f.until(s=>s.through==='1');const view=new EnterpriseScoringService(),inspections:string[]=[];view.presenter((kind,id)=>inspections.push(kind+':'+id));view.present(f.scoring.snapshot());view.finish('interrupted');view.inspect('department','notary');assert.deepEqual(inspections,['department:notary']);assert.equal(view.snapshot().current!.status,'active');assert.equal(f.scoring.snapshot().current!.status,'active');

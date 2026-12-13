@@ -910,11 +910,12 @@ function liveEstate(local) {
   let previous;
   const listeners = /* @__PURE__ */ new Set();
   observeLiveOffice(() => {
-    const s = liveOffice.snapshot;
-    const before = previous?.relocation, after = s.relocation;
+    const s = liveOffice.snapshot, prior = previous;
+    const before = prior?.relocation, after = s.relocation;
     previous = s;
     if (!s.run) return;
-    const event = after ? { kind: before?.id === after.id ? "progress" : "staged", relocation: after } : before ? { kind: s.layout.edition === before.to.edition ? "committed" : "cancelled", relocation: { ...before, progress: 1 } } : void 0;
+    const changed = prior?.run && (prior.layout.seed !== s.layout.seed || prior.layout.edition !== s.layout.edition);
+    const event = after ? { kind: before?.id === after.id ? "progress" : "staged", relocation: after } : before ? { kind: s.layout.edition === before.to.edition ? "committed" : "cancelled", relocation: { ...before, progress: 1 } } : changed ? { kind: "committed", relocation: { id: s.layout.edition, from: prior.layout, to: s.layout, progress: 1, phase: "returning" } } : void 0;
     if (event) for (const listener of listeners) listener(event);
   });
   return new Proxy(local, { get(target, key2) {
@@ -6148,6 +6149,53 @@ var OfficeDesignEditor = class {
   }
 };
 
+// web/office-relocation.ts
+var reduced = matchMedia("(prefers-reduced-motion: reduce)");
+function visible2() {
+  if (document.hidden) return false;
+  if (document.querySelector("dialog[open]:not(#office-modal):not(#office-fullscreen)")) return false;
+  return ["office-stage", "supervision-stage"].some((id) => {
+    const el = document.getElementById(id);
+    if (!el || el.closest("[hidden]")) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > Math.min(60, r.height * 0.2);
+  });
+}
+var scheduler4 = new PresentationScheduler(visible2);
+function tick4(now) {
+  if (!officeEstate.moving) return;
+  if (reduced.matches || document.getElementById("office-motion")?.checked === false) {
+    officeEstate.finish();
+    return;
+  }
+  officeEstate.advance(now, true);
+  if (officeEstate.moving) scheduler4.request(tick4);
+}
+officeEstate.subscribe((event) => {
+  if (event.kind === "staged") scheduler4.request(tick4);
+  else if (event.kind === "committed" || event.kind === "cancelled") scheduler4.cancel();
+});
+for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "demo-watch-layout", "office-fullscreen-change"]) document.addEventListener(event, () => scheduler4.refresh());
+reduced.addEventListener("change", () => {
+  if (reduced.matches) finishReorganization();
+});
+addEventListener("pagehide", () => {
+  scheduler4.cancel();
+  officeEstate.finish();
+}, { once: true });
+function requestReorganization() {
+  if (liveOffice.connection && liveOffice.snapshot?.run) {
+    liveOffice.connection.command({ kind: "estate", method: reduced.matches ? "reorganize" : "request" });
+    return;
+  }
+  officeEstate.request();
+  if (reduced.matches) officeEstate.finish();
+}
+function finishReorganization() {
+  if (liveOffice.connection && liveOffice.snapshot?.run) liveOffice.connection.command({ kind: "estate", method: "finish" });
+  else officeEstate.finish();
+}
+
 // web/mandate-input.ts
 function parseMandate(raw) {
   const text2 = raw.trim();
@@ -6749,7 +6797,7 @@ var OfficeTourDesk = class {
       this.syncRenderer();
     });
     this.motion.addEventListener("change", () => {
-      if (!this.motion.checked) officeEstate.finish();
+      if (!this.motion.checked) finishReorganization();
       this.syncRenderer();
       this.playbackLabels();
     });
@@ -7984,53 +8032,6 @@ var OfficeSupervisionDesk = class {
     });
   }
 };
-
-// web/office-relocation.ts
-var reduced = matchMedia("(prefers-reduced-motion: reduce)");
-function visible2() {
-  if (document.hidden) return false;
-  if (document.querySelector("dialog[open]:not(#office-modal):not(#office-fullscreen)")) return false;
-  return ["office-stage", "supervision-stage"].some((id) => {
-    const el = document.getElementById(id);
-    if (!el || el.closest("[hidden]")) return false;
-    const r = el.getBoundingClientRect();
-    return r.width > 0 && Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > Math.min(60, r.height * 0.2);
-  });
-}
-var scheduler4 = new PresentationScheduler(visible2);
-function tick4(now) {
-  if (!officeEstate.moving) return;
-  if (reduced.matches || document.getElementById("office-motion")?.checked === false) {
-    officeEstate.finish();
-    return;
-  }
-  officeEstate.advance(now, true);
-  if (officeEstate.moving) scheduler4.request(tick4);
-}
-officeEstate.subscribe((event) => {
-  if (event.kind === "staged") scheduler4.request(tick4);
-  else if (event.kind === "committed" || event.kind === "cancelled") scheduler4.cancel();
-});
-for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "demo-watch-layout", "office-fullscreen-change"]) document.addEventListener(event, () => scheduler4.refresh());
-reduced.addEventListener("change", () => {
-  if (reduced.matches) officeEstate.finish();
-});
-addEventListener("pagehide", () => {
-  scheduler4.cancel();
-  officeEstate.finish();
-}, { once: true });
-function requestReorganization() {
-  if (liveOffice.connection && liveOffice.snapshot?.run) {
-    liveOffice.connection.command({ kind: "estate", method: reduced.matches ? "reorganize" : "request" });
-    return;
-  }
-  officeEstate.request();
-  if (reduced.matches) officeEstate.finish();
-}
-function finishReorganization() {
-  if (liveOffice.connection && liveOffice.snapshot?.run) liveOffice.connection.command({ kind: "estate", method: "finish" });
-  else officeEstate.finish();
-}
 
 // web/office-reorganization.ts
 var announcement = node("p");
@@ -12201,6 +12202,7 @@ var workspace;
 var heists;
 var aviation;
 var races;
+if (liveConnection) attachLiveOffice(liveConnection);
 var office = new OfficeTourDesk();
 var supervision = new OfficeSupervisionDesk({ reading: () => reading, paused: () => paused3, pause: setReadingPaused, wake: () => {
   wakeReading?.();
@@ -12634,6 +12636,7 @@ async function runMandate(event) {
   const limit = validateLimit();
   if (limit === null) return;
   if (liveConnection) {
+    if (!liveConnection.snapshot?.run) officeEstate.finish();
     workspace.commitDraft(String(limit));
     demoSound().begin();
     liveConnection.command({ kind: "start", mandate: String(limit), policy: { ...workspace.live(), runtime: config.mode, engine: config.engine || "auto" }, layout: officeEstate.current, design: officeDesign.approved });
@@ -12834,7 +12837,6 @@ var applyingLive = false;
 function installLiveView() {
   const connection = liveConnection;
   if (!connection) return;
-  attachLiveOffice(connection);
   let run, policyKey = "", lastState = "", lastSound = "", lastSnapshot;
   const showPacket = (packet, headers, latency) => {
     receivedPacket = packet;
