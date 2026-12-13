@@ -33,16 +33,19 @@ test('real earned points float in the 3D office and fullscreen; replay does not 
  await watch(page,'office');await expect(page.locator('#supervision-canvas')).toHaveAttribute('data-rendered','true');
  await page.click('#supervision-fullscreen');
  await pauseOffice(page);
- for(let i=0;i<90&&!await page.locator(shown).count();i++)await nextDecision(page);
- // Capture the short-lived effect atomically; separate browser round trips can
- // legitimately outlive a 500ms popup on a software-rendered release runner.
- const popup=page.locator('#office-fullscreen '+shown).first();
- const sample=await popup.evaluate(node=>({points:(node as HTMLElement).dataset.points!,text:node.firstElementChild!.textContent,kind:(node as HTMLElement).dataset.kind,pointerEvents:getComputedStyle(node).pointerEvents,hidden:node.parentElement!.getAttribute('aria-hidden'),visible:node.getBoundingClientRect().width>0&&!node.parentElement!.hidden}));
+ // A label can remain allocated while its actor is off-camera. Select and
+ // capture a visibly projected effect in one browser task, before it expires.
+ const capture=()=>page.locator('#office-fullscreen '+shown).evaluateAll(nodes=>{
+  const node=nodes.find(n=>n.getBoundingClientRect().width>0&&!n.parentElement!.hidden) as HTMLElement|undefined;
+  return node?{points:node.dataset.points!,text:node.firstElementChild!.textContent,kind:node.dataset.kind,pointerEvents:getComputedStyle(node).pointerEvents,hidden:node.parentElement!.getAttribute('aria-hidden')}:null;
+ });
+ let sample=await capture();for(let i=0;i<90&&!sample;i++){await nextDecision(page);sample=await capture();}
+ expect(sample,'A real earned-points effect must be visible in fullscreen').not.toBeNull();
  if(info.project.name==='chromium-auto')await page.screenshot({path:info.outputPath('earned-points-fullscreen.png')});
- expect(sample.visible).toBe(true);expect(BigInt(sample.points)).toBeGreaterThan(0n);
- expect(sample.text).toBe('+'+BigInt(sample.points).toLocaleString('de-DE'));
- expect(sample.hidden).toBe('true');expect(sample.pointerEvents).toBe('none');
- expect(sample.kind).toBe('pending');
+ expect(BigInt(sample!.points)).toBeGreaterThan(0n);
+ expect(sample!.text).toBe('+'+BigInt(sample!.points).toLocaleString('de-DE'));
+ expect(sample!.hidden).toBe('true');expect(sample!.pointerEvents).toBe('none');
+ expect(sample!.kind).toBe('pending');
  await page.click('#office-fullscreen-exit');
  await demoAction(page,'uncheck','#points-animations');await expect(page.locator('#authorize-points-animations')).not.toBeChecked();await expect(page.locator(shown)).toHaveCount(0);
  const pendingBefore=BigInt(await page.locator('#portfolio-open [data-score-pending]').getAttribute('data-points')||'0');
