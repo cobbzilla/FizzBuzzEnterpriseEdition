@@ -37,12 +37,12 @@ async function audit(page: Page) {
     try {return await (await client.request('/audit/evidence')).json();} finally {client.close();}
   });
 }
-async function diagnostics(page: Page): Promise<OfficeDiagnostics> {
-  return page.evaluate(async () => {
-    const canvas = document.querySelector<HTMLCanvasElement>('#office-canvas')!;
+async function diagnostics(page: Page, selector = '#office-canvas'): Promise<OfficeDiagnostics> {
+  return page.evaluate(async selector => {
+    const canvas = document.querySelector<HTMLCanvasElement>(selector)!;
     const module = await import(canvas.dataset.module!);
     return module.inspectOffice(canvas);
-  });
+  }, selector);
 }
 async function exit(page: Page, trigger = '#office-fullscreen-enter') {
   await page.click('#office-fullscreen-exit');
@@ -91,18 +91,25 @@ test('full-screen observation keeps its clock, publishes exact output, and respe
   await page.fill('#limit', '1'); await page.check('#authorize-executive-hovering'); await page.click('#run-button');
   await expect(page.locator('#supervision-canvas')).toHaveAttribute('data-rendered', 'true');
   await page.click('#supervision-fullscreen');
-  await expect(page.locator('#pause-reading')).toHaveAttribute('aria-label', 'Pause reading');
+  await expect(page.locator('#pause-reading')).toHaveAttribute('aria-label', 'Pause run');
   await expect(page.locator('#office-fullscreen #run-status')).toHaveAttribute('aria-live', 'polite');
   await expect(page.locator('#office-fullscreen #run-status')).toBeVisible();
   await expect(page.locator('#office-fullscreen-output #output')).toBeVisible();
   await expect(page.locator('#office-fullscreen-log #chronicle-scroll')).toBeVisible();
   await page.click('#pause-reading');
+  await expect(page.locator('#pause-reading')).toHaveAttribute('aria-label', 'Resume run');
   const before = await audit(page);
   expect(before.journalEntries).toBe(1);
   const heldDecision = await page.locator('#supervision-pane').getAttribute('data-observed-steps');
   await page.click('#watch-settings-toggle'); await page.click('#watch-reorganize');
   await expect(page.locator('#watch-waive')).toBeVisible();
+  const heldMove = (await diagnostics(page, '#supervision-canvas')).estate.relocation;
+  expect(heldMove).toBeTruthy();
+  await page.waitForTimeout(350);
+  expect((await diagnostics(page, '#supervision-canvas')).estate.relocation?.progress).toBe(heldMove!.progress);
+  await page.click('#watch-waive');
   await expect(page.locator('#watch-waive')).toBeHidden({timeout: 45000});
+  await expect(page.locator('#pause-reading')).toHaveAttribute('aria-label', 'Resume run');
   expect(await page.locator('#supervision-pane').getAttribute('data-observed-steps')).toBe(heldDecision);
   await expect(page.locator('#office-fullscreen')).toBeVisible();
   let published = false;
