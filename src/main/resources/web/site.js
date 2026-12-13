@@ -817,6 +817,7 @@ async function refreshOperations() {
 refreshButton.addEventListener("click", refreshOperations);
 canaryButton.addEventListener("click", runCanary);
 recoveryButton.addEventListener("click", runRecovery);
+for (const button of [refreshButton, canaryButton, recoveryButton]) button.disabled = false;
 void refreshOperations();
 var procurementForm = byId("procurement-form");
 var procurementButton = byId("procurement-button");
@@ -853,3 +854,4 @@ procurementForm.addEventListener("submit", async (event) => {
     byId("procurement-results").removeAttribute("aria-busy");
   }
 });
+procurementButton.disabled = false;
