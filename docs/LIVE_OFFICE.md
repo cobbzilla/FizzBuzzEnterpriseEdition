@@ -69,7 +69,10 @@ tab allocates its Facilities scene only; it does not also create an unseen
 default display.
 
 The archive retains at most 1,000 disclosed folios, 100 recent appointments and
-ten records per incident type. One eligible view presents audio, preserving the
+ten records per incident type. Retained folios share their original window packet
+and bounds, so replay includes its opening and closing decisions after attachment
+or catch-up. Ordinary line updates reuse the already-delivered packet.
+One eligible view presents audio, preserving the
 overlapping one-shot mixer. One view publishes score receipts and presents
 leaderboard invitations; the existing run/revision protocol also protects
 publication during a presenter handoff. Views display scoring receipts without

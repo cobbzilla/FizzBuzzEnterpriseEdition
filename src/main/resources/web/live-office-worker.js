@@ -2984,23 +2984,23 @@
         this.scoring.receive(scoringEvidence(packet.work, String(start), lines.length, this.mandate));
         this.emit({ kind: "packet", run: this.scoring.runId, packet, headers: this.headers, latency: performance.now() - began });
         this.publish();
-        const envelope = observationEnvelope(packet, String(start), lines.length);
+        const packetContext = { start: String(start), count: lines.length }, envelope = observationEnvelope(packet, packetContext.start, packetContext.count);
         if (!await this.play(planOfficeSteps(envelope.prefix, { id: `${this.scoring.runId}:${start}:prefix`, previous: this.previous }), generation)) return;
         const fast = this.reveal || !this.policy.hovering && Number(this.policy.cadence) === 0;
         if (fast && lines.length) {
-          const folios = lines.map((text2, i) => ({ ordinal: String(start + BigInt(i)), text: text2, events: envelope.groups.get(String(start + BigInt(i))) || [], cache: packet.cache, runtime: packet.runtime, recorded: packet.recorded }));
+          const folios = lines.map((text2, i) => ({ ordinal: String(start + BigInt(i)), text: text2, events: envelope.groups.get(String(start + BigInt(i))) || [], cache: packet.cache, runtime: packet.runtime, recorded: packet.recorded, packet, packetContext }));
           const finds = await this.commitDisclosures(String(start), lines, generation);
           if (!finds) return;
           this.folios = [...this.folios, ...folios].slice(-1e3);
           this.finds = [...this.finds, ...finds].slice(-100);
           this.discoveries.remember(finds);
           this.emit({ kind: "discoveries", state: this.discoveries.snapshot() });
-          this.emit({ kind: "disclosed", run: this.scoring.runId, folios, finds });
+          this.emitFolios(folios, finds);
           this.publish();
         }
         for (let i = 0; !fast && i < lines.length; i++) {
           if (!await this.unheld(generation)) return;
-          const ordinal = String(start + BigInt(i)), folio = { ordinal, text: lines[i], events: envelope.groups.get(ordinal) || [], cache: packet.cache, runtime: packet.runtime, recorded: packet.recorded };
+          const ordinal = String(start + BigInt(i)), folio = { ordinal, text: lines[i], events: envelope.groups.get(ordinal) || [], cache: packet.cache, runtime: packet.runtime, recorded: packet.recorded, packet, packetContext };
           let disclosed = false;
           const disclose = async (manual = false) => {
             if (disclosed || !this.current(generation)) return;
@@ -3036,6 +3036,9 @@
       this.emit({ kind: "discoveries", state: this.discoveries.snapshot() });
       this.publish();
     }
+    emitFolios(folios, finds) {
+      this.emit({ kind: "disclosed", run: this.scoring.runId, folios: folios.map(({ packet, ...folio }) => folio), finds });
+    }
     async commitDisclosures(start, lines, generation, manual = false) {
       const authority = this.policy.companions ? this.policy.authority : void 0;
       let finds = [];
@@ -3062,7 +3065,7 @@
       this.finds = this.finds.slice(-100);
       this.discoveries.remember(finds);
       this.emit({ kind: "discoveries", state: this.discoveries.snapshot() });
-      this.emit({ kind: "disclosed", run: this.scoring.runId, folios: [folio], finds });
+      this.emitFolios([folio], finds);
       for (const d of finds) this.appoint(d);
       this.raceBoundary(folio.ordinal);
       this.publish();

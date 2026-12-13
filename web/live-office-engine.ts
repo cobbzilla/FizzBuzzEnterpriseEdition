@@ -117,17 +117,17 @@ export class LiveOfficeEngine {
    this.packet=packet;this.headers=Object.fromEntries(answer.headers);this.status='running';
    this.scoring.receive(scoringEvidence(packet.work,String(start),lines.length,this.mandate));
    this.emit({kind:'packet',run:this.scoring.runId!,packet,headers:this.headers,latency:performance.now()-began});this.publish();
-   const envelope=observationEnvelope(packet,String(start),lines.length);
+   const packetContext={start:String(start),count:lines.length},envelope=observationEnvelope(packet,packetContext.start,packetContext.count);
    if(!await this.play(planOfficeSteps(envelope.prefix,{id:`${this.scoring.runId}:${start}:prefix`,previous:this.previous}),generation))return;
    const fast=this.reveal||!this.policy.hovering&&Number(this.policy.cadence)===0;
    if(fast&&lines.length){
-    const folios=lines.map((text,i):Folio=>({ordinal:String(start+BigInt(i)),text,events:envelope.groups.get(String(start+BigInt(i)))||[],cache:packet.cache,runtime:packet.runtime,recorded:packet.recorded}));
+    const folios=lines.map((text,i):Folio=>({ordinal:String(start+BigInt(i)),text,events:envelope.groups.get(String(start+BigInt(i)))||[],cache:packet.cache,runtime:packet.runtime,recorded:packet.recorded,packet,packetContext}));
     const finds=await this.commitDisclosures(String(start),lines,generation);if(!finds)return;
-    this.folios=[...this.folios,...folios].slice(-1000);this.finds=[...this.finds,...finds].slice(-100);this.discoveries.remember(finds);this.emit({kind:'discoveries',state:this.discoveries.snapshot()});this.emit({kind:'disclosed',run:this.scoring.runId!,folios,finds});this.publish();
+    this.folios=[...this.folios,...folios].slice(-1000);this.finds=[...this.finds,...finds].slice(-100);this.discoveries.remember(finds);this.emit({kind:'discoveries',state:this.discoveries.snapshot()});this.emitFolios(folios,finds);this.publish();
    }
    for(let i=0;!fast&&i<lines.length;i++){
     if(!await this.unheld(generation))return;
-    const ordinal=String(start+BigInt(i)),folio:Folio={ordinal,text:lines[i],events:envelope.groups.get(ordinal)||[],cache:packet.cache,runtime:packet.runtime,recorded:packet.recorded};
+    const ordinal=String(start+BigInt(i)),folio:Folio={ordinal,text:lines[i],events:envelope.groups.get(ordinal)||[],cache:packet.cache,runtime:packet.runtime,recorded:packet.recorded,packet,packetContext};
     let disclosed=false;const disclose=async(manual=false)=>{if(disclosed||!this.current(generation))return;disclosed=true;await this.discloseFolio(folio,generation,manual);};
     if(!await this.play(planFolio(folio,this.scoring.runId+':'+ordinal,this.previous),generation,disclose))return;
     await disclose();if(!this.current(generation))return;
@@ -139,6 +139,11 @@ export class LiveOfficeEngine {
   }while(stream&&start<=limit&&this.current(generation));
   while(this.current(generation)&&(this.incidents.active||this.estate.moving))await this.wait();if(!this.current(generation))return;
   this.status='completed';this.scoring.finish('completed');this.discoveries.finish();this.emit({kind:'discoveries',state:this.discoveries.snapshot()});this.publish();
+ }
+ private emitFolios(folios:Folio[],finds:Discovery[]){
+  // Regular viewers already received this packet. Catch-up archives retain the
+  // shared packet references so a newly attached view can replay earlier windows.
+  this.emit({kind:'disclosed',run:this.scoring.runId!,folios:folios.map(({packet,...folio})=>folio),finds});
  }
  private async commitDisclosures(start:string,lines:readonly string[],generation:number,manual=false):Promise<Discovery[]|undefined>{
   const authority=this.policy.companions?this.policy.authority:undefined;let finds:Discovery[]=[];
@@ -155,7 +160,7 @@ export class LiveOfficeEngine {
   const finds=await this.commitDisclosures(folio.ordinal,[folio.text],generation,manual);if(!finds)return;
   this.folios.push(folio);if(this.folios.length>1000)this.folios.shift();this.finds.push(...finds);this.finds=this.finds.slice(-100);
   this.discoveries.remember(finds);this.emit({kind:'discoveries',state:this.discoveries.snapshot()});
-  this.emit({kind:'disclosed',run:this.scoring.runId!,folios:[folio],finds});
+  this.emitFolios([folio],finds);
   for(const d of finds)this.appoint(d);this.raceBoundary(folio.ordinal);this.publish();
  }
  private async play(steps:ObservedOfficeStep[],generation:number,disclose?:(manual?:boolean)=>Promise<void>){

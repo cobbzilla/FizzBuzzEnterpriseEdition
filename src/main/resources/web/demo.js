@@ -7726,7 +7726,7 @@ var OfficeSupervisionDesk = class {
     if (folio.packet && folio.packet !== this.packet) {
       await this.finishPacket(current);
       if (!current() || !this.enabled) return;
-      const context = this.packetContexts.get(folio.packet);
+      const context = folio.packetContext || this.packetContexts.get(folio.packet);
       this.receive(folio.packet, context?.start || folio.ordinal, context?.count || 1);
     }
     await this.prelude(current);
@@ -12902,6 +12902,7 @@ function installLiveView() {
   };
   const showFolios = (folios, finds, resynchronize = false) => {
     if (!folios.length) return;
+    folios = folios.map((folio) => folio.packet ? folio : { ...folio, packet: receivedPacket });
     const output = byId("output");
     if (output.dataset.liveRun !== run) {
       output.dataset.liveRun = run;

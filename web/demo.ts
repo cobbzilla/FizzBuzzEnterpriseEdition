@@ -448,6 +448,7 @@ function installLiveView(){
  };
  const showFolios=(folios:readonly Folio[],finds:Parameters<CompanionDesk['present']>[1],resynchronize=false)=>{
   if(!folios.length)return;
+  folios=folios.map(folio=>folio.packet?folio:{...folio,packet:receivedPacket});
   const output=byId('output');if(output.dataset.liveRun!==run){output.dataset.liveRun=run;output.textContent='';}
   for(const f of folios)output.append(document.createTextNode(f.text+'\n'));while(output.childNodes.length>1000)output.firstChild!.remove();
   if(resynchronize){chronicle.resynchronize(folios);office.resynchronize(folios,finds);}else{chronicle.discloseFolios(folios);office.disclose(currentLimit,folios);}companions.present(folios,finds);workspace!.disclosed(folios.at(-1));followLatest();

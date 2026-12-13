@@ -3,7 +3,7 @@ import {parsePrecedent,type PrecedentDossier} from './precedent-model.ts';
 import {parseStructuredWork,type StructuredWork} from './scoring-evidence.ts';
 export interface ExecutionEvent {ordinal:string|null;kind:string;office:string;finding:string;document:string|null}
 export interface ExecutionPacket {text:string;events:ExecutionEvent[];omitted:number;cache:string;runtime:Record<string,unknown>;recorded:boolean;precedent?:PrecedentDossier;work?:StructuredWork}
-export interface Folio {ordinal:string;text:string;events:readonly ExecutionEvent[];cache:string;recorded:boolean;runtime:Record<string,unknown>;narrative?:readonly string[];packet?:ExecutionPacket}
+export interface Folio {ordinal:string;text:string;events:readonly ExecutionEvent[];cache:string;recorded:boolean;runtime:Record<string,unknown>;narrative?:readonly string[];packet?:ExecutionPacket;packetContext?:{start:string;count:number}}
 export async function readProclamation(response:Response):Promise<ExecutionPacket>{
  const runtime=JSON.parse(response.headers.get('X-SlopBuzz-Execution-Runtime')||'{}');
  const packet:ExecutionPacket={text:'',events:[] as ExecutionEvent[],omitted:0,cache:response.headers.get('X-SlopBuzz-Cache')||'UNKNOWN',runtime,recorded:false};

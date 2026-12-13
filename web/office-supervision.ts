@@ -108,7 +108,7 @@ export class OfficeSupervisionDesk {
  }
  async observe(folio:Folio,current:()=>boolean,publish:()=>void){
   if(!this.enabled)return;
-  if(folio.packet&&folio.packet!==this.packet){await this.finishPacket(current);if(!current()||!this.enabled)return;const context=this.packetContexts.get(folio.packet);this.receive(folio.packet,context?.start||folio.ordinal,context?.count||1);}
+  if(folio.packet&&folio.packet!==this.packet){await this.finishPacket(current);if(!current()||!this.enabled)return;const context=folio.packetContext||this.packetContexts.get(folio.packet);this.receive(folio.packet,context?.start||folio.ordinal,context?.count||1);}
   await this.prelude(current);if(!current()||!this.enabled)return;
   this.folio=folio;this.published=false;this.companion=undefined;
   await this.play(planFolio(folio,'folio-'+this.serial+'-'+folio.ordinal,this.lastStep),current,()=>{if(!current())return;this.published=true;publish();this.updateScene();});

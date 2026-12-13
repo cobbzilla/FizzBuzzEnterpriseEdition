@@ -66,6 +66,12 @@ for(const action of ['stop','replace'] as const)test(`${action} discards late co
 test('one DOM-free owner completes exact numerical output and a bounded retained archive',async()=>{
  const f=fixture({hovering:false});f.start('1100');await f.until(s=>s.status==='completed');assert.equal(f.engine.snapshot().through,'1100');assert.equal(f.engine.joined().folios.length,1000);assert.equal(f.requests.length,11);assert.equal(f.scoring.snapshot().current!.verification.status,'completed');assert.ok(netPoints(f.scoring.snapshot().current!)>0n);
 });
+for(const cadence of ['0','225'])test(`retained window packets preserve replay context without repeating packets in line updates (${cadence})`,async()=>{
+ const f=fixture({hovering:false,companions:false,cadence}),packets=new Map<string,NonNullable<ReturnType<typeof f.engine.joined>['packet']>>();let packet:ReturnType<typeof f.engine.joined>['packet'];
+ f.engine.subscribe(event=>{if(event.kind==='packet')packet=event.packet;if(event.kind==='disclosed')for(const folio of event.folios){assert.equal(folio.packet,undefined);assert.ok(folio.packetContext);packets.set(folio.packetContext.start,packet!);}});
+ f.start('1100');await f.until(s=>s.status==='completed');const archive=structuredClone(f.engine.joined());assert.equal(archive.folios.length,1000);assert.equal(new Set(archive.folios.map(f=>f.packet)).size,10);
+ for(const folio of archive.folios){const start=String(Math.floor((Number(folio.ordinal)-1)/100)*100+1);assert.deepEqual(folio.packetContext,{start,count:100});assert.deepEqual(folio.packet,packets.get(start));assert.equal(folio.packet!.text.split('\n')[Number(folio.ordinal)-Number(start)],folio.text);}
+});
 for(const mandate of ['0','15'])test(`a coalesced ${mandate}-line run delivers its identity, evidence and completion together`,async()=>{
  const f=fixture({hovering:false,companions:false}),received:LiveOfficeReply[]=[];
  const delivery=new LiveOfficeDelivery(event=>received.push(structuredClone(event)),()=>f.engine.joined());delivery.visible=true;
