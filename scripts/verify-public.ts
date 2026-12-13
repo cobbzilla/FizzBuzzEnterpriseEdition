@@ -179,7 +179,7 @@ export async function verifyPublic(origin: string, revision: string) {
    }
    console.log(`${engine.name()}: public controls, numerical runtime and navigation passed; releasing that browser.`);
    await freshBrowser();await page.goto(origin+'/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE',{timeout:60000});
-   await page.uncheck('#authorize-executive-hovering');await page.selectOption('#authorize-display-speed','225');await page.fill('#limit','120');await page.click('#run-button');
+   await page.uncheck('#authorize-executive-hovering');await page.selectOption('#authorize-display-speed','225');await page.fill('#limit','120');await page.click('#run-button');await expect(page.locator('body')).toHaveAttribute('data-live-status','running');
    const liveRun=await page.locator('body').getAttribute('data-live-run'),tourURL=await page.locator('#tour-live-new-tab').getAttribute('href'),original=page;
    assert.ok(liveRun);assert.ok(tourURL);page=await context.newPage();page.setDefaultTimeout(60000);observeRequests();demo=demoNavigator(page);await page.goto(tourURL);
    await expect(page.locator('body')).toHaveAttribute('data-live-run',liveRun);await expect(page.locator('#office-experience')).toHaveAttribute('data-tour-mode','live');await expect(page.locator('#office-canvas')).toHaveAttribute('data-rendered','true');
