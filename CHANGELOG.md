@@ -30,6 +30,8 @@ Retained original window context for complete replay of opening, publication and
 closing decisions without repeating numerical execution or per-line packet delivery.
 Preserved provisional-companion departure ceremonies when shared mandates are
 replaced, while completed appointments retain their original register entries.
+Transferred in-run security rehearsals to shared incident custody, retaining
+unscored stand-ins and synchronized cancellation on Stop or mandate replacement.
 
 ## 2026-12-08 — `slopbuzz-visual-decorating-studio`
 

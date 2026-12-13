@@ -2,7 +2,7 @@ import type {LiveDiscoveries} from './live-office-discoveries.ts';
 import type {RuntimeConfig,RuntimeReply} from './contracts.ts';
 import type {ExecutionPacket,Folio} from './execution-packet.ts';
 import type {OfficeCue} from './office-supervision-model.ts';
-import type {HeistSnapshot,HeistRecord} from './office-heist-model.ts';
+import type {HeistSnapshot,HeistRecord,HeistCompanion} from './office-heist-model.ts';
 import type {FlightSnapshot,FlightRecord} from './office-flight-model.ts';
 import type {RaceSnapshot,RaceRecord} from './office-race-model.ts';
 import type {EstateLayout} from './office-layout.ts';
@@ -27,6 +27,7 @@ export type LiveOfficeAction=
  |{kind:'start';mandate:string;policy:LiveOfficePolicy;layout:EstateLayout;design:OfficeDesign}
  |{kind:'pause';value:boolean}|{kind:'stop'}|{kind:'reveal'}|{kind:'step'}
  |{kind:'policy';policy:Partial<LiveOfficePolicy>}
+ |{kind:'heist-rehearsal';actors:readonly HeistCompanion[]}
  |{kind:'incident';model:'heist'|'flight'|'race';incident:number;method:string;args:unknown[]}
  |{kind:'estate';method:'request'|'finish'|'cancel'|'reorganize'}
  |{kind:'design';design:OfficeDesign;editing:boolean}

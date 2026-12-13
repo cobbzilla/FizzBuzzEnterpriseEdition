@@ -3869,9 +3869,14 @@ var StampHeistDesk = class {
     const serial = ++this.rehearsalSerial, button2 = document.getElementById("heist-rehearse"), status = document.getElementById("heist-rehearsal-status");
     button2.disabled = true;
     status.textContent = "Security is recruiting three entirely fictional suspects\u2026";
+    const shared = liveRunning(), run = liveOffice.snapshot?.run;
     try {
       const catalog = await companionCatalog();
       if (serial !== this.rehearsalSerial) return;
+      if (run !== liveOffice.snapshot?.run || shared !== liveRunning()) {
+        status.textContent = "The run changed while the suspects assembled. Choose a new rehearsal when ready.";
+        return;
+      }
       if (officeIncidents.active || officeEstate.moving) {
         status.textContent = "The office became busy while the suspects assembled. Try again when its current incident or room move finishes.";
         return;
@@ -3881,8 +3886,9 @@ var StampHeistDesk = class {
       const actors = glyphs.map((g) => g === "\u{1F47B}" ? { id: "security-ghost-v1", name: "Ghost of Pending Approval", emoji: g } : catalog.entries.find((c) => c.emoji === g)).filter((c) => !!c);
       if (actors.length !== 3) throw new Error("The complete rehearsal cast is unavailable.");
       const plan = planHeist("111", "33", "security-rehearsal-v1", actors, "rehearsal");
-      if (officeHeist.start(plan)) {
-        status.textContent = "Rehearsal in progress. These stand-ins earn no companion discoveries.";
+      const started = shared ? (liveOffice.connection.command({ kind: "heist-rehearsal", actors }), true) : officeHeist.start(plan);
+      if (started) {
+        status.textContent = (shared ? "Rehearsal requested." : "Rehearsal in progress.") + " These stand-ins earn no companion discoveries.";
         if (document.getElementById("office-fullscreen").open) document.getElementById("office-fullscreen-drawer-close").click();
         document.getElementById("office-stage").scrollIntoView({ block: "nearest", behavior: "instant" });
       }

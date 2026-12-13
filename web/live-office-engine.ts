@@ -81,6 +81,17 @@ export class LiveOfficeEngine {
     case 'reveal':this.reveal=true;this.paused=false;this.policy={...this.policy,hovering:false};this.incidents.finish('skipped');break;
     case 'step':if(this.paused&&!this.incidents.active&&!this.estate.moving)this.stepCredit=true;break;
     case 'policy':this.policy={...this.policy,...action.policy};if(!this.policy.flights)this.flight.finish('disabled');if(!this.policy.heists)this.heist.finish('disabled');if(!this.policy.races)this.race.finish('disabled');break;
+    case 'heist-rehearsal':{
+     if(!['running','requesting'].includes(this.status))throw Error('The run ended before the security rehearsal arrived.');
+     if(this.incidents.active||this.estate.moving)throw Error('Finish the current incident or room move before rehearsing.');
+     const actors=action.actors;
+     if(!Array.isArray(actors)||actors.length!==3||new Set(actors.map(a=>a?.emoji)).size!==3||new Set(actors.map(a=>a?.id)).size!==3||actors.some(a=>!a||!['🐌','👻','🐙'].includes(a.emoji)||typeof a.id!=='string'||!a.id||a.id.length>100||typeof a.name!=='string'||!a.name||a.name.length>200))throw Error('The security rehearsal requires its three named stand-ins.');
+     // The owner creates an explicitly unscored plan; a presenter cannot turn
+     // rehearsal input into a scored encounter or change the current mandate.
+     const plan=planHeist('111','33','security-rehearsal-v1',actors.map(({id,name,emoji})=>({id,name,emoji})),'rehearsal');
+     if(!this.heist.start(plan))throw Error('The office cannot begin a security rehearsal while decorating.');
+     break;
+    }
     case 'incident':{
      const model=this[action.model];if(model.snapshot?.id!==action.incident)throw Error('That incident has already ended.');
      const allowed={heist:['intercept','follow','recover','finish'],flight:['turn','destination','land','finish'],race:['support','chooseRoute','chooseHandoff','finish']};

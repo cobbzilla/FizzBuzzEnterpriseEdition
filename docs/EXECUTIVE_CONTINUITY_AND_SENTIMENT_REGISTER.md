@@ -1812,3 +1812,6 @@ up the stairs. We found it a chair beside the door. It will wait for our visitor
 to be ready. No one should have to ask twice for a quiet moment.
 We tucked each paper's first greeting and final goodbye into its folder, too.
 When our visitor remembers an afternoon, it deserves to have an ending.
+Even the rehearsal ghost has a place in that shared afternoon now. When one
+window calls the practice chase home, every other window sees the stamp return.
+No salary is earned, but I have filed an extravagant amount of affection.

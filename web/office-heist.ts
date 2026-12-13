@@ -1,5 +1,5 @@
 import {HeistCoordinator,heistEligible,planHeist,heistAntic} from './office-heist-model.ts';
-import {liveIncident,liveRunning} from './office-live-state';
+import {liveIncident,liveRunning,liveOffice} from './office-live-state';
 import {officeIncidents} from './office-incidents';
 import {officeEstate} from './office-estate';
 import {PresentationScheduler} from './presentation-scheduler';
@@ -58,8 +58,11 @@ export class StampHeistDesk {
  private async rehearse(){
   if(officeIncidents.active||officeEstate.moving){document.getElementById('heist-rehearsal-status')!.textContent='The office is busy. Finish its current incident or room move first.';return;}const serial=++this.rehearsalSerial,button=document.getElementById('heist-rehearse') as HTMLButtonElement,status=document.getElementById('heist-rehearsal-status')!;
   button.disabled=true;status.textContent='Security is recruiting three entirely fictional suspects…';
+  const shared=liveRunning(),run=liveOffice.snapshot?.run;
   try{
-   const catalog=await companionCatalog();if(serial!==this.rehearsalSerial)return;if(officeIncidents.active||officeEstate.moving){status.textContent='The office became busy while the suspects assembled. Try again when its current incident or room move finishes.';return;}
+   const catalog=await companionCatalog();if(serial!==this.rehearsalSerial)return;
+   if(run!==liveOffice.snapshot?.run||shared!==liveRunning()){status.textContent='The run changed while the suspects assembled. Choose a new rehearsal when ready.';return;}
+   if(officeIncidents.active||officeEstate.moving){status.textContent='The office became busy while the suspects assembled. Try again when its current incident or room move finishes.';return;}
    const choice=(document.getElementById('heist-suspect') as HTMLSelectElement).value;
    const glyphs=[choice,...['🐌','👻','🐙'].filter(g=>g!==choice)];
    // The nonhuman catalog excludes faces. This visiting ghost is explicitly a
@@ -67,7 +70,8 @@ export class StampHeistDesk {
    const actors=glyphs.map(g=>g==='👻'?{id:'security-ghost-v1',name:'Ghost of Pending Approval',emoji:g}:catalog.entries.find(c=>c.emoji===g)).filter((c):c is NonNullable<typeof c>=>!!c);
    if(actors.length!==3)throw new Error('The complete rehearsal cast is unavailable.');
    const plan=planHeist('111','33','security-rehearsal-v1',actors,'rehearsal');
-   if(officeHeist.start(plan)){status.textContent='Rehearsal in progress. These stand-ins earn no companion discoveries.';if((document.getElementById('office-fullscreen') as HTMLDialogElement).open)document.getElementById('office-fullscreen-drawer-close')!.click();document.getElementById('office-stage')!.scrollIntoView({block:'nearest',behavior:'instant'});}
+   const started=shared?(liveOffice.connection!.command({kind:'heist-rehearsal',actors}),true):officeHeist.start(plan);
+   if(started){status.textContent=(shared?'Rehearsal requested.':'Rehearsal in progress.')+' These stand-ins earn no companion discoveries.';if((document.getElementById('office-fullscreen') as HTMLDialogElement).open)document.getElementById('office-fullscreen-drawer-close')!.click();document.getElementById('office-stage')!.scrollIntoView({block:'nearest',behavior:'instant'});}
   }catch(error){if(serial===this.rehearsalSerial)status.textContent='The rehearsal could not start: '+(error as Error).message;}
   finally{button.disabled=false;}
  }

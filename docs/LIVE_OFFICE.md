@@ -27,6 +27,8 @@ hold incident clocks. Each incident resolves unattended and releases its brief
 production hold. **Pause run** freezes production, incidents and room moves;
 resolving an incident while paused does not resume the run. **Stop run** closes
 the current proceedings. A run still ends at its authorized numerical limit.
+Security rehearsals started during a run belong to the shared session too. They
+hold disclosure, remain unscored, and end in every view on Stop or replacement.
 Numerical and companion responses that arrive after Pause wait before changing
 the disclosed output or its score. An explicit step releases only its authorized
 publication. Stop and replacement discard obsolete responses without crediting

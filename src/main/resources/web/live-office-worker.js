@@ -2888,6 +2888,15 @@
             if (!this.policy.heists) this.heist.finish("disabled");
             if (!this.policy.races) this.race.finish("disabled");
             break;
+          case "heist-rehearsal": {
+            if (!["running", "requesting"].includes(this.status)) throw Error("The run ended before the security rehearsal arrived.");
+            if (this.incidents.active || this.estate.moving) throw Error("Finish the current incident or room move before rehearsing.");
+            const actors = action.actors;
+            if (!Array.isArray(actors) || actors.length !== 3 || new Set(actors.map((a) => a?.emoji)).size !== 3 || new Set(actors.map((a) => a?.id)).size !== 3 || actors.some((a) => !a || !["\u{1F40C}", "\u{1F47B}", "\u{1F419}"].includes(a.emoji) || typeof a.id !== "string" || !a.id || a.id.length > 100 || typeof a.name !== "string" || !a.name || a.name.length > 200)) throw Error("The security rehearsal requires its three named stand-ins.");
+            const plan = planHeist("111", "33", "security-rehearsal-v1", actors.map(({ id, name, emoji }) => ({ id, name, emoji })), "rehearsal");
+            if (!this.heist.start(plan)) throw Error("The office cannot begin a security rehearsal while decorating.");
+            break;
+          }
           case "incident": {
             const model = this[action.model];
             if (model.snapshot?.id !== action.incident) throw Error("That incident has already ended.");

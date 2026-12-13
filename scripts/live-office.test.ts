@@ -11,8 +11,10 @@ import {LiveOfficeDelivery} from '../web/live-office-delivery.ts';
 import type {LiveOfficeReply} from '../web/live-office-protocol.ts';
 import {liveOffice,liveEstate} from '../web/office-live-state.ts';
 import {RelocationCoordinator,type EstateEvent} from '../web/office-relocation-model.ts';
+import type {HeistCompanion} from '../web/office-heist-model.ts';
 const text=(n:number)=>n%15===0?'FizzBuzz':n%3===0?'Fizz':n%5===0?'Buzz':String(n);
 const cast=Object.values(bestiary).slice(0,3);
+const rehearsalCast:HeistCompanion[]=[...['🐌','🐙'].map(emoji=>Object.values(bestiary).find(c=>c.emoji===emoji)!),{id:'security-ghost-v1',name:'Ghost of Pending Approval',emoji:'👻'}];
 function response(start:number,count:number){return new Response(JSON.stringify({schema:'slopbuzz-execution/v1',text:Array.from({length:count},(_,i)=>text(start+i)+'\n').join(''),trace:{events:Array.from({length:count},(_,i)=>({ordinal:String(start+i),kind:'PUBLICATION',office:'Publication',finding:'Published the supplied number.',document:text(start+i)})),omitted:0,work:{schema:'slopbuzz-work/v1',complete:true,ordinals:{}}}}),{headers:{'Content-Type':'application/json','X-SlopBuzz-Cache':'MISS'}});}
 function fixture(policy:Partial<LiveOfficePolicy>={}){
  const requests:string[]=[];
@@ -30,6 +32,32 @@ function fixture(policy:Partial<LiveOfficePolicy>={}){
  const until=async(predicate:(s:LiveOfficeSnapshot)=>boolean,max=12000)=>{for(let i=0;i<max&&!predicate(engine.snapshot());i++)await tick();assert.ok(predicate(engine.snapshot()),JSON.stringify({status:engine.snapshot().status,through:engine.snapshot().through,error:engine.snapshot().error}));};
  return {engine,scoring,runtime,requests,command,start,tick,until};
 }
+test('a shared rehearsal holds disclosure, respects Pause and finishes without points or appointments',async()=>{
+ const f=fixture({hovering:false,companions:false,cadence:'225'});f.start('100');await f.until(s=>s.through==='1');
+ const before=f.engine.joined();assert.equal(f.command({kind:'heist-rehearsal',actors:rehearsalCast}),true);
+ assert.equal(f.engine.snapshot().heist!.plan.source,'rehearsal');assert.equal(f.engine.snapshot().mandate,'100');
+ await f.tick(500);await f.tick(1000);assert.equal(f.engine.snapshot().through,'1');assert.deepEqual(f.scoring.snapshot(),before.score);assert.deepEqual(f.engine.joined().discoveries,before.discoveries);
+ f.command({kind:'pause',value:true});const elapsed=f.engine.snapshot().heist!.elapsed;await f.tick(5000);assert.equal(f.engine.snapshot().heist!.elapsed,elapsed);assert.equal(f.engine.snapshot().through,'1');
+ f.command({kind:'pause',value:false});await f.until(s=>!s.heist);assert.equal(f.engine.snapshot().heistRecords.at(-1)!.resolution,'automatic');
+ await f.until(s=>BigInt(s.through)>1n);assert.equal(f.scoring.snapshot().current!.counters.heists,undefined);assert.equal(f.scoring.snapshot().current!.stolen,'0');assert.equal(f.requests.length,1);
+});
+for(const ending of ['stop','replace'] as const)test(`${ending} cancels a shared rehearsal without releasing stale output`,async()=>{
+ const f=fixture({hovering:false,companions:false,cadence:'225'});f.start('100');await f.until(s=>s.through==='1');f.command({kind:'heist-rehearsal',actors:rehearsalCast});await f.tick(1000);
+ const before=f.scoring.snapshot().current!;
+ if(ending==='stop')f.command({kind:'stop'});else f.start('1');
+ for(let i=0;i<20;i++)await f.tick(1000);assert.equal(f.engine.snapshot().heist,undefined);assert.equal(f.engine.snapshot().heistRecords.at(-1)!.resolution,'cancelled');
+ const saved=ending==='stop'?f.scoring.snapshot().current!:f.scoring.snapshot().saved!;assert.equal(saved.id,before.id);assert.equal(saved.verification.through,before.verification.through);assert.equal(netPoints(saved),netPoints(before));
+ assert.equal(f.engine.snapshot().through,'1');assert.equal(f.engine.snapshot().status,ending==='stop'?'stopped':'completed');
+});
+test('rehearsals reject stale runs, invalid casts and competing incidents without restarting an accepted command',async()=>{
+ const f=fixture({hovering:false,companions:false,cadence:'225'});f.start('100');await f.until(s=>s.through==='1');
+ assert.equal(f.command({kind:'heist-rehearsal',actors:cast}),false);
+ const id=crypto.randomUUID(),run=f.engine.snapshot().run;assert.equal(f.command({kind:'heist-rehearsal',actors:rehearsalCast},id),true);await f.tick(500);await f.tick(500);const held=f.engine.snapshot().heist;
+ assert.equal(f.command({kind:'heist-rehearsal',actors:rehearsalCast},id),true);assert.deepEqual(f.engine.snapshot().heist,held);
+ assert.equal(f.command({kind:'heist-rehearsal',actors:rehearsalCast}),false);assert.deepEqual(f.engine.snapshot().heist,held);
+ f.start('100');assert.equal(f.engine.command({id:crypto.randomUUID(),session:f.engine.session,run,action:{kind:'heist-rehearsal',actors:rehearsalCast}}),false);
+ f.command({kind:'stop'});assert.equal(f.command({kind:'heist-rehearsal',actors:rehearsalCast}),false);assert.equal(f.engine.snapshot().heist,undefined);
+});
 for(const unavailable of [false,true])for(const policy of [{hovering:false,cadence:'225'},{hovering:false,cadence:'0'},{hovering:true,cadence:'0'}])test(`Pause holds late ${unavailable?'unavailable':'valid'} companion evidence before disclosure (${JSON.stringify(policy)})`,async()=>{
  const f=fixture(policy),request=f.runtime.request;let release!:(response:Response)=>void,pending:Response|undefined;
  f.runtime.request=async path=>{const response=await request(path);if(!path.startsWith('/companions/window'))return response;const answer=unavailable?new Response('{}',{status:503}):response;if(pending)return answer;pending=answer;return new Promise<Response>(resolve=>{release=resolve;});};
