@@ -33,5 +33,5 @@ export async function demoAction(page:Page,action:'click'|'fill'|'selectOption'|
  // An incident-ending setting can asynchronously restore a view and close this
  // panel. Escape dismisses the focused settings without waiting for a vanished
  // close button; the final hidden assertion still verifies the intended state.
- if(['selectOption','check','uncheck'].includes(action)&&await page.locator('#watch-settings').isVisible()&&!await page.locator('dialog[open]').count()){await page.keyboard.press('Escape');await expect(page.locator('#watch-settings')).toBeHidden();}return result;
+ if(['selectOption','check','uncheck'].includes(action)&&await page.locator('#watch-settings').isVisible()&&!await page.locator('dialog[open]').count()){await page.locator('#watch-settings-close').focus();await page.keyboard.press('Escape');await expect(page.locator('#watch-settings')).toBeHidden();}return result;
 }
