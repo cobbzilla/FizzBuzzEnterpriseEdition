@@ -3,6 +3,9 @@ import {naturalFlight} from '../scripts/flight-navigation';
 import {demoAction,department} from './demo-controls';
 import type {OfficeDiagnostics} from '../web/office-world';
 test.describe.configure({mode:'serial'});
+// Two real WebGL views share the guarded browser's 1.5 GiB budget. Exercise
+// their coordination at standard pixel density; single-view suites cover HiDPI.
+test.use({deviceScaleFactor:1});
 const errors=new WeakMap<Page,string[]>();
 test.beforeEach(async({page},info)=>{errors.set(page,[]);page.on('pageerror',e=>errors.get(page)!.push(e.message));await page.route('**/runtime-config.json',async route=>{const r=await route.fetch();await route.fulfill({json:{...await r.json(),engine:info.project.metadata.engine}});});});
 test.afterEach(async({page})=>expect(errors.get(page)).toEqual([]));
