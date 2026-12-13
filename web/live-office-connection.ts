@@ -12,6 +12,7 @@ export class LiveOfficeConnection {
  private receive(message:LiveOfficeReply){
   if('id'in message){const waiter=this.pending.get(message.id);if(waiter){clearTimeout(waiter.timer);this.pending.delete(message.id);if(message.kind==='reply'&&message.error)waiter.reject(Error(message.error));else waiter.resolve(message);}}
   if(message.kind==='reply'||message.kind==='ready')return;
+  if((message.kind==='snapshot'||message.kind==='joined')&&this.snapshot&&message.snapshot.sequence<this.snapshot.sequence){if(!this.closed)this.send({kind:'ack',sequence:message.snapshot.sequence});return;}
   if(message.kind==='snapshot')this.snapshot=message.snapshot;
   if(message.kind==='joined'){this.joined=message;this.snapshot=message.snapshot;}
   if(this.joined){

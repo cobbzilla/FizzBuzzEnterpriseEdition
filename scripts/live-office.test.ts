@@ -59,6 +59,10 @@ test('Pause freezes an estate move and an explicit waiver never resumes producti
  await f.tick(60000);assert.equal(f.engine.snapshot().relocation!.progress,progress);assert.equal(f.engine.snapshot().through,before.through);
  f.command({kind:'estate',method:'finish'});await f.tick(10000);assert.equal(f.engine.snapshot().relocation,undefined);assert.equal(f.engine.snapshot().layout.edition,before.layout.edition+1);assert.equal(f.engine.snapshot().paused,true);assert.equal(f.engine.snapshot().through,before.through);
 });
+test('a replacement mandate settles the current move without restoring a stale presenter layout',async()=>{
+ const f=fixture();f.start();await f.until(s=>s.status==='running');f.command({kind:'estate',method:'request'});await f.tick(1000);assert.ok(f.engine.snapshot().relocation);
+ f.start('15');assert.equal(f.engine.snapshot().relocation,undefined);assert.equal(f.engine.snapshot().layout.edition,1);assert.equal(f.engine.snapshot().mandate,'15');
+});
 test('presenter receipt updates and page cleanup cannot finalize a live score',async()=>{
  const f=fixture();f.start();await f.until(s=>s.through==='1');const view=new EnterpriseScoringService(),inspections:string[]=[];view.presenter((kind,id)=>inspections.push(kind+':'+id));view.present(f.scoring.snapshot());view.finish('interrupted');view.inspect('department','notary');assert.deepEqual(inspections,['department:notary']);assert.equal(view.snapshot().current!.status,'active');assert.equal(f.scoring.snapshot().current!.status,'active');
 });

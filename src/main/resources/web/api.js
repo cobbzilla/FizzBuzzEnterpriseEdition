@@ -435,6 +435,10 @@ var LiveOfficeConnection = class {
       }
     }
     if (message.kind === "reply" || message.kind === "ready") return;
+    if ((message.kind === "snapshot" || message.kind === "joined") && this.snapshot && message.snapshot.sequence < this.snapshot.sequence) {
+      if (!this.closed) this.send({ kind: "ack", sequence: message.snapshot.sequence });
+      return;
+    }
     if (message.kind === "snapshot") this.snapshot = message.snapshot;
     if (message.kind === "joined") {
       this.joined = message;

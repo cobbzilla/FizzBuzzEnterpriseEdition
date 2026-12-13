@@ -70,3 +70,13 @@ test('an operational page cannot take publication ownership from a working demo'
  await page.goto('/');await expect(page.locator('#operations-health-value')).toHaveText('LIVE');const demo=await context.newPage();
  try{await ready(demo);await expect(demo.locator('body')).toHaveAttribute('data-live-publisher','true');await demoAction(demo,'selectOption','#display-speed','0');await demoAction(demo,'click','#run-button');await expect(demo.locator('#run-status')).toContainText('Mandate complete');await expect.poll(()=>demo.evaluate(()=>JSON.parse(localStorage.getItem('slopbuzz:enterprise-score:v2')||'null')?.current?.verification.through)).toBe('15');}finally{await demo.close();}
 });
+test('a background presenter catches up once without duplicating its disclosed archive',async({page,context})=>{
+ await ready(page);await page.fill('#limit','120');await page.uncheck('#authorize-executive-hovering');await page.selectOption('#authorize-display-speed','225');await page.click('#run-button');await expect.poll(async()=>Number(await page.locator('body').getAttribute('data-live-through'))).toBeGreaterThan(3);
+ const url=await page.locator('#tour-live-new-tab').getAttribute('href'),tour=await context.newPage();
+ try{
+  await tour.goto(url!);await expect(tour.locator('#health-value')).toHaveText('LIVE');await page.evaluate(()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));});
+  const before=Number(await tour.locator('body').getAttribute('data-live-through'));await expect.poll(async()=>Number(await tour.locator('body').getAttribute('data-live-through'))).toBeGreaterThan(before+5);await tour.locator('#office-stop-run').click();await expect(tour.locator('body')).toHaveAttribute('data-live-status','stopped');
+  await page.evaluate(()=>{Object.defineProperty(document,'hidden',{value:false,configurable:true});document.dispatchEvent(new Event('visibilitychange'));});await expect(page.locator('#output')).toHaveText(await tour.locator('#output').innerText());
+  const through=Number(await tour.locator('body').getAttribute('data-live-through'));expect((await page.locator('#output').innerText()).trim().split('\n')).toHaveLength(through);
+ }finally{await tour.close();}
+});

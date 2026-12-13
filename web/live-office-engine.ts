@@ -75,7 +75,7 @@ export class LiveOfficeEngine {
    switch(action.kind){
     case 'start':
      if(!/^(0|[1-9][0-9]*)$/.test(action.mandate)||action.mandate.length>10000)throw Error('A mandate must be a non-negative decimal integer.');
-     this.estate.finish();this.estate.restore(action.layout);this.start(action.mandate,action.policy,readDesign(action.design));break;
+     this.estate.finish();if(!this.runId)this.estate.restore(action.layout);this.start(action.mandate,action.policy,readDesign(action.design));break;
     case 'pause':this.tick(this.now);this.paused=action.value;this.heist.advance(this.now,false);this.flight.advance(this.now,false);this.race.advance(this.now,false);this.estate.advance(this.now,false);break;
     case 'stop':this.stop('stopped');break;
     case 'reveal':this.reveal=true;this.paused=false;this.policy={...this.policy,hovering:false};this.incidents.finish('skipped');break;

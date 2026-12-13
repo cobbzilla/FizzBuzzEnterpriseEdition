@@ -2859,7 +2859,7 @@
           case "start":
             if (!/^(0|[1-9][0-9]*)$/.test(action.mandate) || action.mandate.length > 1e4) throw Error("A mandate must be a non-negative decimal integer.");
             this.estate.finish();
-            this.estate.restore(action.layout);
+            if (!this.runId) this.estate.restore(action.layout);
             this.start(action.mandate, action.policy, readDesign(action.design));
             break;
           case "pause":
@@ -3214,12 +3214,23 @@
   var audio;
   var publisher;
   function post(client, message) {
+    if (["score", "packet", "disclosed", "discoveries"].includes(message.kind) && (!client.visible || client.awaiting && Date.now() - (client.sentAt || 0) > 250)) {
+      client.resync = true;
+      return;
+    }
     if (message.kind === "snapshot") {
+      if (client.resync && !client.awaiting && client.visible) {
+        resync(client);
+        return;
+      }
       if (client.awaiting || !client.visible && Date.now() - (client.sentAt || 0) < 1e3) {
         client.pendingSnapshot = message;
         return;
       }
+    }
+    if (message.kind === "snapshot" || message.kind === "joined") {
       client.awaiting = true;
+      client.sentSequence = message.snapshot.sequence;
       client.sentAt = Date.now();
       client.pendingSnapshot = void 0;
     }
@@ -3229,11 +3240,16 @@
       clients.delete(client);
     }
   }
+  function resync(client) {
+    client.resync = false;
+    post(client, engine.joined());
+  }
   function election() {
     const previousAudio = audio, previousPublisher = publisher;
     const eligible = [...clients].filter((c) => c.ready && c.visible && c.eligible);
     audio = eligible.find((c) => c.focused) || eligible.find((c) => c === audio) || eligible[0];
-    publisher = [...clients].find((c) => c === publisher && c.ready && c.presenting) || [...clients].find((c) => c.ready && c.presenting);
+    const presenters = [...clients].filter((c) => c.ready && c.presenting);
+    publisher = presenters.find((c) => c === publisher && c.visible) || presenters.find((c) => c.visible) || presenters.find((c) => c === publisher) || presenters[0];
     if (audio !== previousAudio || publisher !== previousPublisher) for (const c of clients) post(c, { kind: "presenter", audio: c === audio, publisher: c === publisher });
   }
   self.onconnect = (event) => {
@@ -3290,6 +3306,7 @@
               engine.tick(performance.now());
               for (const c of clients) {
                 if (Date.now() - c.last > 45e3) clients.delete(c);
+                else if (c.resync && c.visible && !c.awaiting) resync(c);
                 else if (c.pendingSnapshot && !c.awaiting) post(c, c.pendingSnapshot);
               }
               engine.incidents.designEditing = [...clients].some((c) => c.editing);
@@ -3316,14 +3333,17 @@
           }
           engine.command(message.command);
         } else if (message.kind === "ack") {
+          if (message.sequence !== client.sentSequence) return;
           client.awaiting = false;
-          if (client.pendingSnapshot) post(client, client.pendingSnapshot);
+          if (client.resync && client.visible) resync(client);
+          else if (client.pendingSnapshot) post(client, client.pendingSnapshot);
         } else if (message.kind === "presence") {
           if (!clients.has(client)) {
             clients.add(client);
-            post(client, engine.joined());
+            resync(client);
           }
           Object.assign(client, { visible: message.visible, eligible: message.eligible, focused: message.focused, presenting: message.presenting });
+          if (client.resync && client.visible && !client.awaiting) resync(client);
           election();
         } else if (message.kind === "detach") {
           clients.delete(client);

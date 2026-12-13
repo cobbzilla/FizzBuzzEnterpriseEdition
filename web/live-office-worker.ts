@@ -9,20 +9,24 @@ import {EnterpriseScoringService} from './scoring-service.ts';
 import {LiveOfficeStorage} from './live-office-storage.ts';
 import {liveOfficeProtocol,type LiveOfficeMessage,type LiveOfficeReply} from './live-office-protocol.ts';
 declare const self:SharedWorkerGlobalScope;
-interface Client {port:MessagePort;visible:boolean;eligible:boolean;focused:boolean;last:number;ready:boolean;presenting?:boolean;awaiting?:boolean;pendingSnapshot?:Extract<LiveOfficeReply,{kind:'snapshot'}>;sentAt?:number;editing?:boolean}
+interface Client {port:MessagePort;visible:boolean;eligible:boolean;focused:boolean;last:number;ready:boolean;presenting?:boolean;awaiting?:boolean;sentSequence?:number;resync?:boolean;pendingSnapshot?:Extract<LiveOfficeReply,{kind:'snapshot'}>;sentAt?:number;editing?:boolean}
 const clients=new Set<Client>();let engine:LiveOfficeEngine|undefined,runtime:LiveRuntime,initializing:Promise<void>|undefined,revision='',audio:Client|undefined,publisher:Client|undefined;
 function post(client:Client,message:LiveOfficeReply){
+ if(['score','packet','disclosed','discoveries'].includes(message.kind)&&(!client.visible||client.awaiting&&Date.now()-(client.sentAt||0)>250)){client.resync=true;return;}
  if(message.kind==='snapshot'){
+  if(client.resync&&!client.awaiting&&client.visible){resync(client);return;}
   if(client.awaiting||!client.visible&&Date.now()-(client.sentAt||0)<1000){client.pendingSnapshot=message;return;}
-  client.awaiting=true;client.sentAt=Date.now();client.pendingSnapshot=undefined;
  }
+ if(message.kind==='snapshot'||message.kind==='joined'){client.awaiting=true;client.sentSequence=message.snapshot.sequence;client.sentAt=Date.now();client.pendingSnapshot=undefined;}
  try{client.port.postMessage(message);}catch{clients.delete(client);}
 }
+function resync(client:Client){client.resync=false;post(client,engine!.joined());}
 function election(){
  const previousAudio=audio,previousPublisher=publisher;
  const eligible=[...clients].filter(c=>c.ready&&c.visible&&c.eligible);
  audio=eligible.find(c=>c.focused)||eligible.find(c=>c===audio)||eligible[0];
- publisher=([...clients].find(c=>c===publisher&&c.ready&&c.presenting)||[...clients].find(c=>c.ready&&c.presenting));
+ const presenters=[...clients].filter(c=>c.ready&&c.presenting);
+ publisher=presenters.find(c=>c===publisher&&c.visible)||presenters.find(c=>c.visible)||presenters.find(c=>c===publisher)||presenters[0];
  if(audio!==previousAudio||publisher!==previousPublisher)for(const c of clients)post(c,{kind:'presenter',audio:c===audio,publisher:c===publisher});
 }
 self.onconnect=event=>{
@@ -48,7 +52,7 @@ self.onconnect=event=>{
      try{const saved=JSON.parse(storage.getItem('session')||'null');if(saved){layout=parseLayoutToken(layoutToken(saved.layout));if(saved.design)design=readDesign(saved.design);}}catch{}
      engine=new LiveOfficeEngine(crypto.randomUUID(),runtime,scoring,layout,new LiveDiscoveryLedger(storage),design);
      let persistedAt=0;engine.subscribe(event=>{for(const c of clients)if(c.ready)post(c,event);if(event.kind==='snapshot'&&(Date.now()-persistedAt>1000||!['running','requesting'].includes(event.snapshot.status))){persistedAt=Date.now();storage.setItem('session',JSON.stringify(event.snapshot));}});
-     setInterval(()=>{engine!.tick(performance.now());for(const c of clients){if(Date.now()-c.last>45000)clients.delete(c);else if(c.pendingSnapshot&&!c.awaiting)post(c,c.pendingSnapshot);}engine!.incidents.designEditing=[...clients].some(c=>c.editing);election();},50);
+     setInterval(()=>{engine!.tick(performance.now());for(const c of clients){if(Date.now()-c.last>45000)clients.delete(c);else if(c.resync&&c.visible&&!c.awaiting)resync(c);else if(c.pendingSnapshot&&!c.awaiting)post(c,c.pendingSnapshot);}engine!.incidents.designEditing=[...clients].some(c=>c.editing);election();},50);
     })();
     await initializing;
     if(message.config.revision!==revision)throw Error('This live office belongs to another release. Keep its existing tabs open and open the tour from that demo.');
@@ -63,8 +67,8 @@ self.onconnect=event=>{
     if(message.command.action.kind==='design'){client.editing=message.command.action.editing;message.command.action.editing=[...clients].some(c=>c.editing);}
     engine.command(message.command);
    }
-   else if(message.kind==='ack'){client.awaiting=false;if(client.pendingSnapshot)post(client,client.pendingSnapshot);}
-   else if(message.kind==='presence'){if(!clients.has(client)){clients.add(client);post(client,engine.joined());}Object.assign(client,{visible:message.visible,eligible:message.eligible,focused:message.focused,presenting:message.presenting});election();}
+   else if(message.kind==='ack'){if(message.sequence!==client.sentSequence)return;client.awaiting=false;if(client.resync&&client.visible)resync(client);else if(client.pendingSnapshot)post(client,client.pendingSnapshot);}
+   else if(message.kind==='presence'){if(!clients.has(client)){clients.add(client);resync(client);}Object.assign(client,{visible:message.visible,eligible:message.eligible,focused:message.focused,presenting:message.presenting});if(client.resync&&client.visible&&!client.awaiting)resync(client);election();}
    else if(message.kind==='detach'){clients.delete(client);client.port.close();engine.incidents.designEditing=[...clients].some(c=>c.editing);election();}
   }catch(error){if('id'in message)post(client,{kind:'reply',id:message.id,error:(error as Error).message});else post(client,{kind:'rejected',id:'',reason:(error as Error).message});}
  };
