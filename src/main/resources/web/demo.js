@@ -7261,7 +7261,7 @@ var OfficeTourDesk = class {
     if (this.opened) this.renderer?.points?.(gain);
   }
   activity() {
-    const rect = byId2("office-stage").getBoundingClientRect(), covered = !!document.querySelector("dialog[open]:not(#office-fullscreen):not(#office-modal)");
+    const rect = byId2("office-stage").getBoundingClientRect(), covered = !!document.querySelector("dialog[open]:not(#office-fullscreen):not(#office-modal):not(#design-studio)");
     this.renderer?.active(this.opened && document.body.dataset.sitePage === "demo" && !covered && rect.height > 0 && rect.bottom > -100 && rect.top < innerHeight + 100 && !document.hidden);
   }
   shareLink() {
