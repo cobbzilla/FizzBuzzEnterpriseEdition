@@ -28,6 +28,7 @@ async function invoke(page:Page,path:string){
   },path);
 }
 async function installLegacy(page:Page,engine:string,unsupported=false){
+  await page.addInitScript(()=>Object.defineProperty(globalThis,'SharedWorker',{value:undefined,configurable:true}));
   await page.route('**/runtime-config.json',async route=>{
     const response=await route.fetch();await route.fulfill({json:{...await response.json(),revision:legacyRevision,engine}});
   });
@@ -89,6 +90,7 @@ test('hard reload beside a frozen legacy owner keeps demo, BigInt and one durabl
   await expect(next.locator('#precedent-status')).toContainText('Certificate of Authorized Non-Performance');
 });
 test('an earlier HR-aware owner contributes its real personnel record without invented later proceedings',async({page,context},info)=>{
+ await page.addInitScript(()=>Object.defineProperty(globalThis,'SharedWorker',{value:undefined,configurable:true}));
  await page.route('**/runtime-config.json',async route=>{const response=await route.fetch();await route.fulfill({json:{...await response.json(),revision:legacyRevision,engine:info.project.metadata.engine}});});
  await page.route('**/runtime-worker.js',route=>route.fulfill({contentType:'text/javascript',body:personnelWorker}));
  await page.goto('/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');

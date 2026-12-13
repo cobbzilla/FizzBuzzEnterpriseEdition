@@ -138,6 +138,7 @@ test.describe('the reading estate before its JavaScript clerk arrives',()=>{
 
 test('a slow Java worker keeps the archive readable until its supported cold-start budget completes',async({page},info)=>{
  test.skip(info.project.metadata.engine==='js','Shared worker readiness contract covered once per browser.');
+ await page.addInitScript(()=>Object.defineProperty(globalThis,'SharedWorker',{value:undefined,configurable:true}));
  await page.addInitScript(()=>{const Native=Worker;window.Worker=class extends Native {constructor(url:string|URL,options?:WorkerOptions){super(url,options);const send=this.postMessage.bind(this) as (message:unknown,transfer?:Transferable[]|StructuredSerializeOptions)=>void;this.postMessage=(message:unknown,transfer?:Transferable[]|StructuredSerializeOptions)=>{if(message&&typeof message==='object'&&'config' in message)setTimeout(()=>send(message,transfer),18000);else send(message,transfer);};}};});
  await page.goto('/bestiary/');await expect(page.locator('#bestiary-status')).toHaveText('Opening the nonhuman personnel archive…');await expect(page.locator('#bestiary-status')).toContainText('3200 companions found. Page 1 of 134',{timeout:60000});await expect(page.locator('#bestiary-results article')).toHaveCount(24);await demoAction(page,'selectOption','#bestiary-kind','single');await demoAction(page,'fill','#bestiary-search','unicorn');await expect(page.locator('#bestiary-results article')).toHaveCount(1);
 });

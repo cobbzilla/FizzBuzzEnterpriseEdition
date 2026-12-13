@@ -7,6 +7,9 @@ test.beforeEach(async({page},info)=>{
  await page.addInitScript(()=>{
   const Native=Worker,state={id:crypto.randomUUID(),workers:0};Object.assign(window,{continuity:state});
   window.Worker=class extends Native{constructor(url:string|URL,options?:WorkerOptions){super(url,options);if(String(url).includes('runtime-worker.js'))state.workers++;}};
+  if(typeof SharedWorker==='function'){
+   const Shared=SharedWorker;window.SharedWorker=class extends Shared{constructor(url:string|URL,options?:string|WorkerOptions){super(url,options);if(String(url).includes('live-office-worker.js'))state.workers++;}};
+  }
  });
 });
 async function header(page:Page,name:string){const nav=page.locator('#company-navigation');if(!await nav.isVisible())await page.click('#company-menu');await nav.getByRole('link',{name,exact:true}).click();}

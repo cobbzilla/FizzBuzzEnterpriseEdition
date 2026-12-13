@@ -4,8 +4,8 @@ import type {OfficePaint} from '../web/office-world';
 
 test.beforeEach(async({page},info)=>{await page.route('**/runtime-config.json',async route=>{const response=await route.fetch();await route.fulfill({json:{...await response.json(),engine:info.project.metadata.engine}});});});
 async function click(page:Page,id:string){await(await paintedControl(page,page.locator(id))).click();}
-async function start(page:Page){
- await page.goto('/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');await expect(page.locator('#authorize-display-speed')).toBeEnabled();await page.fill('#limit','15');await page.selectOption('#authorize-display-speed','800');await page.check('#authorize-executive-hovering');await click(page,'#run-button');await expect(page.locator('#supervision-canvas')).toHaveAttribute('data-rendered','true',{timeout:60000});await expect.poll(()=>paint(page)).toBeTruthy();await click(page,'#supervision-pause');await expect(page.locator('#supervision-pause')).toHaveAttribute('aria-pressed','true');
+async function start(page:Page,limit='15'){
+ await page.goto('/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');await expect(page.locator('#authorize-display-speed')).toBeEnabled();await page.fill('#limit',limit);await page.selectOption('#authorize-display-speed','800');await page.check('#authorize-executive-hovering');await click(page,'#run-button');await expect(page.locator('#supervision-canvas')).toHaveAttribute('data-rendered','true',{timeout:60000});await expect.poll(()=>paint(page)).toBeTruthy();await click(page,'#supervision-pause');await expect(page.locator('#supervision-pause')).toHaveAttribute('aria-pressed','true');
  // Let the last earned pose reach the canvas before comparing a paused decision.
  const frame=(await paint(page)).frame;await expect.poll(async()=>(await paint(page)).frame).toBeGreaterThanOrEqual(frame+2);
 }
@@ -20,8 +20,10 @@ test('live cadence stays enabled and changes authority without restarting or unp
  await click(page,'#supervision-pause');await expect.poll(()=>page.locator('#supervision-pane').getAttribute('data-observed-steps'),{timeout:15000}).not.toBe(observed);await click(page,'#stop-reading');
 });
 
-test('Fiat budgets actual slow frames, reduces graphics cost and paints the work before its official output',async({page},info)=>{
- test.skip(info.project.metadata.engine==='js','Actual shared rendering covered once per browser.');test.setTimeout(90000);await start(page);await demoNavigator(page).options(()=>page.selectOption('#display-speed','0'));
+test('single-tab fallback budgets slow frames and paints work before official output',async({page},info)=>{
+ test.skip(info.project.metadata.engine==='js','Actual fallback rendering covered once per browser.');test.setTimeout(90000);
+ await page.addInitScript(()=>Object.defineProperty(globalThis,'SharedWorker',{value:undefined,configurable:true}));
+ await start(page);await demoNavigator(page).options(()=>page.selectOption('#display-speed','0'));
  for(let i=0;i<80;i++){if(await page.locator('#supervision-pane').getAttribute('data-kind')==='NOTARY')break;const before=await page.locator('#supervision-pane').getAttribute('data-observed-steps');await page.locator('#supervision-next').focus();await page.keyboard.press('Space');await expect.poll(()=>page.locator('#supervision-pane').getAttribute('data-observed-steps')).not.toBe(before);}
  await expect(page.locator('#supervision-pane')).toHaveAttribute('data-kind','NOTARY');await expect(page.locator('#output')).toHaveText('');
  await page.evaluate(async()=>{
@@ -39,6 +41,18 @@ test('Fiat budgets actual slow frames, reduces graphics cost and paints the work
  let moving=0;for(let i=1;i<result.samples.length;i++){const a=result.samples[i-1],b=result.samples[i],frames=b.frame-a.frame;expect(Math.hypot(b.camera.x-a.camera.x,b.camera.y-a.camera.y,b.camera.z-a.camera.z)).toBeLessThanOrEqual(3*frames);if(a.id!==b.id)continue;expect(b.travel).toBeGreaterThanOrEqual(a.travel);expect(b.work).toBeGreaterThanOrEqual(a.work);expect(b.travel-a.travel).toBeLessThanOrEqual(.09*frames);expect(b.work-a.work).toBeLessThanOrEqual(.19*frames);if(b.travel>a.travel||b.work>a.work)moving++;}
  expect(moving).toBeGreaterThan(15);expect(result.publications.length).toBeGreaterThan(0);for(const publication of result.publications){expect(publication.paint?.kind).toBe('PUBLICATION');expect(publication.paint?.work).toBe(1);}
  await info.attach('actual-painted-motion',{body:JSON.stringify(result),contentType:'application/json'});
+});
+
+test('shared production completes exactly once when visible animation callbacks stop',async({page},info)=>{
+ test.skip(info.project.metadata.engine==='js','Shared rendering failure covered once per browser.');test.setTimeout(90000);
+ await start(page,'3');await demoNavigator(page).options(()=>page.selectOption('#display-speed','0'));
+ const observed=Number(await page.locator('#supervision-pane').getAttribute('data-observed-steps'));
+ await page.locator('#supervision-pause').focus();await page.evaluate(()=>{window.requestAnimationFrame=()=>2147483000;});await page.keyboard.press('Space');
+ await expect.poll(async()=>Number(await page.locator('#supervision-pane').getAttribute('data-observed-steps'))).toBeGreaterThan(observed);
+ await expect(page.locator('#supervision-canvas')).toHaveAttribute('data-renderer','evidence');
+ await expect(page.locator('#run-status')).toContainText('Mandate complete',{timeout:60000});
+ await expect(page.locator('#output')).toHaveText('1\n2\nFizz\n');
+ const entries=await page.evaluate(async()=>{const module=await import(new URL('/assets/tribunal.js',location.href).href),client=new module.BrowserRuntimeClient();try{return(await(await client.request('/audit/evidence')).json()).journalEntries;}finally{client.close();}});expect(entries).toBe(3);
 });
 
 test.describe('explicit graphics refusal',()=>{

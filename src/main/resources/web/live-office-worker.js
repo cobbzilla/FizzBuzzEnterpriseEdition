@@ -3264,7 +3264,6 @@
           if (message.protocol !== liveOfficeProtocol) throw Error("This tour uses a different office protocol. Open it from the running demo.");
           initializing ??= (async () => {
             revision = message.config.revision;
-            const storage = await LiveOfficeStorage.open("slopbuzz:live-office:" + message.scope, message.legacy);
             const ownership = new AbortController();
             if (message.config.mode === "browser") void startRuntimeOwner({ config: message.config, scope: message.scope }, true, ownership.signal).catch((error) => {
               if (!ownership.signal.aborted) console.error("Shared runtime ownership failed", error);
@@ -3278,6 +3277,7 @@
                 throw Error("An older page owns the audit runtime. This tab can use ordinary playback; close the older pages and reload to enable shared tours.");
               }
             }
+            const storage = await LiveOfficeStorage.open("slopbuzz:live-office:" + message.scope, message.legacy);
             const scoreStorage = { getItem: (key2) => storage.getItem(key2), setItem: (key2, value) => {
               storage.setItem(key2, value);
               if (!storage.persistent) throw Error("Persistent score storage is unavailable.");
