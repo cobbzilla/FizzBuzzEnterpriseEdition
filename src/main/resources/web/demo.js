@@ -13052,7 +13052,11 @@ function installLiveView() {
       office.presentLive(s);
       supervision.presentLive(s);
       readingControls();
-      if (reading && (stateChanged || pauseChanged)) setText("run-status", s.paused ? "Proceedings paused. Resume or reveal the complete output when ready." : lastPaused === true ? "Proceedings resumed." : s.status === "requesting" ? "The company is considering your mandate." : "Mandate in progress.");
+      if (reading && (stateChanged || pauseChanged)) {
+        const notice = s.paused ? "Proceedings paused. Resume or reveal the complete output when ready." : lastPaused === true ? "Proceedings resumed." : s.status === "requesting" ? "The company is considering your mandate." : "Mandate in progress.";
+        const observation = s.policy.hovering && s.cue ? " \xB7 " + (s.stepIndex + 1) + " / " + s.stepCount + " \xB7 " + s.cue.step.event.office : "";
+        setText("run-status", notice + observation);
+      }
       lastPaused = s.paused;
       playbackIcon(pauseButton, s.paused ? "play" : "pause", s.paused ? "Resume run" : "Pause run");
       playbackIcon(stopButton, "stop", "Stop run");
