@@ -48,7 +48,11 @@ test('a real line waits for its pictured publication, then every audit and clean
 
 test('leaving Observe or opening a biography keeps its retained presentation running',async({page},info)=>{
  test.skip(info.project.metadata.engine==='js','Shared attention controls covered once per browser.');await reception(page);await demoAction(page,'selectOption','#display-speed','0');await demoAction(page,'fill','#limit','3');await demoAction(page,'click','#run-button');await expect(page.locator('#run-status')).toContainText('Mandate complete');await expect(page.locator('#discovery-list button')).not.toHaveCount(0);
- await enable(page,'1');await demoAction(page,'click','#run-button');await expect(page.locator('#supervision-pane')).toHaveAttribute('data-kind','REQUEST');await department(page,'evidence');const away=await observed(page);await expect.poll(()=>observed(page),{timeout:15000}).toBeGreaterThan(away);await department(page,'observe');await expect(page.locator('#supervision-pause')).toHaveAttribute('aria-pressed','false');
+ // REQUEST can finish before the view receives its next snapshot. Confirm the
+ // new run instead, with enough work left for both native navigation actions.
+ await enable(page,'15');const previous=await page.locator('body').getAttribute('data-live-run');await demoAction(page,'click','#run-button');
+ await expect.poll(()=>page.locator('body').getAttribute('data-live-run')).not.toBe(previous);await expect(page.locator('#supervision-pane')).toHaveAttribute('data-state','running');
+ await department(page,'evidence');const away=await observed(page);await expect.poll(()=>observed(page),{timeout:15000}).toBeGreaterThan(away);await department(page,'observe');await expect(page.locator('#supervision-pause')).toHaveAttribute('aria-pressed','false');
  await page.locator('#discovery-list button').first().click();await expect(page.locator('#companion-dialog')).toBeVisible();const covered=await observed(page);await expect.poll(()=>observed(page),{timeout:15000}).toBeGreaterThan(covered);await page.keyboard.press('Escape');await expect(page.locator('#supervision-pause')).toHaveAttribute('aria-pressed','false');await demoAction(page,'click','#stop-reading');
 });
 
