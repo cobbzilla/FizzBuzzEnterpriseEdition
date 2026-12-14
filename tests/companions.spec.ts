@@ -45,8 +45,12 @@ test('finite exact-ordinal assignment explains unresolved factors and refuses ma
 
 test('streamed companions are bounded and do not pull a reader down older encounters',async({page})=>{
  await page.goto('/demo/');await run(page,'1200');await expect(page.locator('#companion-list li')).toHaveCount(100);await expect(page.locator('#companion-list')).toContainText('1200 · FizzBuzz');expect(await page.locator('#output').evaluate(el=>el.childNodes.length)).toBe(1000);
- await demoAction(page,'fill','#limit','1600');await demoAction(page,'selectOption','#display-speed','225');await demoAction(page,'click','#run-button');await expect(page.locator('#observed-mandate')).toHaveText('Mandate 1600');await watch(page,'companions');await expect.poll(()=>page.locator('#companion-list li').count(),{timeout:20000}).toBeGreaterThan(12);
- const scroller=page.locator('#companion-scroll');await scroller.evaluate(el=>{el.scrollTop=0;el.dispatchEvent(new Event('scroll'));});const top=await scroller.evaluate(el=>el.scrollTop);await expect(page.locator('#companion-latest')).toBeVisible();expect(await scroller.evaluate(el=>el.scrollTop)).toBe(top);await demoAction(page,'click','#companion-latest');await expect(page.locator('#companion-latest')).toBeHidden();await demoAction(page,'click','#stop-reading');
+ await demoAction(page,'fill','#limit','1600');await demoAction(page,'selectOption','#display-speed','225');const prior=await page.locator('body').getAttribute('data-live-run');await demoAction(page,'click','#run-button');
+ // The optimistic mandate label can update before the shared run clears the
+ // previous 100 rows. Read only the replacement run's scrollable encounters.
+ if(await page.locator('body').getAttribute('data-live-session'))await expect.poll(()=>page.locator('body').getAttribute('data-live-run')).not.toBe(prior);
+ await expect(page.locator('#observed-mandate')).toHaveText('Mandate 1600');await watch(page,'companions');await expect.poll(()=>page.locator('#companion-list li').count(),{timeout:20000}).toBeGreaterThan(12);
+ const scroller=page.locator('#companion-scroll');await expect.poll(()=>scroller.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeGreaterThan(24);await scroller.evaluate(el=>{el.scrollTop=0;el.dispatchEvent(new Event('scroll'));});const top=await scroller.evaluate(el=>el.scrollTop);await expect(page.locator('#companion-latest')).toBeVisible();expect(await scroller.evaluate(el=>el.scrollTop)).toBe(top);await demoAction(page,'click','#companion-latest');await expect(page.locator('#companion-latest')).toBeHidden();await demoAction(page,'click','#stop-reading');
 });
 
 test('background catch-up retains a companion reader and resumes at the latest encounter on request',async({page})=>{
