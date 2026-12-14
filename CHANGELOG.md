@@ -26,6 +26,8 @@ Extended suspension and replacement controls across pending evidence acquisition
 late responses cannot disclose unauthorized lines or credit an obsolete mandate.
 Consolidated small-screen tour entry into labelled map and external-view controls,
 retaining usable observation space and full-sized interaction targets.
+Restored acknowledged start, suspension, resumption and completion announcements
+for keyboard and assistive-technology users across shared presenters.
 Retained original window context for complete replay of opening, publication and
 closing decisions without repeating numerical execution or per-line packet delivery.
 Preserved provisional-companion departure ceremonies when shared mandates are

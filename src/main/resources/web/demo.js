@@ -12948,7 +12948,7 @@ var applyingLive = false;
 function installLiveView() {
   const connection = liveConnection;
   if (!connection) return;
-  let run, policyKey = "", lastState = "", lastSound = "", lastSnapshot;
+  let run, policyKey = "", lastState = "", lastSound = "", lastPaused, lastSnapshot;
   const showPacket = (packet, headers, latency) => {
     receivedPacket = packet;
     chronicle.receive(packet);
@@ -13015,6 +13015,7 @@ function installLiveView() {
         policyKey = "";
         lastState = "";
         lastSound = "";
+        lastPaused = void 0;
         if (announceAudio) {
           demoSound().begin();
           soundCue("mandate-authorized", run + ":start", "ui");
@@ -13035,12 +13036,13 @@ function installLiveView() {
         else if (s.status === "stopped") soundCue("mandate-stopped", s.run + ":finish", "ui");
         else if (s.status === "interrupted") soundCue("runtime-request-failed", s.run + ":finish", "ui");
       }
-      if (lastState !== s.status) {
+      const stateChanged = lastState !== s.status, pauseChanged = lastPaused !== s.paused;
+      if (stateChanged) {
         lastState = s.status;
         if (s.status === "completed") {
           chronicle.finish(s.mandate === "0");
           office.complete(s.mandate === "0");
-          setText("run-status", "Mandate complete. " + s.through + " lines disclosed.");
+          setText("run-status", "Mandate complete. " + (streaming ? s.through + " lines disclosed." : "All " + s.through + " lines are visible."));
           if (s.mandate === "0") byId("output").textContent = "The zero-number mandate produces no lines.";
         }
         if (s.status === "stopped") setText("run-status", "Proceedings stopped. Already disclosed lines remain visible.");
@@ -13050,6 +13052,8 @@ function installLiveView() {
       office.presentLive(s);
       supervision.presentLive(s);
       readingControls();
+      if (reading && (stateChanged || pauseChanged)) setText("run-status", s.paused ? "Proceedings paused. Resume or reveal the complete output when ready." : lastPaused === true ? "Proceedings resumed." : s.status === "requesting" ? "The company is considering your mandate." : "Mandate in progress.");
+      lastPaused = s.paused;
       playbackIcon(pauseButton, s.paused ? "play" : "pause", s.paused ? "Resume run" : "Pause run");
       playbackIcon(stopButton, "stop", "Stop run");
       if (s.status !== "requesting") {

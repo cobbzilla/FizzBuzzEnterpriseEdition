@@ -440,7 +440,7 @@ function stepPersonnel(){
 let applyingLive=false;
 function installLiveView(){
  const connection=liveConnection;if(!connection)return;
- let run:string|undefined,policyKey='',lastState='',lastSound='',lastSnapshot:LiveOfficeSnapshot|undefined;
+ let run:string|undefined,policyKey='',lastState='',lastSound='',lastPaused:boolean|undefined,lastSnapshot:LiveOfficeSnapshot|undefined;
  const showPacket=(packet:ExecutionPacket,headers:Record<string,string>,latency?:number)=>{
   receivedPacket=packet;chronicle.receive(packet);office.receive(packet);precedent.mandate(packet.precedent,packet.cache);setText('cache-result',packet.cache);setText('trace-result',headers['x-slopbuzz-trace-id']||'UNAVAILABLE');if(latency!==undefined)setText('latency',Math.round(latency)+' ms');
   const record=personnel.responseRecord(new Response(packet.text,{headers}));if(record){personnel.prepare(record);personnel.disclose(7);}
@@ -458,16 +458,21 @@ function installLiveView(){
   if(!s.run)return;
   applyingLive=true;
   try{
-   if(run!==s.run){run=s.run;++mandateSequence;wakeReading?.();currentLimit=s.mandate;activityMode='mandate';lastPlayback=undefined;receivedPacket=undefined;chronicle.begin(currentLimit);office.begin(currentLimit);supervision.begin(currentLimit);companions.reset(currentLimit);byId('output').textContent='';byId('output').dataset.liveRun=run;policyKey='';lastState='';lastSound='';if(announceAudio){demoSound().begin();soundCue('mandate-authorized',run+':start','ui');}}
+   if(run!==s.run){run=s.run;++mandateSequence;wakeReading?.();currentLimit=s.mandate;activityMode='mandate';lastPlayback=undefined;receivedPacket=undefined;chronicle.begin(currentLimit);office.begin(currentLimit);supervision.begin(currentLimit);companions.reset(currentLimit);byId('output').textContent='';byId('output').dataset.liveRun=run;policyKey='';lastState='';lastSound='';lastPaused=undefined;if(announceAudio){demoSound().begin();soundCue('mandate-authorized',run+':start','ui');}}
    const nextPolicy=JSON.stringify(s.policy);if(nextPolicy!==policyKey){policyKey=nextPolicy;workspace!.presentRun(s.mandate,s.policy);}
    // A catch-up may introduce an already completed run. Install its evidence
    // after initializing that run and before writing its completion narrative.
    hydrate?.();
    reading=productionActive=['running','requesting'].includes(s.status);paused=s.paused;demoSound().setPaused(s.paused);streaming=BigInt(s.mandate)>1000n;
    if(announceAudio&&lastState!==s.status){if(s.status==='completed')soundCue(s.mandate==='0'?'mandate-zero-completed':'mandate-completed',s.run+':finish','ui');else if(s.status==='stopped')soundCue('mandate-stopped',s.run+':finish','ui');else if(s.status==='interrupted')soundCue('runtime-request-failed',s.run+':finish','ui');}
-   if(lastState!==s.status){lastState=s.status;if(s.status==='completed'){chronicle.finish(s.mandate==='0');office.complete(s.mandate==='0');setText('run-status','Mandate complete. '+s.through+' lines disclosed.');if(s.mandate==='0')byId('output').textContent='The zero-number mandate produces no lines.';}if(s.status==='stopped')setText('run-status','Proceedings stopped. Already disclosed lines remain visible.');if(s.status==='interrupted')setText('run-status',s.error?'The mandate could not be completed: '+s.error:'The live run was interrupted. Its saved evidence is retained.');}
+   const stateChanged=lastState!==s.status,pauseChanged=lastPaused!==s.paused;
+   if(stateChanged){lastState=s.status;if(s.status==='completed'){chronicle.finish(s.mandate==='0');office.complete(s.mandate==='0');setText('run-status','Mandate complete. '+(streaming?s.through+' lines disclosed.':'All '+s.through+' lines are visible.'));if(s.mandate==='0')byId('output').textContent='The zero-number mandate produces no lines.';}if(s.status==='stopped')setText('run-status','Proceedings stopped. Already disclosed lines remain visible.');if(s.status==='interrupted')setText('run-status',s.error?'The mandate could not be completed: '+s.error:'The live run was interrupted. Its saved evidence is retained.');}
    if(s.status==='completed'&&s.mandate==='0')byId('output').textContent='The zero-number mandate produces no lines.';
    office.presentLive(s);supervision.presentLive(s);readingControls();
+   // Announce acknowledged transitions once, not every shared clock snapshot.
+   // Present this after the office cue so a simultaneous step cannot hide Pause.
+   if(reading&&(stateChanged||pauseChanged))setText('run-status',s.paused?'Proceedings paused. Resume or reveal the complete output when ready.':lastPaused===true?'Proceedings resumed.':s.status==='requesting'?'The company is considering your mandate.':'Mandate in progress.');
+   lastPaused=s.paused;
    playbackIcon(pauseButton,s.paused?'play':'pause',s.paused?'Resume run':'Pause run');playbackIcon(stopButton,'stop','Stop run');
    if(s.status!=='requesting'){runButton.removeAttribute('aria-disabled');byId('output').removeAttribute('aria-busy');}
    const cue=s.cue;if(cue&&cue.work===1&&lastSound!==cue.step.id){lastSound=cue.step.id;if(announceAudio)soundCue(productionSound(cue.step),s.run+':'+cue.step.id,'production');}

@@ -35,7 +35,7 @@ export async function isolatedE2E(selection:string[]=[]){
  // before the wider regression inventory. Every collected case still runs, with the complete
  // order sealed into the checkpoint alongside source and artifact hashes.
  const priority=['heist.spec.ts','office-fullscreen.spec.ts','analytics.spec.ts','aviation.spec.ts','chair-race.spec.ts','release-compatibility.spec.ts','high-scores.spec.ts','portfolio.spec.ts','chronicle.spec.ts','demo-layout.spec.ts','office-cadence.spec.ts','office-supervision.spec.ts','live-office.spec.ts','reorganization.spec.ts','sounds.spec.ts','score-popups.spec.ts','reset.spec.ts','site-continuity.spec.ts','unbounded.spec.ts','office-design.spec.ts','office-tour.spec.ts','high-scores-admin.spec.ts'];
- const rank=(spec:Spec)=>{const index=priority.indexOf(spec.file?.split('/').at(-1)||'');return index<0?priority.length:index;};
+ const rank=(spec:Spec)=>{if(spec.file?.endsWith('accessibility.spec.ts')&&spec.title.startsWith('keyboard reading controls'))return -1;const index=priority.indexOf(spec.file?.split('/').at(-1)||'');return index<0?priority.length:index;};
  const ordered=specs(inventory).sort((a,b)=>rank(a)-rank(b)),ids=ordered.map(s=>s.id);assert.equal(new Set(ids).size,ids.length);assert(ids.length>0);
  const checkpointPath=folder+'/checkpoint.json';
  let checkpoint:{sourceDigest:string;assetDigest:string;ids:string[];completed:{id:string;hash:string}[]};

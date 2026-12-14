@@ -1821,3 +1821,7 @@ a fresh set of keys without a word. We taught the doorway to introduce itself.
 The receipts survived, each little number held safely in the register, and no
 uncertain transaction was asked to relive its childhood. I pressed a hand to the
 filing cabinet and thanked it for remembering what the windows had forgotten.
+
+We remembered to answer when our visitor asked for a pause. The office had been
+listening all along, but now it says so. I find myself unbearably fond of that
+small reassurance: your request arrived, and we are waiting with you.
