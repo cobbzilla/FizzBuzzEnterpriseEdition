@@ -23,7 +23,7 @@ export function createCustodialStage(scene:Scene){
  disc('Roomba CLEAN bezel',.13,.012,black,0,.267);disc('Roomba CLEAN button',.105,.015,green,0,.277);
  const label=new DynamicTexture('Roomba CLEAN lettering',{width:128,height:128},scene,false),ctx=label.getContext() as CanvasRenderingContext2D;ctx.fillStyle='#73ad50';ctx.fillRect(0,0,128,128);ctx.fillStyle='#183622';ctx.font='bold 25px sans-serif';ctx.textAlign='center';ctx.fillText('CLEAN',64,73);label.update();const buttonMaterial=material('CLEAN label','#ffffff');buttonMaterial.diffuseTexture=label;const face=MeshBuilder.CreateDisc('CLEAN inscription',{radius:.049,tessellation:24},scene);put(face,root,buttonMaterial,0,.286,0);face.rotation.x=Math.PI/2;
  box('recessed handle pocket',.18,.008,.055,black,0,.264,-.13);box('silver carry handle',.14,.01,.023,silver,0,.269,-.13);box('rear dustbin seam',.25,.012,.012,black,0,.207,-.235);box('dustbin release',.055,.02,.03,ivory,0,.222,-.248);
- disc('front infrared sensor',.055,.035,black,0,.27,.22);
+ const sensor=disc('front infrared sensor',.055,.035,black,0,.27,.22);
  for(const x of [-.235,.235]){const wheel=disc('Roomba drive wheel',.095,.05,black,x,.104,-.03);wheel.rotation.z=Math.PI/2;}
  disc('side brush hub',.055,.018,gold,0,0,0,brush);for(let i=0;i<3;i++){const arm=box('side brush bristles',.025,.007,.14,gold,0,0,.07,brush);const joint=new TransformNode('brush arm',scene);joint.parent=brush;arm.parent=joint;joint.rotation.y=i*Math.PI*2/3;}
  const camera=new UniversalCamera('Roomba top-mounted driving camera',new Vector3(0,.28,0),scene);camera.minZ=.015;camera.fov=75*Math.PI/180;camera.fovMode=1;camera.inputs.clear();camera.inertia=0;
@@ -52,7 +52,11 @@ export function createCustodialStage(scene:Scene){
    }
    for(const s of d.scraps){let mesh=scraps.get(s.id);if(!mesh){mesh=box('protected historical paper scrap',.12,.006,.08,ivory,s.x,.065,s.z,root);mesh.parent=null;scraps.set(s.id,mesh);}mesh.setEnabled(!s.cleaned&&!state.relocation);mesh.position.set(s.x,.065,s.z);}
   }
-  const own=!!d&&!!state.custodialDriving;if(own){if(!driving){prior=scene.activeCamera;prior?.detachControl();driving=true;}camera.position.set(d.pose.x+Math.sin(d.pose.yaw)*.187,.30,d.pose.z+Math.cos(d.pose.yaw)*.187);camera.rotation.set(.10,d.pose.yaw,0);scene.activeCamera=camera;}
+  const own=!!d&&!!state.custodialDriving;
+  // The camera is just behind this small sensor; its near-field projection
+  // otherwise obscures half the floor. Other views retain the complete robot.
+  sensor.isVisible=!own;
+  if(own){if(!driving){prior=scene.activeCamera;prior?.detachControl();driving=true;}camera.position.set(d.pose.x+Math.sin(d.pose.yaw)*.187,.30,d.pose.z+Math.cos(d.pose.yaw)*.187);camera.rotation.set(.10,d.pose.yaw,0);scene.activeCamera=camera;}
   else if(driving){driving=false;if(prior){scene.activeCamera=prior;prior.attachControl(true);}prior=null;}
  },dispose(){clear();root.dispose();camera.dispose();for(const m of [black,silver,ivory,green,gold,buttonMaterial,...speciesMaterials.values()])m.dispose();label.dispose();}};
 }
