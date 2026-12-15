@@ -14,13 +14,15 @@ const events=(page:Page)=>page.evaluate(()=>(window as Window&{audioEvents:strin
 async function ready(page:Page){await page.goto('/demo/');await page.bringToFront();await expect(page.locator('#health-value')).toHaveText('LIVE');await expect(page.locator('.demo-navigation [data-sound-toggle]')).toBeVisible();}
 
 test('the gallery reviews every WAV, filters, changes playback and stops cleanly',async({page})=>{
- await page.goto('/sound-effects/');await expect(page.locator('[data-sound]')).toHaveCount(100);
+ await page.goto('/sound-effects/');await expect(page.locator('[data-sound]')).toHaveCount(146);
  await page.selectOption('#group','racing');await expect(page.locator('[data-sound]:visible')).toHaveCount(10);
  await page.click('[data-play="race-casters-loop"]');await expect(page.locator('[data-playing]')).toHaveCount(1);
  await page.click('[data-play="race-golden-caster"]');await expect(page.locator('[data-playing]')).toHaveAttribute('data-sound','race-golden-caster');
  await page.click('#stop');await expect(page.locator('[data-playing]')).toHaveCount(0);await expect(page.locator('#status')).toHaveText('Listening stopped.');
  await expect(page.locator('[data-sound="race-casters-loop"] a[href*="freesound.org"]')).toHaveAttribute('href','https://freesound.org/people/slugore/sounds/94640/');
  await expect(page.getByRole('button',{name:'Recorded wheels & aircraft',exact:true})).toBeVisible();
+ await page.selectOption('#group','custodial');await expect(page.locator('[data-sound]:visible')).toHaveCount(46);
+ await page.getByRole('button',{name:'Roomba + cricket: full chase mix',exact:true}).click();await expect(page.locator('#status')).toContainText('Full chase mix:');await page.click('#stop');await expect(page.locator('#status')).toHaveText('Listening stopped.');
  const decoded=await page.evaluate(async()=>{const root=new URL(document.documentElement.dataset.soundBase!,location.href),manifest=await(await fetch(new URL('manifest.json',root))).json(),context=new AudioContext();const result:{id:string;duration:number;channels:number;sampleRate:number}[]=[];
   try{for(const effect of manifest.effects){const response=await fetch(new URL(effect.file,root));if(response.headers.get('Content-Type')!=='audio/wav')throw Error('Wrong sound MIME');const buffer=await context.decodeAudioData(await response.arrayBuffer());result.push({id:effect.id,duration:buffer.duration,channels:buffer.numberOfChannels,sampleRate:buffer.sampleRate});}}finally{await context.close();}return result;
  });
@@ -117,7 +119,7 @@ test('an installed sound library and gallery remain usable after the server clos
  try{
   await page.goto(origin+'/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await page.unroute('**/runtime-config.json');await new Promise<void>(resolve=>{server.close(()=>resolve());server.closeAllConnections();});
-  await page.goto(origin+'/sound-effects/');await expect(page.locator('[data-sound]')).toHaveCount(100);
+  await page.goto(origin+'/sound-effects/');await expect(page.locator('[data-sound]')).toHaveCount(146);
   const decoded=await page.evaluate(async()=>{const base=new URL(document.documentElement.dataset.soundBase!,location.href),context=new AudioContext(),result:number[]=[];try{for(const path of ['output/output-fizzbuzz.wav','racing/race-casters-loop.wav','aviation/flight-launch.wav']){const response=await fetch(new URL(path,base));result.push((await context.decodeAudioData(await response.arrayBuffer())).numberOfChannels);}return result;}finally{await context.close();}});expect(decoded).toEqual([1,1,1]);
  }finally{server.close();server.closeAllConnections();}
 });

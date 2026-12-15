@@ -202,6 +202,12 @@ var meritRules = [
     ["heistResume", "Heist continued after reorganization", 500, "Once per case, after actual progress resumes."]
   ]),
   ...rates("Extraordinary operations", "flat", [
+    ["custodialClean", "Paper scrap swept up", 50, "One actual scrap, at most ten per earned drive.", 10],
+    ["custodialComplete", "Cleanliness certificate", 500, "Once after an earned drive with at least five seconds of actual movement.", 1],
+    ["custodialStandard", "Small pest captured", 1e3, "One physically captured standard pest; at most three pests of all tiers per drive.", 3],
+    ["custodialAgile", "Agile pest captured", 1500, "One physically captured agile pest; at most three pests of all tiers per drive.", 3],
+    ["custodialExpert", "Expert pest captured", 2e3, "One physically captured expert pest; at most three pests of all tiers per drive.", 3],
+    ["custodialEscape", "Rare escape intercepted", 1e3, "An additional award for a captured pest with an escape opportunity.", 3],
     ["moveCharter", "Reorganization charter", 100],
     ["movePack", "Room packed", 25, void 0, 8],
     ["moveRoom", "Room moved", 50, void 0, 8],

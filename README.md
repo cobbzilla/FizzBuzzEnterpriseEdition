@@ -26,7 +26,7 @@ repeatable checks and remaining assistive-technology testing.
 
 See [Audience Measurement](docs/ANALYTICS.md) for optional PostHog configuration and dashboards.
 
-The demo includes 100 sound effects, including 26 edited from CC0 recordings,
+The demo includes 146 sound effects, including 72 edited from CC0 recordings,
 enabled by default after the first
 browser interaction. Speaker buttons in the demo and fullscreen share one saved
 mute setting; Options includes volume. Effects overlap, with closely spaced
@@ -36,6 +36,14 @@ Review the named WAV files in
 http://localhost:18091/, or visit `/sound-effects/` in a built static release.
 The [audio decision](docs/ADR-0049-audible-business.md) documents playback limits,
 offline assets and verification. `pnpm test:sounds` validates the library.
+
+Capture a stamp thief to earn **Drive Roomba** in Observe and Facilities. Press
+the button to drive a classic circular cleaning robot for one minute using WASD,
+arrows or touch controls. Sweep up small pests for bonuses while the office keeps
+working. A run normally ends with a twenty-second cooldown; another thief capture
+or airplane landing makes it ready immediately. If that incident began during a
+cooldown, its remaining time becomes the cooldown **after your next drive**,
+even if you wait before driving. See [custodial driving](docs/CUSTODIAL.md).
 
 ## FizzBuzz
 

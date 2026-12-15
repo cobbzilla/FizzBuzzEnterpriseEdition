@@ -3,9 +3,9 @@
 Status: implemented; serial browser and publication gates enforce release qualification.
 
 The demo previously owned one optional oscillator in Facilities. A single
-TypeScript sound service now supplies 100 WAV effects for controls,
+TypeScript sound service now supplies 146 WAV effects for controls,
 production, output, companions, recognition, heists, aviation, chair racing,
-relocation and office curiosities. Java numerical decisions and scoring remain
+relocation, custodial driving and office curiosities. Java numerical decisions and scoring remain
 independent of successful audio playback.
 
 ## Visitor control
@@ -48,6 +48,14 @@ Filenames remain stable; all files remain within the per-file loading cap.
 excerpt hashes; `sound-effects/SOURCES.md` and `sources.json` publish credits,
 CC0 license links and modifications. Gallery rows link to original sources.
 
+Revision 5 adds 46 custodial effects from thirteen further CC0 recordings,
+including a real robot vacuum and cricket alongside varied mechanical and mouth
+Foley. The total is 72 recorded edits and 74 original synthesized effects.
+The gallery provides a simultaneous chase mix as well as individual/species
+previews. Three independent loop slots support office, motor and pest movement;
+the motor ducks around pest events and the movement loop uses relative stereo
+position. One-shot capture celebrations retain their full natural duration.
+
 `sound-effects/` contains the reviewable masters, a SHA-256 manifest and the
 compiled listening gallery. `pnpm sounds:preview` serves it at localhost:18091.
 Individual files, category queues, raw/mixed levels and example sequences share
@@ -56,7 +64,7 @@ also publish `/sound-effects/`, using immutable release-addressed assets.
 
 The runtime uses one lazily created AudioContext, at most three concurrent loads,
 an LRU decoded-buffer budget of 16 MiB and at most 24 simultaneous voices,
-including a reserved movement-loop voice. Every eligible, distinct event is
+including three reserved movement-loop voices. Every eligible, distinct event is
 admitted. Repeated cues have attacks at least 60 ms apart, so rapid awards can be
 heard separately while their tails overlap. Saturation queues remaining cues;
 no playing clip is stolen and no event is rejected by a cooldown or rate quota.
@@ -71,7 +79,7 @@ view cancel both voices and pending cues; unmuting cannot replay that backlog.
 Volume adjustments and fullscreen changes preserve playing clips. A successful
 download may still serve its queued event after 350 ms; activity cancellation
 continues to invalidate that event. Failing downloads and decode failures remain
-silent. The entire PCM library is below 8 MiB and enters the existing offline
+silent. The entire PCM library is below 12 MiB and enters the existing offline
 release cache. The JVM adapter serves the same files with audio/wav MIME.
 
 Logical coordinators supply flight, heist, race and relocation transitions.
@@ -91,7 +99,7 @@ preference corruption, muted-event consumption, bounded deduplication,
 overlapping bursts, natural clip completion, queue cancellation, loop resumption
 and actual incident transitions, including rejected actions.
 
-`tests/sounds.spec.ts` covers browser decoding of all 100 files, gallery playback,
+`tests/sounds.spec.ts` covers browser decoding of all 146 files, gallery playback,
 saved mute, default-on control, exact FizzBuzz output while muted, bulk playback,
 active-loop cancellation, late downloads, fullscreen mute, offline assets and
 mobile keyboard access. A real-browser burst verifies every queued clip's natural

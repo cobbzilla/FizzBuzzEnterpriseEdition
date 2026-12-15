@@ -10,7 +10,7 @@ import {LiveOfficeStorage} from './live-office-storage.ts';
 import {LiveOfficeDelivery} from './live-office-delivery.ts';
 import {liveOfficeProtocol,type LiveOfficeMessage,type LiveOfficeReply} from './live-office-protocol.ts';
 declare const self:SharedWorkerGlobalScope;
-interface Client {port:MessagePort;delivery:LiveOfficeDelivery;visible:boolean;eligible:boolean;focused:boolean;last:number;ready:boolean;presenting?:boolean;editing?:boolean}
+interface Client {id:string;port:MessagePort;delivery:LiveOfficeDelivery;visible:boolean;eligible:boolean;focused:boolean;last:number;ready:boolean;presenting?:boolean;editing?:boolean}
 const clients=new Set<Client>();let engine:LiveOfficeEngine|undefined,runtime:LiveRuntime,initializing:Promise<void>|undefined,revision='',audio:Client|undefined,publisher:Client|undefined;
 const instance=crypto.randomUUID();
 let checkpoint=()=>{};
@@ -26,7 +26,7 @@ function election(){
 self.onconnect=event=>{
  const port=event.ports[0];
  const delivery=new LiveOfficeDelivery(message=>{try{port.postMessage(message);}catch{clients.delete(client);}},()=>engine!.joined());
- const client:Client={port,delivery,visible:false,eligible:false,focused:false,last:Date.now(),ready:false};clients.add(client);client.port.start();
+ const client:Client={id:crypto.randomUUID(),port,delivery,visible:false,eligible:false,focused:false,last:Date.now(),ready:false};clients.add(client);client.port.start();
  client.port.onmessage=async (event:MessageEvent<LiveOfficeMessage>)=>{
   const message=event.data;client.last=Date.now();
   try{
@@ -48,21 +48,22 @@ self.onconnect=event=>{
      const scoring=new EnterpriseScoringService(scoreStorage);scoring.checkpoint();
      let layout=foundingEstate,design:OfficeDesign|undefined,policy:unknown;
      try{const saved=JSON.parse(storage.getItem('session')||'null');if(saved){layout=parseLayoutToken(layoutToken(saved.layout));if(saved.design)design=readDesign(saved.design);if(saved.run===scoring.snapshot().current?.id)policy=saved.policy;}}catch{}
-     engine=new LiveOfficeEngine(crypto.randomUUID(),runtime,scoring,layout,new LiveDiscoveryLedger(storage),design,policy);
-     checkpoint=()=>storage.setItem('session',JSON.stringify(engine!.snapshot()));
+     let custodialSaved:unknown;try{custodialSaved=JSON.parse(storage.getItem('custodial')||storage.getItem('slopbuzz:custodial:v1')||'null');}catch{}
+     engine=new LiveOfficeEngine(crypto.randomUUID(),runtime,scoring,layout,new LiveDiscoveryLedger(storage),design,policy,custodialSaved);
+     checkpoint=()=>{storage.setItem('session',JSON.stringify(engine!.snapshot()));storage.setItem('custodial',JSON.stringify(engine!.custodial.saved()));};
      let persistedAt=0;engine.subscribe(event=>{
       // A run has one usage event even when several pages present it. Usage is
       // transient and is never included in an attachment or catch-up archive.
       if(event.kind==='usage'){if(publisher?.ready)post(publisher,event);return;}
       for(const c of clients)if(c.ready)post(c,event);
-      if(event.kind==='snapshot'&&(Date.now()-persistedAt>1000||!['running','requesting'].includes(event.snapshot.status))){persistedAt=Date.now();storage.setItem('session',JSON.stringify(event.snapshot));}
+      if(event.kind==='snapshot'&&Date.now()-persistedAt>1000){persistedAt=Date.now();checkpoint();}
      });
      setInterval(()=>{engine!.tick(performance.now());for(const c of clients){if(Date.now()-c.last>45000)clients.delete(c);else c.delivery.flush();}engine!.incidents.designEditing=[...clients].some(c=>c.editing);election();},50);
     })();
     await initializing;
     if(message.config.revision!==revision)throw Error('This live office belongs to another release. Keep its existing tabs open and open the tour from that demo.');
     const notice=message.session&&message.session!==engine!.session?'That live session has ended. Its saved score remains in this browser. This view is connected to the current office; no old mandate was restarted.':undefined;
-    client.ready=true;post(client,{kind:'ready',id:message.id,session:engine!.session,notice});post(client,engine!.joined());election();return;
+    client.ready=true;post(client,{kind:'ready',id:message.id,session:engine!.session,view:client.id,notice});post(client,engine!.joined());election();return;
    }
    if(!client.ready||!engine)throw Error('The live office is not connected.');
    if(message.kind==='request'){
@@ -71,10 +72,10 @@ self.onconnect=event=>{
    }else if(message.kind==='command'){
     if(message.command.action.kind==='design'){client.editing=message.command.action.editing;message.command.action.editing=[...clients].some(c=>c.editing);}
     // Explicit changes must not wait for the periodic animation checkpoint.
-    if(engine.command(message.command))checkpoint();
+    if(engine.command(message.command,client.id)&&message.command.action.kind!=='custodial-input')checkpoint();
    }
    else if(message.kind==='ack'){delivery.acknowledge(message.sequence);}
-   else if(message.kind==='presence'){if(!clients.has(client)){clients.add(client);delivery.synchronize();}Object.assign(client,{visible:message.visible,eligible:message.eligible,focused:message.focused,presenting:message.presenting});delivery.visible=message.visible;delivery.flush();election();}
+   else if(message.kind==='presence'){if(!clients.has(client)){clients.add(client);delivery.synchronize();}Object.assign(client,{visible:message.visible,eligible:message.eligible,focused:message.focused,presenting:message.presenting});engine.custodial.presence(client.id,message.visible&&message.focused&&message.eligible);delivery.visible=message.visible;delivery.flush();election();}
    else if(message.kind==='detach'){clients.delete(client);client.port.close();engine.incidents.designEditing=[...clients].some(c=>c.editing);election();}
   }catch(error){if('id'in message)post(client,{kind:'reply',id:message.id,error:(error as Error).message});else post(client,{kind:'rejected',id:'',reason:(error as Error).message});}
  };

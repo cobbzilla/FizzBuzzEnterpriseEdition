@@ -19,6 +19,8 @@ import type {OfficeDesign} from './office-design-model.ts';
 import type {LiveOfficeCommand,LiveOfficeEvent,LiveOfficePolicy,LiveOfficeSnapshot} from './live-office-protocol.ts';
 import type {PointsEvent} from './scoring-feedback.ts';
 import type {Usage} from './telemetry.ts';
+import {CustodialCoordinator} from './office-custodial-model.ts';
+import {bindCustodialRewards,earnedCustodialUnlock} from './office-custodial-rewards.ts';
 
 export interface LiveRuntime extends RuntimeClient {proclamation(path:string):Promise<Response>}
 export const defaultLivePolicy:LiveOfficePolicy={cadence:'800',companions:true,authority:'factor-resonance-v1',roll:false,hovering:true,heists:true,flights:true,races:true,runtime:'browser',engine:'auto'};
@@ -39,6 +41,7 @@ export class LiveOfficeEngine {
  readonly flight=new FlightCoordinator(this.incidents);
  readonly race=new RaceCoordinator(this.incidents);
  readonly estate:RelocationCoordinator;
+ readonly custodial:CustodialCoordinator;
  private evidence:LiveCompanionEvidence;
  private sequence=0;private generation=0;private status:LiveOfficeSnapshot['status']='idle';private paused=false;private reveal=false;private stepCredit=false;
  private policy={...defaultLivePolicy};private mandate='15';private cue?:OfficeCue;private previous?:ObservedOfficeStep;private stepIndex=0;private stepCount=0;private observed=0;private error?:string;private design?:OfficeDesign;
@@ -48,12 +51,14 @@ export class LiveOfficeEngine {
  private commands=new Map<string,string>();private listeners=new Set<(event:LiveOfficeEvent)=>void>();
  private runId?:string;private through='0';
  readonly session:string;private readonly runtime:LiveRuntime;readonly scoring:EnterpriseScoringService;readonly discoveries:LiveDiscoveryLedger;
- constructor(session:string,runtime:LiveRuntime,scoring:EnterpriseScoringService,layout:EstateLayout=foundingEstate,discoveries=new LiveDiscoveryLedger(),design?:OfficeDesign,policy?:unknown){
+ constructor(session:string,runtime:LiveRuntime,scoring:EnterpriseScoringService,layout:EstateLayout=foundingEstate,discoveries=new LiveDiscoveryLedger(),design?:OfficeDesign,policy?:unknown,custodialSaved?:unknown){
   this.discoveries=discoveries;this.session=session;this.runtime=runtime;this.scoring=scoring;
   const initial=scoring.snapshot();this.runId=initial.current?.id;this.through=initial.current?.verification.through||'0';this.mandate=initial.current?.verification.mandate||'15';this.design=design;
   this.policy=readLivePolicy(policy);
   if(initial.current){const status=initial.current.status;this.status=status==='active'?'interrupted':status==='replaced'?'stopped':status;if(this.status==='interrupted')this.error='The browser ended the live session. Saved evidence is retained; no numerical operation was resubmitted.';}
   this.estate=new RelocationCoordinator(layout);this.evidence=new LiveCompanionEvidence(runtime);
+  this.custodial=new CustodialCoordinator(custodialSaved,earnedCustodialUnlock(initial),layout,(rule,drive,receipt,run)=>scoring.custodialAward(rule,drive,receipt,run));
+  bindCustodialRewards(this.custodial,this.heist,this.flight);
   this.estate.subscribe(event=>{if(event.kind==='committed')this.race.relocated();});
   new OfficeScoringCore(scoring,this.flight,this.heist,this.race,this.estate);
   const publishScore=()=>{const points=this.points;this.points=[];const state=scoring.snapshot();this.runId=state.current?.id;this.through=state.current?.verification.through||'0';this.emit({kind:'score',state,points,pending:String(scoring.pendingPoints)});};
@@ -63,22 +68,24 @@ export class LiveOfficeEngine {
  subscribe(listener:(event:LiveOfficeEvent)=>void){this.listeners.add(listener);return()=>this.listeners.delete(listener);}
  private emit(event:LiveOfficeEvent){for(const listener of this.listeners)listener(event);}
  private usage(detail:Usage){try{this.emit({kind:'usage',detail});}catch{/* Usage delivery cannot interrupt numerical work. */}}
- snapshot():LiveOfficeSnapshot{return {protocol:1,session:this.session,sequence:this.sequence,run:this.runId,mandate:this.mandate,through:this.through,status:this.status,paused:this.paused,policy:this.policy,cue:this.cue,stepIndex:this.stepIndex,stepCount:this.stepCount,observed:this.observed,error:this.error,heist:this.heist.snapshot,flight:this.flight.snapshot,race:this.race.snapshot,heistRecords:this.heist.records,flightRecords:this.flight.records,raceRecords:this.race.records,layout:this.estate.current,relocation:this.estate.relocation,design:this.design};}
+ snapshot():LiveOfficeSnapshot{return {protocol:1,session:this.session,sequence:this.sequence,run:this.runId,mandate:this.mandate,through:this.through,status:this.status,paused:this.paused,policy:this.policy,cue:this.cue,stepIndex:this.stepIndex,stepCount:this.stepCount,observed:this.observed,error:this.error,heist:this.heist.snapshot,flight:this.flight.snapshot,race:this.race.snapshot,custodial:this.custodial.snapshot,heistRecords:this.heist.records,flightRecords:this.flight.records,raceRecords:this.race.records,layout:this.estate.current,relocation:this.estate.relocation,design:this.design};}
  joined():Extract<LiveOfficeEvent,{kind:'joined'}>{return {kind:'joined',snapshot:this.snapshot(),score:this.scoring.snapshot(),pending:String(this.scoring.pendingPoints),discoveries:this.discoveries.snapshot(),folios:this.folios,finds:this.finds,packet:this.packet,headers:this.headers};}
  private publish(){this.sequence++;this.emit({kind:'snapshot',snapshot:this.snapshot()});}
  /** A late callback reconciles the same active incident once, without synthesizing old scenes. */
  tick(now:number){
   this.advanceMs=this.lastNow===undefined?0:Math.max(0,now-this.lastNow);this.lastNow=now;this.now=now;
   const allow=!this.paused;
+  const custodialWasActive=this.custodial.active;
   this.estate.advance(now,allow);
+  this.custodial.environment(this.estate.current,this.design,this.estate.moving);this.custodial.advance(now,allow,this.estate.moving);
   this.heist.advance(now,allow&&!this.estate.moving);this.flight.advance(now,allow&&!this.estate.moving);this.race.advance(now,allow&&!this.estate.moving);
   for(const resolve of this.waiters)resolve();this.waiters.clear();
-  if(this.status==='running'||this.status==='requesting'||this.incidents.active||this.estate.moving)this.publish();
+  if(this.status==='running'||this.status==='requesting'||this.incidents.active||this.estate.moving||this.custodial.active||custodialWasActive)this.publish();
  }
  private wait(){return new Promise<void>(resolve=>this.waiters.add(resolve));}
  private current(generation:number){return generation===this.generation;}
  private async unheld(generation:number,manual=false){while(this.current(generation)&&(this.incidents.active||this.estate.moving||this.paused&&!this.stepCredit&&!manual))await this.wait();return this.current(generation);}
- command(command:LiveOfficeCommand):boolean{
+ command(command:LiveOfficeCommand,view='local'):boolean{
   if(command.session!==this.session)return this.reject(command,'This command belongs to another office session.');
   const prior=this.commands.get(command.id);if(prior!==undefined)return prior==='accepted';
   const run=this.runId;
@@ -87,6 +94,9 @@ export class LiveOfficeEngine {
   this.commands.set(command.id,'accepted');while(this.commands.size>2048)this.commands.delete(this.commands.keys().next().value!);
   try{
    switch(action.kind){
+    case 'custodial-start':if(this.paused||this.incidents.designEditing||this.estate.moving||!this.custodial.start(view,this.scoring.runId))throw Error('Roomba driving is not ready.');this.scoring.startCustodial(this.custodial.snapshot.serial);break;
+    case 'custodial-input':if(!this.custodial.steer(view,action.drive,action.forward,action.turn,action.active))throw Error('This view does not own that drive.');break;
+    case 'custodial-end':if(!this.custodial.end(view,action.drive))throw Error('This view does not own that drive.');break;
     case 'start':
      if(!/^(0|[1-9][0-9]*)$/.test(action.mandate)||action.mandate.length>10000)throw Error('A mandate must be a non-negative decimal integer.');
      this.estate.finish();if(!this.runId)this.estate.restore(action.layout);this.start(action.mandate,action.policy,readDesign(action.design));break;
@@ -125,7 +135,7 @@ export class LiveOfficeEngine {
  }
  private reject(command:LiveOfficeCommand,reason:string){this.commands.set(command.id,reason);while(this.commands.size>2048)this.commands.delete(this.commands.keys().next().value!);this.emit({kind:'rejected',id:command.id,reason});return false;}
  private stop(status:'stopped'|'interrupted'|'replaced'){
-  ++this.generation;this.incidents.finish('cancelled');this.estate.finish();this.scoring.finish(status);this.status=status==='replaced'?'stopped':status;this.paused=false;this.discoveries.finish(status==='replaced');this.emit({kind:'discoveries',state:this.discoveries.snapshot()});
+  ++this.generation;this.custodial.stop();this.incidents.finish('cancelled');this.estate.finish();this.scoring.finish(status);this.status=status==='replaced'?'stopped':status;this.paused=false;this.discoveries.finish(status==='replaced');this.emit({kind:'discoveries',state:this.discoveries.snapshot()});
   for(const resolve of this.waiters)resolve();this.waiters.clear();this.publish();
  }
  private start(mandate:string,policy:LiveOfficePolicy,design:OfficeDesign){

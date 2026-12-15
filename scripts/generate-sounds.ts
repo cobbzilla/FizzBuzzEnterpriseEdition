@@ -1,6 +1,6 @@
 import {mkdir,writeFile,readFile,copyFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {resolve} from 'node:path';
+import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {audioPolicy,soundEffects} from '../web/sound-catalog.ts';
@@ -12,16 +12,16 @@ async function writeChanged(path:string,data:string|Uint8Array){try{if(Buffer.fr
 export async function generateSounds(){
  await mkdir('sound-effects',{recursive:true});let totalBytes=0;const entries=[];
  for(const sound of soundEffects){
-  await mkdir('sound-effects/'+sound.group,{recursive:true});const bytes=wavBytes(renderSound(sound));totalBytes+=bytes.length;
+  await mkdir(dirname('sound-effects/'+sound.file),{recursive:true});const bytes=wavBytes(renderSound(sound));totalBytes+=bytes.length;
   const edit=recordedEdits[sound.id];
   await writeChanged('sound-effects/'+sound.file,bytes);entries.push({...sound,rendering:edit?'recorded':'synthesized',recordingEdit:edit,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});
  }
- if(entries.length!==100||new Set(entries.map(s=>s.id)).size!==100)throw Error('The catalogue must contain exactly 100 distinct effects.');
- if(totalBytes>audioPolicy.maxPackBytes)throw Error('The sound pack exceeds its 8 MiB allowance.');
+ if(entries.length!==146||new Set(entries.map(s=>s.id)).size!==146)throw Error('The catalogue must contain exactly 146 distinct effects.');
+ if(totalBytes>audioPolicy.maxPackBytes)throw Error('The sound pack exceeds its 12 MiB allowance.');
  await writeChanged('sound-effects/files.txt',soundEffects.map(s=>s.file).join('\n')+'\n');
- await writeChanged('sound-effects/manifest.json',JSON.stringify({schema:'slopbuzz-sound-library/v1',designRevision:4,sampleRate:48000,channels:1,bits:16,provenance:'26 effects edited from 10 CC0 recordings; 74 original synthesized effects. See sources.json and SOURCES.md for creators, licenses, source downloads and edits.',totalBytes,effects:entries},null,2)+'\n');
+ await writeChanged('sound-effects/manifest.json',JSON.stringify({schema:'slopbuzz-sound-library/v1',designRevision:5,sampleRate:48000,channels:1,bits:16,provenance:'72 effects edited from 23 CC0 recordings; 74 original synthesized effects. See sources.json and SOURCES.md for creators, licenses, source downloads and edits.',totalBytes,effects:entries},null,2)+'\n');
  await writeChanged('sound-effects/sources.json',JSON.stringify({...sourceManifest,edits:recordedEdits},null,2)+'\n');
- const credits=['# Recording sources — revision 4','','These 10 recordings were published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They supply 26 effects. The other 74 effects remain original synthesized designs. Source excerpts are pinned in `data/sound-sources/`; ordinary builds need no network or audio converter.','','All edits use trimming, mono conversion, gain and short boundary fades. Loops use a 60 ms tail/head crossfade. Any speed changes, filtering and Foley substitutions are documented below. Source excerpt times are relative to the original downloads; effect edit times in `sources.json` are relative to those excerpts.',''];
+ const credits=['# Recording sources — revision 5','','These 23 recordings were published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They supply 72 effects. The other 74 effects remain original synthesized designs. Source excerpts are pinned in `data/sound-sources/`; ordinary builds need no network or audio converter.','','All edits use trimming, mono conversion, gain and short boundary fades. Loops use a 60 ms tail/head crossfade. Any speed changes, filtering and Foley substitutions are documented below. Source excerpt times are relative to the original downloads; effect edit times in `sources.json` are relative to those excerpts.',''];
  for(const source of sourceManifest.sources){
   credits.push(`## ${source.title}`,``,`${source.author} · [Original source](${source.url}) · [CC0 license](${source.licenseUrl}) · retrieved ${source.retrieved}.`,`${source.downloadFormat}. Retained excerpt: ${source.sourceExcerpt.start}s–${source.sourceExcerpt.start+source.sourceExcerpt.duration}s.`,``,`Download SHA-256: \`${source.downloadSha256}\`. Pinned WAV SHA-256: \`${source.sha256}\`.`,``);
   for(const effect of soundEffects){const edit=recordedEdits[effect.id];if(edit?.layers.some(layer=>layer.source===source.id))credits.push(`- \`${effect.file}\`: ${edit.note}`);}

@@ -11,16 +11,19 @@ twelve posters, six plants and ten desk objects, plus original/none choices.
 The six portfolios are Budget Freeze, Executive Excess, Mandatory Fun, Wellness
 Initiative, Permanent Interim and Archive Chic. Visitors can preview one department
 or all eight, copy another room, or supply a reference to a deterministic
-consultant. Plant, poster and desk-object slots each offer two room-local anchors
-and four rotations. Each furnishing has an authored description and inspectable
+consultant. The revised icon-led catalogue supports up to eight room-local
+plant, poster and desk-object instances per room, centimetre placement and
+24 rotation stops. The earlier fixed anchors remain migration defaults.
+Each furnishing has an authored description and inspectable
 response; visible objects react briefly with appropriate approved sound effects.
 The existing mixer retains its overlapping playback and mute preferences.
 
 ## State and custody
 
 The pure TypeScript catalogue and model validate every category, identifier and
-placement. `decor-v1` encodes exactly eight rooms in 97 characters. It accepts no
-external image URLs, HTML, arbitrary coordinates or executable content. Legacy
+placement. `decor-v2` encodes eight rooms with a bounded item count and validated
+coordinates; the former 97-character `decor-v1` format migrates on read. It accepts
+no external image URLs, HTML, out-of-range coordinates or executable content. Legacy
 office links remain valid. A consultant reference reproduces the same proposal.
 
 The editing history retains at most thirty reversible decisions. Facilities
@@ -47,7 +50,7 @@ prior route/camera settings and resumes ordinary incident admission.
 
 Each department owns a decoration root under its existing room transform. Its
 furnishings therefore follow address changes, rotations and both estate shapes.
-They occupy approved anchors outside the circulation routes. Shared materials
+Placement is validated against furniture and protected circulation routes. Shared materials
 and generated carpet/poster textures are cached by finite catalogue identity.
 Only changed room geometry is replaced; reactions expire after 900 milliseconds.
 Reduced motion presents the final state immediately. Scene disposal releases the

@@ -1,617 +1,5 @@
 // Generated from web/*.ts by scripts/build.ts. Do not edit.
 
-// web/sound-catalog.ts
-var soundDefinitions = [
-  ["ui-button-click", "controls", "Accepted action: recorded typewriter key click", "key", 0.12],
-  ["ui-toggle-on", "controls", "Enable an option: upward switch", "switch-up", 0.16],
-  ["ui-toggle-off", "controls", "Disable an option: downward switch", "switch-down", 0.16],
-  ["ui-panel-open", "controls", "Open a panel: brief folder rustle", "paper", 0.28],
-  ["ui-panel-close", "controls", "Close a panel: soft cardboard flap", "flap", 0.2],
-  ["ui-department-change", "controls", "Change department: index cards shuffled and tapped flat", "shuffle", 0.32],
-  ["ui-paper-inspect", "controls", "Inspect evidence: crisp page turn and fingertip contact", "paper", 0.4],
-  ["ui-copy-confirmed", "controls", "Copy succeeded: recorded mechanical key and return", "key", 0.25],
-  ["mandate-authorized", "mandates", "Start a mandate: lever ratchet and decisive stamp thud", "authorize", 0.8],
-  ["mandate-paused", "mandates", "Pause: mechanism settling", "switch-down", 0.25],
-  ["mandate-resumed", "mandates", "Resume: mechanism engaging", "switch-up", 0.25],
-  ["mandate-stopped", "mandates", "Stop: recorded wooden drawer closing with a thud", "drawer", 0.95],
-  ["mandate-completed", "mandates", "Complete: miniature corporate fanfare", "fanfare", 1.4],
-  ["mandate-zero-completed", "mandates", "Produce nothing: one dignified triangle", "triangle", 1.1],
-  ["mandate-rejected", "mandates", "Invalid mandate: questioning wooden knocks", "objection", 0.4],
-  ["runtime-cache-hit", "mandates", "Reuse approved work: archive mechanism and one receipt bell", "memory", 0.7],
-  ["runtime-request-failed", "mandates", "Operation failed: subdued descending cue", "descending", 0.6],
-  ["file-arrives", "production", "File reaches desk: short envelope slide and tray slap", "mail-pop", 0.3],
-  ["committee-vote", "production", "Ballot decision: wooden voting click", "wood", 0.12],
-  ["approval-stamp", "production", "Approval: stamp THUD made from a recorded wooden impact", "stamp", 0.28],
-  ["rejection-stamp", "production", "Rejection: two impatient recorded impact thuds", "reject", 0.48],
-  ["personnel-hired", "production", "Number One hired: badge clip and warm welcome", "welcome", 0.8],
-  ["premises-survey", "production", "Survey premises: tape-measure ratchet and metal end stop", "tape", 0.35],
-  ["premises-tenant-found", "production", "Invisible tenant found: curious plink", "curious", 0.32],
-  ["premises-eviction", "production", "Evict tenant: springy boing and departing whistle", "evict", 0.45],
-  ["premises-lease", "production", "Issue lease: key jingle and paper seal", "lease", 0.5],
-  ["glyph-requisition", "production", "Request letters: real mechanical typewriter clatter", "typewriter", 0.7],
-  ["glyph-delivery", "production", "Receive letters: heavy cardboard crate lands and settles", "crate", 0.3],
-  ["glyph-accepted", "production", "Accept glyph: inspection tick", "wood", 0.1],
-  ["glyph-assembled", "production", "Assemble word: irregular plastic snap-fit clicks", "assembly", 0.45],
-  ["notary-seal", "production", "Notarize output: recorded mechanism click and heavy wooden thud", "seal", 0.45],
-  ["printer-line", "production", "Print completed line: actual Epson laser-printer mechanism", "printer", 1.1],
-  ["audit-filed", "production", "Append audit: recorded drawer travel and latch", "file", 0.35],
-  ["output-number", "output", "Disclose numeral: recorded Hermes typewriter strike", "key", 0.14],
-  ["output-fizz", "output", "Disclose Fizz: three rising bubble pops", "fizz", 0.25],
-  ["output-buzz", "output", "Disclose Buzz: friendly rounded reed", "buzz", 0.24],
-  ["output-fizzbuzz", "output", "Disclose FizzBuzz: soda bubbles around a brief buzzy flutter", "fizzbuzz", 0.42],
-  ["companion-common", "companions", "Common appointment: friendly wooden pop", "wood", 0.18],
-  ["companion-uncommon", "companions", "Uncommon appointment: two mallet notes", "double", 0.4],
-  ["companion-rare", "companions", "Rare appointment: sparkling flourish", "sparkle", 0.7],
-  ["companion-legendary", "companions", "Legendary appointment: miniature brass and bells", "fanfare", 1.2],
-  ["companion-mythic", "companions", "Mythic appointment: improbably grand celestial flourish", "celestial", 1.9],
-  ["companion-new-discovery", "companions", "New companion discovered: bookmark sparkle", "sparkle", 0.55],
-  ["companion-retained", "companions", "Retained employment: stamp and warm chord", "welcome", 0.7],
-  ["companion-departure", "companions", "Companions depart: scuttle and suitcase snap", "departure", 0.6],
-  ["points-pending", "recognition", "Pending work: quiet counting tick", "wood", 0.1],
-  ["points-banked", "recognition", "Points banked: compact cash register", "register", 0.4],
-  ["points-stolen", "recognition", "Theft deduction: downward coin tumble", "coins-down", 0.4],
-  ["points-recovered", "recognition", "Recovered points: upward coin return", "coins-up", 0.45],
-  ["score-boost-start", "recognition", "Multiplier starts: accelerating ratchet, motor and small spring", "windup", 0.65],
-  ["score-boost-end", "recognition", "Multiplier ends: mechanism winds down", "winddown", 0.5],
-  ["badge-unlocked", "recognition", "Badge earned: medal clink and flourish", "medal", 0.95],
-  ["leaderboard-qualified", "recognition", "Newly qualifies: modest victory signal", "double", 0.6],
-  ["leaderboard-submitted", "recognition", "Submission confirmed: official receipt stamp", "seal", 0.45],
-  ["heist-stamp-snatch", "heists", "Stamp stolen: rubber squeak, suction pop and quick snap", "snatch", 0.45],
-  ["heist-sneak-loop", "heists", "Active chase: uneven soft shoe taps and scuffs", "steps", 2],
-  ["heist-stamp-handoff", "heists", "Stamp changes holder: quick hand sweep and contact", "swish", 0.25],
-  ["heist-trail-revealed", "heists", "Footprints revealed: detective taps", "detective", 0.5],
-  ["heist-wrong-suspect", "heists", "Innocent suspect: indignant raspberry-like splutter", "wobble", 0.5],
-  ["heist-biscuit-offered", "heists", "Biscuit accepted: dry crumbly crunches and a small gulp", "crunch", 0.5],
-  ["heist-caught", "heists", "Thief intercepted: two emphatic brass chords, ta-DA!", "catch", 0.95],
-  ["heist-escaped", "heists", "Chase times out: sheepish descending flourish", "descending", 0.7],
-  ["heist-stamp-returned", "heists", "Stamp returns: recorded wooden set-down thump", "stamp", 0.3],
-  ["flight-paper-fold", "aviation", "Folding phase: three short paper creases", "fold", 0.65],
-  ["flight-launch", "aviation", "Takeoff: actual Embraer 175 engines accelerating", "launch", 2.8],
-  ["flight-glide-loop", "aviation", "Cruise: recorded jet airliner passing overhead", "air", 4],
-  ["flight-fan-turn", "aviation", "Fan setting changes: recorded key click and electric fan motor", "fan", 0.65],
-  ["flight-gust", "aviation", "Pass an active fan: real electric fan recording", "swish", 0.65],
-  ["flight-rerouted", "aviation", "Destination accepted: cockpit switch and two navigation beeps", "reroute", 0.4],
-  ["flight-holding-loop", "aviation", "Holding pattern: recorded cabin engine rumble during climb", "air-hold", 4.8],
-  ["flight-land", "aviation", "Arrival: recorded airliner pass-by fading into the distance", "landing", 2.2],
-  ["race-grid-assembly", "racing", "Grid assembles: actual chair casters rattling over concrete", "chairs", 1],
-  ["race-countdown-tick", "racing", "Countdown stage: bureaucratic clock tick", "clock", 0.15],
-  ["race-start", "racing", "Race begins: short, ridiculous air-horn blast", "race-start", 0.55],
-  ["race-casters-loop", "racing", "Racing: real plastic caster rattle, grit and uneven floor knocks", "wheels", 4],
-  ["race-corner-squeak", "racing", "Cornering: recorded chair friction on tile", "squeak", 0.7],
-  ["race-route-selected", "racing", "Route choice accepted: indicator and chirp", "switch-up", 0.25],
-  ["race-handoff-stamp", "racing", "Stopped exchange: recorded caster knock and stamp-impact Foley", "handoff", 0.5],
-  ["race-handoff-rolling", "racing", "Rolling exchange: real caster rattle and floor-joint knock", "swish", 0.55],
-  ["race-finish", "racing", "Racer finishes: finish-line bell", "bell", 0.6],
-  ["race-golden-caster", "racing", "Golden Caster awarded: toy-band fanfare and comic spring", "caster-award", 1.5],
-  ["relocation-announced", "facilities", "Reorganization starts: two attention knocks and a memo flap", "announce", 0.65],
-  ["relocation-box-tape", "facilities", "Packing: cardboard thump, short tape tear and snap", "packing", 0.6],
-  ["relocation-furniture-slide", "facilities", "Moving: actual chair dragged across a tiled floor", "scrape", 1.2],
-  ["relocation-wall-click", "facilities", "Partitions settle: plastic and wood snap-fit clacks", "assembly", 0.45],
-  ["relocation-unpack", "facilities", "Unpacking: cardboard flaps and packing-paper rustle", "shuffle", 0.55],
-  ["relocation-complete", "facilities", "Move completed: self-congratulatory flourish", "fanfare", 1],
-  ["office-door-open", "facilities", "Enter office or room: friendly latch", "door", 0.45],
-  ["office-footsteps-loop", "facilities", "Walk through office: alternating steps", "steps", 2.4],
-  ["prop-ticket-dispenser", "props", "Reception ticket: recorded printer feed mechanism", "ticket", 0.8],
-  ["prop-suggestion-shredder", "props", "Feedback processed: grinding motor and intermittent paper crunch", "shred", 0.85],
-  ["prop-chair-squeak", "props", "Orientation chair: real chair movement on tile", "squeak", 0.8],
-  ["prop-forklift-beep", "props", "Tiny forklift: miniature warehouse beep", "beep", 0.45],
-  ["prop-phone-ring", "props", "Supplier telephone: muffled office ring", "phone", 0.8],
-  ["prop-gavel-tap", "props", "Fictional court: small officious gavel", "gavel", 0.3],
-  ["prop-drawer-open", "props", "Stored memory: actual wooden drawer opening and end-stop clunk", "drawer", 0.95],
-  ["prop-clock-wind", "props", "Expiry clock: small metal winding ratchet", "windup", 0.55],
-  ["prop-confetti-pop", "props", "Celebration budget: pop, little burst and fluttering paper", "confetti", 0.5],
-  ["prop-whiteboard-scribble", "props", "Corporate strategy: irregular rubbery marker squeaks and friction", "marker", 0.7],
-  ["prop-coffee-pour", "props", "Coffee request: uneven bubble glugs and a tiny cup clink", "pour", 0.9]
-];
-var quietGroups = ["production", "output"];
-var soundEffects = soundDefinitions.map(([id, group, description, recipe, duration2]) => ({
-  id,
-  group,
-  description,
-  recipe,
-  duration: duration2,
-  file: `${group}/${id}.wav`,
-  gain: id.endsWith("-loop") ? 0.18 : quietGroups.includes(group) ? 0.38 : group === "controls" ? 0.4 : 0.65,
-  loop: id.endsWith("-loop")
-}));
-var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
-var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
-var audioPolicy = { maxVoices: 24, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 8 * 1024 * 1024, defaultVolume: 0.35 };
-
-// web/sound-policy.ts
-var soundPreferenceKey = "slopbuzz:sound:v1";
-function readSoundPreference(raw) {
-  try {
-    const value = JSON.parse(raw || "null");
-    if (value && typeof value.enabled === "boolean" && typeof value.volume === "number" && Number.isFinite(value.volume) && value.volume >= 0 && value.volume <= 1) return { enabled: value.enabled, volume: value.volume };
-  } catch {
-  }
-  return { enabled: true, volume: audioPolicy.defaultVolume };
-}
-var SoundAdmission = class {
-  seen = /* @__PURE__ */ new Set();
-  reset() {
-    this.seen.clear();
-  }
-  admit(effect, now, key2, eligible = true) {
-    if (key2) {
-      if (this.seen.has(key2)) return false;
-      this.seen.add(key2);
-      while (this.seen.size > 1024) this.seen.delete(this.seen.values().next().value);
-    }
-    return eligible && Number.isFinite(now);
-  }
-  get retainedIdentities() {
-    return this.seen.size;
-  }
-};
-
-// web/release-assets.ts
-var scope = new URL("../", import.meta.url).href;
-var releaseFile = (path) => new URL(
-  (typeof RELEASE_ASSET_DIRECTORY === "string" ? RELEASE_ASSET_DIRECTORY : "") + path,
-  scope
-);
-var releaseAsset = (path) => new URL((typeof RELEASE_ASSET_DIRECTORY === "string" ? RELEASE_ASSET_DIRECTORY : "assets/") + path, scope);
-
-// web/sound.ts
-var audioSymbol = /* @__PURE__ */ Symbol.for("slopbuzz.audio.v1");
-function soundCue(id, key2, scope2 = "demo") {
-  if (typeof window !== "undefined") void window[audioSymbol]?.play(id, key2, scope2);
-}
-function soundLoop(id, scope2) {
-  if (typeof window !== "undefined") window[audioSymbol]?.loop(id, scope2);
-}
-function stopSoundScope(scope2) {
-  if (typeof window !== "undefined") window[audioSymbol]?.stopScope(scope2);
-}
-function finishSoundScope(scope2) {
-  if (typeof window !== "undefined") window[audioSymbol]?.finishScope(scope2);
-}
-function demoSound() {
-  return window[audioSymbol];
-}
-var DemoSound = class {
-  preference;
-  context;
-  master;
-  mix;
-  admission = new SoundAdmission();
-  voices = /* @__PURE__ */ new Set();
-  buffers = /* @__PURE__ */ new Map();
-  pending = /* @__PURE__ */ new Map();
-  loaders = 0;
-  waiting = [];
-  bytes = 0;
-  epoch = 0;
-  scopes = /* @__PURE__ */ new Map();
-  paused = false;
-  disposed = false;
-  unavailable = false;
-  // Count repeated cues instead of allocating a node or closure for each queued award.
-  queued = /* @__PURE__ */ new Map();
-  lastStart = /* @__PURE__ */ new Map();
-  drainTimer;
-  downloads = /* @__PURE__ */ new Set();
-  downloadGeneration = 0;
-  leaving = false;
-  loops = /* @__PURE__ */ new Map();
-  loopStarting = /* @__PURE__ */ new Set();
-  listeners = [];
-  constructor() {
-    let stored = null;
-    try {
-      stored = localStorage.getItem(soundPreferenceKey);
-    } catch {
-    }
-    this.preference = readSoundPreference(stored);
-    const listen = (target, name, fn) => {
-      target.addEventListener(name, fn);
-      this.listeners.push(() => target.removeEventListener(name, fn));
-    };
-    const activate = (event) => {
-      if (event.isTrusted && this.visible() && this.preference.enabled) void this.unlock();
-    };
-    listen(document, "pointerdown", activate);
-    listen(document, "keydown", activate);
-    const activity = (event) => {
-      const away = !this.eligible();
-      if (away || event && ["site-page-change", "demo-desk-change", "score-dialog-change"].includes(event.type)) {
-        this.epoch++;
-        this.stopAll();
-      }
-      if (away) void this.context?.suspend().catch(() => {
-      });
-      else if (this.context?.state === "suspended") void this.context.resume().then(() => {
-        this.drain();
-        this.refreshLoops();
-      }).catch(() => {
-      });
-      else this.refreshLoops();
-      this.sync();
-    };
-    for (const name of ["visibilitychange", "site-page-change", "demo-desk-change", "score-dialog-change", "live-audio-change"]) listen(document, name, activity);
-    for (const name of ["blur", "focus"]) listen(window, name, activity);
-    listen(window, "pageshow", () => {
-      this.leaving = false;
-      activity();
-    });
-    listen(window, "beforeunload", () => {
-      this.leaving = true;
-      this.cancelDownloads();
-      this.epoch++;
-      this.stopAll();
-    });
-    listen(window, "storage", (event) => {
-      if (event.key === soundPreferenceKey) {
-        this.preference = readSoundPreference(event.newValue);
-        this.applyPreference(false);
-      }
-    });
-    listen(window, "pagehide", (event) => {
-      this.cancelDownloads();
-      if (event.persisted) {
-        this.epoch++;
-        this.stopAll();
-        void this.context?.suspend().catch(() => {
-        });
-      } else this.dispose();
-    });
-    this.controls();
-    this.sync();
-  }
-  visible() {
-    return !document.hidden && document.hasFocus() && document.body.dataset.sitePage === "demo";
-  }
-  eligible() {
-    return document.body.dataset.liveAudio !== "false" && !this.disposed && !this.leaving && this.visible() && this.preference.enabled && this.preference.volume > 0;
-  }
-  sceneEligible(scope2) {
-    if (scope2 === "ui") return true;
-    if ([...document.querySelectorAll("dialog[open]")].some((dialog) => !["office-fullscreen", "office-modal"].includes(dialog.id))) return false;
-    if (["production", "output", "companions"].includes(scope2) && document.body.dataset.desk !== "observe" && !(document.body.dataset.desk === "facilities" && document.querySelector('#office-experience[data-tour-mode="live"]:not([hidden])'))) return false;
-    if (scope2 === "office-completion" && !["observe", "facilities"].includes(document.body.dataset.desk || "")) return false;
-    if (["flight", "heist", "race"].includes(scope2)) return [...document.querySelectorAll("." + (scope2 === "flight" ? "flight" : scope2 === "heist" ? "heist" : "race") + "-panel")].some((panel) => !panel.hidden && panel.getClientRects().length > 0);
-    return true;
-  }
-  async unlock() {
-    if (!this.eligible()) return;
-    try {
-      if (!this.context) {
-        this.context = new AudioContext({ latencyHint: "interactive" });
-        this.master = this.context.createGain();
-        this.mix = this.context.createDynamicsCompressor();
-        this.mix.threshold.value = -12;
-        this.mix.knee.value = 12;
-        this.mix.ratio.value = 8;
-        this.mix.attack.value = 3e-3;
-        this.mix.release.value = 0.12;
-        this.master.gain.value = this.preference.volume;
-        this.mix.connect(this.master);
-        this.master.connect(this.context.destination);
-      }
-      this.preload(["mandate-authorized", "mandate-paused", "mandate-resumed", "mandate-stopped", "mandate-completed", "output-number", "output-fizz", "output-buzz", "output-fizzbuzz"]);
-      this.preloadGroup("recognition");
-      await this.context.resume();
-      this.unavailable = false;
-      this.sync();
-      this.drain();
-      this.refreshLoops();
-    } catch {
-      this.unavailable = true;
-      this.sync();
-    }
-  }
-  async buffer(id) {
-    const cached = this.buffers.get(id);
-    if (cached) {
-      this.buffers.delete(id);
-      this.buffers.set(id, cached);
-      return cached;
-    }
-    if (this.pending.has(id)) return this.pending.get(id);
-    if (!this.context || this.disposed) return;
-    const generation = this.downloadGeneration;
-    const task = (async () => {
-      if (this.loaders >= 3) await new Promise((resolve) => this.waiting.push(resolve));
-      this.loaders++;
-      const controller = new AbortController();
-      let timeout;
-      try {
-        if (this.disposed || this.leaving || generation !== this.downloadGeneration) return;
-        this.downloads.add(controller);
-        timeout = setTimeout(() => controller.abort(), 8e3);
-        const response = await fetch(releaseAsset("sounds/" + soundById.get(id).file), { signal: controller.signal });
-        if (!response.ok) return;
-        const bytes = await response.arrayBuffer();
-        if (bytes.byteLength > 512 * 1024) return;
-        const buffer = await this.context.decodeAudioData(bytes);
-        if (this.disposed || generation !== this.downloadGeneration) return;
-        const size = buffer.length * buffer.numberOfChannels * 4;
-        while (this.bytes + size > audioPolicy.maxBufferBytes && this.buffers.size) {
-          const oldest = this.buffers.keys().next().value;
-          const old = this.buffers.get(oldest);
-          this.bytes -= old.length * old.numberOfChannels * 4;
-          this.buffers.delete(oldest);
-        }
-        if (size <= audioPolicy.maxBufferBytes) {
-          this.buffers.set(id, buffer);
-          this.bytes += size;
-        }
-        return buffer;
-      } catch {
-        if (generation === this.downloadGeneration) this.cancelDownloads();
-        return void 0;
-      } finally {
-        clearTimeout(timeout);
-        this.downloads.delete(controller);
-        this.loaders--;
-        this.waiting.shift()?.();
-      }
-    })();
-    this.pending.set(id, task);
-    try {
-      return await task;
-    } finally {
-      this.pending.delete(id);
-    }
-  }
-  cancelDownloads() {
-    this.downloadGeneration++;
-    for (const controller of this.downloads) controller.abort();
-  }
-  preload(ids) {
-    if (!this.eligible() || !this.context) return;
-    for (const id of ids) void this.buffer(id);
-  }
-  preloadGroup(group) {
-    this.preload(soundEffects.filter((s) => s.group === group).map((s) => s.id));
-  }
-  async play(id, key2, scope2 = "demo", loop = false) {
-    const effect = soundById.get(id);
-    const at = performance.now(), epoch = this.epoch, generation = this.scopes.get(scope2) || 0;
-    const eligible = this.eligible() && this.sceneEligible(scope2) && this.context?.state === "running" && (!this.paused || scope2 === "ui");
-    if (!this.admission.admit(effect, at, key2, !!eligible)) return;
-    if (!loop) {
-      const queueKey = scope2 + "\0" + id, queued = this.queued.get(queueKey);
-      if (queued) {
-        queued.count++;
-        this.drain();
-        return;
-      }
-      const cue = { id, scope: scope2, count: 1 };
-      this.queued.set(queueKey, cue);
-      this.syncDiagnostics();
-      const buffer2 = await this.buffer(id);
-      if (this.queued.get(queueKey) !== cue) return;
-      if (!buffer2) {
-        this.queued.delete(queueKey);
-        this.syncDiagnostics();
-        return;
-      }
-      cue.buffer = buffer2;
-      this.drain();
-      return;
-    }
-    const buffer = await this.buffer(id);
-    if (!buffer || epoch !== this.epoch || generation !== (this.scopes.get(scope2) || 0) || !this.eligible() || !this.sceneEligible(scope2) || this.paused || this.context?.state !== "running" || this.loops.get(scope2) !== id) return;
-    for (const voice of this.voices) if (voice.loop) this.stopVoice(voice);
-    this.startVoice(id, scope2, buffer, true, this.context.currentTime);
-  }
-  drain() {
-    clearTimeout(this.drainTimer);
-    this.drainTimer = void 0;
-    if (!this.eligible() || this.context?.state !== "running") return;
-    const now = this.context.currentTime;
-    let next = Infinity;
-    for (const [key2, cue] of [...this.queued]) {
-      if ([...this.voices].filter((voice) => !voice.loop).length >= audioPolicy.maxVoices - 1) break;
-      if (!cue.buffer || this.paused && cue.scope !== "ui") continue;
-      const when = Math.max(now, (this.lastStart.get(cue.id) ?? -Infinity) + audioPolicy.retriggerGapMs / 1e3);
-      if (when > now + 0.02) {
-        next = Math.min(next, when);
-        continue;
-      }
-      this.queued.delete(key2);
-      if (--cue.count) this.queued.set(key2, cue);
-      this.lastStart.set(cue.id, when);
-      this.startVoice(cue.id, cue.scope, cue.buffer, false, when);
-      if (cue.count) next = Math.min(next, when + audioPolicy.retriggerGapMs / 1e3);
-    }
-    if (Number.isFinite(next) && [...this.voices].filter((voice) => !voice.loop).length < audioPolicy.maxVoices - 1) this.drainTimer = setTimeout(() => this.drain(), Math.max(1, (next - now - 0.02) * 1e3));
-    this.syncDiagnostics();
-  }
-  startVoice(id, scope2, buffer, loop, when) {
-    const effect = soundById.get(id);
-    let started;
-    try {
-      const source = this.context.createBufferSource(), gain = this.context.createGain();
-      source.buffer = buffer;
-      source.loop = loop;
-      gain.gain.value = effect.gain;
-      source.connect(gain);
-      gain.connect(this.mix);
-      const voice = { source, gain, loop, id, scope: scope2 };
-      started = voice;
-      this.voices.add(voice);
-      source.onended = () => {
-        source.disconnect();
-        gain.disconnect();
-        this.voices.delete(voice);
-        document.dispatchEvent(new CustomEvent("sound-ended", { detail: { id, scope: scope2, loop, interrupted: false } }));
-        this.drain();
-        this.syncDiagnostics();
-      };
-      source.start(when);
-      this.syncDiagnostics();
-      document.dispatchEvent(new CustomEvent("sound-played", { detail: { id, scope: scope2, loop, when } }));
-    } catch {
-      if (started) this.stopVoice(started);
-    }
-  }
-  loop(id, scope2) {
-    if (this.loops.get(scope2) === id) return;
-    for (const voice of [...this.voices]) if (voice.loop && voice.scope === scope2) this.stopVoice(voice);
-    if (id) this.loops.set(scope2, id);
-    else this.loops.delete(scope2);
-    this.refreshLoops();
-  }
-  refreshLoops() {
-    if (!this.eligible() || this.paused || this.context?.state !== "running") return;
-    const entry = [...this.loops].at(-1);
-    if (!entry) return;
-    const [scope2, id] = entry;
-    if (!this.sceneEligible(scope2) || this.loopStarting.has(scope2) || [...this.voices].some((v) => v.loop && v.id === id && v.scope === scope2)) return;
-    const epoch = this.epoch;
-    this.loopStarting.add(scope2);
-    void this.play(id, void 0, scope2, true).finally(() => {
-      this.loopStarting.delete(scope2);
-      if (epoch !== this.epoch || this.loops.get(scope2) !== id) this.refreshLoops();
-    });
-  }
-  finishScope(scope2) {
-    this.loop(void 0, scope2);
-  }
-  stopScope(scope2) {
-    this.scopes.set(scope2, (this.scopes.get(scope2) || 0) + 1);
-    this.loops.delete(scope2);
-    for (const [key2, cue] of this.queued) if (cue.scope === scope2) this.queued.delete(key2);
-    for (const voice of [...this.voices]) if (voice.scope === scope2) this.stopVoice(voice);
-    this.drain();
-  }
-  stopVoice(voice) {
-    voice.source.onended = null;
-    try {
-      voice.source.stop();
-    } catch {
-    }
-    voice.source.disconnect();
-    voice.gain.disconnect();
-    this.voices.delete(voice);
-    document.dispatchEvent(new CustomEvent("sound-ended", { detail: { id: voice.id, scope: voice.scope, loop: voice.loop, interrupted: true } }));
-    this.syncDiagnostics();
-  }
-  stopAll() {
-    clearTimeout(this.drainTimer);
-    this.drainTimer = void 0;
-    this.queued.clear();
-    this.lastStart.clear();
-    for (const voice of [...this.voices]) this.stopVoice(voice);
-    this.syncDiagnostics();
-  }
-  setPaused(value) {
-    if (this.paused === value) return;
-    this.paused = value;
-    this.epoch++;
-    this.stopAll();
-    if (!value) this.refreshLoops();
-  }
-  stop() {
-    this.epoch++;
-    this.stopAll();
-    this.loops.clear();
-  }
-  begin() {
-    this.stop();
-    this.scopes.clear();
-    this.admission.reset();
-    this.paused = false;
-  }
-  setEnabled(enabled) {
-    this.preference.enabled = enabled;
-    this.applyPreference();
-    if (enabled) void this.unlock();
-  }
-  applyPreference(save = true) {
-    if (save) try {
-      localStorage.setItem(soundPreferenceKey, JSON.stringify(this.preference));
-    } catch {
-    }
-    if (this.master && this.context) this.master.gain.setValueAtTime(this.preference.volume, this.context.currentTime);
-    if (!this.preference.enabled || !this.preference.volume) {
-      this.epoch++;
-      this.stopAll();
-      void this.context?.suspend().catch(() => {
-      });
-    } else if (this.context && this.eligible()) void this.context.resume().then(() => {
-      this.drain();
-      this.refreshLoops();
-    }).catch(() => {
-    });
-    this.sync();
-  }
-  controls() {
-    const createButton = (host) => {
-      const button2 = document.createElement("button");
-      button2.type = "button";
-      button2.className = "sound-toggle";
-      button2.dataset.soundToggle = "";
-      button2.addEventListener("click", () => this.setEnabled(!this.preference.enabled));
-      host.append(button2);
-    };
-    const nav = document.querySelector(".demo-departments") || document.querySelector('[aria-label="Demo departments"]') || document.querySelector(".demo-workspace");
-    if (nav) createButton(nav);
-    for (const host of [document.querySelector(".watch-transport"), document.querySelector(".office-toolbar")]) if (host) createButton(host);
-    const settings = document.getElementById("watch-settings");
-    if (settings) {
-      const label = document.createElement("label");
-      label.className = "sound-volume";
-      label.textContent = "Sound volume ";
-      const input = document.createElement("input");
-      input.type = "range";
-      input.min = "0";
-      input.max = "100";
-      input.value = String(this.preference.volume * 100);
-      input.dataset.soundVolume = "";
-      input.addEventListener("input", () => {
-        this.preference.volume = Number(input.value) / 100;
-        this.applyPreference();
-      });
-      label.append(input);
-      settings.append(label);
-    }
-    const old = document.getElementById("office-sound");
-    if (old) old.addEventListener("change", () => this.setEnabled(old.checked));
-  }
-  sync() {
-    for (const button2 of document.querySelectorAll("[data-sound-toggle]")) {
-      if (button2.dataset.enabled !== String(this.preference.enabled)) {
-        button2.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4V4Z"/>' + (this.preference.enabled ? '<path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>' : '<path d="m16 9 6 6m0-6-6 6"/>') + "</svg>";
-      }
-      button2.setAttribute("aria-label", this.preference.enabled ? "Mute sound" : "Unmute sound");
-      button2.title = this.preference.enabled ? this.unavailable ? "Sound unavailable in this browser. Mute sound." : this.context?.state === "running" ? "Mute sound" : "Sound on \xB7 starts with your next interaction" : "Unmute sound";
-      button2.dataset.enabled = String(this.preference.enabled);
-    }
-    const old = document.getElementById("office-sound");
-    if (old) old.checked = this.preference.enabled;
-    for (const input of document.querySelectorAll("[data-sound-volume]")) input.value = String(this.preference.volume * 100);
-    this.syncDiagnostics();
-  }
-  syncDiagnostics() {
-    document.documentElement.dataset.soundState = this.disposed ? "closed" : !this.preference.enabled ? "muted" : this.unavailable ? "unavailable" : this.context?.state === "running" ? "running" : "waiting";
-    document.documentElement.dataset.soundVoices = String(this.voices.size);
-    document.documentElement.dataset.soundQueued = String([...this.queued.values()].reduce((count, cue) => count + cue.count, 0));
-  }
-  dispose() {
-    this.disposed = true;
-    this.cancelDownloads();
-    this.epoch++;
-    this.stopAll();
-    this.loops.clear();
-    this.buffers.clear();
-    this.bytes = 0;
-    for (const remove of this.listeners) remove();
-    this.listeners = [];
-    void this.context?.close().catch(() => {
-    });
-    this.sync();
-  }
-};
-function initializeSound() {
-  const host = window;
-  return host[audioSymbol] ??= new DemoSound();
-}
-
 // web/office-content.ts
 var prop = (id, name, object, story, a, aa, b, bb) => ({ id, name, object, story, actions: [{ label: a, answer: aa }, { label: b, answer: bb }] });
 var officeVersion = "office-v1";
@@ -667,378 +55,6 @@ var rooms = [
 ];
 var roomById = (id) => rooms.find((r) => r.id === id);
 
-// web/office-flight-model.ts
-var flightPersonalities = [
-  { id: "snail", glyph: "\u{1F40C}", match: ["\u{1F40C}"], name: "Runway Due Diligence Officer", brief: "Inspects every millimetre of runway before accepting a very effective tailwind.", fold: "The snail is checking whether the runway has moved since its last inspection.", cruise: "Tailwind accepted. Security has requested permission to be astonished.", land: "The snail requests a slower round of applause." },
-  { id: "octopus", glyph: "\u{1F419}", match: ["\u{1F419}", "\u{1F991}"], name: "Eight Conflicting Clearances", brief: "Waves eight landing batons while the runway indicator provides the actual instruction.", fold: "Eight arms have approved eight mutually exclusive departures.", cruise: "Seven batons advise caution. The eighth has declared itself management.", land: "All eight arms claim sole credit for the landing." },
-  { id: "cat", glyph: "\u{1F408}", match: ["\u{1F408}", "\u{1F431}"], name: "Unscheduled Wing Inspector", brief: "Crouches, pounces and swats the plane into a theatrical bank.", fold: "The cat has mistaken the flight plan for something that should be on the floor.", cruise: "One paw has introduced an unsolicited course correction.", land: "The cat sits on the arrival paperwork. Custody is technically established." },
-  { id: "dog", glyph: "\u{1F415}", match: ["\u{1F415}", "\u{1F436}", "\u{1F9AE}", "\u{1F429}"], name: "Director of Fetch", brief: "Bounds after the plane and carries an oversized return receipt.", fold: "The dog is certain this is a fetch contract.", cruise: "The aircraft is being enthusiastically followed by its return department.", land: "Delivery complete. The dog would like to commission exactly the same flight again." },
-  { id: "bee", glyph: "\u{1F41D}", match: ["\u{1F41D}"], name: "Buzz Air", brief: "Flies a little hexagonal inspection around the aircraft.", fold: "The bee has invoiced the company for use of the word Buzz.", cruise: "Six-sided due diligence confirms the plane is neither flower nor competitor.", land: "The bee files a pollen-weight baggage claim." },
-  { id: "butterfly", glyph: "\u{1F98B}", match: ["\u{1F98B}"], name: "Crosswind Appreciation Society", brief: "Flutters between the wings while the plane makes a gentle slalom.", fold: "The butterfly has selected a departure based on how lovely it might be.", cruise: "The scenic route has discovered an even more scenic route.", land: "Arrival has been classified as a particularly successful flutter." },
-  { id: "turtle", glyph: "\u{1F422}", match: ["\u{1F422}"], name: "Portable Control Tower", brief: "Retracts behind a tiny shield during takeoff, then peeks out to supervise.", fold: "The turtle has brought its own terminal and would prefer to remain inside it.", cruise: "A cautious head emerges to certify that outside still exists.", land: "The turtle declares the journey acceptable in retrospect." },
-  { id: "penguin", glyph: "\u{1F427}", match: ["\u{1F427}"], name: "Runway Belly-Slide Specialist", brief: "Slides along the departure strip and supervises a very low approach.", fold: "The penguin requests a runway polished to executive standards.", cruise: "Takeoff has been delegated. Sliding remains an internal competency.", land: "The penguin has arrived first and is pretending this was the plan." },
-  { id: "crab", glyph: "\u{1F980}", match: ["\u{1F980}", "\u{1F99E}"], name: "Lateral Movement Consultant", brief: "Side-steps the aircraft while insisting sideways is a strategic direction.", fold: "The crab has approved departure subject to a ninety-degree reinterpretation.", cruise: "Forward progress is being delivered through lateral expertise.", land: "The crab accepts the landing on a strictly sideways basis." },
-  { id: "fox", glyph: "\u{1F98A}", match: ["\u{1F98A}"], name: "Shortcut Procurement Specialist", brief: "Takes a shortcut beneath the route and waits smugly at the arrival desk.", fold: "The fox has already found a more interesting route to the destination.", cruise: "The fox is cutting across the paperwork while the paperwork follows the process.", land: "The fox was here first. Its expense claim was here yesterday." },
-  { id: "owl", glyph: "\u{1F989}", match: ["\u{1F989}"], name: "Night Shift Navigation Scholar", brief: "Orbits a floating compass and studies the route with excessive care.", fold: "The owl has annotated the departure clearance in three margins.", cruise: "A rotating compass has become the subject of a peer review.", land: "The owl publishes a brief twelve-volume account of this arrival." },
-  { id: "bird", glyph: "\u{1F426}", match: ["\u{1F426}", "\u{1F99C}", "\u{1F986}", "\u{1F985}", "\u{1F9A2}", "\u{1F99A}", "\u{1F9A9}", "\u{1F54A}"], name: "Grounded Aviation Expert", brief: "Hops along beneath the plane: personal flight is not approved for business travel.", fold: "The bird has been informed that only the paperwork may fly.", cruise: "The bird follows on foot under the Personal Aviation Exclusion Policy.", land: "The bird declines to comment on the efficiency of this arrangement." },
-  { id: "clerk", glyph: "\u{1F4CE}", match: [], name: "Acting Assistant to the Pilot", brief: "Bobs beside the aircraft and waves an excessively large boarding pass.", fold: "The pilot is checking the boarding pass of the boarding pass.", cruise: "The passenger manifest contains one document and several expectations.", land: "One complete piece of paperwork has successfully changed departments." }
-];
-function personalityFor(emoji) {
-  return flightPersonalities.find((p) => p.match.some((g) => emoji.includes(g))) || flightPersonalities.at(-1);
-}
-function personality(id) {
-  return flightPersonalities.find((p) => p.id === id);
-}
-var foldMs = 1800;
-var cruiseMs = 6e3;
-var loopMs = 2e3;
-var landingMs = 2500;
-function flightEligible(ordinal) {
-  return ordinal.endsWith("0") && /^[1-9][0-9]*0$/.test(ordinal);
-}
-function holdingLoops(ordinal) {
-  if (!flightEligible(ordinal)) throw new Error("Only positive, zero-ending ordinals have departure clearance.");
-  return Math.min(3, ordinal.length - ordinal.replace(/0+$/, "").length);
-}
-function hash(value) {
-  let n = 2166136261;
-  for (const c of value) n = Math.imul(n ^ c.charCodeAt(0), 16777619) >>> 0;
-  return n;
-}
-function planFlight(mandate, ordinal, text2, authority, cast, source = "encounter") {
-  if (mandate.trim() !== mandate || !/^[1-9][0-9]*$/.test(mandate) || !authority || !text2 || !cast.length) throw new Error("A flight needs an exact mandate, supplied text, authority and pilot.");
-  const actors = [...new Map(cast.map((a) => [a.id, a])).values()].slice(0, 3);
-  if (actors.some((a) => !a.id || !a.name || !a.emoji)) throw new Error("Anonymous pilots must first report to Personnel.");
-  const loops = holdingLoops(ordinal), key2 = ["paper-aviation-v1", source, mandate, ordinal, text2, authority, ...actors.map((a) => a.id)].join("|");
-  const alternatives = rooms.map((r) => r.id).filter((id) => id !== "publication").sort((a, b) => hash(key2 + a) - hash(key2 + b) || a.localeCompare(b));
-  return Object.freeze({ key: key2, ordinal, mandate, text: text2, loops, overflow: /0000$/.test(ordinal), tactic: personalityFor(actors[0].emoji).id, actors: Object.freeze(actors.map((a) => Object.freeze({ ...a }))), source, alternatives: Object.freeze(alternatives) });
-}
-function flightFinding(resolution, arrival) {
-  return {
-    landed: "The paperwork has landed. Its contents remain precisely as important as before.",
-    redirected: arrival === "executive" ? "Executive received the document and declined to become operationally involved. A ground courier completed delivery." : "Crosswind delivered the paperwork to " + rooms.find((r) => r.id === arrival).short + ". A ground courier corrected the departmental enthusiasm.",
-    expedited: "Direct delivery authorized. Several committees have been deprived of a loop.",
-    skipped: "The remaining aviation ceremony was waived. The paperwork arrived by administrative shortcut.",
-    cancelled: "Flight cancelled. Its illustrated copy was filed; no numerical work was repeated.",
-    disabled: "Paper aviation is disabled. The document has reluctantly resumed travelling flat."
-  }[resolution];
-}
-var FlightCoordinator = class {
-  serial = 0;
-  lease;
-  last;
-  allowed = false;
-  listeners = /* @__PURE__ */ new Set();
-  pending;
-  records = [];
-  gate;
-  constructor(gate) {
-    this.gate = gate;
-    gate?.register("flight", (reason) => this.finish(reason));
-  }
-  get active() {
-    return !!this.pending;
-  }
-  subscribe(listener) {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  }
-  notify() {
-    for (const listener of this.listeners) listener();
-  }
-  get snapshot() {
-    const p = this.pending;
-    if (!p) return;
-    const landingAt = foldMs + cruiseMs + p.plan.loops * loopMs;
-    const phase = p.elapsed < foldMs ? "folding" : p.elapsed < foldMs + cruiseMs ? "cruise" : p.elapsed < landingAt ? "holding" : "landing";
-    const start = phase === "folding" ? 0 : phase === "cruise" ? foldMs : phase === "holding" ? foldMs + cruiseMs : landingAt, duration2 = phase === "folding" ? foldMs : phase === "cruise" ? cruiseMs : phase === "holding" ? p.plan.loops * loopMs : landingMs;
-    const drift = p.applied.reduce((a, b) => a + b, 0), alternatives = p.plan.alternatives.filter((r) => r !== p.destination), arrival = p.expedited || !drift ? p.destination : alternatives[drift < 0 ? 0 : 1];
-    const person = personality(p.plan.tactic), announcement2 = p.notice || (phase === "folding" ? person.fold : phase === "landing" ? person.land : person.cruise);
-    return Object.freeze({ ...p, phase, progress: Math.min(1, (p.elapsed - start) / duration2), arrival, announcement: announcement2, fans: Object.freeze([...p.fans]), applied: Object.freeze([...p.applied]) });
-  }
-  start(plan) {
-    if (this.active) return false;
-    if (this.gate) {
-      this.lease = this.gate.acquire("flight");
-      if (this.lease === void 0) return false;
-    }
-    this.pending = { id: ++this.serial, plan, elapsed: 0, flown: 0, destination: "memory", fans: [0, 0, 0], applied: [0, 0, 0], passed: 0, expedited: false, notice: "" };
-    this.last = void 0;
-    this.allowed = false;
-    this.notify();
-    return true;
-  }
-  advance(now, allow, id = this.pending?.id) {
-    const p = this.pending;
-    if (!p || p.id !== id) return;
-    if (!Number.isFinite(now)) throw new Error("Air traffic requires a finite clock.");
-    const delta = this.last === void 0 || !this.allowed || !allow ? 0 : Math.max(0, now - this.last);
-    this.last = Math.max(this.last ?? now, now);
-    this.allowed = allow;
-    if (!allow || !delta) return;
-    const before = this.snapshot.phase;
-    p.elapsed = Math.min(foldMs + cruiseMs + p.plan.loops * loopMs + landingMs, p.elapsed + delta);
-    if (!p.expedited) p.flown = p.elapsed;
-    if (!p.expedited) {
-      for (let i = p.passed; i < 3; i++) if (p.elapsed >= foldMs + cruiseMs * (i + 1) / 4) {
-        p.applied[i] = p.fans[i];
-        p.passed = i + 1;
-      }
-    }
-    if (before !== this.snapshot.phase) p.notice = "";
-    if (p.elapsed >= foldMs + cruiseMs + p.plan.loops * loopMs + landingMs) {
-      const s = this.snapshot;
-      this.finish(p.expedited ? "expedited" : s.arrival === s.destination ? "landed" : "redirected");
-      return;
-    }
-    this.notify();
-  }
-  destination(room, id = this.pending?.id) {
-    const p = this.pending;
-    if (!p || p.id !== id || this.snapshot.phase === "landing" || !rooms.some((r) => r.id === room)) return false;
-    p.destination = room;
-    p.notice = "Runway reassigned to " + rooms.find((r) => r.id === room).short + ". The destination has been notified of its promotion.";
-    this.notify();
-    return true;
-  }
-  turn(index, id = this.pending?.id) {
-    const p = this.pending;
-    if (!p || p.id !== id || !Number.isInteger(index) || index < 0 || index > 2 || this.snapshot.phase === "landing") return false;
-    p.fans[index] = p.fans[index] === 0 ? 1 : p.fans[index] === 1 ? -1 : 0;
-    if (index < p.passed) p.applied[index] = p.fans[index];
-    p.notice = "Fan " + (index + 1) + ": " + (p.fans[index] === 0 ? "straight" : p.fans[index] < 0 ? "left" : "right") + ". Wind direction is now official policy.";
-    this.notify();
-    return true;
-  }
-  land(id = this.pending?.id) {
-    const p = this.pending;
-    if (!p || p.id !== id || this.snapshot.phase === "landing") return false;
-    p.expedited = true;
-    p.elapsed = foldMs + cruiseMs + p.plan.loops * loopMs;
-    p.notice = "Direct delivery authorized. The remaining circular activity has been cancelled.";
-    this.last = void 0;
-    this.allowed = false;
-    this.notify();
-    return true;
-  }
-  finish(resolution = "skipped") {
-    const s = this.snapshot;
-    if (!s) return;
-    this.records.push(Object.freeze({ id: s.id, plan: s.plan, destination: s.destination, arrival: s.arrival, resolution, finding: flightFinding(resolution, s.arrival), snapshot: s }));
-    if (this.records.length > 10) this.records.shift();
-    this.pending = void 0;
-    this.last = void 0;
-    this.allowed = false;
-    if (this.lease !== void 0) this.gate?.release("flight", this.lease);
-    this.lease = void 0;
-    this.notify();
-  }
-};
-
-// web/office-live-state.ts
-var liveOffice = { listeners: /* @__PURE__ */ new Set(), synchronizing: false };
-var cancelLocalIncidents = /* @__PURE__ */ new Set();
-var liveRunning = () => !!liveOffice.snapshot && ["requesting", "running"].includes(liveOffice.snapshot.status);
-function observeLiveOffice(listener) {
-  liveOffice.listeners.add(listener);
-  return () => liveOffice.listeners.delete(listener);
-}
-function attachLiveOffice(connection) {
-  liveOffice.connection = connection;
-  connection.subscribe((event) => {
-    if (event.kind !== "snapshot" && event.kind !== "joined") return;
-    liveOffice.synchronizing = event.kind === "joined";
-    try {
-      if (event.snapshot.run !== liveOffice.snapshot?.run) for (const cancel of cancelLocalIncidents) cancel();
-      liveOffice.snapshot = event.snapshot;
-      for (const listener of liveOffice.listeners) listener();
-    } finally {
-      liveOffice.synchronizing = false;
-    }
-  });
-}
-function liveIncident(model, local) {
-  cancelLocalIncidents.add(() => {
-    const value = local;
-    if (value.active) value.finish("cancelled");
-  });
-  const methods = { heist: ["intercept", "follow", "recover", "finish"], flight: ["turn", "destination", "land", "finish"], race: ["support", "chooseRoute", "chooseHandoff", "finish"] };
-  return new Proxy(local, { get(target, key2) {
-    const state = liveOffice.snapshot, remote = !!state?.run && liveRunning();
-    if (key2 === "subscribe") return (listener) => {
-      const off = target.subscribe(listener), remoteOff = observeLiveOffice(listener);
-      return () => {
-        off();
-        remoteOff();
-      };
-    };
-    if (remote) {
-      if (key2 === "snapshot") return state[model];
-      if (key2 === "active") return !!state[model];
-      if (key2 === "records") return state[`${model}Records`];
-      if (typeof key2 === "string" && methods[model].includes(key2)) return (...args) => {
-        const incident = state[model];
-        if (incident) liveOffice.connection?.command({ kind: "incident", model, incident: incident.id, method: key2, args });
-      };
-      if (["start", "advance", "recordPoints", "relocated"].includes(String(key2))) return () => false;
-    }
-    if (key2 === "records" && state?.run) return [...state[`${model}Records`], ...Reflect.get(target, key2, target)];
-    const value = Reflect.get(target, key2, target);
-    return typeof value === "function" ? value.bind(target) : value;
-  } });
-}
-function liveIncidentGate(local) {
-  return new Proxy(local, { get(target, key2) {
-    if (liveRunning()) {
-      const s = liveOffice.snapshot;
-      if (key2 === "active") return !!(s.heist || s.flight || s.race);
-      if (key2 === "kind") return s.heist ? "heist" : s.flight ? "flight" : s.race ? "race" : void 0;
-      if (["begin", "finish", "acquire", "release", "record", "admits", "requestRace", "cancelRace"].includes(String(key2))) return () => false;
-    }
-    if (key2 === "subscribe") return (listener) => {
-      const off = target.subscribe(listener), remoteOff = observeLiveOffice(listener);
-      return () => {
-        off();
-        remoteOff();
-      };
-    };
-    const value = Reflect.get(target, key2, target);
-    return typeof value === "function" ? value.bind(target) : value;
-  } });
-}
-function liveEstate(local) {
-  let previous;
-  const listeners = /* @__PURE__ */ new Set();
-  observeLiveOffice(() => {
-    const s = liveOffice.snapshot, prior = previous;
-    const before = prior?.relocation, after = s.relocation;
-    previous = s;
-    if (!s.run) return;
-    const changed = prior?.run && (prior.layout.seed !== s.layout.seed || prior.layout.edition !== s.layout.edition);
-    const event = after ? { kind: before?.id === after.id ? "progress" : "staged", relocation: after } : before ? { kind: s.layout.edition === before.to.edition ? "committed" : "cancelled", relocation: { ...before, progress: 1 } } : changed ? { kind: "committed", relocation: { id: s.layout.edition, from: prior.layout, to: s.layout, progress: 1, phase: "returning" } } : void 0;
-    if (event) for (const listener of listeners) listener(event);
-  });
-  return new Proxy(local, { get(target, key2) {
-    if (key2 === "subscribe") return (listener) => {
-      listeners.add(listener);
-      const off = target.subscribe(listener);
-      return () => {
-        listeners.delete(listener);
-        off();
-      };
-    };
-    const s = liveOffice.snapshot;
-    if (s?.run) {
-      if (key2 === "current") return s.layout;
-      if (key2 === "relocation") return s.relocation;
-      if (key2 === "moving") return !!s.relocation;
-      if (key2 === "displayed") return s.relocation && s.relocation.progress >= 0.72 ? s.relocation.to : s.layout;
-      if (key2 === "advance") return () => {
-      };
-      if (["request", "reorganize"].includes(String(key2))) return () => {
-        liveOffice.connection?.command({ kind: "estate", method: key2 });
-        return s.layout;
-      };
-      if (["finish", "cancel"].includes(String(key2))) return () => false;
-    }
-    const value = Reflect.get(target, key2, target);
-    return typeof value === "function" ? value.bind(target) : value;
-  } });
-}
-
-// web/office-incident-model.ts
-function flightInterval(mandate, sequence) {
-  let hash3 = 2166136261;
-  for (const c of `paper-airways-v2|${mandate}|${sequence}`) hash3 = Math.imul(hash3 ^ c.charCodeAt(0), 16777619) >>> 0;
-  return BigInt(60 + 10 * (hash3 % 5));
-}
-var OfficeIncidentCoordinator = class {
-  designEditing = false;
-  serial = 0;
-  owner;
-  listeners = /* @__PURE__ */ new Set();
-  endings = /* @__PURE__ */ new Map();
-  heists = 0;
-  flights = 0n;
-  last = 0n;
-  mandate = "15";
-  nextFlight = 30n;
-  flightsAvailable = false;
-  raceWaiting = false;
-  raceYielded = false;
-  requestRace() {
-    this.raceWaiting = true;
-  }
-  cancelRace() {
-    this.raceWaiting = false;
-    this.raceYielded = false;
-  }
-  get active() {
-    return !!this.owner;
-  }
-  get kind() {
-    return this.owner?.kind;
-  }
-  subscribe(listener) {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  }
-  notify() {
-    for (const listener of this.listeners) listener();
-  }
-  register(kind, end) {
-    this.endings.set(kind, end);
-  }
-  acquire(kind) {
-    if (this.owner || this.designEditing) return;
-    const id = ++this.serial;
-    this.owner = { kind, id };
-    this.notify();
-    return id;
-  }
-  release(kind, id) {
-    if (this.owner?.id !== id || this.owner.kind !== kind) return false;
-    this.owner = void 0;
-    this.notify();
-    return true;
-  }
-  finish(reason = "cancelled") {
-    if (this.owner) this.endings.get(this.owner.kind)?.(reason);
-  }
-  begin(mandate = "15") {
-    this.finish();
-    this.cancelRace();
-    this.heists = 0;
-    this.flights = 0n;
-    this.last = 0n;
-    this.mandate = mandate;
-    this.nextFlight = 30n;
-    this.flightsAvailable = false;
-  }
-  admits(kind, ordinal) {
-    if (ordinal.trim() !== ordinal || !/^[1-9][0-9]*$/.test(ordinal) || this.active || this.designEditing) return false;
-    const n = BigInt(ordinal);
-    if (n - this.last < 30n) return false;
-    if (kind === "race") return this.raceWaiting && (this.raceYielded || !this.flightsAvailable || n < this.nextFlight);
-    if (this.raceWaiting && this.raceYielded) return false;
-    return kind === "flight" ? ordinal.endsWith("0") && n >= this.nextFlight : this.heists < 3 && (!this.flightsAvailable || n < this.nextFlight);
-  }
-  record(kind, ordinal) {
-    this.last = BigInt(ordinal);
-    if (kind === "race") this.cancelRace();
-    else {
-      if (this.raceWaiting) this.raceYielded = true;
-      if (kind === "flight") {
-        this.flights++;
-        this.nextFlight = this.last + flightInterval(this.mandate, this.flights);
-      } else this.heists++;
-    }
-  }
-};
-
-// web/office-incidents.ts
-var officeIncidents = liveIncidentGate(new OfficeIncidentCoordinator());
-
 // web/office-layout.ts
 var layoutVersion = "estate-v1";
 var partitionStyles = [
@@ -1058,13 +74,13 @@ var partitionStyles = [
 var stationOffsets = { desk: { x: -0.3, y: 1.1, z: -0.9 }, personnel: { x: -0.3, y: 1.1, z: -0.9 }, boundary: { x: 0, y: 1.05, z: -1.65 }, property: { x: -2.35, y: 0.9, z: -1.6 }, glyph: { x: -0.25, y: 1.15, z: -0.65 }, notary: { x: -2.35, y: 1.1, z: -1.6 }, printer: { x: -2.35, y: 0.9, z: -1.6 }, ledger: { x: -0.3, y: 1.1, z: -0.65 }, queue: { x: 2.35, y: 1, z: -1.6 }, memory: { x: -2.35, y: 1.15, z: -1.6 }, entrance: { x: 0, y: 0, z: 2.35 } };
 var width = 7.2;
 var depth = 6.8;
-var hash2 = (value) => {
+var hash = (value) => {
   let n = 2166136261;
   for (const c of value) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
   return n >>> 0;
 };
 function random(seed2) {
-  let n = hash2(seed2);
+  let n = hash(seed2);
   return () => {
     n += 1831565813;
     let t = n;
@@ -1126,11 +142,11 @@ function addresses(layout) {
     if (!p) throw new Error("The estate has misplaced " + room + ".");
     return p;
   };
-  const local = (room, point) => {
+  const local2 = (room, point) => {
     const p = placement(room), c = Math.cos(p.yaw), s = Math.sin(p.yaw);
     return { x: rounded(p.position.x + point.x * c + point.z * s), y: point.y, z: rounded(p.position.z - point.x * s + point.z * c) };
   };
-  return { placement, local, resolve: (a) => local(a.room, stationOffsets[a.station]), door: (room) => local(room, { x: 0, y: 0, z: 2.75 }), outside: (room) => local(room, { x: 0, y: 0, z: depth / 2 }) };
+  return { placement, local: local2, resolve: (a) => local2(a.room, stationOffsets[a.station]), door: (room) => local2(room, { x: 0, y: 0, z: 2.75 }), outside: (room) => local2(room, { x: 0, y: 0, z: depth / 2 }) };
 }
 var pointKey = (p) => rounded(p.x) + "," + rounded(p.z);
 function corridorGraph(layout) {
@@ -1232,6 +248,1340 @@ function validateEstate(layout) {
   }
   return layout;
 }
+
+// web/office-design-catalog.ts
+var designCategories = ["finish", "carpet", "poster", "plant", "object"];
+var item = (category, id, name, description, colors, motif = id, action, answer, sound) => ({ category, id, name, description, colors, motif, action, answer, sound });
+var designCatalog = [
+  item("finish", "peach", "Procurement Peach", "A warm welcome for a second, separately requisitioned z.", ["#c5795d", "#f2d4bb", "#534034"]),
+  item("finish", "sage", "Institutional Sage", "Calm has been adopted as a mandatory operating principle.", ["#55745b", "#d5dfc5", "#354638"]),
+  item("finish", "burgundy", "Executive Burgundy", "The furniture has acquired signing authority.", ["#753c52", "#dfc19d", "#bd9445"]),
+  item("finish", "yellow", "Motivational Yellow", "Every surface is very pleased about your deadline.", ["#be8429", "#f5df8f", "#564327"]),
+  item("finish", "blue", "Archive Blue", "The future is filed beside the former future.", ["#42677d", "#c3dce1", "#354752"]),
+  item("finish", "grey", "Budget Freeze", "Management has deferred the remaining wavelengths.", ["#686d70", "#d3d3ce", "#45494a"]),
+  item("finish", "mint", "Compulsory Freshness", "A refreshing change from the last refreshing change.", ["#338878", "#c4eadb", "#315e55"]),
+  item("finish", "violet", "Visionary Violet", "An expensive-looking commitment to an unspecified future.", ["#77578c", "#e2cfe8", "#4f3b58"]),
+  item("carpet", "swirl", "Conference Hotel Swirl", "An original looping pattern designed to conceal strategic uncertainty.", ["#863f51", "#ebc986", "#324f69"]),
+  item("carpet", "grid", "Quarterly Grid", "Every square has a measurable target.", ["#415865", "#d2bc87", "#71918c"]),
+  item("carpet", "green", "Executive Putting Green", "A hole in the strategy has become an amenity.", ["#427b4c", "#95b269", "#eee2bb"]),
+  item("carpet", "runner", "Permanent Temporary Runner", "Temporary boundaries renewed until further permanence.", ["#b29067", "#653e36", "#e7d5b2"]),
+  item("carpet", "beige", "Accountancy Beige", "A subtle herringbone tribute to the approved minimum.", ["#b8a88e", "#ddcfb7", "#8e806b"]),
+  item("carpet", "marble", "Marble of Questionable Provenance", "Printed stone. Authentic confidence.", ["#e4ded1", "#a49686", "#706d69"]),
+  ...[
+    ["milestone", "EVERY LINE A MILESTONE", "mountain"],
+    ["alignment", "ALIGNMENT IS A DIRECTION", "arrows"],
+    ["template", "PLEASE INNOVATE WITHIN THE TEMPLATE", "grid"],
+    ["meeting", "THIS MEETING HAS BEEN A ROOM", "circles"],
+    ["growth", "GROWTH IS A DESK PLANT", "leaf"],
+    ["urgent", "URGENT IS A COLOUR", "sun"],
+    ["synergy", "TOGETHER WE CAN SCHEDULE MORE", "circles"],
+    ["nothing", "CERTIFIED TO CONTAIN NOTHING", "frame"],
+    ["temporary", "PERMANENTLY READY FOR TEMPORARY CHANGE", "arrows"],
+    ["potential", "YOUR POTENTIAL REQUIRES A FORM", "mountain"],
+    ["wellness", "RELAX WITH GREATER URGENCY", "sun"],
+    ["archive", "REMEMBER TO FILE THIS MEMORY", "grid"]
+  ].map(([id, name, motif], index) => item("poster", id, name, "An original departmental composition. The slogan has passed its own approval process.", [["#f4dcaf", "#683d47"], ["#dce7d1", "#315447"], ["#e8d4e9", "#553c65"]][index % 3], motif, "Read the fine print", "Facilities confirms that this message applies even when its meaning does not.", "ui-paper-inspect")),
+  item("plant", "fern", "Director of Photosynthesis", "Six fronds, six direct reports.", ["#426c48", "#8bab63", "#e2d6b9"], "fern", "Request a growth forecast", "The fern produces a new leaf. Management schedules a meeting to establish how it happened.", "prop-whiteboard-scribble"),
+  item("plant", "cactus", "Boundary-Setting Cactus", "Maintains a clear stakeholder engagement perimeter.", ["#59866a", "#b9ce86", "#c47a56"], "cactus", "Offer constructive feedback", "The cactus maintains its position. Human Resources records exemplary consistency.", "ui-button-click"),
+  item("plant", "bonsai", "Strategic Downsizing Bonsai", "A deliberately small tree with an exceptionally large remit.", ["#476941", "#83674b", "#445d6e"], "bonsai", "Approve the next branch", "The tree gains one branch. Two committees immediately claim oversight.", "approval-stamp"),
+  item("plant", "plastic", "Artificial Growth Initiative", "Guaranteed evergreen projections.", ["#4e9781", "#b0dfac", "#797979"], "plastic", "Inspect its performance", "The plant has achieved another quarter of exactly zero organic growth. Its forecast remains excellent.", "prop-gavel-tap"),
+  item("plant", "vine", "Scope Creep", "It began as a modest request for one leaf.", ["#4f774b", "#9db75d", "#b18e65"], "vine", "Clarify the remit", "A tendril reaches beyond the agreed scope. The amended scope now includes the tendril.", "prop-drawer-open"),
+  item("plant", "flowers", "Executive Bouquet", "A cross-functional arrangement of individually accountable petals.", ["#bd637e", "#f3c763", "#ece2c5"], "flowers", "Convene the petals", "The petals open in different directions. Leadership celebrates a diversity of alignment.", "ui-panel-open"),
+  item("object", "duck", "Executive Rubber Duck", "An advisor with a documented listening strategy.", ["#e4b43f", "#d87939", "#273e43"], "duck", "Squeeze the executive duck", "The duck nods. Its advisory opinion is to consider the implications of considering the implications.", "heist-stamp-snatch"),
+  item("object", "stapler", "Golden Stapler", "A capital asset capable of joining two opinions.", ["#bc9448", "#e6cf83", "#37464b"], "stapler", "Staple an approval", "An approval is attached to an otherwise empty sheet. The sheet is now substantially more accountable.", "approval-stamp"),
+  item("object", "boardroom", "Miniature Boardroom", "A meeting small enough to fit inside the meeting about it.", ["#896d50", "#4a736b", "#e6d8b8"], "boardroom", "Rearrange the tiny chairs", "The chairs convene another meeting to discuss the disruption caused by their previous meeting.", "prop-chair-squeak"),
+  item("object", "button", "Emergency Approval Button", "For urgent authorizations of the authorization process.", ["#ae4845", "#e1c079", "#465357"], "button", "Press the emergency button", "A request for permission to press this button has been printed. Please attach evidence that it was necessary.", "prop-ticket-dispenser"),
+  item("object", "garden", "Desk Sand Garden", "Small grains working toward a larger absence of deliverables.", ["#d8c196", "#6e5943", "#898c7d"], "garden", "Rake the strategic sand", "The sand is aligned. A single pebble has requested an exception.", "prop-whiteboard-scribble"),
+  item("object", "trophy", "Trophy for Modesty", "A disproportionately large recognition of understated achievement.", ["#c19b45", "#f1d68d", "#4d4139"], "trophy", "Accept the modest distinction", "The trophy rises slightly to ensure nobody overlooks your humility.", "prop-gavel-tap"),
+  item("object", "cradle", "Executive Consequence Machine", "A pendulum-powered illustration of forwarding responsibility.", ["#657580", "#d6dfe1", "#754f3d"], "cradle", "Forward responsibility", "Responsibility reaches the final sphere and is immediately returned to the originating department.", "ui-toggle-on"),
+  item("object", "inbox", "Bottomless In-Tray", "A finite model of an infinite expectation.", ["#4c756e", "#e7dfc7", "#b76850"], "inbox", "Process one item", "One memo has been processed. A second memo certifies that processing took place.", "glyph-delivery"),
+  item("object", "globe", "Global Alignment Globe", "A world of opportunities to rearrange the same desk.", ["#507e98", "#b5c87e", "#c49d59"], "globe", "Rotate the global strategy", "The strategy has changed direction. The planet remains approximately where it was.", "prop-clock-wind"),
+  item("object", "hourglass", "Deadline Extension Hourglass", "Time divided into upper management and lower management.", ["#d2ae6e", "#89705c", "#cfdfde"], "hourglass", "Extend the deadline", "The hourglass turns over. The deadline is now equally urgent from the opposite direction.", "relocation-wall-click")
+];
+var itemsFor = (category) => designCatalog.filter((item2) => item2.category === category);
+var designItem = (category, id) => designCatalog.find((item2) => item2.category === category && item2.id === id);
+var designPresets = [
+  { id: "budget", name: "Budget Freeze", items: ["grey", "beige", "temporary", "plastic", "inbox"] },
+  { id: "executive", name: "Executive Excess", items: ["burgundy", "marble", "potential", "flowers", "trophy"] },
+  { id: "fun", name: "Mandatory Fun", items: ["yellow", "swirl", "synergy", "cactus", "duck"] },
+  { id: "wellness", name: "Wellness Initiative", items: ["sage", "green", "wellness", "fern", "garden"] },
+  { id: "interim", name: "Permanent Interim", items: ["peach", "runner", "template", "vine", "button"] },
+  { id: "archive", name: "Archive Chic", items: ["blue", "grid", "archive", "bonsai", "globe"] }
+];
+
+// web/office-design-model.ts
+var designVersion = "decor-v2";
+var maxFurnishings = 8;
+var decorationSlots = ["poster", "plant", "object"];
+var emptyRoom = () => ({ finish: "", carpet: "", items: [] });
+var originalDesign = () => Object.fromEntries(rooms.map((room) => [room.id, emptyRoom()]));
+var cloneDesign = (design) => structuredClone(design);
+var decorationPositions = { poster: [{ x: -0.85, y: 1.25, z: -2.5 }, { x: 0.85, y: 1.25, z: -2.5 }], plant: [{ x: -2.78, y: 0, z: 0.35 }, { x: 2.78, y: 0, z: 1 }], object: [{ x: -0.12, y: 0.92, z: -0.23 }, { x: -0.12, y: 0.92, z: 0.28 }] };
+var record = (v) => {
+  if (!v || typeof v !== "object" || Array.isArray(v)) throw Error("Expected an office design.");
+  return v;
+};
+var catalogue = (slot, id) => {
+  if (typeof id !== "string" || id !== "" && !designItem(slot, id)) throw Error("Unknown furnishing.");
+  return id;
+};
+var quantize = (n) => Math.round(n * 100) / 100;
+function readDesign(value) {
+  const input = record(value), out = originalDesign();
+  if (Object.keys(input).length !== rooms.length) throw Error("Expected all eight departments.");
+  for (const { id } of rooms) {
+    const r = record(input[id]), next = out[id];
+    next.finish = catalogue("finish", r.finish);
+    next.carpet = catalogue("carpet", r.carpet);
+    if (!("items" in r)) {
+      if (Object.keys(r).length !== 6) throw Error("Unfamiliar legacy design.");
+      const placements = record(r.placement);
+      if (Object.keys(placements).length !== 3) throw Error("Incomplete placement.");
+      for (const [index, slot] of decorationSlots.entries()) {
+        const item2 = catalogue(slot, r[slot]), p = record(placements[slot]);
+        if (Object.keys(p).length !== 2 || ![0, 1].includes(p.position) || ![0, 1, 2, 3].includes(p.rotation)) throw Error("Invalid legacy position.");
+        if (item2) {
+          const anchor = decorationPositions[slot][p.position];
+          next.items.push({ id: index + 1, slot, item: item2, x: anchor.x, z: anchor.z, rotation: Number(p.rotation) * 6 });
+        }
+      }
+    } else {
+      if (Object.keys(r).length !== 3 || !Array.isArray(r.items) || r.items.length > maxFurnishings) throw Error("The room contains too many furnishings.");
+      const ids = /* @__PURE__ */ new Set();
+      for (const raw of r.items) {
+        const i = record(raw);
+        if (Object.keys(i).length !== 6 || !Number.isInteger(i.id) || Number(i.id) < 1 || Number(i.id) > 46655 || ids.has(Number(i.id)) || !decorationSlots.includes(i.slot)) throw Error("Invalid furnishing identity.");
+        if (typeof i.x !== "number" || typeof i.z !== "number" || !Number.isFinite(i.x) || !Number.isFinite(i.z) || Math.abs(i.x) > 3.2 || Math.abs(i.z) > 3 || !Number.isInteger(i.rotation) || Number(i.rotation) < 0 || Number(i.rotation) > 23) throw Error("Invalid furnishing placement.");
+        const item2 = catalogue(String(i.slot), i.item);
+        if (!item2) throw Error("Empty furnishing.");
+        ids.add(Number(i.id));
+        next.items.push({ id: Number(i.id), slot: i.slot, item: item2, x: quantize(i.x), z: quantize(i.z), rotation: Number(i.rotation) });
+      }
+    }
+  }
+  return out;
+}
+var code = (n, width2 = 1) => n.toString(36).padStart(width2, "0");
+function designToken(design) {
+  const d = readDesign(design);
+  return designVersion + "." + rooms.map(({ id }) => {
+    const r = d[id];
+    return code(r.finish ? itemsFor("finish").findIndex((i) => i.id === r.finish) + 1 : 0) + code(r.carpet ? itemsFor("carpet").findIndex((i) => i.id === r.carpet) + 1 : 0) + code(r.items.length) + r.items.map((i) => code(i.id, 3) + code(decorationSlots.indexOf(i.slot)) + code(itemsFor(i.slot).findIndex((v) => v.id === i.item)) + code(Math.round(i.x * 100) + 320, 2) + code(Math.round(i.z * 100) + 300, 2) + code(i.rotation)).join("");
+  }).join("");
+}
+function parseDesignToken(token) {
+  if (/^decor-v1\.[0-9a-z]{88}$/.test(token)) {
+    const legacy = {};
+    for (const [index, { id }] of rooms.entries()) {
+      const codes = [...token.slice(9 + index * 11, 20 + index * 11)].map((c) => parseInt(c, 36)), r = {}, categories = ["finish", "carpet", ...decorationSlots];
+      categories.forEach((c, i) => {
+        if (codes[i] > itemsFor(c).length) throw Error("Unknown legacy item.");
+        r[c] = codes[i] ? itemsFor(c)[codes[i] - 1].id : "";
+      });
+      r.placement = Object.fromEntries(decorationSlots.map((s, i) => [s, { position: codes[5 + i * 2], rotation: codes[6 + i * 2] }]));
+      legacy[id] = r;
+    }
+    return readDesign(legacy);
+  }
+  if (!/^decor-v2\.[0-9a-z]{24,664}$/.test(token)) throw Error("This decorating link is unfamiliar.");
+  const out = originalDesign();
+  let offset = 9;
+  const take = (width2 = 1) => {
+    const s = token.slice(offset, offset + width2);
+    offset += width2;
+    if (s.length !== width2) throw Error("Incomplete decorating link.");
+    return parseInt(s, 36);
+  };
+  for (const { id } of rooms) {
+    const r = out[id];
+    for (const c of ["finish", "carpet"]) {
+      const n = take();
+      if (n > itemsFor(c).length) throw Error("Unknown finish.");
+      r[c] = n ? itemsFor(c)[n - 1].id : "";
+    }
+    const count = take();
+    if (count > maxFurnishings) throw Error("Too many furnishings.");
+    for (let n = 0; n < count; n++) {
+      const instanceId = take(3), slot = decorationSlots[take()];
+      if (!slot) throw Error("Unknown furnishing category.");
+      const item2 = itemsFor(slot)[take()];
+      if (!item2) throw Error("Unknown furnishing.");
+      r.items.push({ id: instanceId, slot, item: item2.id, x: (take(2) - 320) / 100, z: (take(2) - 300) / 100, rotation: take() });
+    }
+  }
+  if (offset !== token.length) throw Error("Extra decorating data.");
+  return readDesign(out);
+}
+var sameDesign = (a, b) => designToken(a) === designToken(b);
+function presetRoom(id) {
+  const p = designPresets.find((p2) => p2.id === id);
+  if (!p) throw Error("Unknown style.");
+  return { finish: p.items[0], carpet: p.items[1], items: decorationSlots.map((slot, i) => ({ id: i + 1, slot, item: p.items[i + 2], x: decorationPositions[slot][0].x, z: decorationPositions[slot][0].z, rotation: 0 })) };
+}
+function consultantDesign(seed2) {
+  if (!seed2 || seed2.length > 100) throw Error("Enter a short consultant reference.");
+  let h = 2166136261;
+  for (const c of seed2) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const next = (max) => {
+    h = Math.imul(h, 1664525) + 1013904223 >>> 0;
+    return h % max;
+  }, out = originalDesign();
+  for (const { id } of rooms) {
+    const r = out[id];
+    for (const c of ["finish", "carpet"]) r[c] = itemsFor(c)[next(itemsFor(c).length)].id;
+    for (const [i, slot] of decorationSlots.entries()) {
+      const item2 = itemsFor(slot)[next(itemsFor(slot).length)].id, p = decorationPositions[slot][next(2)];
+      const proposed = { id: i + 1, slot, item: item2, x: p.x, z: p.z, rotation: next(4) * 6 };
+      if (placementIssue(r, proposed)) proposed.rotation = 0;
+      if (placementIssue(r, proposed)) {
+        const valid = newInstance(r, slot, item2);
+        if (valid) r.items.push(valid);
+      } else r.items.push(proposed);
+    }
+  }
+  return out;
+}
+function appraisal(r) {
+  if (r.items.some((i) => i.item === "plastic")) return "Another quarter of zero organic growth. The evergreen forecast has been renewed.";
+  if (r.items.some((i) => i.item === "duck")) return "All decisions remain subject to quack review.";
+  if (r.finish === "burgundy" && r.items.some((i) => ["stapler", "trophy"].includes(i.item))) return "The desk accessory now outranks its operator.";
+  return r.items.length ? `${r.items.length} furnishings. An unprecedented concentration of taste.` : "The original room is coping with its unsettling adequacy.";
+}
+function footprint(i) {
+  const a = i.slot === "poster" ? 0.58 : i.slot === "plant" ? 0.35 : 0.23, b = i.slot === "poster" ? 0.18 : i.slot === "plant" ? 0.35 : 0.17, t = i.rotation * Math.PI / 12;
+  return { x: Math.abs(Math.cos(t)) * a + Math.abs(Math.sin(t)) * b, z: Math.abs(Math.sin(t)) * a + Math.abs(Math.cos(t)) * b };
+}
+function placementIssue(room, i) {
+  const f = footprint(i), overlaps = (x, z, w, d) => Math.abs(i.x - x) < f.x + w && Math.abs(i.z - z) < f.z + d;
+  if (i.slot === "object") {
+    if (Math.abs(i.x) + f.x > 0.83 || Math.abs(i.z) + f.z > 0.5) return "Keep desk objects on the desk.";
+    if (overlaps(0.48, 0.1, 0.15, 0.35) || overlaps(-0.55, 0, 0.12, 0.18)) return "Leave the monitor and paperwork clear.";
+  } else {
+    if (Math.abs(i.x) + f.x > 3.16 || Math.abs(i.z) + f.z > 2.77) return "Keep furnishings inside this room.";
+    if (overlaps(0, 0, 0.94, 0.6) || overlaps(0, 1.68, 0.62, 1.12) || overlaps(0.53, -0.95, 0.35, 0.42)) return "Keep the desk and walking route clear.";
+    for (const x of [-2.35, 2.35]) for (const z of [-1.6, 2.15]) if (overlaps(x, z, 0.8, 0.56)) return "Leave the existing office furniture clear.";
+    if (overlaps(2.7, 0.25, 0.3, 0.3)) return "The office plant already occupies this space.";
+  }
+  for (const other of room.items) {
+    if (other.id === i.id || other.slot === "object" !== (i.slot === "object")) continue;
+    const o = footprint(other);
+    if (overlaps(other.x, other.z, o.x + 0.04, o.z + 0.04)) return "Give each furnishing a little space.";
+  }
+  return void 0;
+}
+function newInstance(room, slot, item2) {
+  if (room.items.length >= maxFurnishings) return;
+  let id = 1;
+  while (room.items.some((i) => i.id === id)) id++;
+  const instance = { id, slot, item: item2, x: 0, z: 0, rotation: 0 };
+  for (const p of decorationPositions[slot]) {
+    Object.assign(instance, { x: p.x, z: p.z });
+    if (!placementIssue(room, instance)) return instance;
+  }
+  const step = slot === "object" ? 0.12 : 0.2;
+  for (let z = slot === "object" ? -0.3 : -2.5; z <= (slot === "object" ? 0.3 : 2.5); z += step) for (let x = slot === "object" ? -0.6 : -2.8; x <= (slot === "object" ? 0.6 : 2.8); x += step) {
+    Object.assign(instance, { x: quantize(x), z: quantize(z) });
+    if (!placementIssue(room, instance)) return instance;
+  }
+  return void 0;
+}
+var DesignHistory = class _DesignHistory {
+  present;
+  past = [];
+  future = [];
+  constructor(design = originalDesign()) {
+    this.present = readDesign(design);
+  }
+  change(design) {
+    const next = readDesign(design);
+    if (sameDesign(next, this.present)) return false;
+    this.past.push(cloneDesign(this.present));
+    this.past = this.past.slice(-30);
+    this.present = next;
+    this.future = [];
+    return true;
+  }
+  undo() {
+    const p = this.past.pop();
+    if (p) {
+      this.future.push(this.present);
+      this.present = p;
+    }
+  }
+  redo() {
+    const n = this.future.pop();
+    if (n) {
+      this.past.push(this.present);
+      this.present = n;
+    }
+  }
+  serialize() {
+    return { present: cloneDesign(this.present), past: this.past.map(cloneDesign), future: this.future.map(cloneDesign) };
+  }
+  static restore(value) {
+    const r = record(value);
+    if (!Array.isArray(r.past) || !Array.isArray(r.future) || r.past.length + r.future.length > 30) throw Error("Too much design history.");
+    const h = new _DesignHistory(readDesign(r.present));
+    h.past = r.past.map(readDesign);
+    h.future = r.future.map(readDesign);
+    return h;
+  }
+};
+
+// web/office-custodial-model.ts
+var custodialPolicy = { driveMs: 6e4, parkingMs: 5e3, cooldownMs: 2e4, inputLeaseMs: 350, disconnectMs: 5e3, radius: 0.28, speed: 1.9, turn: 2.5, maxPests: 3, spawnCutoffMs: 15e3 };
+var pestCatalog = [
+  { id: "cockroach", name: "Cockroach", color: "#69412b", legs: 6, size: 0.12, tier: "agile", motion: "wall" },
+  { id: "ant", name: "Ant", color: "#8e3628", legs: 6, size: 0.07, tier: "standard", motion: "corners" },
+  { id: "house-spider", name: "House spider", color: "#49334f", legs: 8, size: 0.11, tier: "agile", motion: "sideways" },
+  { id: "house-centipede", name: "House centipede", color: "#a87938", legs: 24, size: 0.13, tier: "expert", motion: "bursts" },
+  { id: "cricket", name: "Cricket", color: "#47713c", legs: 6, size: 0.11, tier: "expert", motion: "hops" },
+  { id: "silverfish", name: "Silverfish", color: "#71939f", legs: 6, size: 0.1, tier: "agile", motion: "curves" },
+  { id: "earwig", name: "Earwig", color: "#704e35", legs: 6, size: 0.1, tier: "standard", motion: "reverse" },
+  { id: "woodlouse", name: "Woodlouse", color: "#65777e", legs: 14, size: 0.09, tier: "standard", motion: "curl" },
+  { id: "carpet-beetle", name: "Carpet beetle", color: "#ad7047", legs: 6, size: 0.08, tier: "standard", motion: "arcs" },
+  { id: "millipede", name: "Millipede", color: "#8a5341", legs: 30, size: 0.13, tier: "standard", motion: "winding" },
+  { id: "weevil", name: "Weevil", color: "#94834e", legs: 6, size: 0.08, tier: "standard", motion: "stutter" },
+  { id: "stink-bug", name: "Stink bug", color: "#678047", legs: 6, size: 0.1, tier: "agile", motion: "shuffle" }
+];
+var clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+var finite = (v) => typeof v === "number" && Number.isFinite(v);
+var positive = (n) => finite(n) && n > 0 && n <= custodialPolicy.cooldownMs;
+function floorLocal(p, room) {
+  const c = Math.cos(room.yaw), s = Math.sin(room.yaw), x = p.x - room.position.x, z = p.z - room.position.z;
+  return { x: x * c - z * s, z: x * s + z * c };
+}
+function floorRoom(p, layout) {
+  return layout.placements.find((room) => {
+    const a = floorLocal(p, room);
+    return Math.abs(a.x) < 3.2 && Math.abs(a.z) < 2.8;
+  })?.room;
+}
+function floorClear(p, radius, layout, design) {
+  if (!finite(p.x) || !finite(p.z) || p.x < layout.bounds.minX + radius || p.x > layout.bounds.maxX - radius || p.z < layout.bounds.minZ + radius || p.z > layout.bounds.maxZ - radius) return false;
+  for (const room of layout.placements) {
+    const q = floorLocal(p, room), box = (x, z, w, d) => Math.abs(q.x - x) < w + radius && Math.abs(q.z - z) < d + radius;
+    if (Math.abs(q.x) > 3.5 + radius || Math.abs(q.z) > 3 + radius) continue;
+    if (box(-1.925, 2.75, 1.275, 0.08) || box(1.925, 2.75, 1.275, 0.08) || box(-3.14, 0, 0.08, 2.8) || room.partition !== "classic" && box(3.14, 0, 0.08, 2.8)) return false;
+    if (box(0, 0, 0.874, 0.525) || box(0.53, -0.95, 0.35, 0.42) || box(2.7, 0.25, 0.3, 0.3)) return false;
+    for (const x of [-2.35, 2.35]) for (const z of [-1.6, 2.15]) if (box(x, z, 0.72, 0.48)) return false;
+    for (const item2 of design?.[room.room].items || []) if (item2.slot !== "object") {
+      const f = footprint(item2);
+      if (box(item2.x, item2.z, f.x, f.z)) return false;
+    }
+  }
+  const a = layout.amenity;
+  if (a && Math.abs(p.x - a.position.x) < (a.kind === "atrium" ? 0.4 : 0.85) + radius && Math.abs(p.z - a.position.z) < (a.kind === "atrium" ? 0.4 : 0.85) + radius) return false;
+  return true;
+}
+function sweptDistance(p, a, b) {
+  const dx = b.x - a.x, dz = b.z - a.z, d = dx * dx + dz * dz, t = d ? clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / d, 0, 1) : 0;
+  return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
+}
+var front = (pose) => ({ x: pose.x + Math.sin(pose.yaw) * 0.19, z: pose.z + Math.cos(pose.yaw) * 0.19 });
+var CustodialCoordinator = class {
+  unlocked = false;
+  cooldownMs = 0;
+  bankMs;
+  serial = 0;
+  generation = 0;
+  pose;
+  drive;
+  candidates = /* @__PURE__ */ new Map();
+  resolved = /* @__PURE__ */ new Set();
+  lastNow;
+  clock = 0;
+  input = { forward: 0, turn: 0, active: false, at: -Infinity };
+  driverLastSeen = 0;
+  randomState = 1;
+  notice = "Catch a stamp thief to unlock the Roomba.";
+  event = 0;
+  layout;
+  design;
+  listeners = /* @__PURE__ */ new Set();
+  award;
+  constructor(saved, unlocked = false, layout = foundingEstate, award = () => {
+  }) {
+    this.award = award;
+    this.layout = layout;
+    const p = addresses(layout).local("reception", { x: 0, y: 0, z: 1.6 });
+    this.pose = { x: p.x, z: p.z, yaw: 0 };
+    this.unlocked = unlocked;
+    if (saved && typeof saved === "object") {
+      const s = saved;
+      if (s.version === 1) {
+        this.unlocked ||= s.unlocked === true;
+        this.cooldownMs = positive(s.cooldownMs) ? s.cooldownMs : 0;
+        this.bankMs = positive(s.bankMs) ? s.bankMs : void 0;
+        this.serial = Number.isSafeInteger(s.serial) && s.serial >= 0 ? s.serial : 0;
+        if (s.pose && finite(s.pose.yaw) && floorClear(s.pose, custodialPolicy.radius, layout)) this.pose = { ...s.pose };
+      }
+    }
+    if (this.unlocked) this.notice = "Custodial driving privileges approved.";
+  }
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  changed() {
+    for (const listener of this.listeners) listener();
+  }
+  announce(message) {
+    this.notice = message;
+    this.event++;
+  }
+  get snapshot() {
+    return structuredClone({ unlocked: this.unlocked, cooldownMs: this.cooldownMs, bankMs: this.bankMs, serial: this.serial, pose: this.pose, drive: this.drive, notice: this.notice, event: this.event });
+  }
+  get active() {
+    return !!this.drive || this.cooldownMs > 0;
+  }
+  saved() {
+    return { version: 1, unlocked: this.unlocked, cooldownMs: this.drive?.nextCooldownMs ?? this.cooldownMs, bankMs: this.drive ? void 0 : this.bankMs, serial: this.serial, pose: { ...this.pose } };
+  }
+  unlock() {
+    if (this.unlocked) return;
+    this.unlocked = true;
+    this.announce("Thief captured. Roomba driving privileges approved!");
+    this.changed();
+  }
+  incidentStarted(kind, id) {
+    const key2 = kind + ":" + id;
+    if (this.candidates.has(key2) || this.resolved.has(key2)) return;
+    this.candidates.set(key2, { generation: this.generation, remaining: this.cooldownMs });
+    while (this.candidates.size > 16) this.candidates.delete(this.candidates.keys().next().value);
+  }
+  incidentFinished(kind, id, success) {
+    const key2 = kind + ":" + id;
+    if (this.resolved.has(key2)) return;
+    this.resolved.add(key2);
+    while (this.resolved.size > 128) this.resolved.delete(this.resolved.values().next().value);
+    const candidate = this.candidates.get(key2);
+    this.candidates.delete(key2);
+    if (!success) return;
+    if (kind === "heist") this.unlock();
+    if (!this.unlocked || this.drive) return;
+    const bank = candidate?.generation === this.generation && candidate.remaining > 0 ? candidate.remaining : void 0;
+    if (bank !== void 0) this.bankMs = this.bankMs === void 0 ? bank : Math.min(bank, this.bankMs);
+    this.cooldownMs = 0;
+    this.announce("Roomba ready. Press Drive whenever you like.");
+    this.changed();
+  }
+  environment(layout, design, moving = false) {
+    if (layout.seed !== this.layout.seed || layout.edition !== this.layout.edition) {
+      const oldRoom = floorRoom(this.pose, this.layout) || "reception", local2 = floorLocal(this.pose, addresses(this.layout).placement(oldRoom)), oldYaw = addresses(this.layout).placement(oldRoom).yaw, p = addresses(layout).local(oldRoom, { ...local2, y: 0 });
+      this.pose = { x: p.x, z: p.z, yaw: this.pose.yaw + addresses(layout).placement(oldRoom).yaw - oldYaw };
+      this.input.active = false;
+      if (this.drive) {
+        this.drive.pose = this.pose;
+        for (const pest of this.drive.pests) {
+          const room = floorRoom(pest, this.layout) || oldRoom, q = floorLocal(pest, addresses(this.layout).placement(room)), next = addresses(layout).local(room, { ...q, y: 0 });
+          Object.assign(pest, { x: next.x, z: next.z });
+        }
+        for (const scrap of this.drive.scraps) {
+          const room = floorRoom(scrap, this.layout) || oldRoom, q = floorLocal(scrap, addresses(this.layout).placement(room)), next = addresses(layout).local(room, { ...q, y: 0 });
+          Object.assign(scrap, { x: next.x, z: next.z });
+        }
+      }
+    }
+    this.layout = layout;
+    this.design = design;
+    if (moving) this.input.active = false;
+    if (!floorClear(this.pose, custodialPolicy.radius, layout, design)) {
+      const room = floorRoom(this.pose, layout) || "reception", p = addresses(layout).local(room, { x: 0, y: 0, z: 1.6 });
+      this.pose = { x: p.x, z: p.z, yaw: addresses(layout).placement(room).yaw };
+      if (this.drive) this.drive.pose = this.pose;
+    }
+  }
+  start(owner, run) {
+    if (!owner || !this.unlocked || this.drive || this.cooldownMs > 0) return false;
+    this.serial++;
+    this.generation++;
+    this.candidates.clear();
+    this.randomState = this.serial * 2654435761 >>> 0;
+    this.input = { forward: 0, turn: 0, active: false, at: this.clock };
+    this.driverLastSeen = this.clock;
+    this.drive = { id: this.serial, owner, run, elapsed: 0, phase: "driving", pose: this.pose, moving: false, carpet: false, nextCooldownMs: this.bankMs ?? custodialPolicy.cooldownMs, pests: [], scraps: [], captures: 0, points: 0, nextSpawn: 3e3 + this.random() * 3e3, drivenMs: 0, bump: 0 };
+    this.bankMs = void 0;
+    for (let i = 0; i < 10; i++) {
+      const yaw = this.random() * Math.PI * 2, r = 0.7 + this.random() * 2.5, p = { x: this.pose.x + Math.sin(yaw) * r, z: this.pose.z + Math.cos(yaw) * r };
+      if (floorClear(p, 0.08, this.layout, this.design)) this.drive.scraps.push({ id: i, ...p, cleaned: false });
+    }
+    this.announce("Floor-level authority granted. WASD or arrows to drive.");
+    this.changed();
+    return true;
+  }
+  steer(owner, id, forward, turn, active) {
+    const d = this.drive;
+    if (!d || d.id !== id || d.owner !== owner || d.phase !== "driving" || ![forward, turn].every(finite)) return false;
+    this.input = { forward: clamp(forward, -1, 1), turn: clamp(turn, -1, 1), active: active === true, at: this.clock };
+    this.driverLastSeen = this.clock;
+    return true;
+  }
+  presence(owner, active) {
+    if (this.drive?.owner !== owner) return;
+    this.driverLastSeen = this.clock;
+    if (!active) this.input.active = false;
+  }
+  end(owner, id) {
+    if (this.drive?.owner !== owner || this.drive.id !== id) return false;
+    this.drive.elapsed = Math.max(this.drive.elapsed, custodialPolicy.driveMs - custodialPolicy.parkingMs);
+    this.park();
+    this.changed();
+    return true;
+  }
+  stop() {
+    if (!this.drive) return;
+    this.finish(false);
+    this.changed();
+  }
+  park() {
+    if (!this.drive) return;
+    this.drive.phase = "parking";
+    this.drive.moving = false;
+    this.input.active = false;
+    for (const p of this.drive.pests) p.moving = false;
+  }
+  finish(completed) {
+    const d = this.drive;
+    if (!d) return;
+    if (completed && d.drivenMs >= 5e3) this.pay("custodialComplete", 0, 500);
+    this.cooldownMs = d.nextCooldownMs;
+    this.drive = void 0;
+    this.input.active = false;
+    this.announce("Cleanliness certified. " + d.captures + " pests collected.");
+  }
+  pay(rule, receipt, points) {
+    const d = this.drive;
+    d.points += points;
+    this.award(rule, d.id, receipt, d.run);
+  }
+  random() {
+    let t = this.randomState += 1831565813;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  }
+  advance(now, allow = true, moving = false) {
+    if (!finite(now)) return;
+    let dt = this.lastNow === void 0 ? 0 : Math.max(0, now - this.lastNow);
+    this.lastNow = now;
+    if (!allow) {
+      this.input.active = false;
+      return;
+    }
+    this.clock += dt;
+    if (!this.drive) {
+      if (this.cooldownMs > 0) {
+        this.cooldownMs = Math.max(0, this.cooldownMs - dt);
+        this.changed();
+      }
+      return;
+    }
+    dt = Math.min(dt, custodialPolicy.driveMs + custodialPolicy.cooldownMs);
+    const fresh = this.clock - this.input.at <= custodialPolicy.inputLeaseMs;
+    if (moving || !fresh) this.input.active = false;
+    if (this.clock - this.driverLastSeen > custodialPolicy.disconnectMs) this.end(this.drive.owner, this.drive.id);
+    while (dt > 0) {
+      const step = Math.min(25, dt);
+      dt -= step;
+      const d = this.drive;
+      if (!d) {
+        this.cooldownMs = Math.max(0, this.cooldownMs - step);
+        continue;
+      }
+      d.elapsed += step;
+      if (d.elapsed >= custodialPolicy.driveMs) {
+        this.finish(true);
+        continue;
+      }
+      if (d.elapsed >= custodialPolicy.driveMs - custodialPolicy.parkingMs) {
+        this.park();
+        continue;
+      }
+      this.step(step, moving);
+    }
+    this.changed();
+  }
+  step(ms, moving) {
+    const d = this.drive, before = { ...front(d.pose) }, input = this.input, seconds = ms / 1e3;
+    d.moving = false;
+    if (input.active && !moving) {
+      d.pose.yaw += input.turn * custodialPolicy.turn * seconds;
+      const dx = Math.sin(d.pose.yaw) * input.forward * custodialPolicy.speed * seconds, dz = Math.cos(d.pose.yaw) * input.forward * custodialPolicy.speed * seconds;
+      if (dx || dz) {
+        const p = { x: d.pose.x + dx, z: d.pose.z + dz };
+        if (floorClear(p, custodialPolicy.radius, this.layout, this.design)) {
+          d.pose.x = p.x;
+          d.pose.z = p.z;
+          d.moving = true;
+          d.drivenMs += ms;
+        } else if (d.elapsed - d.bump > 500) {
+          d.bump = d.elapsed;
+        }
+      }
+    }
+    const room = floorRoom(d.pose, this.layout);
+    d.carpet = !!room && !!this.design?.[room].carpet && this.design[room].carpet !== "marble";
+    if (d.moving) {
+      for (const scrap of d.scraps) if (!scrap.cleaned && sweptDistance(scrap, before, front(d.pose)) < 0.35) {
+        scrap.cleaned = true;
+        this.pay("custodialClean", scrap.id, 50);
+      }
+    }
+    if (!moving) {
+      for (const pest of d.pests) if (pest.state === "chasing") this.movePest(pest, ms, before);
+    }
+    if (d.moving && input.active && d.drivenMs >= d.nextSpawn && d.pests.length < custodialPolicy.maxPests && !d.pests.some((p) => p.state === "chasing") && custodialPolicy.driveMs - d.elapsed > custodialPolicy.spawnCutoffMs) this.spawn();
+  }
+  spawn() {
+    const d = this.drive, type = pestCatalog[Math.floor(this.random() * pestCatalog.length)];
+    for (let i = 0; i < 12; i++) {
+      const yaw = d.pose.yaw + (this.random() - 0.5) * 0.9, r = 1.1 + this.random() * 0.8, p = { x: d.pose.x + Math.sin(yaw) * r, z: d.pose.z + Math.cos(yaw) * r };
+      if (!floorClear(p, 0.16, this.layout, this.design)) continue;
+      let clear = true;
+      for (let t = 0; t <= 1; t += 0.1) if (!floorClear({ x: d.pose.x + (p.x - d.pose.x) * t, z: d.pose.z + (p.z - d.pose.z) * t }, custodialPolicy.radius, this.layout, this.design)) {
+        clear = false;
+        break;
+      }
+      if (!clear) continue;
+      d.pests.push({ id: d.pests.length + 1, species: type.id, ...p, yaw, age: 0, state: "chasing", rare: this.random() < 0.05, hop: 0, moving: false, decisionAt: 0, pauseUntil: 0, escapeAt: 6500 + this.random() * 2500 });
+      d.nextSpawn = d.drivenMs + 7e3 + this.random() * 5e3;
+      this.announce(type.name + "! Sweep it up for a bonus.");
+      return;
+    }
+    d.nextSpawn = d.drivenMs + 750;
+  }
+  movePest(p, ms, previousFront) {
+    const d = this.drive, type = pestCatalog.find((v) => v.id === p.species);
+    p.age += ms;
+    if (p.age >= p.decisionAt) {
+      p.decisionAt = p.age + 500 + this.random() * 600;
+      p.yaw += (this.random() - 0.5) * (type.motion === "corners" ? 2.2 : 1.3);
+      if (this.random() < 0.45) p.pauseUntil = p.age + 250 + this.random() * 450;
+    }
+    const wave = Math.sin(p.age / 320), hopping = type.motion === "hops";
+    p.hop = hopping ? Math.max(0, Math.sin(p.age / 260)) * 0.13 : 0;
+    let speed = type.tier === "expert" ? 1.48 : type.tier === "agile" ? 1.4 : 1.28;
+    if (p.age % 2e3 < 300) speed = 2.35;
+    if (p.age < p.pauseUntil) speed = 0;
+    if (["curves", "winding", "arcs"].includes(type.motion)) p.yaw += wave * ms / 900;
+    if (type.motion === "reverse" && p.age % 2100 < ms) p.yaw += Math.PI;
+    if (type.motion === "stutter" && p.age % 500 < 180 || type.motion === "curl" && p.age % 2400 < 500) speed = 0;
+    const angle2 = p.yaw + (type.motion === "sideways" ? 0.6 : 0), next = { x: p.x + Math.sin(angle2) * speed * ms / 1e3, z: p.z + Math.cos(angle2) * speed * ms / 1e3 };
+    p.moving = speed > 0;
+    if (floorClear(next, p.rare ? type.size : custodialPolicy.radius, this.layout, this.design)) {
+      p.x = next.x;
+      p.z = next.z;
+    } else {
+      p.yaw += Math.PI * 0.65;
+      p.pauseUntil = p.age + 180;
+      p.moving = false;
+    }
+    if (p.hop < 0.04 && d.moving && sweptDistance(p, previousFront, front(d.pose)) < 0.35 + type.size) {
+      p.state = "captured";
+      p.moving = false;
+      d.captures++;
+      const rule = type.tier === "expert" ? "custodialExpert" : type.tier === "agile" ? "custodialAgile" : "custodialStandard", points = type.tier === "expert" ? 2e3 : type.tier === "agile" ? 1500 : 1e3;
+      this.pay(rule, p.id, points);
+      if (p.rare) this.pay("custodialEscape", p.id, 1e3);
+      this.announce(type.name + " collected! +" + (points + (p.rare ? 1e3 : 0)) + " points.");
+      return;
+    }
+    if (p.rare && p.age > p.escapeAt && !floorClear(p, custodialPolicy.radius, this.layout, this.design)) {
+      p.state = "escaped";
+      p.moving = false;
+      this.announce(type.name + " slipped into a narrow refuge.");
+    }
+  }
+};
+
+// web/office-custodial-rewards.ts
+function earnedCustodialUnlock(score2) {
+  return [score2.current, score2.saved].some((r) => !!r && BigInt(r.counters.heists || "0") > 0n) || !!score2.cabinet.affairs || !!score2.cabinet.untouched || !!score2.cabinet.reappropriation;
+}
+function bindCustodialRewards(robot, heist, flight) {
+  const syncHeist = () => {
+    const s = heist.snapshot;
+    if (s?.plan.source === "encounter") {
+      robot.incidentStarted("heist", s.id);
+      if (s.resolution) robot.incidentFinished("heist", s.id, ["intercepted", "biscuit"].includes(s.resolution));
+    }
+    const last = heist.records.at(-1);
+    if (last?.plan.source === "encounter") robot.incidentFinished("heist", last.id, ["intercepted", "biscuit"].includes(last.resolution));
+  };
+  const syncFlight = () => {
+    const s = flight.snapshot;
+    if (s?.plan.source === "encounter") robot.incidentStarted("flight", s.id);
+    const last = flight.records.at(-1);
+    if (last?.plan.source === "encounter") robot.incidentFinished("flight", last.id, ["landed", "redirected", "expedited"].includes(last.resolution));
+  };
+  const a = heist.subscribe(syncHeist), b = flight.subscribe(syncFlight);
+  return () => {
+    a();
+    b();
+  };
+}
+
+// web/office-live-state.ts
+var liveOffice = { listeners: /* @__PURE__ */ new Set(), synchronizing: false };
+var cancelLocalIncidents = /* @__PURE__ */ new Set();
+var liveRunning = () => !!liveOffice.snapshot && ["requesting", "running"].includes(liveOffice.snapshot.status);
+function observeLiveOffice(listener) {
+  liveOffice.listeners.add(listener);
+  return () => liveOffice.listeners.delete(listener);
+}
+function attachLiveOffice(connection) {
+  liveOffice.connection = connection;
+  connection.subscribe((event) => {
+    if (event.kind !== "snapshot" && event.kind !== "joined") return;
+    liveOffice.synchronizing = event.kind === "joined";
+    try {
+      if (event.snapshot.run !== liveOffice.snapshot?.run) for (const cancel of cancelLocalIncidents) cancel();
+      liveOffice.snapshot = event.snapshot;
+      for (const listener of liveOffice.listeners) listener();
+    } finally {
+      liveOffice.synchronizing = false;
+    }
+  });
+}
+function liveIncident(model, local2) {
+  cancelLocalIncidents.add(() => {
+    const value = local2;
+    if (value.active) value.finish("cancelled");
+  });
+  const methods = { heist: ["intercept", "follow", "recover", "finish"], flight: ["turn", "destination", "land", "finish"], race: ["support", "chooseRoute", "chooseHandoff", "finish"] };
+  return new Proxy(local2, { get(target, key2) {
+    const state = liveOffice.snapshot, remote = !!state?.run && liveRunning();
+    if (key2 === "subscribe") return (listener) => {
+      const off = target.subscribe(listener), remoteOff = observeLiveOffice(listener);
+      return () => {
+        off();
+        remoteOff();
+      };
+    };
+    if (remote) {
+      if (key2 === "snapshot") return state[model];
+      if (key2 === "active") return !!state[model];
+      if (key2 === "records") return state[`${model}Records`];
+      if (typeof key2 === "string" && methods[model].includes(key2)) return (...args) => {
+        const incident = state[model];
+        if (incident) liveOffice.connection?.command({ kind: "incident", model, incident: incident.id, method: key2, args });
+      };
+      if (["start", "advance", "recordPoints", "relocated"].includes(String(key2))) return () => false;
+    }
+    if (key2 === "records" && state?.run) return [...state[`${model}Records`], ...Reflect.get(target, key2, target)];
+    const value = Reflect.get(target, key2, target);
+    return typeof value === "function" ? value.bind(target) : value;
+  } });
+}
+function liveIncidentGate(local2) {
+  return new Proxy(local2, { get(target, key2) {
+    if (liveRunning()) {
+      const s = liveOffice.snapshot;
+      if (key2 === "active") return !!(s.heist || s.flight || s.race);
+      if (key2 === "kind") return s.heist ? "heist" : s.flight ? "flight" : s.race ? "race" : void 0;
+      if (["begin", "finish", "acquire", "release", "record", "admits", "requestRace", "cancelRace"].includes(String(key2))) return () => false;
+    }
+    if (key2 === "subscribe") return (listener) => {
+      const off = target.subscribe(listener), remoteOff = observeLiveOffice(listener);
+      return () => {
+        off();
+        remoteOff();
+      };
+    };
+    const value = Reflect.get(target, key2, target);
+    return typeof value === "function" ? value.bind(target) : value;
+  } });
+}
+function liveEstate(local2) {
+  let previous;
+  const listeners2 = /* @__PURE__ */ new Set();
+  observeLiveOffice(() => {
+    const s = liveOffice.snapshot, prior = previous;
+    const before = prior?.relocation, after = s.relocation;
+    previous = s;
+    if (!s.run) return;
+    const changed = prior?.run && (prior.layout.seed !== s.layout.seed || prior.layout.edition !== s.layout.edition);
+    const event = after ? { kind: before?.id === after.id ? "progress" : "staged", relocation: after } : before ? { kind: s.layout.edition === before.to.edition ? "committed" : "cancelled", relocation: { ...before, progress: 1 } } : changed ? { kind: "committed", relocation: { id: s.layout.edition, from: prior.layout, to: s.layout, progress: 1, phase: "returning" } } : void 0;
+    if (event) for (const listener of listeners2) listener(event);
+  });
+  return new Proxy(local2, { get(target, key2) {
+    if (key2 === "subscribe") return (listener) => {
+      listeners2.add(listener);
+      const off = target.subscribe(listener);
+      return () => {
+        listeners2.delete(listener);
+        off();
+      };
+    };
+    const s = liveOffice.snapshot;
+    if (s?.run) {
+      if (key2 === "current") return s.layout;
+      if (key2 === "relocation") return s.relocation;
+      if (key2 === "moving") return !!s.relocation;
+      if (key2 === "displayed") return s.relocation && s.relocation.progress >= 0.72 ? s.relocation.to : s.layout;
+      if (key2 === "advance") return () => {
+      };
+      if (["request", "reorganize"].includes(String(key2))) return () => {
+        liveOffice.connection?.command({ kind: "estate", method: key2 });
+        return s.layout;
+      };
+      if (["finish", "cancel"].includes(String(key2))) return () => false;
+    }
+    const value = Reflect.get(target, key2, target);
+    return typeof value === "function" ? value.bind(target) : value;
+  } });
+}
+
+// web/scoring-language.ts
+var integer = (value) => ({ constant: String(value) });
+var field = (variable) => ({ variable });
+var operation = (op, ...args) => ({ op, args });
+var lookup = (table, key2) => ({ lookup: table, key: key2 });
+var sum = (...args) => operation("add", ...args);
+var product = (...args) => operation("multiply", ...args);
+var clamp2 = (value, low, high) => operation("min", high, operation("max", low, value));
+var arities = { add: [1, 100], subtract: [2, 2], multiply: [1, 100], floorDivide: [2, 2], ceilDivide: [2, 2], min: [2, 100], max: [2, 100], mod: [2, 2], equal: [2, 2], atLeast: [2, 2], digits: [1, 1], digitSum: [1, 1], trailingZeroes: [1, 1], palindrome: [1, 1], identicalDigits: [1, 1], powerOfTen: [1, 1] };
+function validateExpression(e, tables) {
+  if ("constant" in e) {
+    if (!/^-?\d+$/.test(e.constant)) throw Error("Non-integer scoring constant");
+    return;
+  }
+  if ("variable" in e) {
+    if (!/^[a-zA-Z][a-zA-Z0-9]*$/.test(e.variable)) throw Error("Invalid scoring variable");
+    return;
+  }
+  if ("lookup" in e) {
+    if (!tables[e.lookup] || !e.key) throw Error("Missing scoring table");
+    return;
+  }
+  const arity = arities[e.op];
+  if (!arity || e.args.length < arity[0] || e.args.length > arity[1]) throw Error("Undocumented scoring operator");
+  for (const arg of e.args) validateExpression(arg, tables);
+}
+function evaluate(e, facts, tables = {}) {
+  if ("constant" in e) return BigInt(e.constant);
+  if ("variable" in e) {
+    if (facts[e.variable] === void 0) throw Error("Missing scoring fact: " + e.variable);
+    return BigInt(facts[e.variable]);
+  }
+  if ("lookup" in e) {
+    const value = tables[e.lookup]?.[String(facts[e.key])];
+    if (value === void 0) throw Error("Unknown scoring table entry");
+    return BigInt(value);
+  }
+  const a = e.args.map((arg) => evaluate(arg, facts, tables)), [x, y] = a, s = x.toString();
+  switch (e.op) {
+    case "add":
+      return a.reduce((n, v) => n + v, 0n);
+    case "subtract":
+      return x - y;
+    case "multiply":
+      return a.reduce((n, v) => n * v, 1n);
+    case "floorDivide":
+      if (x < 0n || y <= 0n) throw Error("Invalid floor division");
+      return x / y;
+    case "ceilDivide":
+      if (x < 0n || y <= 0n) throw Error("Invalid ceiling division");
+      return (x + y - 1n) / y;
+    case "min":
+      return a.reduce((n, v) => v < n ? v : n);
+    case "max":
+      return a.reduce((n, v) => v > n ? v : n);
+    case "mod":
+      if (y <= 0n) throw Error("Invalid modulus");
+      return x % y;
+    case "equal":
+      return x === y ? 1n : 0n;
+    case "atLeast":
+      return x >= y ? 1n : 0n;
+    case "digits":
+      return BigInt(s.length);
+    case "digitSum":
+      return [...s].reduce((n, d) => n + BigInt(d), 0n);
+    case "trailingZeroes":
+      return BigInt(s.length - s.replace(/0+$/, "").length);
+    case "palindrome":
+      return s.length > 1 && s === [...s].reverse().join("") ? 1n : 0n;
+    case "identicalDigits":
+      return s.length > 1 && /^(\d)\1+$/.test(s) ? 1n : 0n;
+    case "powerOfTen":
+      return /^10+$/.test(s) ? BigInt(s.length - 1) : 0n;
+  }
+}
+function describe(e, number2 = String) {
+  if ("constant" in e) return number2(BigInt(e.constant));
+  if ("variable" in e) return e.variable.replace(/[A-Z]/g, (c) => " " + c.toLowerCase());
+  if ("lookup" in e) return e.lookup + " for " + e.key;
+  const a = e.args.map((arg) => describe(arg, number2));
+  const infix = { add: " + ", subtract: " \u2212 ", multiply: " \xD7 ", equal: " = ", atLeast: " \u2265 ", mod: " mod " };
+  if (infix[e.op]) return "(" + a.join(infix[e.op]) + ")";
+  if (e.op === "floorDivide" || e.op === "ceilDivide") return (e.op === "floorDivide" ? "floor" : "ceil") + "(" + a.join(" \xF7 ") + ")";
+  return e.op.replace(/[A-Z]/g, (c) => " " + c.toLowerCase()) + "(" + a.join(", ") + ")";
+}
+
+// web/office-race-policy.ts
+var racePolicy = { version: "chair-grand-prix-v1", firstAppointments: 24, appointmentIntervals: [36, 42, 48, 54, 60], recentAppointments: 12, entrants: 3, assemblyMs: 3e3, startMs: 5e3, routeLockMs: 8e3, handoffLockMs: 12e3, podiumMs: 3e3, maxMs: 3e4 };
+function raceHash(value) {
+  let hash3 = 2166136261;
+  for (const c of value) hash3 = Math.imul(hash3 ^ c.charCodeAt(0), 16777619) >>> 0;
+  return hash3;
+}
+function raceInterval(mandate, sequence) {
+  return BigInt(racePolicy.appointmentIntervals[raceHash(`${racePolicy.version}|${mandate}|${sequence}`) % racePolicy.appointmentIntervals.length]);
+}
+
+// web/scoring-rules.ts
+var scoringVersion = "enterprise-v2";
+var rates = (category, scope2, items) => items.map(([id, title2, rate, eligibility, cap]) => ({ id, title: title2, category, scope: scope2, formula: product(integer(rate), field("quantity")), eligibility: eligibility || "Each actual completed occurrence, once per unique receipt.", ...cap === void 0 ? {} : { cap } }));
+var rarityTables = { salary: { Common: "100", Uncommon: "250", Rare: "1000", Legendary: "10000", Mythic: "100000" }, rarity: { Common: "1", Uncommon: "2", Rare: "5", Legendary: "10", Mythic: "25" }, entrance: { Common: "0", Uncommon: "0", Rare: "0", Legendary: "250000", Mythic: "2500000" } };
+var boostSchedule = [{ every: "5000", factor: 10, cycles: 1 }, { every: "1000", factor: 5, cycles: 4 }, { every: "500", factor: 3, cycles: 10 }, { every: "250", factor: 2, cycles: 20 }];
+var scoringPolicy = { recentReceipts: 100, companionIdentities: 3200, reorganizationEvery: "100", initialWarrants: "1", graceMs: 3e3, chaseMs: 15e3, fullRecoveryThroughMs: 4e3, minimumRecoveryFromMs: 14e3, heistLimit: 3, flightPersonalities: 13, partitionStyles: 12, departments: 8, loyaltyEvery: "10" };
+var financialRules = {
+  budget: operation("floorDivide", product(field("openingScore"), integer(800)), integer(1e4)),
+  stolen: operation("floorDivide", product(field("budget"), clamp2(operation("subtract", field("elapsedMs"), integer(scoringPolicy.graceMs)), integer(0), integer(scoringPolicy.chaseMs - scoringPolicy.graceMs))), integer(scoringPolicy.chaseMs - scoringPolicy.graceMs)),
+  recoveryBasisPoints: clamp2(operation("subtract", integer(1e4), operation("floorDivide", product(integer(9), operation("max", integer(0), operation("subtract", field("elapsedMs"), integer(scoringPolicy.fullRecoveryThroughMs)))), integer(10))), integer(1e3), integer(1e4)),
+  recovery: operation("min", field("stolen"), operation("ceilDivide", product(field("stolen"), field("recoveryBasisPoints")), integer(1e4)))
+};
+var meritRules = [
+  ...rates("Procedural work", "cycle", [
+    ["runtime", "Runtime readiness confirmed", 2],
+    ["ownership", "Execution ownership confirmed", 2],
+    ["mandate", "Mandate accepted", 5],
+    ["bounds", "Bounds validated", 2],
+    ["boundDigit", "Canonical bound digit validated", 1],
+    ["cacheLookup", "Cache lookup", 2],
+    ["cacheDisposition", "Cache hit, miss or bypass established", 3],
+    ["priorExam", "Prior-work authority examination", 5],
+    ["priorReuse", "Prior-work reuse authorized", 10],
+    ["window", "New extended window admitted", 5],
+    ["hrPlanning", "Headcount Planning approval", 5],
+    ["hrRecruitment", "Recruitment approval", 5],
+    ["hrIdentity", "Identity approval", 5],
+    ["hrOffer", "Offer approval", 5],
+    ["hrInduction", "Induction approval", 5],
+    ["hrProbation", "Probation approval", 5],
+    ["hrAudit", "Independent personnel audit", 5],
+    ["ballot", "Continuation ballot", 1],
+    ["continuation", "Continuation certified", 2],
+    ["context", "Fizz, Buzz or numeral context appointed", 2],
+    ["visitor", "Shared visitor convened", 2],
+    ["classification", "Classification vote", 2],
+    ["witness", "Arithmetic witness", 3],
+    ["printer", "Printer consultation, including correct refusal", 2],
+    ["premises", "Request-owned premises allocation", 2],
+    ["vacancy", "Initial vacancy inspection", 2],
+    ["hiddenGlyph", "Hidden character identified", 1],
+    ["evictionDecision", "Eviction decision, including not required", 3],
+    ["evictedGlyph", "Hidden character removed", 1],
+    ["reinspection", "Vacancy reinspection", 3],
+    ["lease", "Single-use lease", 3],
+    ["premisesAudit", "Independent premises audit", 5],
+    ["vacancyCertificate", "Vacancy certificate filed", 3],
+    ["transaction", "Transaction opened", 3],
+    ["requisition", "Product requisition", 4],
+    ["allocation", "Position-specific glyph allocated", 1],
+    ["delivery", "Product delivered", 3],
+    ["acceptedGlyph", "Glyph accepted", 4],
+    ["placedGlyph", "Accepted glyph placed", 1],
+    ["assembly", "Completed word assembly certified", 8],
+    ["numeral", "Numeral conversion", 3],
+    ["digit", "Decimal digit placed", 1],
+    ["fragment", "Output fragment staged", 2],
+    ["notary", "Independent arithmetic or lexical notarization", 8],
+    ["payload", "Complete payload published", 10],
+    ["audit", "Audit record appended", 8],
+    ["enqueue", "Queue entry created", 2],
+    ["acknowledge", "Consumer acknowledgement", 3],
+    ["commit", "Transaction committed", 5],
+    ["release", "Occupancy released", 2],
+    ["cleanup", "Staging cleanup", 2],
+    ["successionPetition", "Succession petition", 1],
+    ["successor", "Successor certified", 2],
+    ["advance", "Ordinal advanced", 1],
+    ["complete", "Mandate completion recorded", 10],
+    ["rejection", "Certified rejection", 3, "First certified rejection per logical operation; retries do not pay again."],
+    ["rollback", "Certified rollback", 4, "Once per rejected logical operation. Errors themselves earn nothing."]
+  ]),
+  ...rates("Publication", "cycle", [["line", "New output line", 5], ["character", "Visible output character", 1], ["separator", "Line separator", 1], ["fizz", "Fizz classification", 10, "Exclusive of Buzz and FizzBuzz."], ["buzz", "Buzz classification", 15, "Exclusive of Fizz and FizzBuzz."], ["fizzbuzz", "FizzBuzz classification", 50, "Exclusive of Fizz and Buzz."]]),
+  ...[
+    ["digitSum", "Decimal digit sum", operation("digitSum", field("ordinal"))],
+    ["zeroes", "Trailing decimal zeroes", product(integer(25), operation("trailingZeroes", field("ordinal")))],
+    ["palindrome", "Multi-digit palindrome", product(integer(100), operation("digits", field("ordinal")), operation("palindrome", field("ordinal")))],
+    ["identical", "Multi-digit identical digits", product(integer(150), operation("digits", field("ordinal")), operation("identicalDigits", field("ordinal")))],
+    ["powerTen", "Exact power of ten", product(integer(100), operation("powerOfTen", field("ordinal")))]
+  ].map(([id, title2, formula]) => ({ id, title: title2, formula, category: "Numerical distinctions", scope: "cycle", eligibility: "Once per newly disclosed ordinal. Qualifying numerical distinctions stack." })),
+  { id: "appointment", title: "Companion salary and supplements", category: "Companions", scope: "cycle", formula: sum(product(lookup("rarity", "rarity"), sum(lookup("salary", "rarity"), product(integer(250), field("paired")), product(integer(500), field("loyalty")))), product(integer(1e3), field("first"))), eligibility: "Every genuine appointment, including repeats. Pair supplement once per appointment; loyalty every tenth appointment of the identity; first identity once per run." },
+  { id: "entrance", title: "Legendary or Mythic entrance grant", category: "Companions", scope: "flat", formula: lookup("entrance", "rarity"), eligibility: "Every genuine appointment, including repeats. Never multiplied." },
+  ...rates("Extraordinary operations", "incident", [
+    ["raceCharter", "Grand Prix charter registered", 100],
+    ["raceEntrant", "Actual racer registered", 50, "Two or three actually appointed companions; no extra salary.", 3],
+    ["raceInspection", "Caster inspection completed", 25, void 0, 3],
+    ["raceStart", "Race started", 200],
+    ["raceLeg", "Racing leg completed", 100, "Three actual legs per racer.", 9],
+    ["raceHandoff", "Departmental handoff completed", 150, "Two actual handoffs per racer.", 6],
+    ["raceSignature", "Signature racing maneuver", 200, void 0, 3],
+    ["raceRoute", "Effective route instruction used", 150, "One non-default visitor instruction actually completed."],
+    ["raceExchange", "Effective handoff instruction used", 150, "One non-default visitor exchange actually completed."],
+    ["raceFinish", "Racer crossed the finish", 300, void 0, 3],
+    ["racePodium", "Podium certified", 500],
+    ["raceResults", "Results filed", 250],
+    ["raceCompletion", "Heat completed", 1e3],
+    ["raceClean", "Clean stewardship", 250, "Both effective instructions improved the supported racer\u2019s default execution."],
+    ["raceWinner", "Supported racer won", 500, "Support locks at the start; default support goes to the host."],
+    ["flightManifest", "Flight manifest registered", 100],
+    ["flightCrew", "Actual crew boarded", 50, "Actual crew only; no companion appointment awarded.", 3],
+    ["flightFold", "Aircraft folded", 200],
+    ["flightDeparture", "Departure completed", 300],
+    ["flightCheckpoint", "Fan checkpoint passed", 100, void 0, 3],
+    ["flightLoop", "Authorized holding loop completed", 150, void 0, 3],
+    ["flightPersonality", "Signature personality maneuver completed", 300],
+    ["flightApproach", "Final approach", 200],
+    ["flightLanding", "Landing completed", 1e3],
+    ["flightFinding", "Delivery finding recorded", 500],
+    ["flightDelivery", "Successful direct, courier or expedited delivery", 500],
+    ["flightFan", "Final effective non-default fan policy", 100, "Once per fan; repeated adjustment does not repay.", 3],
+    ["flightDestination", "Non-default destination actually served", 200],
+    ["flightFirstPilot", "First completed flight by this personality", 500, "Once per personality per run."],
+    ["flightResume", "Flight continued after reorganization", 500, "Once per flight, after actual progress resumes."],
+    ["heistCase", "Heist case registered", 100],
+    ["heistSuspect", "Actual suspect registered", 50, void 0, 3],
+    ["heistTactic", "Signature tactic identified", 300, "Once at identification; waiting for escape earns nothing."],
+    ["heistFootprints", "Footprints inspected", 200, "Once per case."],
+    ["heistAlibi", "Distinct innocent alibi", 100, void 0, 2],
+    ["heistCatch", "Successful player interception or amnesty", 1e3, "No award for automatic return, skip, disable or cancellation."],
+    ["heistReturn", "Stamp returned", 500],
+    ["heistReport", "Case report filed", 250],
+    ["heistResume", "Heist continued after reorganization", 500, "Once per case, after actual progress resumes."]
+  ]),
+  ...rates("Extraordinary operations", "flat", [
+    ["custodialClean", "Paper scrap swept up", 50, "One actual scrap, at most ten per earned drive.", 10],
+    ["custodialComplete", "Cleanliness certificate", 500, "Once after an earned drive with at least five seconds of actual movement.", 1],
+    ["custodialStandard", "Small pest captured", 1e3, "One physically captured standard pest; at most three pests of all tiers per drive.", 3],
+    ["custodialAgile", "Agile pest captured", 1500, "One physically captured agile pest; at most three pests of all tiers per drive.", 3],
+    ["custodialExpert", "Expert pest captured", 2e3, "One physically captured expert pest; at most three pests of all tiers per drive.", 3],
+    ["custodialEscape", "Rare escape intercepted", 1e3, "An additional award for a captured pest with an escape opportunity.", 3],
+    ["moveCharter", "Reorganization charter", 100],
+    ["movePack", "Room packed", 25, void 0, 8],
+    ["moveRoom", "Room moved", 50, void 0, 8],
+    ["moveUnpack", "Room unpacked", 25, void 0, 8],
+    ["moveAddress", "Room address rebound", 10, void 0, 8],
+    ["movePartition", "Room partition certified", 25, void 0, 8],
+    ["moveRoute", "Directed route validated", 1, void 0, 56],
+    ["moveAmenity", "Ninth amenity accommodated", 100],
+    ["moveMinutes", "Reorganization minutes filed", 100],
+    ["moveResume", "Interrupted work advanced afterward", 250]
+  ]),
+  ...rates("Office literacy", "flat", [
+    ["biography", "Appointed companion biography inspected", 25, "First inspection of each actually appointed identity in this run."],
+    ["evidence", "Procedural evidence kind inspected", 5, "First inspection of each kind of actual evidence in this run."],
+    ["department", "Department inspected", 10, "First inspection of each department in this run."],
+    ["curiosity", "Authored curiosity response inspected", 20, "First inspection of each authored response in this run."]
+  ]),
+  ...rates("Achievements", "flat", [
+    ["bingo", "Bureaucratic Bingo", 500, "Every fresh set of numeral, Fizz, Buzz and FizzBuzz; collection resets after award."],
+    ["century", "Century of Consequences", 1e4, "Every 100 newly disclosed lines."],
+    ["committee", "Appointment Committee", 2500, "Every ten appointments, including repeats."],
+    ["airline", "Paper Airline", 25e3, "Every five successful natural flights."],
+    ["affairs", "Internal Affairs", 15e3, "Three player-resolved natural heists, once per run."],
+    ["spectrum", "Full Spectrum of Improbability", 1e5, "All five rarities appointed, once per run."],
+    ["census", "Personality Census", 25e4, "All thirteen pilot personalities completed, once per run."],
+    ["partitions", "Partition Connoisseur", 25e3, "All twelve styles installed through scored reorganizations, once per run."],
+    ["departments", "Departmental Completionist", 2e3, "All eight departments inspected, once per run."]
+  ]),
+  { id: "magnitude", title: "Orders of Magnitude", category: "Achievements", scope: "flat", formula: product(integer(1e3), field("threshold")), eligibility: "Once at each completed-line count 10, 100, 1,000 and subsequent powers of ten." },
+  { id: "dividend", title: "Completion dividend", category: "Completion dividend", scope: "flat", formula: sum(integer(5e3), product(integer(100), field("completed")), operation("floorDivide", field("netScore"), integer(10))), eligibility: "Once after a positive-length mandate finishes and its incidents settle. Uses net score before this dividend; abandoned runs do not qualify." }
+];
+var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
+var badgeRules = [
+  { id: "raceLicense", title: "Licensed to Sit", counter: "races", target: "1", repeat: false, description: "Complete a natural Grand Prix heat." },
+  { id: "raceLaurel", title: "No Standing Ovation", counter: "races", target: "5", repeat: false, description: "Complete five natural Grand Prix heats." },
+  { id: "raceUnderdog", title: "Against Bureaucratic Odds", counter: "raceUnderdogs", target: "1", repeat: false, description: "Support a Common winner against a Legendary or Mythic entrant." },
+  { id: "raceMove", title: "Reclassified While Rolling", counter: "raceMoves", target: "1", repeat: false, description: "Finish a heat that resumed after an office reorganization." },
+  { id: "bingo", title: "Bureaucratic Bingo", counter: "bingo", target: "1", repeat: true, award: "bingo", description: "Complete a fresh set of numeral, Fizz, Buzz and FizzBuzz." },
+  { id: "century", title: "Century of Consequences", counter: "lines", target: "100", repeat: true, award: "century", description: "Disclose a century of output lines." },
+  { id: "committee", title: "Appointment Committee", counter: "appointments", target: "10", repeat: true, award: "committee", description: "Appoint ten companions. Repeats count." },
+  { id: "airline", title: "Paper Airline", counter: "flights", target: "5", repeat: true, award: "airline", description: "Complete five successful natural flights." },
+  { id: "affairs", title: "Internal Affairs", counter: "heists", target: "3", repeat: false, award: "affairs", description: "Resolve three natural heists by interception or amnesty." },
+  { id: "spectrum", title: "Full Spectrum of Improbability", counter: "rarities", target: "5", repeat: false, award: "spectrum", description: "Appoint all five rarities." },
+  { id: "census", title: "Personality Census", counter: "pilots", target: String(scoringPolicy.flightPersonalities), repeat: false, award: "census", description: "Complete flights with every pilot personality, including the acting clerk." },
+  { id: "partitions", title: "Partition Connoisseur", counter: "partitions", target: String(scoringPolicy.partitionStyles), repeat: false, award: "partitions", description: "Install every partition style through scored moves." },
+  { id: "departments", title: "Departmental Completionist", counter: "departments", target: String(scoringPolicy.departments), repeat: false, award: "departments", description: "Inspect every department." },
+  { id: "magnitude", title: "Orders of Magnitude", counter: "magnitude", target: "1", repeat: true, description: "Cross a power-of-ten completed-line milestone; award is 1,000 times the threshold." },
+  { id: "untouched", title: "Not One Point", counter: "untouched", target: "1", repeat: false, description: "Stop a heist with a positive budget before its first debit. Recognition only." },
+  { id: "reappropriation", title: "Reappropriation", counter: "reappropriation", target: "1", repeat: false, description: "Recover stolen points. Recognition only." },
+  { id: "authority", title: "Temporary Executive Powers", counter: "boosted", target: "1", repeat: false, description: "Complete a boosted cycle. Recognition only." },
+  { id: "ratified", title: "Ratified at Last", counter: "completed", target: "1", repeat: false, description: "Earn a completion dividend. Recognition only." },
+  { id: "legendary", title: "Legendary Appointment", counter: "legendary", target: "1", repeat: false, description: "Receive a Legendary appointment. Recognition only." },
+  { id: "mythic", title: "Mythic Appointment", counter: "mythic", target: "1", repeat: false, description: "Receive a Mythic appointment. Recognition only." }
+];
+var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, financial: financialRules, rules: meritRules, badges: badgeRules };
+function validateRules() {
+  if (ruleById.size !== meritRules.length || new Set(badgeRules.map((b) => b.id)).size !== badgeRules.length) throw Error("Duplicate rule or badge");
+  for (const rule of meritRules) {
+    validateExpression(rule.formula, rarityTables);
+    if (!rule.eligibility || !rule.title || rule.cap !== void 0 && rule.cap < 1) throw Error("Incomplete rule");
+  }
+  for (const formula of Object.values(financialRules)) validateExpression(formula, rarityTables);
+  for (const badge of badgeRules) if (badge.award && !ruleById.has(badge.award) || BigInt(badge.target) < 1n) throw Error("Invalid badge criterion");
+  for (const boost of boostSchedule) if (boost.cycles < 1 || boost.cycles >= Number(boost.every) || boost.factor <= 1) throw Error("Unbounded boost");
+}
+validateRules();
+function manifestIdentity() {
+  let hash3 = 2166136261;
+  for (const c of JSON.stringify(rulesManifest)) hash3 = Math.imul(hash3 ^ c.charCodeAt(0), 16777619) >>> 0;
+  return hash3.toString(16).padStart(8, "0");
+}
+var rulesIdentity = manifestIdentity();
+var guidePath = `scoring/${scoringVersion}/${rulesIdentity}/`;
+
+// web/office-heist-model.ts
+var heistChaseMs = scoringPolicy.chaseMs;
+var heistReturnMs = 3e3;
+var destinations = ["reception", "personnel", "procurement", "premises", "memory", "publication", "executive"];
+function heistEligible(ordinal) {
+  return /^[1-9][0-9]+$/.test(ordinal) && ordinal === Array.from(ordinal).reverse().join("");
+}
+function heistTactic(emoji) {
+  return emoji.includes("\u{1F40C}") ? "snail" : emoji.includes("\u{1F47B}") ? "ghost" : emoji.includes("\u{1F419}") ? "octopus" : "runner";
+}
+function seed(text2) {
+  let value = 2166136261;
+  for (const character of text2) value = Math.imul(value ^ character.charCodeAt(0), 16777619) >>> 0;
+  return value;
+}
+function planHeist(mandate, ordinal, authority, companions2, source = "encounter") {
+  if (!/^[1-9][0-9]*$/.test(mandate) || !heistEligible(ordinal) || !authority || companions2.length < 1) throw new Error("The heist requires a positive mandate, a multi-digit palindrome and a named accomplice.");
+  const unique = [...new Map(companions2.map((c) => [c.id, c])).values()].slice(0, 3);
+  if (unique.some((c) => !c.id || !c.name || !c.emoji)) throw new Error("Anonymous suspects must first report to Personnel.");
+  const actors = Object.freeze(unique.map((c) => Object.freeze({ ...c, tactic: heistTactic(c.emoji) })));
+  const key2 = ["stamp-heist-v1", source, mandate, ordinal, authority, ...actors.map((a) => a.id)].join("|");
+  let random2 = seed(key2);
+  const pool = [...destinations];
+  for (let i = pool.length - 1; i > 0; i--) {
+    random2 = Math.imul(random2, 1664525) + 1013904223 >>> 0;
+    const j = random2 % (i + 1);
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return Object.freeze({ key: key2, ordinal, mandate, source, actors, rooms: Object.freeze(["notary", ...pool.slice(0, 3)]) });
+}
+function heistFinding(resolution) {
+  return {
+    intercepted: "Stamp recovered. The suspect claims this was a cross-departmental delivery.",
+    biscuit: "Amnesty accepted. One biscuit has outperformed the entire security budget.",
+    automatic: "The accomplices returned the stamp after discovering that stolen approval still requires approval.",
+    skipped: "The chase was waived. The stamp returned through an undisclosed administrative shortcut.",
+    cancelled: "The chase was adjourned and the stamp returned. No numerical work was repeated.",
+    disabled: "Companion mischief is disabled. The stamp has reluctantly resumed its ordinary employment."
+  }[resolution];
+}
+function heistAntic(actor) {
+  return {
+    snail: "An extremely slow getaway. Security has requested a slower pursuit.",
+    ghost: "The ghost uses the wall. Its pursuing paperwork must use the door.",
+    octopus: "Eight apparent stamps. Seven are unauthorized impressions of confidence.",
+    runner: "The suspect is carrying approval without permission to carry approval."
+  }[actor.tactic];
+}
+var HeistCoordinator = class {
+  lease;
+  gate;
+  constructor(gate) {
+    this.gate = gate;
+    gate?.register("heist", (reason) => this.finish(reason));
+  }
+  serial = 0;
+  pending;
+  last;
+  allowed = false;
+  listeners = /* @__PURE__ */ new Set();
+  records = [];
+  get active() {
+    return !!this.pending;
+  }
+  get snapshot() {
+    const p = this.pending;
+    if (!p) return;
+    const chase = p.returnFrom ?? Math.min(p.elapsed, heistChaseMs), leg = Math.min(2, Math.floor(chase / 5e3));
+    return Object.freeze({ ...p, chaseElapsed: chase, alibis: Object.freeze([...p.alibis]), leg, holder: leg % p.plan.actors.length, legProgress: Math.min(1, (chase - leg * 5e3) / 5e3), returning: p.elapsed >= heistChaseMs, returnProgress: Math.max(0, (p.elapsed - heistChaseMs) / heistReturnMs) });
+  }
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  notify() {
+    for (const listener of this.listeners) listener();
+  }
+  start(plan) {
+    if (this.active) return false;
+    if (this.gate) {
+      this.lease = this.gate.acquire("heist");
+      if (this.lease === void 0) return false;
+    }
+    this.pending = { id: ++this.serial, plan, elapsed: 0, footprints: false, alibis: [], announcement: plan.actors[0].name + " has stolen the approval stamp." };
+    this.last = void 0;
+    this.allowed = false;
+    this.notify();
+    return true;
+  }
+  advance(now, allow, id = this.pending?.id) {
+    const p = this.pending;
+    if (!p || id !== p.id) return;
+    if (!Number.isFinite(now)) throw new Error("A pursuit requires a finite clock.");
+    const delta = this.last === void 0 || !this.allowed || !allow ? 0 : Math.max(0, now - this.last);
+    this.last = Math.max(this.last ?? now, now);
+    this.allowed = allow;
+    if (!allow) return;
+    const before = this.snapshot;
+    p.elapsed = Math.min(heistChaseMs + heistReturnMs, p.elapsed + delta);
+    if (p.elapsed >= heistChaseMs && !p.resolution) {
+      p.resolution = "automatic";
+      p.returnFrom = heistChaseMs;
+      p.announcement = heistFinding("automatic");
+    } else if (!this.snapshot.returning && before.holder !== this.snapshot.holder) p.announcement = p.plan.actors[this.snapshot.holder].name + " now holds the stamp. " + heistAntic(p.plan.actors[this.snapshot.holder]);
+    if (p.elapsed >= heistChaseMs + heistReturnMs) {
+      this.finish(p.resolution || "automatic");
+      return;
+    }
+    if (delta) this.notify();
+  }
+  intercept(index, id = this.pending?.id) {
+    const s = this.snapshot;
+    if (!s || s.id !== id || s.returning || !Number.isInteger(index) || !s.plan.actors[index]) return false;
+    if (index !== s.holder) {
+      if (!this.pending.alibis.includes(index)) this.pending.alibis.push(index);
+      this.pending.announcement = s.plan.actors[index].name + " objects: \u201CI was attending a meeting about my whereabouts.\u201D";
+      this.notify();
+      return false;
+    }
+    this.recover("intercepted");
+    return true;
+  }
+  follow() {
+    const s = this.snapshot;
+    if (!s || s.returning) return;
+    this.pending.footprints = true;
+    this.pending.announcement = "Footprints lead from " + s.plan.rooms[Math.min(2, Math.floor(s.elapsed / 5e3))] + " toward " + s.plan.rooms[Math.min(3, Math.floor(s.elapsed / 5e3) + 1)] + ". The trail has not applied for confidentiality.";
+    this.notify();
+  }
+  recover(resolution) {
+    const p = this.pending;
+    if (!p || p.resolution) return;
+    p.resolution = resolution;
+    p.returnFrom = p.elapsed;
+    p.elapsed = heistChaseMs;
+    p.announcement = heistFinding(resolution);
+    this.last = void 0;
+    this.allowed = false;
+    this.notify();
+  }
+  finish(resolution = "skipped") {
+    const p = this.pending;
+    if (!p) return;
+    this.records.push(Object.freeze({ id: p.id, plan: p.plan, resolution, finding: heistFinding(resolution), snapshot: this.snapshot }));
+    if (this.records.length > 10) this.records.shift();
+    this.pending = void 0;
+    this.last = void 0;
+    this.allowed = false;
+    if (this.lease !== void 0) this.gate?.release("heist", this.lease);
+    this.lease = void 0;
+    this.notify();
+  }
+};
+
+// web/office-incident-model.ts
+function flightInterval(mandate, sequence) {
+  let hash3 = 2166136261;
+  for (const c of `paper-airways-v2|${mandate}|${sequence}`) hash3 = Math.imul(hash3 ^ c.charCodeAt(0), 16777619) >>> 0;
+  return BigInt(60 + 10 * (hash3 % 5));
+}
+var OfficeIncidentCoordinator = class {
+  designEditing = false;
+  serial = 0;
+  owner;
+  listeners = /* @__PURE__ */ new Set();
+  endings = /* @__PURE__ */ new Map();
+  heists = 0;
+  flights = 0n;
+  last = 0n;
+  mandate = "15";
+  nextFlight = 30n;
+  flightsAvailable = false;
+  raceWaiting = false;
+  raceYielded = false;
+  requestRace() {
+    this.raceWaiting = true;
+  }
+  cancelRace() {
+    this.raceWaiting = false;
+    this.raceYielded = false;
+  }
+  get active() {
+    return !!this.owner;
+  }
+  get kind() {
+    return this.owner?.kind;
+  }
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  notify() {
+    for (const listener of this.listeners) listener();
+  }
+  register(kind, end) {
+    this.endings.set(kind, end);
+  }
+  acquire(kind) {
+    if (this.owner || this.designEditing) return;
+    const id = ++this.serial;
+    this.owner = { kind, id };
+    this.notify();
+    return id;
+  }
+  release(kind, id) {
+    if (this.owner?.id !== id || this.owner.kind !== kind) return false;
+    this.owner = void 0;
+    this.notify();
+    return true;
+  }
+  finish(reason = "cancelled") {
+    if (this.owner) this.endings.get(this.owner.kind)?.(reason);
+  }
+  begin(mandate = "15") {
+    this.finish();
+    this.cancelRace();
+    this.heists = 0;
+    this.flights = 0n;
+    this.last = 0n;
+    this.mandate = mandate;
+    this.nextFlight = 30n;
+    this.flightsAvailable = false;
+  }
+  admits(kind, ordinal) {
+    if (ordinal.trim() !== ordinal || !/^[1-9][0-9]*$/.test(ordinal) || this.active || this.designEditing) return false;
+    const n = BigInt(ordinal);
+    if (n - this.last < 30n) return false;
+    if (kind === "race") return this.raceWaiting && (this.raceYielded || !this.flightsAvailable || n < this.nextFlight);
+    if (this.raceWaiting && this.raceYielded) return false;
+    return kind === "flight" ? ordinal.endsWith("0") && n >= this.nextFlight : this.heists < 3 && (!this.flightsAvailable || n < this.nextFlight);
+  }
+  record(kind, ordinal) {
+    this.last = BigInt(ordinal);
+    if (kind === "race") this.cancelRace();
+    else {
+      if (this.raceWaiting) this.raceYielded = true;
+      if (kind === "flight") {
+        this.flights++;
+        this.nextFlight = this.last + flightInterval(this.mandate, this.flights);
+      } else this.heists++;
+    }
+  }
+};
+
+// web/office-incidents.ts
+var officeIncidents = liveIncidentGate(new OfficeIncidentCoordinator());
 
 // web/office-relocation-model.ts
 var relocationDuration = 12500;
@@ -1501,665 +1851,667 @@ function characterStory(c) {
   return fragment;
 }
 
-// web/office-flight.ts
-var officeFlight = liveIncident("flight", new FlightCoordinator(officeIncidents));
-var paused = false;
-function setFlightPaused(value) {
-  officeFlight.advance(performance.now(), false);
-  paused = value;
-  scheduler.refresh();
+// web/sound-custodial-catalog.ts
+var custodialSoundDefinitions = [
+  ["robot-start", "custodial", "Roomba starts: recorded motor engaging", "wood", 2.4],
+  ["robot-idle-loop", "custodial", "Roomba waiting: subdued real vacuum motor", "wood", 2],
+  ["robot-hardfloor-loop", "custodial", "Roomba on hard floor: recorded brush and motor", "wood", 3],
+  ["robot-carpet-loop", "custodial", "Roomba on carpet: softened recorded motor and brush", "wood", 3],
+  ["robot-turn", "custodial", "Roomba steering: short mechanical adjustment", "wood", 0.35],
+  ["robot-bumper", "custodial", "Roomba bumper: soft physical contact", "wood", 0.25],
+  ["robot-debris-pickup", "custodial", "Paper scrap enters the brush with a small crackle", "wood", 0.3],
+  ["robot-wind-down", "custodial", "Roomba parking: real motor winding down", "wood", 2],
+  ["robot-dock", "custodial", "Roomba finishes parking: gentle mechanical seating", "wood", 0.45],
+  ["robot-stop", "custodial", "Roomba stops: recorded motor release", "wood", 0.65],
+  ...pestCatalog.flatMap((p) => [
+    [`pest-${p.id}-spawn`, "custodial", `${p.name} appears: its own recorded Foley cue`, "wood", 0.45],
+    [`pest-${p.id}-move-loop`, "custodial", `${p.name} moves: a distinctive miniature foot rhythm`, "wood", 1],
+    [`pest-${p.id}-capture`, "custodial", `${p.name} captured: a distinct comic collection sound`, "wood", 0.55]
+  ])
+];
+var custodialSoundFile = (id) => id.startsWith("robot-") ? `custodial/robot/${id}.wav` : `custodial/pests/${id.replace(/^pest-/, "").replace(/-(spawn|move-loop|capture)$/, "")}/${id.endsWith("-spawn") ? "spawn" : id.endsWith("-capture") ? "capture" : "move"}.wav`;
+
+// web/sound-catalog.ts
+var soundDefinitions = [
+  ...custodialSoundDefinitions,
+  ["ui-button-click", "controls", "Accepted action: recorded typewriter key click", "key", 0.12],
+  ["ui-toggle-on", "controls", "Enable an option: upward switch", "switch-up", 0.16],
+  ["ui-toggle-off", "controls", "Disable an option: downward switch", "switch-down", 0.16],
+  ["ui-panel-open", "controls", "Open a panel: brief folder rustle", "paper", 0.28],
+  ["ui-panel-close", "controls", "Close a panel: soft cardboard flap", "flap", 0.2],
+  ["ui-department-change", "controls", "Change department: index cards shuffled and tapped flat", "shuffle", 0.32],
+  ["ui-paper-inspect", "controls", "Inspect evidence: crisp page turn and fingertip contact", "paper", 0.4],
+  ["ui-copy-confirmed", "controls", "Copy succeeded: recorded mechanical key and return", "key", 0.25],
+  ["mandate-authorized", "mandates", "Start a mandate: lever ratchet and decisive stamp thud", "authorize", 0.8],
+  ["mandate-paused", "mandates", "Pause: mechanism settling", "switch-down", 0.25],
+  ["mandate-resumed", "mandates", "Resume: mechanism engaging", "switch-up", 0.25],
+  ["mandate-stopped", "mandates", "Stop: recorded wooden drawer closing with a thud", "drawer", 0.95],
+  ["mandate-completed", "mandates", "Complete: miniature corporate fanfare", "fanfare", 1.4],
+  ["mandate-zero-completed", "mandates", "Produce nothing: one dignified triangle", "triangle", 1.1],
+  ["mandate-rejected", "mandates", "Invalid mandate: questioning wooden knocks", "objection", 0.4],
+  ["runtime-cache-hit", "mandates", "Reuse approved work: archive mechanism and one receipt bell", "memory", 0.7],
+  ["runtime-request-failed", "mandates", "Operation failed: subdued descending cue", "descending", 0.6],
+  ["file-arrives", "production", "File reaches desk: short envelope slide and tray slap", "mail-pop", 0.3],
+  ["committee-vote", "production", "Ballot decision: wooden voting click", "wood", 0.12],
+  ["approval-stamp", "production", "Approval: stamp THUD made from a recorded wooden impact", "stamp", 0.28],
+  ["rejection-stamp", "production", "Rejection: two impatient recorded impact thuds", "reject", 0.48],
+  ["personnel-hired", "production", "Number One hired: badge clip and warm welcome", "welcome", 0.8],
+  ["premises-survey", "production", "Survey premises: tape-measure ratchet and metal end stop", "tape", 0.35],
+  ["premises-tenant-found", "production", "Invisible tenant found: curious plink", "curious", 0.32],
+  ["premises-eviction", "production", "Evict tenant: springy boing and departing whistle", "evict", 0.45],
+  ["premises-lease", "production", "Issue lease: key jingle and paper seal", "lease", 0.5],
+  ["glyph-requisition", "production", "Request letters: real mechanical typewriter clatter", "typewriter", 0.7],
+  ["glyph-delivery", "production", "Receive letters: heavy cardboard crate lands and settles", "crate", 0.3],
+  ["glyph-accepted", "production", "Accept glyph: inspection tick", "wood", 0.1],
+  ["glyph-assembled", "production", "Assemble word: irregular plastic snap-fit clicks", "assembly", 0.45],
+  ["notary-seal", "production", "Notarize output: recorded mechanism click and heavy wooden thud", "seal", 0.45],
+  ["printer-line", "production", "Print completed line: actual Epson laser-printer mechanism", "printer", 1.1],
+  ["audit-filed", "production", "Append audit: recorded drawer travel and latch", "file", 0.35],
+  ["output-number", "output", "Disclose numeral: recorded Hermes typewriter strike", "key", 0.14],
+  ["output-fizz", "output", "Disclose Fizz: three rising bubble pops", "fizz", 0.25],
+  ["output-buzz", "output", "Disclose Buzz: friendly rounded reed", "buzz", 0.24],
+  ["output-fizzbuzz", "output", "Disclose FizzBuzz: soda bubbles around a brief buzzy flutter", "fizzbuzz", 0.42],
+  ["companion-common", "companions", "Common appointment: friendly wooden pop", "wood", 0.18],
+  ["companion-uncommon", "companions", "Uncommon appointment: two mallet notes", "double", 0.4],
+  ["companion-rare", "companions", "Rare appointment: sparkling flourish", "sparkle", 0.7],
+  ["companion-legendary", "companions", "Legendary appointment: miniature brass and bells", "fanfare", 1.2],
+  ["companion-mythic", "companions", "Mythic appointment: improbably grand celestial flourish", "celestial", 1.9],
+  ["companion-new-discovery", "companions", "New companion discovered: bookmark sparkle", "sparkle", 0.55],
+  ["companion-retained", "companions", "Retained employment: stamp and warm chord", "welcome", 0.7],
+  ["companion-departure", "companions", "Companions depart: scuttle and suitcase snap", "departure", 0.6],
+  ["points-pending", "recognition", "Pending work: quiet counting tick", "wood", 0.1],
+  ["points-banked", "recognition", "Points banked: compact cash register", "register", 0.4],
+  ["points-stolen", "recognition", "Theft deduction: downward coin tumble", "coins-down", 0.4],
+  ["points-recovered", "recognition", "Recovered points: upward coin return", "coins-up", 0.45],
+  ["score-boost-start", "recognition", "Multiplier starts: accelerating ratchet, motor and small spring", "windup", 0.65],
+  ["score-boost-end", "recognition", "Multiplier ends: mechanism winds down", "winddown", 0.5],
+  ["badge-unlocked", "recognition", "Badge earned: medal clink and flourish", "medal", 0.95],
+  ["leaderboard-qualified", "recognition", "Newly qualifies: modest victory signal", "double", 0.6],
+  ["leaderboard-submitted", "recognition", "Submission confirmed: official receipt stamp", "seal", 0.45],
+  ["heist-stamp-snatch", "heists", "Stamp stolen: rubber squeak, suction pop and quick snap", "snatch", 0.45],
+  ["heist-sneak-loop", "heists", "Active chase: uneven soft shoe taps and scuffs", "steps", 2],
+  ["heist-stamp-handoff", "heists", "Stamp changes holder: quick hand sweep and contact", "swish", 0.25],
+  ["heist-trail-revealed", "heists", "Footprints revealed: detective taps", "detective", 0.5],
+  ["heist-wrong-suspect", "heists", "Innocent suspect: indignant raspberry-like splutter", "wobble", 0.5],
+  ["heist-biscuit-offered", "heists", "Biscuit accepted: dry crumbly crunches and a small gulp", "crunch", 0.5],
+  ["heist-caught", "heists", "Thief intercepted: two emphatic brass chords, ta-DA!", "catch", 0.95],
+  ["heist-escaped", "heists", "Chase times out: sheepish descending flourish", "descending", 0.7],
+  ["heist-stamp-returned", "heists", "Stamp returns: recorded wooden set-down thump", "stamp", 0.3],
+  ["flight-paper-fold", "aviation", "Folding phase: three short paper creases", "fold", 0.65],
+  ["flight-launch", "aviation", "Takeoff: actual Embraer 175 engines accelerating", "launch", 2.8],
+  ["flight-glide-loop", "aviation", "Cruise: recorded jet airliner passing overhead", "air", 4],
+  ["flight-fan-turn", "aviation", "Fan setting changes: recorded key click and electric fan motor", "fan", 0.65],
+  ["flight-gust", "aviation", "Pass an active fan: real electric fan recording", "swish", 0.65],
+  ["flight-rerouted", "aviation", "Destination accepted: cockpit switch and two navigation beeps", "reroute", 0.4],
+  ["flight-holding-loop", "aviation", "Holding pattern: recorded cabin engine rumble during climb", "air-hold", 4.8],
+  ["flight-land", "aviation", "Arrival: recorded airliner pass-by fading into the distance", "landing", 2.2],
+  ["race-grid-assembly", "racing", "Grid assembles: actual chair casters rattling over concrete", "chairs", 1],
+  ["race-countdown-tick", "racing", "Countdown stage: bureaucratic clock tick", "clock", 0.15],
+  ["race-start", "racing", "Race begins: short, ridiculous air-horn blast", "race-start", 0.55],
+  ["race-casters-loop", "racing", "Racing: real plastic caster rattle, grit and uneven floor knocks", "wheels", 4],
+  ["race-corner-squeak", "racing", "Cornering: recorded chair friction on tile", "squeak", 0.7],
+  ["race-route-selected", "racing", "Route choice accepted: indicator and chirp", "switch-up", 0.25],
+  ["race-handoff-stamp", "racing", "Stopped exchange: recorded caster knock and stamp-impact Foley", "handoff", 0.5],
+  ["race-handoff-rolling", "racing", "Rolling exchange: real caster rattle and floor-joint knock", "swish", 0.55],
+  ["race-finish", "racing", "Racer finishes: finish-line bell", "bell", 0.6],
+  ["race-golden-caster", "racing", "Golden Caster awarded: toy-band fanfare and comic spring", "caster-award", 1.5],
+  ["relocation-announced", "facilities", "Reorganization starts: two attention knocks and a memo flap", "announce", 0.65],
+  ["relocation-box-tape", "facilities", "Packing: cardboard thump, short tape tear and snap", "packing", 0.6],
+  ["relocation-furniture-slide", "facilities", "Moving: actual chair dragged across a tiled floor", "scrape", 1.2],
+  ["relocation-wall-click", "facilities", "Partitions settle: plastic and wood snap-fit clacks", "assembly", 0.45],
+  ["relocation-unpack", "facilities", "Unpacking: cardboard flaps and packing-paper rustle", "shuffle", 0.55],
+  ["relocation-complete", "facilities", "Move completed: self-congratulatory flourish", "fanfare", 1],
+  ["office-door-open", "facilities", "Enter office or room: friendly latch", "door", 0.45],
+  ["office-footsteps-loop", "facilities", "Walk through office: alternating steps", "steps", 2.4],
+  ["prop-ticket-dispenser", "props", "Reception ticket: recorded printer feed mechanism", "ticket", 0.8],
+  ["prop-suggestion-shredder", "props", "Feedback processed: grinding motor and intermittent paper crunch", "shred", 0.85],
+  ["prop-chair-squeak", "props", "Orientation chair: real chair movement on tile", "squeak", 0.8],
+  ["prop-forklift-beep", "props", "Tiny forklift: miniature warehouse beep", "beep", 0.45],
+  ["prop-phone-ring", "props", "Supplier telephone: muffled office ring", "phone", 0.8],
+  ["prop-gavel-tap", "props", "Fictional court: small officious gavel", "gavel", 0.3],
+  ["prop-drawer-open", "props", "Stored memory: actual wooden drawer opening and end-stop clunk", "drawer", 0.95],
+  ["prop-clock-wind", "props", "Expiry clock: small metal winding ratchet", "windup", 0.55],
+  ["prop-confetti-pop", "props", "Celebration budget: pop, little burst and fluttering paper", "confetti", 0.5],
+  ["prop-whiteboard-scribble", "props", "Corporate strategy: irregular rubbery marker squeaks and friction", "marker", 0.7],
+  ["prop-coffee-pour", "props", "Coffee request: uneven bubble glugs and a tiny cup clink", "pour", 0.9]
+];
+var quietGroups = ["production", "output"];
+var soundEffects = soundDefinitions.map(([id, group, description, recipe, duration2]) => ({
+  id,
+  group,
+  description,
+  recipe,
+  duration: duration2,
+  file: group === "custodial" ? custodialSoundFile(id) : `${group}/${id}.wav`,
+  gain: id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group) ? 0.38 : group === "controls" ? 0.4 : 0.65,
+  loop: id.endsWith("-loop")
+}));
+var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
+var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
+var audioPolicy = { maxVoices: 24, maxLoops: 3, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 12 * 1024 * 1024, defaultVolume: 0.35 };
+var soundSequences = {
+  "Roomba drive": ["robot-start", "robot-idle-loop", "robot-hardfloor-loop", "robot-turn", "robot-carpet-loop", "robot-bumper", "robot-debris-pickup", "robot-wind-down", "robot-dock", "robot-stop"],
+  ...Object.fromEntries(pestCatalog.map((p) => [p.name + " chase", [`pest-${p.id}-spawn`, `pest-${p.id}-move-loop`, `pest-${p.id}-capture`]])),
+  "Recorded wheels & aircraft": ["race-grid-assembly", "race-casters-loop", "race-corner-squeak", "race-handoff-rolling", "flight-launch", "flight-glide-loop", "flight-holding-loop", "flight-land"],
+  "Recorded office objects": ["glyph-requisition", "printer-line", "prop-ticket-dispenser", "prop-drawer-open", "mandate-stopped", "approval-stamp", "notary-seal", "prop-chair-squeak", "relocation-furniture-slide"],
+  "Stamp, jet & ta-da": ["approval-stamp", "notary-seal", "flight-launch", "flight-glide-loop", "flight-land", "heist-caught"],
+  "Mixed palette": ["file-arrives", "glyph-requisition", "glyph-delivery", "glyph-assembled", "premises-eviction", "printer-line", "output-fizz", "heist-wrong-suspect", "heist-biscuit-offered", "heist-caught", "prop-coffee-pour"],
+  "Production cycle": ["mandate-authorized", "file-arrives", "committee-vote", "approval-stamp", "glyph-requisition", "glyph-delivery", "glyph-assembled", "notary-seal", "printer-line", "output-fizzbuzz", "audit-filed", "points-banked"],
+  "Stamp heist": ["heist-stamp-snatch", "heist-sneak-loop", "heist-stamp-handoff", "heist-trail-revealed", "heist-wrong-suspect", "heist-caught", "heist-stamp-returned", "points-recovered"],
+  "Paper flight": ["flight-paper-fold", "flight-launch", "flight-glide-loop", "flight-fan-turn", "flight-gust", "flight-rerouted", "flight-holding-loop", "flight-land"],
+  "Chair race": ["race-grid-assembly", "race-countdown-tick", "race-countdown-tick", "race-start", "race-casters-loop", "race-corner-squeak", "race-handoff-stamp", "race-handoff-rolling", "race-finish", "race-golden-caster"]
+};
+
+// web/sound-policy.ts
+var soundPreferenceKey = "slopbuzz:sound:v1";
+function readSoundPreference(raw) {
+  try {
+    const value = JSON.parse(raw || "null");
+    if (value && typeof value.enabled === "boolean" && typeof value.volume === "number" && Number.isFinite(value.volume) && value.volume >= 0 && value.volume <= 1) return { enabled: value.enabled, volume: value.volume };
+  } catch {
+  }
+  return { enabled: true, volume: audioPolicy.defaultVolume };
 }
-var scheduler = new PresentationScheduler(() => !document.hidden && document.body.dataset.sitePage === "demo");
-function tick(now) {
-  if (liveRunning()) return;
-  officeFlight.advance(now, !paused && !officeEstate.moving);
-  if (officeFlight.active) scheduler.request(tick);
+var SoundAdmission = class {
+  seen = /* @__PURE__ */ new Set();
+  reset() {
+    this.seen.clear();
+  }
+  admit(effect, now, key2, eligible = true) {
+    if (key2) {
+      if (this.seen.has(key2)) return false;
+      this.seen.add(key2);
+      while (this.seen.size > 1024) this.seen.delete(this.seen.values().next().value);
+    }
+    return eligible && Number.isFinite(now);
+  }
+  get retainedIdentities() {
+    return this.seen.size;
+  }
+};
+
+// web/release-assets.ts
+var scope = new URL("../", import.meta.url).href;
+var releaseFile = (path) => new URL(
+  (typeof RELEASE_ASSET_DIRECTORY === "string" ? RELEASE_ASSET_DIRECTORY : "") + path,
+  scope
+);
+var releaseAsset = (path) => new URL((typeof RELEASE_ASSET_DIRECTORY === "string" ? RELEASE_ASSET_DIRECTORY : "assets/") + path, scope);
+
+// web/sound.ts
+var audioSymbol = /* @__PURE__ */ Symbol.for("slopbuzz.audio.v1");
+function soundCue(id, key2, scope2 = "demo") {
+  if (typeof window !== "undefined") void window[audioSymbol]?.play(id, key2, scope2);
 }
-officeFlight.subscribe(() => {
-  if (officeFlight.active) scheduler.request(tick);
-  else scheduler.cancel();
-});
-for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "office-fullscreen-change"]) document.addEventListener(event, () => scheduler.refresh());
-addEventListener("pagehide", () => {
-  scheduler.cancel();
-  if (!liveRunning()) officeFlight.finish("cancelled");
-}, { once: true });
-var PaperAviationDesk = class {
-  constructor(mayInterrupt) {
-    this.mayInterrupt = mayInterrupt;
+function soundLoop(id, scope2) {
+  if (typeof window !== "undefined") window[audioSymbol]?.loop(id, scope2);
+}
+function stopSoundScope(scope2) {
+  if (typeof window !== "undefined") window[audioSymbol]?.stopScope(scope2);
+}
+function finishSoundScope(scope2) {
+  if (typeof window !== "undefined") window[audioSymbol]?.finishScope(scope2);
+}
+function demoSound() {
+  return window[audioSymbol];
+}
+var DemoSound = class {
+  preference;
+  context;
+  master;
+  mix;
+  admission = new SoundAdmission();
+  voices = /* @__PURE__ */ new Set();
+  buffers = /* @__PURE__ */ new Map();
+  pending = /* @__PURE__ */ new Map();
+  loaders = 0;
+  waiting = [];
+  bytes = 0;
+  epoch = 0;
+  scopes = /* @__PURE__ */ new Map();
+  paused = false;
+  disposed = false;
+  unavailable = false;
+  // Count repeated cues instead of allocating a node or closure for each queued award.
+  queued = /* @__PURE__ */ new Map();
+  lastStart = /* @__PURE__ */ new Map();
+  drainTimer;
+  downloads = /* @__PURE__ */ new Set();
+  downloadGeneration = 0;
+  leaving = false;
+  loops = /* @__PURE__ */ new Map();
+  loopStarting = /* @__PURE__ */ new Set();
+  listeners = [];
+  scopeMix = /* @__PURE__ */ new Map();
+  constructor() {
+    let stored = null;
     try {
-      this.enabled = sessionStorage.getItem("slopbuzz:paper-aviation:v1") !== "off";
+      stored = localStorage.getItem(soundPreferenceKey);
     } catch {
     }
-    for (const checkbox of document.querySelectorAll("[data-flight-enabled]")) {
-      checkbox.checked = this.enabled;
-      checkbox.addEventListener("change", () => {
-        this.enabled = checkbox.checked;
-        for (const other of document.querySelectorAll("[data-flight-enabled]")) other.checked = this.enabled;
-        try {
-          sessionStorage.setItem("slopbuzz:paper-aviation:v1", this.enabled ? "on" : "off");
-        } catch {
+    this.preference = readSoundPreference(stored);
+    const listen = (target, name, fn) => {
+      target.addEventListener(name, fn);
+      this.listeners.push(() => target.removeEventListener(name, fn));
+    };
+    const activate = (event) => {
+      if (event.isTrusted && this.visible() && this.preference.enabled) void this.unlock();
+    };
+    listen(document, "pointerdown", activate);
+    listen(document, "keydown", activate);
+    const activity = (event) => {
+      const away = !this.eligible();
+      if (away || event && ["site-page-change", "demo-desk-change", "score-dialog-change"].includes(event.type)) {
+        this.epoch++;
+        this.stopAll();
+      }
+      if (away) void this.context?.suspend().catch(() => {
+      });
+      else if (this.context?.state === "suspended") void this.context.resume().then(() => {
+        this.drain();
+        this.refreshLoops();
+      }).catch(() => {
+      });
+      else this.refreshLoops();
+      this.sync();
+    };
+    for (const name of ["visibilitychange", "site-page-change", "demo-desk-change", "score-dialog-change", "live-audio-change"]) listen(document, name, activity);
+    for (const name of ["blur", "focus"]) listen(window, name, activity);
+    listen(window, "pageshow", () => {
+      this.leaving = false;
+      activity();
+    });
+    listen(window, "beforeunload", () => {
+      this.leaving = true;
+      this.cancelDownloads();
+      this.epoch++;
+      this.stopAll();
+    });
+    listen(window, "storage", (event) => {
+      if (event.key === soundPreferenceKey) {
+        this.preference = readSoundPreference(event.newValue);
+        this.applyPreference(false);
+      }
+    });
+    listen(window, "pagehide", (event) => {
+      this.cancelDownloads();
+      if (event.persisted) {
+        this.epoch++;
+        this.stopAll();
+        void this.context?.suspend().catch(() => {
+        });
+      } else this.dispose();
+    });
+    this.controls();
+    this.sync();
+  }
+  visible() {
+    return !document.hidden && document.hasFocus() && document.body.dataset.sitePage === "demo";
+  }
+  eligible() {
+    return document.body.dataset.liveAudio !== "false" && !this.disposed && !this.leaving && this.visible() && this.preference.enabled && this.preference.volume > 0;
+  }
+  sceneEligible(scope2) {
+    if (scope2 === "ui") return true;
+    if (scope2.startsWith("custodial") && !["observe", "facilities"].includes(document.body.dataset.desk || "")) return false;
+    if ([...document.querySelectorAll("dialog[open]")].some((dialog) => !["office-fullscreen", "office-modal"].includes(dialog.id))) return false;
+    if (["production", "output", "companions"].includes(scope2) && document.body.dataset.desk !== "observe" && !(document.body.dataset.desk === "facilities" && document.querySelector('#office-experience[data-tour-mode="live"]:not([hidden])'))) return false;
+    if (scope2 === "office-completion" && !["observe", "facilities"].includes(document.body.dataset.desk || "")) return false;
+    if (["flight", "heist", "race"].includes(scope2)) return [...document.querySelectorAll("." + (scope2 === "flight" ? "flight" : scope2 === "heist" ? "heist" : "race") + "-panel")].some((panel) => !panel.hidden && panel.getClientRects().length > 0);
+    return true;
+  }
+  async unlock() {
+    if (!this.eligible()) return;
+    try {
+      if (!this.context) {
+        this.context = new AudioContext({ latencyHint: "interactive" });
+        this.master = this.context.createGain();
+        this.mix = this.context.createDynamicsCompressor();
+        this.mix.threshold.value = -12;
+        this.mix.knee.value = 12;
+        this.mix.ratio.value = 8;
+        this.mix.attack.value = 3e-3;
+        this.mix.release.value = 0.12;
+        this.master.gain.value = this.preference.volume;
+        this.mix.connect(this.master);
+        this.master.connect(this.context.destination);
+      }
+      this.preload(["mandate-authorized", "mandate-paused", "mandate-resumed", "mandate-stopped", "mandate-completed", "output-number", "output-fizz", "output-buzz", "output-fizzbuzz"]);
+      this.preloadGroup("recognition");
+      await this.context.resume();
+      this.unavailable = false;
+      this.sync();
+      this.drain();
+      this.refreshLoops();
+    } catch {
+      this.unavailable = true;
+      this.sync();
+    }
+  }
+  async buffer(id) {
+    const cached = this.buffers.get(id);
+    if (cached) {
+      this.buffers.delete(id);
+      this.buffers.set(id, cached);
+      return cached;
+    }
+    if (this.pending.has(id)) return this.pending.get(id);
+    if (!this.context || this.disposed) return;
+    const generation = this.downloadGeneration;
+    const task = (async () => {
+      if (this.loaders >= 3) await new Promise((resolve) => this.waiting.push(resolve));
+      this.loaders++;
+      const controller = new AbortController();
+      let timeout;
+      try {
+        if (this.disposed || this.leaving || generation !== this.downloadGeneration) return;
+        this.downloads.add(controller);
+        timeout = setTimeout(() => controller.abort(), 8e3);
+        const response = await fetch(releaseAsset("sounds/" + soundById.get(id).file), { signal: controller.signal });
+        if (!response.ok) return;
+        const bytes = await response.arrayBuffer();
+        if (bytes.byteLength > 512 * 1024) return;
+        const buffer = await this.context.decodeAudioData(bytes);
+        if (this.disposed || generation !== this.downloadGeneration) return;
+        const size = buffer.length * buffer.numberOfChannels * 4;
+        while (this.bytes + size > audioPolicy.maxBufferBytes && this.buffers.size) {
+          const oldest = this.buffers.keys().next().value;
+          const old = this.buffers.get(oldest);
+          this.bytes -= old.length * old.numberOfChannels * 4;
+          this.buffers.delete(oldest);
         }
-        officeIncidents.flightsAvailable = this.enabled && this.active && this.mayInterrupt();
-        if (!this.enabled) officeFlight.finish("disabled");
-      });
+        if (size <= audioPolicy.maxBufferBytes) {
+          this.buffers.set(id, buffer);
+          this.bytes += size;
+        }
+        return buffer;
+      } catch {
+        if (generation === this.downloadGeneration) this.cancelDownloads();
+        return void 0;
+      } finally {
+        clearTimeout(timeout);
+        this.downloads.delete(controller);
+        this.loaders--;
+        this.waiting.shift()?.();
+      }
+    })();
+    this.pending.set(id, task);
+    try {
+      return await task;
+    } finally {
+      this.pending.delete(id);
     }
-    for (const prefix of ["office", "supervision"]) new FlightPanel(prefix);
-    officeFlight.subscribe(() => this.records());
   }
-  mayInterrupt;
-  mandate = "";
-  active = false;
-  enabled = true;
-  latest = 0n;
-  companions = /* @__PURE__ */ new Map();
-  begin(mandate) {
-    this.cancel();
-    this.mandate = mandate;
-    this.active = true;
-    this.latest = 0n;
-    this.companions.clear();
+  cancelDownloads() {
+    this.downloadGeneration++;
+    for (const controller of this.downloads) controller.abort();
   }
-  complete() {
-    this.active = false;
-    officeIncidents.flightsAvailable = false;
+  preload(ids) {
+    if (!this.eligible() || !this.context) return;
+    for (const id of ids) void this.buffer(id);
   }
-  cancel() {
-    this.active = false;
-    officeIncidents.flightsAvailable = false;
-    officeFlight.finish("cancelled");
+  preloadGroup(group) {
+    this.preload(soundEffects.filter((s) => s.group === group).map((s) => s.id));
   }
-  clear() {
-    this.companions.clear();
-    officeFlight.finish("cancelled");
-  }
-  remember(d) {
-    officeIncidents.flightsAvailable = this.active && this.enabled && this.mayInterrupt();
-    if (!this.active || d.mandate !== this.mandate) return;
-    const ordinal = d.assignment.ordinal;
-    this.companions.set(ordinal, d);
-    while (this.companions.size > 100) this.companions.delete(this.companions.keys().next().value);
-    if (BigInt(ordinal) <= this.latest) return;
-    this.latest = BigInt(ordinal);
-    if (!this.enabled || !this.mayInterrupt() || officeEstate.moving || !flightEligible(ordinal) || !officeIncidents.admits("flight", ordinal)) return;
-    const previous = [...this.companions.values()].filter((p) => p.strategy === d.strategy && BigInt(p.assignment.ordinal) < BigInt(ordinal)).reverse();
-    const cast = [d, ...previous].filter((p, i, all) => all.findIndex((a) => a.companion.id === p.companion.id) === i).slice(0, 3).map((p) => p.companion);
-    if (officeFlight.start(planFlight(this.mandate, ordinal, d.assignment.flavor, d.strategy, cast))) officeIncidents.record("flight", ordinal);
-  }
-  records() {
-    const target = document.getElementById("flight-records"), key2 = officeFlight.records.map((r) => r.id + ":" + r.resolution).join("|");
-    if (target.dataset.records === key2) return;
-    target.dataset.records = key2;
-    target.replaceChildren(...officeFlight.records.slice().reverse().map((r) => node("li", `${r.plan.source === "rehearsal" ? "Test flight" : "Flight"} ${r.plan.ordinal} \xB7 ${r.plan.actors[0].name} \xB7 ${r.plan.loops} holding pattern${r.plan.loops === 1 ? "" : "s"}. ${r.finding}`)));
-    const last = officeFlight.records.at(-1);
-    if (last) document.getElementById("flight-status").textContent = last.finding;
-  }
-};
-var FlightPanel = class {
-  constructor(prefix) {
-    this.prefix = prefix;
-    this.root.id = prefix + "-flight";
-    this.root.className = "flight-panel";
-    this.root.hidden = true;
-    this.root.setAttribute("aria-label", "Paper Airplane Air-Traffic Control");
-    this.pilot.className = "flight-pilot";
-    this.phases.className = "flight-phases";
-    this.hold.className = "flight-hold";
-    this.hold.textContent = "Proceedings held until landing.";
-    this.status.setAttribute("role", "status");
-    this.status.setAttribute("aria-live", "polite");
-    this.status.setAttribute("aria-atomic", "true");
-    this.map.className = "flight-route";
-    this.map.setAttribute("aria-label", "Readable flight route");
-    const controls = node("div");
-    controls.className = "flight-controls";
-    const label = node("label", "Landing department");
-    this.destination.id = prefix + "-flight-destination";
-    label.htmlFor = this.destination.id;
-    for (const room of rooms) {
-      const option = node("option", room.short);
-      option.value = room.id;
-      this.destination.append(option);
-    }
-    this.destination.addEventListener("change", () => {
-      if (!officeEstate.moving) officeFlight.destination(this.destination.value);
-      this.render();
-    });
-    controls.append(label, this.destination);
-    for (let i = 0; i < 3; i++) {
-      const b = node("button");
-      b.type = "button";
-      b.dataset.fan = String(i);
-      b.addEventListener("click", () => {
-        if (!officeEstate.moving) officeFlight.turn(i);
-      });
-      this.fans.push(b);
-      controls.append(b);
-    }
-    this.land.type = "button";
-    this.land.addEventListener("click", () => {
-      if (!officeEstate.moving) officeFlight.land();
-    });
-    controls.append(this.land);
-    this.root.append(this.label, this.pilot, this.hold, this.phases, this.status, this.map, controls);
-    document.getElementById(prefix === "office" ? "office-stage" : "supervision-stage").append(this.root);
-    officeFlight.subscribe(() => this.render());
-    officeEstate.subscribe((event) => {
-      if (event.kind !== "progress") this.render();
-    });
-  }
-  prefix;
-  root = node("section");
-  label = node("strong");
-  pilot = node("p");
-  phases = node("p");
-  hold = node("p");
-  status = node("p");
-  map = node("p");
-  destination = node("select");
-  fans = [];
-  land = node("button", "Land now");
-  lastStatus = "";
-  render() {
-    const s = officeFlight.snapshot;
-    if (!s) {
-      if (this.root.contains(document.activeElement)) document.getElementById(document.getElementById("office-fullscreen").open ? "office-fullscreen-exit" : this.prefix === "office" ? "office-close" : "supervision-pause")?.focus({ preventScroll: true });
-      this.root.hidden = true;
-      this.root.removeAttribute("data-active");
+  async play(id, key2, scope2 = "demo", loop = false) {
+    const effect = soundById.get(id);
+    const at = performance.now(), epoch = this.epoch, generation = this.scopes.get(scope2) || 0;
+    const eligible = this.eligible() && this.sceneEligible(scope2) && this.context?.state === "running" && (!this.paused || scope2 === "ui");
+    if (!this.admission.admit(effect, at, key2, !!eligible)) return;
+    if (!loop) {
+      const queueKey = scope2 + "\0" + id, queued = this.queued.get(queueKey);
+      if (queued) {
+        queued.count++;
+        this.drain();
+        return;
+      }
+      const cue = { id, scope: scope2, count: 1 };
+      this.queued.set(queueKey, cue);
+      this.syncDiagnostics();
+      const buffer2 = await this.buffer(id);
+      if (this.queued.get(queueKey) !== cue) return;
+      if (!buffer2) {
+        this.queued.delete(queueKey);
+        this.syncDiagnostics();
+        return;
+      }
+      cue.buffer = buffer2;
+      this.drain();
       return;
     }
-    this.root.hidden = false;
-    this.root.dataset.active = "true";
-    this.root.dataset.phase = s.phase;
-    this.root.dataset.flightId = String(s.id);
-    this.root.dataset.tactic = s.plan.tactic;
-    this.root.dataset.elapsed = String(Math.floor(s.elapsed));
-    this.root.dataset.arrival = s.arrival;
-    const pilot = personality(s.plan.tactic), title2 = `${s.plan.source === "rehearsal" ? "Test flight" : "Flight"} ${s.plan.text.toUpperCase()}-${s.plan.ordinal} \xB7 ${s.plan.loops} holding pattern${s.plan.loops === 1 ? "" : "s"}`;
-    if (this.label.textContent !== title2) this.label.textContent = title2;
-    const name = s.plan.actors[0].emoji + " " + s.plan.actors[0].name + " \xB7 " + pilot.name;
-    if (this.pilot.textContent !== name) this.pilot.textContent = name;
-    const hold = officeEstate.moving ? "Airspace frozen while Facilities moves the rooms." : "Proceedings held until landing.";
-    if (this.hold.textContent !== hold) this.hold.textContent = hold;
-    if (this.phases.dataset.phase !== s.phase) {
-      this.phases.dataset.phase = s.phase;
-      this.phases.replaceChildren(...["folding", "cruise", "holding", "landing"].map((phase, i) => {
-        const step = node("span", ["Folding", "Flying", "Holding", "Landing"][i]);
-        if (phase === s.phase) step.setAttribute("aria-current", "step");
-        return step;
-      }));
+    const buffer = await this.buffer(id);
+    if (!buffer || epoch !== this.epoch || generation !== (this.scopes.get(scope2) || 0) || !this.eligible() || !this.sceneEligible(scope2) || this.paused || this.context?.state !== "running" || this.loops.get(scope2) !== id) return;
+    for (const voice of [...this.voices]) if (voice.loop && voice.scope === scope2) this.stopVoice(voice);
+    const loops = [...this.voices].filter((v) => v.loop);
+    if (loops.length >= audioPolicy.maxLoops) this.stopVoice(loops[0]);
+    this.startVoice(id, scope2, buffer, true, this.context.currentTime);
+  }
+  drain() {
+    clearTimeout(this.drainTimer);
+    this.drainTimer = void 0;
+    if (!this.eligible() || this.context?.state !== "running") return;
+    const now = this.context.currentTime;
+    let next = Infinity;
+    for (const [key2, cue] of [...this.queued]) {
+      if ([...this.voices].filter((voice) => !voice.loop).length >= audioPolicy.maxVoices - audioPolicy.maxLoops) break;
+      if (!cue.buffer || this.paused && cue.scope !== "ui") continue;
+      const when = Math.max(now, (this.lastStart.get(cue.id) ?? -Infinity) + audioPolicy.retriggerGapMs / 1e3);
+      if (when > now + 0.02) {
+        next = Math.min(next, when);
+        continue;
+      }
+      this.queued.delete(key2);
+      if (--cue.count) this.queued.set(key2, cue);
+      this.lastStart.set(cue.id, when);
+      this.startVoice(cue.id, cue.scope, cue.buffer, false, when);
+      if (cue.count) next = Math.min(next, when + audioPolicy.retriggerGapMs / 1e3);
     }
-    const status = (officeEstate.moving ? "Airspace frozen while Facilities moves the rooms. " : pilot.name + ". ") + s.announcement + (s.plan.overflow ? " Additional circular activity exceeds the circular-activity budget." : "");
-    if (status !== this.lastStatus) {
-      this.status.textContent = status;
-      this.lastStatus = status;
+    if (Number.isFinite(next) && [...this.voices].filter((voice) => !voice.loop).length < audioPolicy.maxVoices - audioPolicy.maxLoops) this.drainTimer = setTimeout(() => this.drain(), Math.max(1, (next - now - 0.02) * 1e3));
+    this.syncDiagnostics();
+  }
+  startVoice(id, scope2, buffer, loop, when) {
+    const effect = soundById.get(id);
+    let started;
+    try {
+      const source = this.context.createBufferSource(), gain = this.context.createGain(), mix = this.scopeMix.get(scope2), panner = this.context.createStereoPanner?.();
+      source.buffer = buffer;
+      source.loop = loop;
+      gain.gain.value = effect.gain * (mix?.level ?? 1);
+      source.connect(gain);
+      if (panner) {
+        panner.pan.value = mix?.pan ?? 0;
+        gain.connect(panner);
+        panner.connect(this.mix);
+      } else gain.connect(this.mix);
+      const voice = { source, gain, panner, loop, id, scope: scope2 };
+      started = voice;
+      this.voices.add(voice);
+      source.onended = () => {
+        source.disconnect();
+        gain.disconnect();
+        panner?.disconnect();
+        this.voices.delete(voice);
+        document.dispatchEvent(new CustomEvent("sound-ended", { detail: { id, scope: scope2, loop, interrupted: false } }));
+        this.drain();
+        this.syncDiagnostics();
+      };
+      source.start(when);
+      this.syncDiagnostics();
+      document.dispatchEvent(new CustomEvent("sound-played", { detail: { id, scope: scope2, loop, when } }));
+    } catch {
+      if (started) this.stopVoice(started);
     }
-    const destination = rooms.find((r) => r.id === s.destination), arrival = rooms.find((r) => r.id === s.arrival), address = officeEstate.current.placements.find((p) => p.room === s.destination).address;
-    const route = `Publication \u2192 ${s.phase} \u2192 ${destination.short} (${address})${s.arrival !== s.destination ? " \xB7 Crosswind diversion: " + arrival.short + " \u2192 ground courier" : ""}`;
-    if (this.map.textContent !== route) this.map.textContent = route;
-    if (this.destination.value !== s.destination) this.destination.value = s.destination;
-    this.destination.setAttribute("aria-disabled", String(s.phase === "landing" || officeEstate.moving));
-    for (const [i, b] of this.fans.entries()) {
-      const direction = s.fans[i] === 0 ? "straight" : s.fans[i] < 0 ? "left" : "right";
-      b.textContent = `${i + 1} ${s.fans[i] === 0 ? "\u2191" : s.fans[i] < 0 ? "\u2190" : "\u2192"}`;
-      b.setAttribute("aria-label", `Turn fan ${i + 1}, currently ${direction}`);
-      b.title = `Fan ${i + 1}: ${direction}`;
-      b.dataset.direction = direction;
-      b.setAttribute("aria-disabled", String(s.phase === "landing" || officeEstate.moving));
+  }
+  loop(id, scope2) {
+    if (this.loops.get(scope2) === id) return;
+    for (const voice of [...this.voices]) if (voice.loop && voice.scope === scope2) this.stopVoice(voice);
+    if (id) this.loops.set(scope2, id);
+    else this.loops.delete(scope2);
+    this.refreshLoops();
+  }
+  refreshLoops() {
+    if (!this.eligible() || this.paused || this.context?.state !== "running") return;
+    for (const [scope2, id] of [...this.loops].filter(([scope3]) => this.sceneEligible(scope3)).slice(-audioPolicy.maxLoops)) {
+      if (this.loopStarting.has(scope2) || [...this.voices].some((v) => v.loop && v.id === id && v.scope === scope2)) continue;
+      const epoch = this.epoch;
+      this.loopStarting.add(scope2);
+      void this.play(id, void 0, scope2, true).finally(() => {
+        this.loopStarting.delete(scope2);
+        if (epoch !== this.epoch || this.loops.get(scope2) !== id) this.refreshLoops();
+      });
     }
-    this.land.setAttribute("aria-disabled", String(s.phase === "landing" || officeEstate.moving));
+  }
+  mixScope(scope2, level, pan = 0) {
+    const mix = { level: Math.max(0, Math.min(1, level)), pan: Math.max(-1, Math.min(1, pan)) };
+    this.scopeMix.set(scope2, mix);
+    for (const v of this.voices) if (v.scope === scope2) {
+      v.gain.gain.setValueAtTime(soundById.get(v.id).gain * mix.level, this.context.currentTime);
+      v.panner?.pan.setValueAtTime(mix.pan, this.context.currentTime);
+    }
+  }
+  finishScope(scope2) {
+    this.loop(void 0, scope2);
+  }
+  stopScope(scope2) {
+    this.scopes.set(scope2, (this.scopes.get(scope2) || 0) + 1);
+    this.loops.delete(scope2);
+    for (const [key2, cue] of this.queued) if (cue.scope === scope2) this.queued.delete(key2);
+    for (const voice of [...this.voices]) if (voice.scope === scope2) this.stopVoice(voice);
+    this.drain();
+  }
+  stopVoice(voice) {
+    voice.source.onended = null;
+    try {
+      voice.source.stop();
+    } catch {
+    }
+    voice.source.disconnect();
+    voice.gain.disconnect();
+    voice.panner?.disconnect();
+    this.voices.delete(voice);
+    document.dispatchEvent(new CustomEvent("sound-ended", { detail: { id: voice.id, scope: voice.scope, loop: voice.loop, interrupted: true } }));
+    this.syncDiagnostics();
+  }
+  stopAll() {
+    clearTimeout(this.drainTimer);
+    this.drainTimer = void 0;
+    this.queued.clear();
+    this.lastStart.clear();
+    for (const voice of [...this.voices]) this.stopVoice(voice);
+    this.syncDiagnostics();
+  }
+  setPaused(value) {
+    if (this.paused === value) return;
+    this.paused = value;
+    this.epoch++;
+    this.stopAll();
+    if (!value) this.refreshLoops();
+  }
+  stop() {
+    this.epoch++;
+    this.stopAll();
+    this.loops.clear();
+  }
+  begin() {
+    this.stop();
+    this.scopes.clear();
+    this.admission.reset();
+    this.paused = false;
+  }
+  setEnabled(enabled) {
+    this.preference.enabled = enabled;
+    this.applyPreference();
+    if (enabled) void this.unlock();
+  }
+  applyPreference(save = true) {
+    if (save) try {
+      localStorage.setItem(soundPreferenceKey, JSON.stringify(this.preference));
+    } catch {
+    }
+    if (this.master && this.context) this.master.gain.setValueAtTime(this.preference.volume, this.context.currentTime);
+    if (!this.preference.enabled || !this.preference.volume) {
+      this.epoch++;
+      this.stopAll();
+      void this.context?.suspend().catch(() => {
+      });
+    } else if (this.context && this.eligible()) void this.context.resume().then(() => {
+      this.drain();
+      this.refreshLoops();
+    }).catch(() => {
+    });
+    this.sync();
+  }
+  controls() {
+    const createButton = (host) => {
+      const button2 = document.createElement("button");
+      button2.type = "button";
+      button2.className = "sound-toggle";
+      button2.dataset.soundToggle = "";
+      button2.addEventListener("click", () => this.setEnabled(!this.preference.enabled));
+      host.append(button2);
+    };
+    const nav = document.querySelector(".demo-departments") || document.querySelector('[aria-label="Demo departments"]') || document.querySelector(".demo-workspace");
+    if (nav) createButton(nav);
+    for (const host of [document.querySelector(".watch-transport"), document.querySelector(".office-toolbar")]) if (host) createButton(host);
+    const settings = document.getElementById("watch-settings");
+    if (settings) {
+      const label = document.createElement("label");
+      label.className = "sound-volume";
+      label.textContent = "Sound volume ";
+      const input = document.createElement("input");
+      input.type = "range";
+      input.min = "0";
+      input.max = "100";
+      input.value = String(this.preference.volume * 100);
+      input.dataset.soundVolume = "";
+      input.addEventListener("input", () => {
+        this.preference.volume = Number(input.value) / 100;
+        this.applyPreference();
+      });
+      label.append(input);
+      settings.append(label);
+    }
+    const old = document.getElementById("office-sound");
+    if (old) old.addEventListener("change", () => this.setEnabled(old.checked));
+  }
+  sync() {
+    for (const button2 of document.querySelectorAll("[data-sound-toggle]")) {
+      if (button2.dataset.enabled !== String(this.preference.enabled)) {
+        button2.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4V4Z"/>' + (this.preference.enabled ? '<path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>' : '<path d="m16 9 6 6m0-6-6 6"/>') + "</svg>";
+      }
+      button2.setAttribute("aria-label", this.preference.enabled ? "Mute sound" : "Unmute sound");
+      button2.title = this.preference.enabled ? this.unavailable ? "Sound unavailable in this browser. Mute sound." : this.context?.state === "running" ? "Mute sound" : "Sound on \xB7 starts with your next interaction" : "Unmute sound";
+      button2.dataset.enabled = String(this.preference.enabled);
+    }
+    const old = document.getElementById("office-sound");
+    if (old) old.checked = this.preference.enabled;
+    for (const input of document.querySelectorAll("[data-sound-volume]")) input.value = String(this.preference.volume * 100);
+    this.syncDiagnostics();
+  }
+  syncDiagnostics() {
+    document.documentElement.dataset.soundState = this.disposed ? "closed" : !this.preference.enabled ? "muted" : this.unavailable ? "unavailable" : this.context?.state === "running" ? "running" : "waiting";
+    document.documentElement.dataset.soundVoices = String(this.voices.size);
+    document.documentElement.dataset.soundQueued = String([...this.queued.values()].reduce((count, cue) => count + cue.count, 0));
+  }
+  dispose() {
+    this.disposed = true;
+    this.cancelDownloads();
+    this.epoch++;
+    this.stopAll();
+    this.loops.clear();
+    this.buffers.clear();
+    this.bytes = 0;
+    for (const remove of this.listeners) remove();
+    this.listeners = [];
+    void this.context?.close().catch(() => {
+    });
+    this.sync();
   }
 };
-
-// web/scoring-language.ts
-var integer = (value) => ({ constant: String(value) });
-var field = (variable) => ({ variable });
-var operation = (op, ...args) => ({ op, args });
-var lookup = (table, key2) => ({ lookup: table, key: key2 });
-var sum = (...args) => operation("add", ...args);
-var product = (...args) => operation("multiply", ...args);
-var clamp = (value, low, high) => operation("min", high, operation("max", low, value));
-var arities = { add: [1, 100], subtract: [2, 2], multiply: [1, 100], floorDivide: [2, 2], ceilDivide: [2, 2], min: [2, 100], max: [2, 100], mod: [2, 2], equal: [2, 2], atLeast: [2, 2], digits: [1, 1], digitSum: [1, 1], trailingZeroes: [1, 1], palindrome: [1, 1], identicalDigits: [1, 1], powerOfTen: [1, 1] };
-function validateExpression(e, tables) {
-  if ("constant" in e) {
-    if (!/^-?\d+$/.test(e.constant)) throw Error("Non-integer scoring constant");
-    return;
-  }
-  if ("variable" in e) {
-    if (!/^[a-zA-Z][a-zA-Z0-9]*$/.test(e.variable)) throw Error("Invalid scoring variable");
-    return;
-  }
-  if ("lookup" in e) {
-    if (!tables[e.lookup] || !e.key) throw Error("Missing scoring table");
-    return;
-  }
-  const arity = arities[e.op];
-  if (!arity || e.args.length < arity[0] || e.args.length > arity[1]) throw Error("Undocumented scoring operator");
-  for (const arg of e.args) validateExpression(arg, tables);
+function initializeSound() {
+  const host = window;
+  return host[audioSymbol] ??= new DemoSound();
 }
-function evaluate(e, facts, tables = {}) {
-  if ("constant" in e) return BigInt(e.constant);
-  if ("variable" in e) {
-    if (facts[e.variable] === void 0) throw Error("Missing scoring fact: " + e.variable);
-    return BigInt(facts[e.variable]);
-  }
-  if ("lookup" in e) {
-    const value = tables[e.lookup]?.[String(facts[e.key])];
-    if (value === void 0) throw Error("Unknown scoring table entry");
-    return BigInt(value);
-  }
-  const a = e.args.map((arg) => evaluate(arg, facts, tables)), [x, y] = a, s = x.toString();
-  switch (e.op) {
-    case "add":
-      return a.reduce((n, v) => n + v, 0n);
-    case "subtract":
-      return x - y;
-    case "multiply":
-      return a.reduce((n, v) => n * v, 1n);
-    case "floorDivide":
-      if (x < 0n || y <= 0n) throw Error("Invalid floor division");
-      return x / y;
-    case "ceilDivide":
-      if (x < 0n || y <= 0n) throw Error("Invalid ceiling division");
-      return (x + y - 1n) / y;
-    case "min":
-      return a.reduce((n, v) => v < n ? v : n);
-    case "max":
-      return a.reduce((n, v) => v > n ? v : n);
-    case "mod":
-      if (y <= 0n) throw Error("Invalid modulus");
-      return x % y;
-    case "equal":
-      return x === y ? 1n : 0n;
-    case "atLeast":
-      return x >= y ? 1n : 0n;
-    case "digits":
-      return BigInt(s.length);
-    case "digitSum":
-      return [...s].reduce((n, d) => n + BigInt(d), 0n);
-    case "trailingZeroes":
-      return BigInt(s.length - s.replace(/0+$/, "").length);
-    case "palindrome":
-      return s.length > 1 && s === [...s].reverse().join("") ? 1n : 0n;
-    case "identicalDigits":
-      return s.length > 1 && /^(\d)\1+$/.test(s) ? 1n : 0n;
-    case "powerOfTen":
-      return /^10+$/.test(s) ? BigInt(s.length - 1) : 0n;
-  }
-}
-function describe(e, number2 = String) {
-  if ("constant" in e) return number2(BigInt(e.constant));
-  if ("variable" in e) return e.variable.replace(/[A-Z]/g, (c) => " " + c.toLowerCase());
-  if ("lookup" in e) return e.lookup + " for " + e.key;
-  const a = e.args.map((arg) => describe(arg, number2));
-  const infix = { add: " + ", subtract: " \u2212 ", multiply: " \xD7 ", equal: " = ", atLeast: " \u2265 ", mod: " mod " };
-  if (infix[e.op]) return "(" + a.join(infix[e.op]) + ")";
-  if (e.op === "floorDivide" || e.op === "ceilDivide") return (e.op === "floorDivide" ? "floor" : "ceil") + "(" + a.join(" \xF7 ") + ")";
-  return e.op.replace(/[A-Z]/g, (c) => " " + c.toLowerCase()) + "(" + a.join(", ") + ")";
-}
-
-// web/office-race-policy.ts
-var racePolicy = { version: "chair-grand-prix-v1", firstAppointments: 24, appointmentIntervals: [36, 42, 48, 54, 60], recentAppointments: 12, entrants: 3, assemblyMs: 3e3, startMs: 5e3, routeLockMs: 8e3, handoffLockMs: 12e3, podiumMs: 3e3, maxMs: 3e4 };
-function raceHash(value) {
-  let hash3 = 2166136261;
-  for (const c of value) hash3 = Math.imul(hash3 ^ c.charCodeAt(0), 16777619) >>> 0;
-  return hash3;
-}
-function raceInterval(mandate, sequence) {
-  return BigInt(racePolicy.appointmentIntervals[raceHash(`${racePolicy.version}|${mandate}|${sequence}`) % racePolicy.appointmentIntervals.length]);
-}
-
-// web/scoring-rules.ts
-var scoringVersion = "enterprise-v2";
-var rates = (category, scope2, items) => items.map(([id, title2, rate, eligibility, cap]) => ({ id, title: title2, category, scope: scope2, formula: product(integer(rate), field("quantity")), eligibility: eligibility || "Each actual completed occurrence, once per unique receipt.", ...cap === void 0 ? {} : { cap } }));
-var rarityTables = { salary: { Common: "100", Uncommon: "250", Rare: "1000", Legendary: "10000", Mythic: "100000" }, rarity: { Common: "1", Uncommon: "2", Rare: "5", Legendary: "10", Mythic: "25" }, entrance: { Common: "0", Uncommon: "0", Rare: "0", Legendary: "250000", Mythic: "2500000" } };
-var boostSchedule = [{ every: "5000", factor: 10, cycles: 1 }, { every: "1000", factor: 5, cycles: 4 }, { every: "500", factor: 3, cycles: 10 }, { every: "250", factor: 2, cycles: 20 }];
-var scoringPolicy = { recentReceipts: 100, companionIdentities: 3200, reorganizationEvery: "100", initialWarrants: "1", graceMs: 3e3, chaseMs: 15e3, fullRecoveryThroughMs: 4e3, minimumRecoveryFromMs: 14e3, heistLimit: 3, flightPersonalities: 13, partitionStyles: 12, departments: 8, loyaltyEvery: "10" };
-var financialRules = {
-  budget: operation("floorDivide", product(field("openingScore"), integer(800)), integer(1e4)),
-  stolen: operation("floorDivide", product(field("budget"), clamp(operation("subtract", field("elapsedMs"), integer(scoringPolicy.graceMs)), integer(0), integer(scoringPolicy.chaseMs - scoringPolicy.graceMs))), integer(scoringPolicy.chaseMs - scoringPolicy.graceMs)),
-  recoveryBasisPoints: clamp(operation("subtract", integer(1e4), operation("floorDivide", product(integer(9), operation("max", integer(0), operation("subtract", field("elapsedMs"), integer(scoringPolicy.fullRecoveryThroughMs)))), integer(10))), integer(1e3), integer(1e4)),
-  recovery: operation("min", field("stolen"), operation("ceilDivide", product(field("stolen"), field("recoveryBasisPoints")), integer(1e4)))
-};
-var meritRules = [
-  ...rates("Procedural work", "cycle", [
-    ["runtime", "Runtime readiness confirmed", 2],
-    ["ownership", "Execution ownership confirmed", 2],
-    ["mandate", "Mandate accepted", 5],
-    ["bounds", "Bounds validated", 2],
-    ["boundDigit", "Canonical bound digit validated", 1],
-    ["cacheLookup", "Cache lookup", 2],
-    ["cacheDisposition", "Cache hit, miss or bypass established", 3],
-    ["priorExam", "Prior-work authority examination", 5],
-    ["priorReuse", "Prior-work reuse authorized", 10],
-    ["window", "New extended window admitted", 5],
-    ["hrPlanning", "Headcount Planning approval", 5],
-    ["hrRecruitment", "Recruitment approval", 5],
-    ["hrIdentity", "Identity approval", 5],
-    ["hrOffer", "Offer approval", 5],
-    ["hrInduction", "Induction approval", 5],
-    ["hrProbation", "Probation approval", 5],
-    ["hrAudit", "Independent personnel audit", 5],
-    ["ballot", "Continuation ballot", 1],
-    ["continuation", "Continuation certified", 2],
-    ["context", "Fizz, Buzz or numeral context appointed", 2],
-    ["visitor", "Shared visitor convened", 2],
-    ["classification", "Classification vote", 2],
-    ["witness", "Arithmetic witness", 3],
-    ["printer", "Printer consultation, including correct refusal", 2],
-    ["premises", "Request-owned premises allocation", 2],
-    ["vacancy", "Initial vacancy inspection", 2],
-    ["hiddenGlyph", "Hidden character identified", 1],
-    ["evictionDecision", "Eviction decision, including not required", 3],
-    ["evictedGlyph", "Hidden character removed", 1],
-    ["reinspection", "Vacancy reinspection", 3],
-    ["lease", "Single-use lease", 3],
-    ["premisesAudit", "Independent premises audit", 5],
-    ["vacancyCertificate", "Vacancy certificate filed", 3],
-    ["transaction", "Transaction opened", 3],
-    ["requisition", "Product requisition", 4],
-    ["allocation", "Position-specific glyph allocated", 1],
-    ["delivery", "Product delivered", 3],
-    ["acceptedGlyph", "Glyph accepted", 4],
-    ["placedGlyph", "Accepted glyph placed", 1],
-    ["assembly", "Completed word assembly certified", 8],
-    ["numeral", "Numeral conversion", 3],
-    ["digit", "Decimal digit placed", 1],
-    ["fragment", "Output fragment staged", 2],
-    ["notary", "Independent arithmetic or lexical notarization", 8],
-    ["payload", "Complete payload published", 10],
-    ["audit", "Audit record appended", 8],
-    ["enqueue", "Queue entry created", 2],
-    ["acknowledge", "Consumer acknowledgement", 3],
-    ["commit", "Transaction committed", 5],
-    ["release", "Occupancy released", 2],
-    ["cleanup", "Staging cleanup", 2],
-    ["successionPetition", "Succession petition", 1],
-    ["successor", "Successor certified", 2],
-    ["advance", "Ordinal advanced", 1],
-    ["complete", "Mandate completion recorded", 10],
-    ["rejection", "Certified rejection", 3, "First certified rejection per logical operation; retries do not pay again."],
-    ["rollback", "Certified rollback", 4, "Once per rejected logical operation. Errors themselves earn nothing."]
-  ]),
-  ...rates("Publication", "cycle", [["line", "New output line", 5], ["character", "Visible output character", 1], ["separator", "Line separator", 1], ["fizz", "Fizz classification", 10, "Exclusive of Buzz and FizzBuzz."], ["buzz", "Buzz classification", 15, "Exclusive of Fizz and FizzBuzz."], ["fizzbuzz", "FizzBuzz classification", 50, "Exclusive of Fizz and Buzz."]]),
-  ...[
-    ["digitSum", "Decimal digit sum", operation("digitSum", field("ordinal"))],
-    ["zeroes", "Trailing decimal zeroes", product(integer(25), operation("trailingZeroes", field("ordinal")))],
-    ["palindrome", "Multi-digit palindrome", product(integer(100), operation("digits", field("ordinal")), operation("palindrome", field("ordinal")))],
-    ["identical", "Multi-digit identical digits", product(integer(150), operation("digits", field("ordinal")), operation("identicalDigits", field("ordinal")))],
-    ["powerTen", "Exact power of ten", product(integer(100), operation("powerOfTen", field("ordinal")))]
-  ].map(([id, title2, formula]) => ({ id, title: title2, formula, category: "Numerical distinctions", scope: "cycle", eligibility: "Once per newly disclosed ordinal. Qualifying numerical distinctions stack." })),
-  { id: "appointment", title: "Companion salary and supplements", category: "Companions", scope: "cycle", formula: sum(product(lookup("rarity", "rarity"), sum(lookup("salary", "rarity"), product(integer(250), field("paired")), product(integer(500), field("loyalty")))), product(integer(1e3), field("first"))), eligibility: "Every genuine appointment, including repeats. Pair supplement once per appointment; loyalty every tenth appointment of the identity; first identity once per run." },
-  { id: "entrance", title: "Legendary or Mythic entrance grant", category: "Companions", scope: "flat", formula: lookup("entrance", "rarity"), eligibility: "Every genuine appointment, including repeats. Never multiplied." },
-  ...rates("Extraordinary operations", "incident", [
-    ["raceCharter", "Grand Prix charter registered", 100],
-    ["raceEntrant", "Actual racer registered", 50, "Two or three actually appointed companions; no extra salary.", 3],
-    ["raceInspection", "Caster inspection completed", 25, void 0, 3],
-    ["raceStart", "Race started", 200],
-    ["raceLeg", "Racing leg completed", 100, "Three actual legs per racer.", 9],
-    ["raceHandoff", "Departmental handoff completed", 150, "Two actual handoffs per racer.", 6],
-    ["raceSignature", "Signature racing maneuver", 200, void 0, 3],
-    ["raceRoute", "Effective route instruction used", 150, "One non-default visitor instruction actually completed."],
-    ["raceExchange", "Effective handoff instruction used", 150, "One non-default visitor exchange actually completed."],
-    ["raceFinish", "Racer crossed the finish", 300, void 0, 3],
-    ["racePodium", "Podium certified", 500],
-    ["raceResults", "Results filed", 250],
-    ["raceCompletion", "Heat completed", 1e3],
-    ["raceClean", "Clean stewardship", 250, "Both effective instructions improved the supported racer\u2019s default execution."],
-    ["raceWinner", "Supported racer won", 500, "Support locks at the start; default support goes to the host."],
-    ["flightManifest", "Flight manifest registered", 100],
-    ["flightCrew", "Actual crew boarded", 50, "Actual crew only; no companion appointment awarded.", 3],
-    ["flightFold", "Aircraft folded", 200],
-    ["flightDeparture", "Departure completed", 300],
-    ["flightCheckpoint", "Fan checkpoint passed", 100, void 0, 3],
-    ["flightLoop", "Authorized holding loop completed", 150, void 0, 3],
-    ["flightPersonality", "Signature personality maneuver completed", 300],
-    ["flightApproach", "Final approach", 200],
-    ["flightLanding", "Landing completed", 1e3],
-    ["flightFinding", "Delivery finding recorded", 500],
-    ["flightDelivery", "Successful direct, courier or expedited delivery", 500],
-    ["flightFan", "Final effective non-default fan policy", 100, "Once per fan; repeated adjustment does not repay.", 3],
-    ["flightDestination", "Non-default destination actually served", 200],
-    ["flightFirstPilot", "First completed flight by this personality", 500, "Once per personality per run."],
-    ["flightResume", "Flight continued after reorganization", 500, "Once per flight, after actual progress resumes."],
-    ["heistCase", "Heist case registered", 100],
-    ["heistSuspect", "Actual suspect registered", 50, void 0, 3],
-    ["heistTactic", "Signature tactic identified", 300, "Once at identification; waiting for escape earns nothing."],
-    ["heistFootprints", "Footprints inspected", 200, "Once per case."],
-    ["heistAlibi", "Distinct innocent alibi", 100, void 0, 2],
-    ["heistCatch", "Successful player interception or amnesty", 1e3, "No award for automatic return, skip, disable or cancellation."],
-    ["heistReturn", "Stamp returned", 500],
-    ["heistReport", "Case report filed", 250],
-    ["heistResume", "Heist continued after reorganization", 500, "Once per case, after actual progress resumes."]
-  ]),
-  ...rates("Extraordinary operations", "flat", [
-    ["moveCharter", "Reorganization charter", 100],
-    ["movePack", "Room packed", 25, void 0, 8],
-    ["moveRoom", "Room moved", 50, void 0, 8],
-    ["moveUnpack", "Room unpacked", 25, void 0, 8],
-    ["moveAddress", "Room address rebound", 10, void 0, 8],
-    ["movePartition", "Room partition certified", 25, void 0, 8],
-    ["moveRoute", "Directed route validated", 1, void 0, 56],
-    ["moveAmenity", "Ninth amenity accommodated", 100],
-    ["moveMinutes", "Reorganization minutes filed", 100],
-    ["moveResume", "Interrupted work advanced afterward", 250]
-  ]),
-  ...rates("Office literacy", "flat", [
-    ["biography", "Appointed companion biography inspected", 25, "First inspection of each actually appointed identity in this run."],
-    ["evidence", "Procedural evidence kind inspected", 5, "First inspection of each kind of actual evidence in this run."],
-    ["department", "Department inspected", 10, "First inspection of each department in this run."],
-    ["curiosity", "Authored curiosity response inspected", 20, "First inspection of each authored response in this run."]
-  ]),
-  ...rates("Achievements", "flat", [
-    ["bingo", "Bureaucratic Bingo", 500, "Every fresh set of numeral, Fizz, Buzz and FizzBuzz; collection resets after award."],
-    ["century", "Century of Consequences", 1e4, "Every 100 newly disclosed lines."],
-    ["committee", "Appointment Committee", 2500, "Every ten appointments, including repeats."],
-    ["airline", "Paper Airline", 25e3, "Every five successful natural flights."],
-    ["affairs", "Internal Affairs", 15e3, "Three player-resolved natural heists, once per run."],
-    ["spectrum", "Full Spectrum of Improbability", 1e5, "All five rarities appointed, once per run."],
-    ["census", "Personality Census", 25e4, "All thirteen pilot personalities completed, once per run."],
-    ["partitions", "Partition Connoisseur", 25e3, "All twelve styles installed through scored reorganizations, once per run."],
-    ["departments", "Departmental Completionist", 2e3, "All eight departments inspected, once per run."]
-  ]),
-  { id: "magnitude", title: "Orders of Magnitude", category: "Achievements", scope: "flat", formula: product(integer(1e3), field("threshold")), eligibility: "Once at each completed-line count 10, 100, 1,000 and subsequent powers of ten." },
-  { id: "dividend", title: "Completion dividend", category: "Completion dividend", scope: "flat", formula: sum(integer(5e3), product(integer(100), field("completed")), operation("floorDivide", field("netScore"), integer(10))), eligibility: "Once after a positive-length mandate finishes and its incidents settle. Uses net score before this dividend; abandoned runs do not qualify." }
-];
-var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
-var badgeRules = [
-  { id: "raceLicense", title: "Licensed to Sit", counter: "races", target: "1", repeat: false, description: "Complete a natural Grand Prix heat." },
-  { id: "raceLaurel", title: "No Standing Ovation", counter: "races", target: "5", repeat: false, description: "Complete five natural Grand Prix heats." },
-  { id: "raceUnderdog", title: "Against Bureaucratic Odds", counter: "raceUnderdogs", target: "1", repeat: false, description: "Support a Common winner against a Legendary or Mythic entrant." },
-  { id: "raceMove", title: "Reclassified While Rolling", counter: "raceMoves", target: "1", repeat: false, description: "Finish a heat that resumed after an office reorganization." },
-  { id: "bingo", title: "Bureaucratic Bingo", counter: "bingo", target: "1", repeat: true, award: "bingo", description: "Complete a fresh set of numeral, Fizz, Buzz and FizzBuzz." },
-  { id: "century", title: "Century of Consequences", counter: "lines", target: "100", repeat: true, award: "century", description: "Disclose a century of output lines." },
-  { id: "committee", title: "Appointment Committee", counter: "appointments", target: "10", repeat: true, award: "committee", description: "Appoint ten companions. Repeats count." },
-  { id: "airline", title: "Paper Airline", counter: "flights", target: "5", repeat: true, award: "airline", description: "Complete five successful natural flights." },
-  { id: "affairs", title: "Internal Affairs", counter: "heists", target: "3", repeat: false, award: "affairs", description: "Resolve three natural heists by interception or amnesty." },
-  { id: "spectrum", title: "Full Spectrum of Improbability", counter: "rarities", target: "5", repeat: false, award: "spectrum", description: "Appoint all five rarities." },
-  { id: "census", title: "Personality Census", counter: "pilots", target: String(scoringPolicy.flightPersonalities), repeat: false, award: "census", description: "Complete flights with every pilot personality, including the acting clerk." },
-  { id: "partitions", title: "Partition Connoisseur", counter: "partitions", target: String(scoringPolicy.partitionStyles), repeat: false, award: "partitions", description: "Install every partition style through scored moves." },
-  { id: "departments", title: "Departmental Completionist", counter: "departments", target: String(scoringPolicy.departments), repeat: false, award: "departments", description: "Inspect every department." },
-  { id: "magnitude", title: "Orders of Magnitude", counter: "magnitude", target: "1", repeat: true, description: "Cross a power-of-ten completed-line milestone; award is 1,000 times the threshold." },
-  { id: "untouched", title: "Not One Point", counter: "untouched", target: "1", repeat: false, description: "Stop a heist with a positive budget before its first debit. Recognition only." },
-  { id: "reappropriation", title: "Reappropriation", counter: "reappropriation", target: "1", repeat: false, description: "Recover stolen points. Recognition only." },
-  { id: "authority", title: "Temporary Executive Powers", counter: "boosted", target: "1", repeat: false, description: "Complete a boosted cycle. Recognition only." },
-  { id: "ratified", title: "Ratified at Last", counter: "completed", target: "1", repeat: false, description: "Earn a completion dividend. Recognition only." },
-  { id: "legendary", title: "Legendary Appointment", counter: "legendary", target: "1", repeat: false, description: "Receive a Legendary appointment. Recognition only." },
-  { id: "mythic", title: "Mythic Appointment", counter: "mythic", target: "1", repeat: false, description: "Receive a Mythic appointment. Recognition only." }
-];
-var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, financial: financialRules, rules: meritRules, badges: badgeRules };
-function validateRules() {
-  if (ruleById.size !== meritRules.length || new Set(badgeRules.map((b) => b.id)).size !== badgeRules.length) throw Error("Duplicate rule or badge");
-  for (const rule of meritRules) {
-    validateExpression(rule.formula, rarityTables);
-    if (!rule.eligibility || !rule.title || rule.cap !== void 0 && rule.cap < 1) throw Error("Incomplete rule");
-  }
-  for (const formula of Object.values(financialRules)) validateExpression(formula, rarityTables);
-  for (const badge of badgeRules) if (badge.award && !ruleById.has(badge.award) || BigInt(badge.target) < 1n) throw Error("Invalid badge criterion");
-  for (const boost of boostSchedule) if (boost.cycles < 1 || boost.cycles >= Number(boost.every) || boost.factor <= 1) throw Error("Unbounded boost");
-}
-validateRules();
-function manifestIdentity() {
-  let hash3 = 2166136261;
-  for (const c of JSON.stringify(rulesManifest)) hash3 = Math.imul(hash3 ^ c.charCodeAt(0), 16777619) >>> 0;
-  return hash3.toString(16).padStart(8, "0");
-}
-var rulesIdentity = manifestIdentity();
-var guidePath = `scoring/${scoringVersion}/${rulesIdentity}/`;
-
-// web/office-heist-model.ts
-var heistChaseMs = scoringPolicy.chaseMs;
-var heistReturnMs = 3e3;
-var destinations = ["reception", "personnel", "procurement", "premises", "memory", "publication", "executive"];
-function heistEligible(ordinal) {
-  return /^[1-9][0-9]+$/.test(ordinal) && ordinal === Array.from(ordinal).reverse().join("");
-}
-function heistTactic(emoji) {
-  return emoji.includes("\u{1F40C}") ? "snail" : emoji.includes("\u{1F47B}") ? "ghost" : emoji.includes("\u{1F419}") ? "octopus" : "runner";
-}
-function seed(text2) {
-  let value = 2166136261;
-  for (const character of text2) value = Math.imul(value ^ character.charCodeAt(0), 16777619) >>> 0;
-  return value;
-}
-function planHeist(mandate, ordinal, authority, companions2, source = "encounter") {
-  if (!/^[1-9][0-9]*$/.test(mandate) || !heistEligible(ordinal) || !authority || companions2.length < 1) throw new Error("The heist requires a positive mandate, a multi-digit palindrome and a named accomplice.");
-  const unique = [...new Map(companions2.map((c) => [c.id, c])).values()].slice(0, 3);
-  if (unique.some((c) => !c.id || !c.name || !c.emoji)) throw new Error("Anonymous suspects must first report to Personnel.");
-  const actors = Object.freeze(unique.map((c) => Object.freeze({ ...c, tactic: heistTactic(c.emoji) })));
-  const key2 = ["stamp-heist-v1", source, mandate, ordinal, authority, ...actors.map((a) => a.id)].join("|");
-  let random2 = seed(key2);
-  const pool = [...destinations];
-  for (let i = pool.length - 1; i > 0; i--) {
-    random2 = Math.imul(random2, 1664525) + 1013904223 >>> 0;
-    const j = random2 % (i + 1);
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-  return Object.freeze({ key: key2, ordinal, mandate, source, actors, rooms: Object.freeze(["notary", ...pool.slice(0, 3)]) });
-}
-function heistFinding(resolution) {
-  return {
-    intercepted: "Stamp recovered. The suspect claims this was a cross-departmental delivery.",
-    biscuit: "Amnesty accepted. One biscuit has outperformed the entire security budget.",
-    automatic: "The accomplices returned the stamp after discovering that stolen approval still requires approval.",
-    skipped: "The chase was waived. The stamp returned through an undisclosed administrative shortcut.",
-    cancelled: "The chase was adjourned and the stamp returned. No numerical work was repeated.",
-    disabled: "Companion mischief is disabled. The stamp has reluctantly resumed its ordinary employment."
-  }[resolution];
-}
-function heistAntic(actor) {
-  return {
-    snail: "An extremely slow getaway. Security has requested a slower pursuit.",
-    ghost: "The ghost uses the wall. Its pursuing paperwork must use the door.",
-    octopus: "Eight apparent stamps. Seven are unauthorized impressions of confidence.",
-    runner: "The suspect is carrying approval without permission to carry approval."
-  }[actor.tactic];
-}
-var HeistCoordinator = class {
-  lease;
-  gate;
-  constructor(gate) {
-    this.gate = gate;
-    gate?.register("heist", (reason) => this.finish(reason));
-  }
-  serial = 0;
-  pending;
-  last;
-  allowed = false;
-  listeners = /* @__PURE__ */ new Set();
-  records = [];
-  get active() {
-    return !!this.pending;
-  }
-  get snapshot() {
-    const p = this.pending;
-    if (!p) return;
-    const chase = p.returnFrom ?? Math.min(p.elapsed, heistChaseMs), leg = Math.min(2, Math.floor(chase / 5e3));
-    return Object.freeze({ ...p, chaseElapsed: chase, alibis: Object.freeze([...p.alibis]), leg, holder: leg % p.plan.actors.length, legProgress: Math.min(1, (chase - leg * 5e3) / 5e3), returning: p.elapsed >= heistChaseMs, returnProgress: Math.max(0, (p.elapsed - heistChaseMs) / heistReturnMs) });
-  }
-  subscribe(listener) {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  }
-  notify() {
-    for (const listener of this.listeners) listener();
-  }
-  start(plan) {
-    if (this.active) return false;
-    if (this.gate) {
-      this.lease = this.gate.acquire("heist");
-      if (this.lease === void 0) return false;
-    }
-    this.pending = { id: ++this.serial, plan, elapsed: 0, footprints: false, alibis: [], announcement: plan.actors[0].name + " has stolen the approval stamp." };
-    this.last = void 0;
-    this.allowed = false;
-    this.notify();
-    return true;
-  }
-  advance(now, allow, id = this.pending?.id) {
-    const p = this.pending;
-    if (!p || id !== p.id) return;
-    if (!Number.isFinite(now)) throw new Error("A pursuit requires a finite clock.");
-    const delta = this.last === void 0 || !this.allowed || !allow ? 0 : Math.max(0, now - this.last);
-    this.last = Math.max(this.last ?? now, now);
-    this.allowed = allow;
-    if (!allow) return;
-    const before = this.snapshot;
-    p.elapsed = Math.min(heistChaseMs + heistReturnMs, p.elapsed + delta);
-    if (p.elapsed >= heistChaseMs && !p.resolution) {
-      p.resolution = "automatic";
-      p.returnFrom = heistChaseMs;
-      p.announcement = heistFinding("automatic");
-    } else if (!this.snapshot.returning && before.holder !== this.snapshot.holder) p.announcement = p.plan.actors[this.snapshot.holder].name + " now holds the stamp. " + heistAntic(p.plan.actors[this.snapshot.holder]);
-    if (p.elapsed >= heistChaseMs + heistReturnMs) {
-      this.finish(p.resolution || "automatic");
-      return;
-    }
-    if (delta) this.notify();
-  }
-  intercept(index, id = this.pending?.id) {
-    const s = this.snapshot;
-    if (!s || s.id !== id || s.returning || !Number.isInteger(index) || !s.plan.actors[index]) return false;
-    if (index !== s.holder) {
-      if (!this.pending.alibis.includes(index)) this.pending.alibis.push(index);
-      this.pending.announcement = s.plan.actors[index].name + " objects: \u201CI was attending a meeting about my whereabouts.\u201D";
-      this.notify();
-      return false;
-    }
-    this.recover("intercepted");
-    return true;
-  }
-  follow() {
-    const s = this.snapshot;
-    if (!s || s.returning) return;
-    this.pending.footprints = true;
-    this.pending.announcement = "Footprints lead from " + s.plan.rooms[Math.min(2, Math.floor(s.elapsed / 5e3))] + " toward " + s.plan.rooms[Math.min(3, Math.floor(s.elapsed / 5e3) + 1)] + ". The trail has not applied for confidentiality.";
-    this.notify();
-  }
-  recover(resolution) {
-    const p = this.pending;
-    if (!p || p.resolution) return;
-    p.resolution = resolution;
-    p.returnFrom = p.elapsed;
-    p.elapsed = heistChaseMs;
-    p.announcement = heistFinding(resolution);
-    this.last = void 0;
-    this.allowed = false;
-    this.notify();
-  }
-  finish(resolution = "skipped") {
-    const p = this.pending;
-    if (!p) return;
-    this.records.push(Object.freeze({ id: p.id, plan: p.plan, resolution, finding: heistFinding(resolution), snapshot: this.snapshot }));
-    if (this.records.length > 10) this.records.shift();
-    this.pending = void 0;
-    this.last = void 0;
-    this.allowed = false;
-    if (this.lease !== void 0) this.gate?.release("heist", this.lease);
-    this.lease = void 0;
-    this.notify();
-  }
-};
 
 // web/runtime-protocol.ts
 var runtimeProtocol = 1;
@@ -2612,6 +2964,7 @@ var EnterpriseScoringService = class {
   pointActor;
   pointSequence = 0;
   pointQueue = [];
+  custodial;
   constructor(storage2, clock = () => (/* @__PURE__ */ new Date()).toISOString(), id = () => crypto.randomUUID(), recover = true) {
     this.storage = storage2;
     this.clock = clock;
@@ -2889,6 +3242,29 @@ var EnterpriseScoringService = class {
       this.cabinet[badge.id] = { firstEarned: old?.firstEarned || this.clock(), tier: old && BigInt(old.tier) > tier ? old.tier : String(tier) };
     }
   }
+  startCustodial(id, runId = this.runId) {
+    const r = this.active;
+    if (!r || r.id !== runId || !Number.isSafeInteger(id) || id <= Number(r.lastIncidents.custodial || 0)) return false;
+    r.lastIncidents.custodial = String(id);
+    this.custodial = { id, run: r.id, receipts: /* @__PURE__ */ new Set(), pests: /* @__PURE__ */ new Set(), counts: {} };
+    this.count("custodialDrives");
+    this.publish();
+    return true;
+  }
+  custodialAward(rule, drive, receipt, runId) {
+    const r = this.active, c = this.custodial;
+    if (!r || r.id !== runId || !c || c.id !== drive || c.run !== r.id || !Number.isSafeInteger(receipt) || receipt < 0 || receipt > 10) return false;
+    const key2 = rule + ":" + receipt;
+    if (c.receipts.has(key2) || (c.counts[rule] || 0) >= (ruleById.get(rule)?.cap || 0)) return false;
+    const capture = ["custodialStandard", "custodialAgile", "custodialExpert"].includes(rule);
+    if (capture && (c.pests.has(receipt) || c.pests.size >= 3) || rule === "custodialEscape" && !c.pests.has(receipt)) return false;
+    c.receipts.add(key2);
+    c.counts[rule] = (c.counts[rule] || 0) + 1;
+    if (capture) c.pests.add(receipt);
+    this.award(rule);
+    this.publish();
+    return true;
+  }
   startIncident(kind, id, ordinal, rarity, runId = this.runId) {
     const r = this.active;
     if (!r || runId !== r.id || r.incident || BigInt(ordinal) > BigInt(r.verification.through) || !rarityTables.rarity[rarity] || BigInt(id) <= BigInt(r.lastIncidents[kind] || "0")) return false;
@@ -3035,7 +3411,7 @@ var EnterpriseScoringService = class {
 var scoreCategories = [...new Set(meritRules.map((r) => r.category))];
 
 // web/live-office-storage.ts
-var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey];
+var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1"];
 
 // web/live-office-connection.ts
 var LiveOfficeConnection = class {
@@ -3052,6 +3428,7 @@ var LiveOfficeConnection = class {
   audio = false;
   publisher = false;
   session = "";
+  view = "";
   notice = "";
   worker;
   constructor(worker) {
@@ -3155,6 +3532,7 @@ var LiveOfficeConnection = class {
       const reply = await this.rpc({ ...this.configuration, id: crypto.randomUUID(), session: this.session || this.configuration.session }, 15e3);
       if (reply.kind !== "ready") throw Error("The shared office could not be opened.");
       this.session = reply.session;
+      this.view = reply.view || "";
       this.notice = reply.notice || "";
     })();
     this.opening = opening;
@@ -3180,9 +3558,12 @@ var LiveOfficeConnection = class {
     await this.handshake();
     const presence = () => this.presence();
     for (const event of ["visibilitychange", "site-page-change", "demo-desk-change"]) document.addEventListener(event, presence);
+    let beat = 0;
     addEventListener("focus", presence);
     addEventListener("blur", presence);
-    this.heartbeat = setInterval(presence, 5e3);
+    this.heartbeat = setInterval(() => {
+      if (++beat % 5 === 0 || this.snapshot?.custodial?.drive?.owner === this.view) presence();
+    }, 1e3);
     this.presence();
     addEventListener("pagehide", (event) => {
       if (event.persisted) this.send({ kind: "presence", visible: false, eligible: false, focused: false, presenting: this.presenting });
@@ -3370,7 +3751,7 @@ var provisionalDiscoveryPrefix = "slopbuzz:provisional-appointments:";
 var storeSymbol = /* @__PURE__ */ Symbol.for("slopbuzz.discovery-store.v2");
 function createDiscoveryStore(storage2) {
   let settled = [], finds = [], persistent = !!storage2, publishedPersistent = persistent;
-  const listeners = /* @__PURE__ */ new Set(), active = /* @__PURE__ */ new Map(), closed = /* @__PURE__ */ new Set();
+  const listeners2 = /* @__PURE__ */ new Set(), active = /* @__PURE__ */ new Map(), closed = /* @__PURE__ */ new Set();
   const read = () => {
     try {
       return decodeDiscoveries(storage2?.getItem(discoveryStorageKey) || null);
@@ -3405,7 +3786,7 @@ function createDiscoveryStore(storage2) {
     if (encodeDiscoveries(previous) !== encodeDiscoveries(finds) || publishedPersistent !== persistent) {
       publishedPersistent = persistent;
       const remaining = new Set(finds.map(discoveryIdentity)), departed = withdrawal ? previous.filter((d) => !remaining.has(discoveryIdentity(d))) : [];
-      listeners.forEach((fn) => fn({ departed }));
+      listeners2.forEach((fn) => fn({ departed }));
     }
   };
   const remember = (incoming) => {
@@ -3419,8 +3800,8 @@ function createDiscoveryStore(storage2) {
     reconcile();
   };
   const store = { snapshot: () => finds, persistent: () => persistent, remember, reconcile, subscribe(fn) {
-    listeners.add(fn);
-    return () => listeners.delete(fn);
+    listeners2.add(fn);
+    return () => listeners2.delete(fn);
   }, settleAll() {
     for (const run of [...active.values()]) run.complete();
   }, beginRun() {
@@ -3782,7 +4163,7 @@ var CompanionDesk = class {
 
 // web/office-heist.ts
 var officeHeist = liveIncident("heist", new HeistCoordinator(officeIncidents));
-var scheduler2 = new PresentationScheduler(() => !document.hidden && document.body.dataset.sitePage === "demo");
+var scheduler = new PresentationScheduler(() => !document.hidden && document.body.dataset.sitePage === "demo");
 var userPaused = false;
 function controlsVisible() {
   if (document.hidden || document.body.dataset.sitePage !== "demo" || officeEstate.moving) return false;
@@ -3798,31 +4179,31 @@ function controlsVisible() {
     });
   });
 }
-function setHeistPaused(paused4) {
+function setHeistPaused(paused5) {
   officeHeist.advance(performance.now(), false);
-  userPaused = paused4;
-  scheduler2.refresh();
+  userPaused = paused5;
+  scheduler.refresh();
 }
 function actOnHeist(action) {
   if (!controlsVisible()) return;
   officeHeist.advance(performance.now(), !userPaused);
   action();
 }
-function tick2(now) {
+function tick(now) {
   if (liveRunning()) return;
   officeHeist.advance(now, !officeEstate.moving && !userPaused);
-  if (officeHeist.active) scheduler2.request(tick2);
+  if (officeHeist.active) scheduler.request(tick);
 }
 officeHeist.subscribe(() => {
-  if (officeHeist.active) scheduler2.request(tick2);
-  else scheduler2.cancel();
+  if (officeHeist.active) scheduler.request(tick);
+  else scheduler.cancel();
 });
 for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "office-fullscreen-change", "score-dialog-change"]) document.addEventListener(event, () => {
   officeHeist.advance(performance.now(), false);
-  scheduler2.refresh();
+  scheduler.refresh();
 });
 addEventListener("pagehide", () => {
-  scheduler2.cancel();
+  scheduler.cancel();
   if (!liveRunning()) officeHeist.finish("cancelled");
 }, { once: true });
 var StampHeistDesk = class {
@@ -4047,6 +4428,1035 @@ var HeistPanel = class {
   }
 };
 
+// web/office-flight-model.ts
+var flightPersonalities = [
+  { id: "snail", glyph: "\u{1F40C}", match: ["\u{1F40C}"], name: "Runway Due Diligence Officer", brief: "Inspects every millimetre of runway before accepting a very effective tailwind.", fold: "The snail is checking whether the runway has moved since its last inspection.", cruise: "Tailwind accepted. Security has requested permission to be astonished.", land: "The snail requests a slower round of applause." },
+  { id: "octopus", glyph: "\u{1F419}", match: ["\u{1F419}", "\u{1F991}"], name: "Eight Conflicting Clearances", brief: "Waves eight landing batons while the runway indicator provides the actual instruction.", fold: "Eight arms have approved eight mutually exclusive departures.", cruise: "Seven batons advise caution. The eighth has declared itself management.", land: "All eight arms claim sole credit for the landing." },
+  { id: "cat", glyph: "\u{1F408}", match: ["\u{1F408}", "\u{1F431}"], name: "Unscheduled Wing Inspector", brief: "Crouches, pounces and swats the plane into a theatrical bank.", fold: "The cat has mistaken the flight plan for something that should be on the floor.", cruise: "One paw has introduced an unsolicited course correction.", land: "The cat sits on the arrival paperwork. Custody is technically established." },
+  { id: "dog", glyph: "\u{1F415}", match: ["\u{1F415}", "\u{1F436}", "\u{1F9AE}", "\u{1F429}"], name: "Director of Fetch", brief: "Bounds after the plane and carries an oversized return receipt.", fold: "The dog is certain this is a fetch contract.", cruise: "The aircraft is being enthusiastically followed by its return department.", land: "Delivery complete. The dog would like to commission exactly the same flight again." },
+  { id: "bee", glyph: "\u{1F41D}", match: ["\u{1F41D}"], name: "Buzz Air", brief: "Flies a little hexagonal inspection around the aircraft.", fold: "The bee has invoiced the company for use of the word Buzz.", cruise: "Six-sided due diligence confirms the plane is neither flower nor competitor.", land: "The bee files a pollen-weight baggage claim." },
+  { id: "butterfly", glyph: "\u{1F98B}", match: ["\u{1F98B}"], name: "Crosswind Appreciation Society", brief: "Flutters between the wings while the plane makes a gentle slalom.", fold: "The butterfly has selected a departure based on how lovely it might be.", cruise: "The scenic route has discovered an even more scenic route.", land: "Arrival has been classified as a particularly successful flutter." },
+  { id: "turtle", glyph: "\u{1F422}", match: ["\u{1F422}"], name: "Portable Control Tower", brief: "Retracts behind a tiny shield during takeoff, then peeks out to supervise.", fold: "The turtle has brought its own terminal and would prefer to remain inside it.", cruise: "A cautious head emerges to certify that outside still exists.", land: "The turtle declares the journey acceptable in retrospect." },
+  { id: "penguin", glyph: "\u{1F427}", match: ["\u{1F427}"], name: "Runway Belly-Slide Specialist", brief: "Slides along the departure strip and supervises a very low approach.", fold: "The penguin requests a runway polished to executive standards.", cruise: "Takeoff has been delegated. Sliding remains an internal competency.", land: "The penguin has arrived first and is pretending this was the plan." },
+  { id: "crab", glyph: "\u{1F980}", match: ["\u{1F980}", "\u{1F99E}"], name: "Lateral Movement Consultant", brief: "Side-steps the aircraft while insisting sideways is a strategic direction.", fold: "The crab has approved departure subject to a ninety-degree reinterpretation.", cruise: "Forward progress is being delivered through lateral expertise.", land: "The crab accepts the landing on a strictly sideways basis." },
+  { id: "fox", glyph: "\u{1F98A}", match: ["\u{1F98A}"], name: "Shortcut Procurement Specialist", brief: "Takes a shortcut beneath the route and waits smugly at the arrival desk.", fold: "The fox has already found a more interesting route to the destination.", cruise: "The fox is cutting across the paperwork while the paperwork follows the process.", land: "The fox was here first. Its expense claim was here yesterday." },
+  { id: "owl", glyph: "\u{1F989}", match: ["\u{1F989}"], name: "Night Shift Navigation Scholar", brief: "Orbits a floating compass and studies the route with excessive care.", fold: "The owl has annotated the departure clearance in three margins.", cruise: "A rotating compass has become the subject of a peer review.", land: "The owl publishes a brief twelve-volume account of this arrival." },
+  { id: "bird", glyph: "\u{1F426}", match: ["\u{1F426}", "\u{1F99C}", "\u{1F986}", "\u{1F985}", "\u{1F9A2}", "\u{1F99A}", "\u{1F9A9}", "\u{1F54A}"], name: "Grounded Aviation Expert", brief: "Hops along beneath the plane: personal flight is not approved for business travel.", fold: "The bird has been informed that only the paperwork may fly.", cruise: "The bird follows on foot under the Personal Aviation Exclusion Policy.", land: "The bird declines to comment on the efficiency of this arrangement." },
+  { id: "clerk", glyph: "\u{1F4CE}", match: [], name: "Acting Assistant to the Pilot", brief: "Bobs beside the aircraft and waves an excessively large boarding pass.", fold: "The pilot is checking the boarding pass of the boarding pass.", cruise: "The passenger manifest contains one document and several expectations.", land: "One complete piece of paperwork has successfully changed departments." }
+];
+function personalityFor(emoji) {
+  return flightPersonalities.find((p) => p.match.some((g) => emoji.includes(g))) || flightPersonalities.at(-1);
+}
+function personality(id) {
+  return flightPersonalities.find((p) => p.id === id);
+}
+var foldMs = 1800;
+var cruiseMs = 6e3;
+var loopMs = 2e3;
+var landingMs = 2500;
+function flightEligible(ordinal) {
+  return ordinal.endsWith("0") && /^[1-9][0-9]*0$/.test(ordinal);
+}
+function holdingLoops(ordinal) {
+  if (!flightEligible(ordinal)) throw new Error("Only positive, zero-ending ordinals have departure clearance.");
+  return Math.min(3, ordinal.length - ordinal.replace(/0+$/, "").length);
+}
+function hash2(value) {
+  let n = 2166136261;
+  for (const c of value) n = Math.imul(n ^ c.charCodeAt(0), 16777619) >>> 0;
+  return n;
+}
+function planFlight(mandate, ordinal, text2, authority, cast, source = "encounter") {
+  if (mandate.trim() !== mandate || !/^[1-9][0-9]*$/.test(mandate) || !authority || !text2 || !cast.length) throw new Error("A flight needs an exact mandate, supplied text, authority and pilot.");
+  const actors = [...new Map(cast.map((a) => [a.id, a])).values()].slice(0, 3);
+  if (actors.some((a) => !a.id || !a.name || !a.emoji)) throw new Error("Anonymous pilots must first report to Personnel.");
+  const loops = holdingLoops(ordinal), key2 = ["paper-aviation-v1", source, mandate, ordinal, text2, authority, ...actors.map((a) => a.id)].join("|");
+  const alternatives = rooms.map((r) => r.id).filter((id) => id !== "publication").sort((a, b) => hash2(key2 + a) - hash2(key2 + b) || a.localeCompare(b));
+  return Object.freeze({ key: key2, ordinal, mandate, text: text2, loops, overflow: /0000$/.test(ordinal), tactic: personalityFor(actors[0].emoji).id, actors: Object.freeze(actors.map((a) => Object.freeze({ ...a }))), source, alternatives: Object.freeze(alternatives) });
+}
+function flightFinding(resolution, arrival) {
+  return {
+    landed: "The paperwork has landed. Its contents remain precisely as important as before.",
+    redirected: arrival === "executive" ? "Executive received the document and declined to become operationally involved. A ground courier completed delivery." : "Crosswind delivered the paperwork to " + rooms.find((r) => r.id === arrival).short + ". A ground courier corrected the departmental enthusiasm.",
+    expedited: "Direct delivery authorized. Several committees have been deprived of a loop.",
+    skipped: "The remaining aviation ceremony was waived. The paperwork arrived by administrative shortcut.",
+    cancelled: "Flight cancelled. Its illustrated copy was filed; no numerical work was repeated.",
+    disabled: "Paper aviation is disabled. The document has reluctantly resumed travelling flat."
+  }[resolution];
+}
+var FlightCoordinator = class {
+  serial = 0;
+  lease;
+  last;
+  allowed = false;
+  listeners = /* @__PURE__ */ new Set();
+  pending;
+  records = [];
+  gate;
+  constructor(gate) {
+    this.gate = gate;
+    gate?.register("flight", (reason) => this.finish(reason));
+  }
+  get active() {
+    return !!this.pending;
+  }
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  notify() {
+    for (const listener of this.listeners) listener();
+  }
+  get snapshot() {
+    const p = this.pending;
+    if (!p) return;
+    const landingAt = foldMs + cruiseMs + p.plan.loops * loopMs;
+    const phase = p.elapsed < foldMs ? "folding" : p.elapsed < foldMs + cruiseMs ? "cruise" : p.elapsed < landingAt ? "holding" : "landing";
+    const start = phase === "folding" ? 0 : phase === "cruise" ? foldMs : phase === "holding" ? foldMs + cruiseMs : landingAt, duration2 = phase === "folding" ? foldMs : phase === "cruise" ? cruiseMs : phase === "holding" ? p.plan.loops * loopMs : landingMs;
+    const drift = p.applied.reduce((a, b) => a + b, 0), alternatives = p.plan.alternatives.filter((r) => r !== p.destination), arrival = p.expedited || !drift ? p.destination : alternatives[drift < 0 ? 0 : 1];
+    const person = personality(p.plan.tactic), announcement2 = p.notice || (phase === "folding" ? person.fold : phase === "landing" ? person.land : person.cruise);
+    return Object.freeze({ ...p, phase, progress: Math.min(1, (p.elapsed - start) / duration2), arrival, announcement: announcement2, fans: Object.freeze([...p.fans]), applied: Object.freeze([...p.applied]) });
+  }
+  start(plan) {
+    if (this.active) return false;
+    if (this.gate) {
+      this.lease = this.gate.acquire("flight");
+      if (this.lease === void 0) return false;
+    }
+    this.pending = { id: ++this.serial, plan, elapsed: 0, flown: 0, destination: "memory", fans: [0, 0, 0], applied: [0, 0, 0], passed: 0, expedited: false, notice: "" };
+    this.last = void 0;
+    this.allowed = false;
+    this.notify();
+    return true;
+  }
+  advance(now, allow, id = this.pending?.id) {
+    const p = this.pending;
+    if (!p || p.id !== id) return;
+    if (!Number.isFinite(now)) throw new Error("Air traffic requires a finite clock.");
+    const delta = this.last === void 0 || !this.allowed || !allow ? 0 : Math.max(0, now - this.last);
+    this.last = Math.max(this.last ?? now, now);
+    this.allowed = allow;
+    if (!allow || !delta) return;
+    const before = this.snapshot.phase;
+    p.elapsed = Math.min(foldMs + cruiseMs + p.plan.loops * loopMs + landingMs, p.elapsed + delta);
+    if (!p.expedited) p.flown = p.elapsed;
+    if (!p.expedited) {
+      for (let i = p.passed; i < 3; i++) if (p.elapsed >= foldMs + cruiseMs * (i + 1) / 4) {
+        p.applied[i] = p.fans[i];
+        p.passed = i + 1;
+      }
+    }
+    if (before !== this.snapshot.phase) p.notice = "";
+    if (p.elapsed >= foldMs + cruiseMs + p.plan.loops * loopMs + landingMs) {
+      const s = this.snapshot;
+      this.finish(p.expedited ? "expedited" : s.arrival === s.destination ? "landed" : "redirected");
+      return;
+    }
+    this.notify();
+  }
+  destination(room, id = this.pending?.id) {
+    const p = this.pending;
+    if (!p || p.id !== id || this.snapshot.phase === "landing" || !rooms.some((r) => r.id === room)) return false;
+    p.destination = room;
+    p.notice = "Runway reassigned to " + rooms.find((r) => r.id === room).short + ". The destination has been notified of its promotion.";
+    this.notify();
+    return true;
+  }
+  turn(index, id = this.pending?.id) {
+    const p = this.pending;
+    if (!p || p.id !== id || !Number.isInteger(index) || index < 0 || index > 2 || this.snapshot.phase === "landing") return false;
+    p.fans[index] = p.fans[index] === 0 ? 1 : p.fans[index] === 1 ? -1 : 0;
+    if (index < p.passed) p.applied[index] = p.fans[index];
+    p.notice = "Fan " + (index + 1) + ": " + (p.fans[index] === 0 ? "straight" : p.fans[index] < 0 ? "left" : "right") + ". Wind direction is now official policy.";
+    this.notify();
+    return true;
+  }
+  land(id = this.pending?.id) {
+    const p = this.pending;
+    if (!p || p.id !== id || this.snapshot.phase === "landing") return false;
+    p.expedited = true;
+    p.elapsed = foldMs + cruiseMs + p.plan.loops * loopMs;
+    p.notice = "Direct delivery authorized. The remaining circular activity has been cancelled.";
+    this.last = void 0;
+    this.allowed = false;
+    this.notify();
+    return true;
+  }
+  finish(resolution = "skipped") {
+    const s = this.snapshot;
+    if (!s) return;
+    this.records.push(Object.freeze({ id: s.id, plan: s.plan, destination: s.destination, arrival: s.arrival, resolution, finding: flightFinding(resolution, s.arrival), snapshot: s }));
+    if (this.records.length > 10) this.records.shift();
+    this.pending = void 0;
+    this.last = void 0;
+    this.allowed = false;
+    if (this.lease !== void 0) this.gate?.release("flight", this.lease);
+    this.lease = void 0;
+    this.notify();
+  }
+};
+
+// web/office-flight.ts
+var officeFlight = liveIncident("flight", new FlightCoordinator(officeIncidents));
+var paused = false;
+function setFlightPaused(value) {
+  officeFlight.advance(performance.now(), false);
+  paused = value;
+  scheduler2.refresh();
+}
+var scheduler2 = new PresentationScheduler(() => !document.hidden && document.body.dataset.sitePage === "demo");
+function tick2(now) {
+  if (liveRunning()) return;
+  officeFlight.advance(now, !paused && !officeEstate.moving);
+  if (officeFlight.active) scheduler2.request(tick2);
+}
+officeFlight.subscribe(() => {
+  if (officeFlight.active) scheduler2.request(tick2);
+  else scheduler2.cancel();
+});
+for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "office-fullscreen-change"]) document.addEventListener(event, () => scheduler2.refresh());
+addEventListener("pagehide", () => {
+  scheduler2.cancel();
+  if (!liveRunning()) officeFlight.finish("cancelled");
+}, { once: true });
+var PaperAviationDesk = class {
+  constructor(mayInterrupt) {
+    this.mayInterrupt = mayInterrupt;
+    try {
+      this.enabled = sessionStorage.getItem("slopbuzz:paper-aviation:v1") !== "off";
+    } catch {
+    }
+    for (const checkbox of document.querySelectorAll("[data-flight-enabled]")) {
+      checkbox.checked = this.enabled;
+      checkbox.addEventListener("change", () => {
+        this.enabled = checkbox.checked;
+        for (const other of document.querySelectorAll("[data-flight-enabled]")) other.checked = this.enabled;
+        try {
+          sessionStorage.setItem("slopbuzz:paper-aviation:v1", this.enabled ? "on" : "off");
+        } catch {
+        }
+        officeIncidents.flightsAvailable = this.enabled && this.active && this.mayInterrupt();
+        if (!this.enabled) officeFlight.finish("disabled");
+      });
+    }
+    for (const prefix of ["office", "supervision"]) new FlightPanel(prefix);
+    officeFlight.subscribe(() => this.records());
+  }
+  mayInterrupt;
+  mandate = "";
+  active = false;
+  enabled = true;
+  latest = 0n;
+  companions = /* @__PURE__ */ new Map();
+  begin(mandate) {
+    this.cancel();
+    this.mandate = mandate;
+    this.active = true;
+    this.latest = 0n;
+    this.companions.clear();
+  }
+  complete() {
+    this.active = false;
+    officeIncidents.flightsAvailable = false;
+  }
+  cancel() {
+    this.active = false;
+    officeIncidents.flightsAvailable = false;
+    officeFlight.finish("cancelled");
+  }
+  clear() {
+    this.companions.clear();
+    officeFlight.finish("cancelled");
+  }
+  remember(d) {
+    officeIncidents.flightsAvailable = this.active && this.enabled && this.mayInterrupt();
+    if (!this.active || d.mandate !== this.mandate) return;
+    const ordinal = d.assignment.ordinal;
+    this.companions.set(ordinal, d);
+    while (this.companions.size > 100) this.companions.delete(this.companions.keys().next().value);
+    if (BigInt(ordinal) <= this.latest) return;
+    this.latest = BigInt(ordinal);
+    if (!this.enabled || !this.mayInterrupt() || officeEstate.moving || !flightEligible(ordinal) || !officeIncidents.admits("flight", ordinal)) return;
+    const previous = [...this.companions.values()].filter((p) => p.strategy === d.strategy && BigInt(p.assignment.ordinal) < BigInt(ordinal)).reverse();
+    const cast = [d, ...previous].filter((p, i, all) => all.findIndex((a) => a.companion.id === p.companion.id) === i).slice(0, 3).map((p) => p.companion);
+    if (officeFlight.start(planFlight(this.mandate, ordinal, d.assignment.flavor, d.strategy, cast))) officeIncidents.record("flight", ordinal);
+  }
+  records() {
+    const target = document.getElementById("flight-records"), key2 = officeFlight.records.map((r) => r.id + ":" + r.resolution).join("|");
+    if (target.dataset.records === key2) return;
+    target.dataset.records = key2;
+    target.replaceChildren(...officeFlight.records.slice().reverse().map((r) => node("li", `${r.plan.source === "rehearsal" ? "Test flight" : "Flight"} ${r.plan.ordinal} \xB7 ${r.plan.actors[0].name} \xB7 ${r.plan.loops} holding pattern${r.plan.loops === 1 ? "" : "s"}. ${r.finding}`)));
+    const last = officeFlight.records.at(-1);
+    if (last) document.getElementById("flight-status").textContent = last.finding;
+  }
+};
+var FlightPanel = class {
+  constructor(prefix) {
+    this.prefix = prefix;
+    this.root.id = prefix + "-flight";
+    this.root.className = "flight-panel";
+    this.root.hidden = true;
+    this.root.setAttribute("aria-label", "Paper Airplane Air-Traffic Control");
+    this.pilot.className = "flight-pilot";
+    this.phases.className = "flight-phases";
+    this.hold.className = "flight-hold";
+    this.hold.textContent = "Proceedings held until landing.";
+    this.status.setAttribute("role", "status");
+    this.status.setAttribute("aria-live", "polite");
+    this.status.setAttribute("aria-atomic", "true");
+    this.map.className = "flight-route";
+    this.map.setAttribute("aria-label", "Readable flight route");
+    const controls = node("div");
+    controls.className = "flight-controls";
+    const label = node("label", "Landing department");
+    this.destination.id = prefix + "-flight-destination";
+    label.htmlFor = this.destination.id;
+    for (const room of rooms) {
+      const option = node("option", room.short);
+      option.value = room.id;
+      this.destination.append(option);
+    }
+    this.destination.addEventListener("change", () => {
+      if (!officeEstate.moving) officeFlight.destination(this.destination.value);
+      this.render();
+    });
+    controls.append(label, this.destination);
+    for (let i = 0; i < 3; i++) {
+      const b = node("button");
+      b.type = "button";
+      b.dataset.fan = String(i);
+      b.addEventListener("click", () => {
+        if (!officeEstate.moving) officeFlight.turn(i);
+      });
+      this.fans.push(b);
+      controls.append(b);
+    }
+    this.land.type = "button";
+    this.land.addEventListener("click", () => {
+      if (!officeEstate.moving) officeFlight.land();
+    });
+    controls.append(this.land);
+    this.root.append(this.label, this.pilot, this.hold, this.phases, this.status, this.map, controls);
+    document.getElementById(prefix === "office" ? "office-stage" : "supervision-stage").append(this.root);
+    officeFlight.subscribe(() => this.render());
+    officeEstate.subscribe((event) => {
+      if (event.kind !== "progress") this.render();
+    });
+  }
+  prefix;
+  root = node("section");
+  label = node("strong");
+  pilot = node("p");
+  phases = node("p");
+  hold = node("p");
+  status = node("p");
+  map = node("p");
+  destination = node("select");
+  fans = [];
+  land = node("button", "Land now");
+  lastStatus = "";
+  render() {
+    const s = officeFlight.snapshot;
+    if (!s) {
+      if (this.root.contains(document.activeElement)) document.getElementById(document.getElementById("office-fullscreen").open ? "office-fullscreen-exit" : this.prefix === "office" ? "office-close" : "supervision-pause")?.focus({ preventScroll: true });
+      this.root.hidden = true;
+      this.root.removeAttribute("data-active");
+      return;
+    }
+    this.root.hidden = false;
+    this.root.dataset.active = "true";
+    this.root.dataset.phase = s.phase;
+    this.root.dataset.flightId = String(s.id);
+    this.root.dataset.tactic = s.plan.tactic;
+    this.root.dataset.elapsed = String(Math.floor(s.elapsed));
+    this.root.dataset.arrival = s.arrival;
+    const pilot = personality(s.plan.tactic), title2 = `${s.plan.source === "rehearsal" ? "Test flight" : "Flight"} ${s.plan.text.toUpperCase()}-${s.plan.ordinal} \xB7 ${s.plan.loops} holding pattern${s.plan.loops === 1 ? "" : "s"}`;
+    if (this.label.textContent !== title2) this.label.textContent = title2;
+    const name = s.plan.actors[0].emoji + " " + s.plan.actors[0].name + " \xB7 " + pilot.name;
+    if (this.pilot.textContent !== name) this.pilot.textContent = name;
+    const hold = officeEstate.moving ? "Airspace frozen while Facilities moves the rooms." : "Proceedings held until landing.";
+    if (this.hold.textContent !== hold) this.hold.textContent = hold;
+    if (this.phases.dataset.phase !== s.phase) {
+      this.phases.dataset.phase = s.phase;
+      this.phases.replaceChildren(...["folding", "cruise", "holding", "landing"].map((phase, i) => {
+        const step = node("span", ["Folding", "Flying", "Holding", "Landing"][i]);
+        if (phase === s.phase) step.setAttribute("aria-current", "step");
+        return step;
+      }));
+    }
+    const status = (officeEstate.moving ? "Airspace frozen while Facilities moves the rooms. " : pilot.name + ". ") + s.announcement + (s.plan.overflow ? " Additional circular activity exceeds the circular-activity budget." : "");
+    if (status !== this.lastStatus) {
+      this.status.textContent = status;
+      this.lastStatus = status;
+    }
+    const destination = rooms.find((r) => r.id === s.destination), arrival = rooms.find((r) => r.id === s.arrival), address = officeEstate.current.placements.find((p) => p.room === s.destination).address;
+    const route = `Publication \u2192 ${s.phase} \u2192 ${destination.short} (${address})${s.arrival !== s.destination ? " \xB7 Crosswind diversion: " + arrival.short + " \u2192 ground courier" : ""}`;
+    if (this.map.textContent !== route) this.map.textContent = route;
+    if (this.destination.value !== s.destination) this.destination.value = s.destination;
+    this.destination.setAttribute("aria-disabled", String(s.phase === "landing" || officeEstate.moving));
+    for (const [i, b] of this.fans.entries()) {
+      const direction = s.fans[i] === 0 ? "straight" : s.fans[i] < 0 ? "left" : "right";
+      b.textContent = `${i + 1} ${s.fans[i] === 0 ? "\u2191" : s.fans[i] < 0 ? "\u2190" : "\u2192"}`;
+      b.setAttribute("aria-label", `Turn fan ${i + 1}, currently ${direction}`);
+      b.title = `Fan ${i + 1}: ${direction}`;
+      b.dataset.direction = direction;
+      b.setAttribute("aria-disabled", String(s.phase === "landing" || officeEstate.moving));
+    }
+    this.land.setAttribute("aria-disabled", String(s.phase === "landing" || officeEstate.moving));
+  }
+};
+
+// web/office-design-store.ts
+var designStorageKey = "slopbuzz:office-design:v2";
+var designDraftKey = "slopbuzz:office-design-draft:v2";
+var sharedDesignDraftKey = "slopbuzz:office-design-visit-draft:v2";
+function readSavedDesign(raw) {
+  if (raw.length > 24e3) throw Error("Oversized design.");
+  const v = JSON.parse(raw);
+  if (!["office-design/v1", "office-design/v2"].includes(v?.schema) || typeof v.revision !== "string" || v.revision.length > 100) throw Error("Unfamiliar saved design.");
+  return { schema: "office-design/v2", revision: v.revision, design: readDesign(v.design) };
+}
+var initial2 = () => ({ schema: "office-design/v2", revision: "", design: originalDesign() });
+var OfficeDesignStore = class {
+  approved;
+  history;
+  editing = false;
+  shared = false;
+  conflict = false;
+  recovered = false;
+  gesture = false;
+  notice = "";
+  status = "saved";
+  saved;
+  baseRevision = "";
+  listeners = /* @__PURE__ */ new Set();
+  queue = Promise.resolve();
+  generation = 0;
+  outstanding = 0;
+  local;
+  session;
+  revision;
+  lock;
+  visitToken;
+  constructor(local2, session, revision, sharedToken, lock = async (write) => write()) {
+    this.local = local2;
+    this.session = session;
+    this.revision = revision;
+    this.lock = lock;
+    this.saved = initial2();
+    try {
+      this.saved = this.readSaved();
+    } catch {
+      this.notice = "Saved designs are unavailable. Changes will stay in this visit.";
+      this.status = "unsaved";
+    }
+    this.baseRevision = this.saved.revision;
+    this.approved = cloneDesign(this.saved.design);
+    this.history = new DesignHistory(this.approved);
+    if (sharedToken != null) {
+      try {
+        this.approved = parseDesignToken(sharedToken);
+        this.visitToken = sharedToken;
+        this.history = new DesignHistory(this.approved);
+        this.shared = true;
+        this.status = "visit";
+        this.notice = "Shared office. Make it yours to save changes to your personal office.";
+      } catch {
+        this.notice = "This decorating link is unfamiliar. Your saved office is available.";
+      }
+    }
+    try {
+      const raw = session.getItem(this.draftKey) || session.getItem(this.draftKey.replace(":v2", ":v1"));
+      if (raw) {
+        if (raw.length > 6e5) throw Error("Oversized history.");
+        const d = JSON.parse(raw);
+        if (!["office-design-draft/v1", "office-design-draft/v2"].includes(d?.schema) || typeof d.baseRevision !== "string") throw Error("Unfamiliar history.");
+        if (d.visitToken !== this.visitToken) return;
+        this.history = DesignHistory.restore(d.history);
+        if (this.shared) this.approved = cloneDesign(this.history.present);
+        this.baseRevision = d.baseRevision;
+        this.conflict = this.baseRevision !== this.saved.revision;
+        this.recovered = !this.shared && !sameDesign(this.history.present, this.approved);
+        if (this.recovered) {
+          this.status = "unsaved";
+          this.notice = "Recovered changes. Restore them or use your saved office.";
+        }
+      }
+    } catch {
+      this.history = new DesignHistory(this.approved);
+      this.baseRevision = this.saved.revision;
+      this.notice = "The saved office is available; its previous editing history could not be restored.";
+    }
+  }
+  readSaved() {
+    const raw = this.local.getItem(designStorageKey) || this.local.getItem(designStorageKey.replace(":v2", ":v1"));
+    return raw ? readSavedDesign(raw) : initial2();
+  }
+  get dirty() {
+    return !sameDesign(this.history.present, this.approved);
+  }
+  get displayed() {
+    return this.editing ? this.history.present : this.approved;
+  }
+  get whenSaved() {
+    return this.queue;
+  }
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  notify() {
+    for (const listener of this.listeners) listener();
+  }
+  get draftKey() {
+    return this.visitToken ? sharedDesignDraftKey : designDraftKey;
+  }
+  saveDraft() {
+    try {
+      this.session.setItem(this.draftKey, JSON.stringify({ schema: "office-design-draft/v2", visitToken: this.visitToken, baseRevision: this.baseRevision, history: this.history.serialize() }));
+    } catch {
+      this.notice = "Session recovery is unavailable. Copy a design link to keep this office.";
+    }
+  }
+  open() {
+    this.editing = true;
+    this.notify();
+  }
+  close() {
+    this.editing = false;
+    this.gesture = false;
+    this.saveDraft();
+    this.notify();
+  }
+  change(design) {
+    if (this.history.change(design)) {
+      this.recovered = false;
+      this.afterEdit();
+    }
+  }
+  undo() {
+    if (this.history.past.length) {
+      this.history.undo();
+      this.recovered = false;
+      this.afterEdit();
+    }
+  }
+  redo() {
+    if (this.history.future.length) {
+      this.history.redo();
+      this.recovered = false;
+      this.afterEdit();
+    }
+  }
+  afterEdit() {
+    this.saveDraft();
+    if (this.shared) {
+      this.approved = cloneDesign(this.history.present);
+      this.status = "visit";
+      this.notify();
+    } else if (this.conflict) {
+      this.status = "unsaved";
+      this.notify();
+    } else void this.save();
+  }
+  receiveExternal(_raw) {
+    try {
+      const latest = this.readSaved();
+      if (latest.revision === this.saved.revision) return;
+      this.saved = latest;
+      if (this.gesture || this.outstanding || this.dirty || this.shared || this.recovered) {
+        this.conflict = true;
+        this.status = "unsaved";
+        this.notice = "Another tab changed this office. Use latest or keep your version.";
+      } else {
+        this.approved = cloneDesign(latest.design);
+        this.history = new DesignHistory(this.approved);
+        this.baseRevision = latest.revision;
+        this.notice = "Updated from another tab.";
+        this.status = "saved";
+        this.saveDraft();
+      }
+      this.notify();
+    } catch {
+      this.notice = "Another tab supplied an unreadable design. Your work is retained.";
+      this.notify();
+    }
+  }
+  loadSaved() {
+    try {
+      this.saved = this.readSaved();
+    } catch {
+      this.status = "unsaved";
+      this.notice = "Saved designs cannot be read right now.";
+      this.notify();
+      return;
+    }
+    this.generation++;
+    this.approved = cloneDesign(this.saved.design);
+    this.history = new DesignHistory(this.approved);
+    this.baseRevision = this.saved.revision;
+    this.shared = false;
+    this.conflict = false;
+    this.recovered = false;
+    this.status = "saved";
+    this.notice = "Saved office restored.";
+    this.leaveVisit();
+    this.saveDraft();
+    this.notify();
+  }
+  leaveVisit() {
+    if (this.visitToken) {
+      try {
+        this.session.removeItem(sharedDesignDraftKey);
+        this.session.removeItem(designDraftKey);
+        this.session.removeItem(designDraftKey.replace(":v2", ":v1"));
+      } catch {
+      }
+      this.visitToken = void 0;
+    }
+  }
+  save(overwrite = false, adopt = false) {
+    if (this.shared && !adopt) return Promise.resolve();
+    const snapshot = cloneDesign(this.history.present), generation = this.generation, reviewed = this.saved.revision;
+    this.outstanding++;
+    this.status = "saving";
+    this.notify();
+    this.queue = this.queue.then(() => this.lock(() => {
+      if (generation !== this.generation) return;
+      try {
+        const latest = this.readSaved();
+        if (latest.revision !== this.baseRevision && !(overwrite && latest.revision === reviewed)) {
+          this.saved = latest;
+          this.conflict = true;
+          this.status = "unsaved";
+          this.notice = "Another tab changed this office. Use latest or keep your version.";
+          return;
+        }
+        if (this.conflict && !overwrite) {
+          this.status = "unsaved";
+          return;
+        }
+        const next = { schema: "office-design/v2", revision: this.revision(), design: snapshot };
+        this.local.setItem(designStorageKey, JSON.stringify(next));
+        this.saved = next;
+        this.baseRevision = next.revision;
+        this.approved = cloneDesign(snapshot);
+        this.conflict = false;
+        this.recovered = false;
+        this.shared = false;
+        this.leaveVisit();
+        this.status = "saved";
+        this.notice = "";
+      } catch {
+        this.approved = cloneDesign(snapshot);
+        this.status = "unsaved";
+        this.notice = "Not saved. Browser storage is unavailable; copy a design link to keep this office.";
+      }
+    })).catch(() => {
+      this.status = "unsaved";
+      this.notice = "Not saved. Your changes are still here; try again or copy a design link.";
+    }).finally(() => {
+      this.outstanding--;
+      this.saveDraft();
+      if (this.outstanding && this.status === "saved") this.status = "saving";
+      this.notify();
+    });
+    return this.queue;
+  }
+};
+
+// web/office-design.ts
+var storage = (kind) => ({ getItem: (key2) => window[kind].getItem(key2), setItem: (key2, value) => window[kind].setItem(key2, value), removeItem: (key2) => window[kind].removeItem(key2) });
+var officeDesign = new OfficeDesignStore(storage("localStorage"), storage("sessionStorage"), () => crypto.randomUUID(), new URL(location.href).searchParams.get("decor"), async (write) => {
+  if (navigator.locks) await navigator.locks.request("slopbuzz:office-design-write", write);
+  else write();
+});
+officeDesign.subscribe(() => {
+  officeIncidents.designEditing = officeDesign.editing;
+  document.body.dataset.designEditing = String(officeDesign.editing);
+  updateDesignAddress();
+  document.dispatchEvent(new Event("office-design-change"));
+});
+function updateDesignAddress() {
+  const url = new URL(location.href);
+  if (url.searchParams.has("decor") && !officeDesign.shared) {
+    url.searchParams.set("decor", designToken(officeDesign.approved));
+    history.replaceState(history.state, "", url);
+  }
+}
+window.addEventListener("storage", (event) => {
+  if (event.key === designStorageKey || event.key === null) officeDesign.receiveExternal(event.key === null ? null : event.newValue);
+});
+for (const name of ["site-page-change", "demo-desk-change"]) document.addEventListener(name, () => {
+  if (officeDesign.editing && (document.body.dataset.sitePage !== "demo" || document.body.dataset.desk !== "facilities")) officeDesign.close();
+});
+
+// web/office-custodial.ts
+var storageKey = "slopbuzz:custodial:v1";
+var local;
+var paused2 = false;
+var score;
+var listeners = /* @__PURE__ */ new Set();
+var emit = () => {
+  for (const listener of listeners) listener();
+};
+observeLiveOffice(emit);
+var officeCustodial = {
+  get snapshot() {
+    return liveOffice.connection ? liveOffice.snapshot?.custodial : local?.snapshot;
+  },
+  get owner() {
+    return liveOffice.connection?.view || "local";
+  },
+  get driving() {
+    return this.snapshot?.drive?.owner === this.owner;
+  },
+  subscribe(listener) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+  start() {
+    if (liveOffice.connection) liveOffice.connection.command({ kind: "custodial-start" });
+    else if (!paused2 && !officeEstate.moving && !officeDesign.editing && local?.start("local", score?.runId)) score?.startCustodial(local.snapshot.serial);
+  },
+  steer(forward, turn, active) {
+    const d = this.snapshot?.drive;
+    if (!d || d.owner !== this.owner || d.phase !== "driving") return;
+    if (liveOffice.connection) liveOffice.connection.command({ kind: "custodial-input", drive: d.id, forward, turn, active });
+    else local?.steer("local", d.id, forward, turn, active);
+  },
+  end() {
+    const d = this.snapshot?.drive;
+    if (!d || d.owner !== this.owner) return;
+    if (liveOffice.connection) liveOffice.connection.command({ kind: "custodial-end", drive: d.id });
+    else local?.end("local", d.id);
+  },
+  pause(value) {
+    paused2 = value;
+  },
+  stop() {
+    if (!liveOffice.connection) local?.stop();
+  }
+};
+function initializeCustodial(scoring) {
+  score = scoring;
+  if (liveOffice.connection) return;
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+  } catch {
+  }
+  local = new CustodialCoordinator(saved, earnedCustodialUnlock(scoring.snapshot()), officeEstate.current, (...args) => scoring.custodialAward(...args));
+  bindCustodialRewards(local, officeHeist, officeFlight);
+  let stored = "", lastSave = 0;
+  local.subscribe(() => {
+    emit();
+    if (performance.now() - lastSave < 1e3 && local?.snapshot.drive) return;
+    lastSave = performance.now();
+    const value = JSON.stringify(local.saved());
+    if (value !== stored) {
+      stored = value;
+      try {
+        localStorage.setItem(storageKey, value);
+      } catch {
+      }
+    }
+  });
+  const timer = setInterval(() => {
+    if (liveOffice.connection) return;
+    local.environment(officeEstate.current, officeDesign.approved, officeEstate.moving);
+    local.presence("local", !document.hidden && document.hasFocus());
+    local.advance(performance.now(), !paused2, officeEstate.moving);
+  }, 50);
+  addEventListener("pagehide", (event) => {
+    officeCustodial.steer(0, 0, false);
+    if (!event.persisted) {
+      clearInterval(timer);
+      local?.stop();
+    }
+  });
+}
+
+// web/office-walking.ts
+var walkingCodes = /* @__PURE__ */ new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+
+// web/office-custodial-view.ts
+var CustodialDesk = class {
+  constructor(openDriving) {
+    this.openDriving = openDriving;
+    for (const target of [document.querySelector(".live-tour-controls"), document.querySelector(".office-live-bar")]) {
+      if (!target) continue;
+      const strip = node("span"), button2 = node("button", "Drive Roomba"), label = node("small");
+      strip.className = "custodial-reward";
+      button2.type = "button";
+      button2.className = "custodial-drive";
+      button2.id = this.buttons.length ? "office-drive-roomba" : "drive-roomba";
+      label.className = "custodial-reward-status";
+      button2.addEventListener("click", () => void this.start());
+      strip.append(button2, label);
+      target.append(strip);
+      this.buttons.push(button2);
+      this.labels.push(label);
+    }
+    this.hud.className = "custodial-hud";
+    this.hud.id = "custodial-controls";
+    this.hud.hidden = true;
+    this.hud.setAttribute("aria-label", "Roomba driving controls");
+    const end = node("button", "End drive");
+    end.type = "button";
+    end.id = "custodial-end";
+    end.addEventListener("click", () => officeCustodial.end());
+    this.overhead.type = "button";
+    this.overhead.setAttribute("aria-pressed", "false");
+    this.overhead.addEventListener("click", () => {
+      this.mapMode = !this.mapMode;
+      this.overhead.setAttribute("aria-pressed", String(this.mapMode));
+      this.render();
+    });
+    const bar = node("div");
+    bar.className = "custodial-toolbar";
+    bar.append(this.title, this.status, this.overhead, end);
+    this.announcement.className = "custodial-announcement";
+    this.announcement.setAttribute("role", "status");
+    const help = node("p", "WASD / arrows: drive and turn \xB7 Escape: end drive");
+    help.className = "custodial-help";
+    help.id = "custodial-help";
+    const pad = node("div");
+    pad.className = "custodial-pad";
+    pad.setAttribute("aria-label", "Hold a direction to drive");
+    for (const [label, symbol, forward, turn] of [["Turn left", "\u21B6", 0, -1], ["Forward", "\u2191", 1, 0], ["Reverse", "\u2193", -1, 0], ["Turn right", "\u21B7", 0, 1]]) {
+      const b = node("button", symbol);
+      b.type = "button";
+      b.setAttribute("aria-label", label);
+      b.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        b.setPointerCapture(e.pointerId);
+        this.touch = { forward, turn };
+        this.send();
+      });
+      for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(event, () => {
+        this.touch = { forward: 0, turn: 0 };
+        this.send();
+      });
+      b.addEventListener("keydown", (e) => {
+        if (e.code === "Space" || e.code === "Enter") {
+          e.preventDefault();
+          this.touch = { forward, turn };
+        }
+      });
+      b.addEventListener("keyup", () => {
+        this.touch = { forward: 0, turn: 0 };
+      });
+      pad.append(b);
+    }
+    this.map.width = 720;
+    this.map.height = 360;
+    this.map.tabIndex = 0;
+    this.map.setAttribute("aria-label", "Overhead driving map. Use WASD or arrow keys to sweep up the visible pest.");
+    this.map.className = "custodial-map";
+    this.hud.append(bar, this.announcement, help, this.map, pad);
+    document.getElementById("office-stage").append(this.hud);
+    document.addEventListener("keydown", (e) => {
+      if (!this.eligible() || !this.ownsFocus() || e.ctrlKey || e.metaKey) return;
+      if (e.code === "Escape") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        officeCustodial.end();
+        return;
+      }
+      if (walkingCodes.has(e.code)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.keys.add(e.code);
+        this.send();
+      }
+    }, true);
+    document.addEventListener("keyup", (e) => {
+      this.keys.delete(e.code);
+      this.send();
+    });
+    const clear = () => {
+      this.keys.clear();
+      this.touch = { forward: 0, turn: 0 };
+      this.send();
+    };
+    for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "score-dialog-change"]) document.addEventListener(event, clear);
+    addEventListener("blur", clear);
+    document.addEventListener("focusin", () => {
+      if (!this.ownsFocus()) clear();
+    });
+    const timer = setInterval(() => {
+      this.send();
+      if (officeCustodial.driving) this.renderMap();
+    }, 100);
+    addEventListener("pagehide", (e) => {
+      clear();
+      if (!e.persisted) clearInterval(timer);
+    });
+    officeCustodial.subscribe(() => this.render());
+    this.render();
+  }
+  openDriving;
+  buttons = [];
+  labels = [];
+  keys = /* @__PURE__ */ new Set();
+  touch = { forward: 0, turn: 0 };
+  hud = node("section");
+  title = node("strong");
+  status = node("span");
+  announcement = node("p");
+  map = node("canvas");
+  overhead = node("button", "\u2316 Overhead");
+  mapMode = false;
+  lastEvent = -1;
+  driveId = 0;
+  pending = false;
+  ownsFocus() {
+    const e = document.activeElement;
+    return e === document.getElementById("office-canvas") || !!e && this.hud.contains(e);
+  }
+  eligible() {
+    return officeCustodial.driving && !document.hidden && document.hasFocus() && document.body.dataset.sitePage === "demo" && document.body.dataset.desk === "facilities" && !document.querySelector("dialog[open]:not(#office-fullscreen):not(#office-modal)");
+  }
+  send() {
+    if (!officeCustodial.driving) return;
+    const active = this.eligible() && this.ownsFocus(), on = (a, b) => Number(this.keys.has(a) || this.keys.has(b));
+    if (!active) {
+      this.keys.clear();
+      this.touch = { forward: 0, turn: 0 };
+    }
+    officeCustodial.steer(this.touch.forward || on("KeyW", "ArrowUp") - on("KeyS", "ArrowDown"), this.touch.turn || on("KeyD", "ArrowRight") - on("KeyA", "ArrowLeft"), active);
+  }
+  async start() {
+    if (this.pending) return;
+    this.pending = true;
+    this.render();
+    try {
+      await this.openDriving();
+      officeCustodial.start();
+    } finally {
+      this.pending = false;
+      this.render();
+    }
+  }
+  render() {
+    const s = officeCustodial.snapshot;
+    if (!s) return;
+    const d = s.drive, own = officeCustodial.driving;
+    document.getElementById("office-camera-help").hidden = own;
+    document.getElementById("office-canvas").setAttribute("aria-describedby", own ? "custodial-help" : "office-camera-help");
+    for (const b of this.buttons) {
+      b.disabled = this.pending || !s.unlocked || !!d || s.cooldownMs > 0 || !!liveOffice.snapshot?.paused;
+      b.textContent = this.pending ? "Opening office\u2026" : !s.unlocked ? "Roomba locked" : d ? "Roomba driving" : s.cooldownMs > 0 ? "Ready in " + Math.ceil(s.cooldownMs / 1e3) + "s" : "Drive Roomba";
+    }
+    for (const l of this.labels) l.textContent = !s.unlocked ? "Catch a stamp thief to unlock" : d ? own ? "You are at the wheel" : "Another view is driving" : s.bankMs ? "Next cooldown: " + Math.ceil(s.bankMs / 1e3) + "s" : "";
+    const restoreFocus = this.driveId > 0 && !own && !!document.activeElement && this.hud.contains(document.activeElement);
+    this.hud.hidden = !own;
+    if (!d || !own) {
+      this.driveId = 0;
+      this.keys.clear();
+      if (restoreFocus) document.getElementById("office-canvas")?.focus({ preventScroll: true });
+      return;
+    }
+    this.title.textContent = d.phase === "parking" ? "Parking\u2026" : "Roomba";
+    this.status.textContent = Math.ceil((6e4 - d.elapsed) / 1e3) + "s \xB7 " + d.captures + " caught \xB7 " + d.points + " pts" + (!d.run || liveOffice.snapshot && liveOffice.snapshot.status !== "running" ? " \xB7 Practice" : "");
+    if (s.event !== this.lastEvent) {
+      this.lastEvent = s.event;
+      this.announcement.textContent = s.notice;
+    }
+    const fallback = document.getElementById("office-canvas")?.dataset.renderer === "directory";
+    this.map.hidden = !this.mapMode && !fallback;
+    if (this.driveId !== d.id) {
+      this.driveId = d.id;
+      (fallback ? this.map : document.getElementById("office-canvas"))?.focus({ preventScroll: true });
+    }
+    this.hud.dataset.phase = d.phase;
+    this.renderMap();
+  }
+  renderMap() {
+    if (this.map.hidden) return;
+    const s = officeCustodial.snapshot, d = s?.drive;
+    if (!d) return;
+    const ctx = this.map.getContext("2d");
+    if (!ctx) return;
+    const scale = 55, px = (x) => 360 + (x - d.pose.x) * scale, pz = (z) => 180 + (z - d.pose.z) * scale;
+    ctx.fillStyle = "#f3e8cc";
+    ctx.fillRect(0, 0, 720, 360);
+    ctx.strokeStyle = "#40534e";
+    ctx.lineWidth = 5;
+    for (const room of officeEstate.current.placements) {
+      ctx.save();
+      ctx.translate(px(room.position.x), pz(room.position.z));
+      ctx.rotate(-room.yaw);
+      ctx.beginPath();
+      ctx.moveTo(-3.14 * scale, -2.8 * scale);
+      ctx.lineTo(-3.14 * scale, 2.75 * scale);
+      ctx.lineTo(-0.65 * scale, 2.75 * scale);
+      ctx.moveTo(0.65 * scale, 2.75 * scale);
+      ctx.lineTo(3.14 * scale, 2.75 * scale);
+      if (room.partition !== "classic") ctx.lineTo(3.14 * scale, -2.8 * scale);
+      ctx.stroke();
+      ctx.fillStyle = "#6f6250";
+      ctx.fillRect(-0.874 * scale, -0.525 * scale, 1.748 * scale, 1.05 * scale);
+      ctx.fillStyle = "#40534e";
+      ctx.font = "12px sans-serif";
+      ctx.fillText(room.room, -2.8 * scale, -2.4 * scale);
+      ctx.restore();
+    }
+    for (const room of officeEstate.current.placements) {
+      ctx.save();
+      ctx.translate(px(room.position.x), pz(room.position.z));
+      ctx.rotate(-room.yaw);
+      ctx.fillStyle = "#93816a";
+      const obstacle = (x, z, w, h) => ctx.fillRect((x - w) * scale, (z - h) * scale, w * 2 * scale, h * 2 * scale);
+      obstacle(0.53, -0.95, 0.35, 0.42);
+      obstacle(2.7, 0.25, 0.3, 0.3);
+      for (const x of [-2.35, 2.35]) for (const z of [-1.6, 2.15]) obstacle(x, z, 0.72, 0.48);
+      ctx.fillStyle = "#56765c";
+      for (const item2 of officeDesign.approved[room.room].items) if (item2.slot !== "object") {
+        const f = footprint(item2);
+        obstacle(item2.x, item2.z, f.x, f.z);
+      }
+      ctx.restore();
+    }
+    const bounds = officeEstate.current.bounds;
+    ctx.strokeStyle = "#213d37";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(px(bounds.minX), pz(bounds.minZ), (bounds.maxX - bounds.minX) * scale, (bounds.maxZ - bounds.minZ) * scale);
+    for (const p of d.pests) if (p.state === "chasing") {
+      const type = pestCatalog.find((t) => t.id === p.species);
+      ctx.fillStyle = type.color;
+      ctx.beginPath();
+      ctx.arc(px(p.x), pz(p.z), 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#182d28";
+      ctx.font = "bold 13px sans-serif";
+      ctx.fillText(type.name, px(p.x) + 12, pz(p.z));
+    }
+    for (const scrap of d.scraps) if (!scrap.cleaned) {
+      ctx.fillStyle = "#b29b68";
+      ctx.fillRect(px(scrap.x) - 3, pz(scrap.z) - 2, 6, 4);
+    }
+    ctx.save();
+    ctx.translate(360, 180);
+    ctx.rotate(-d.pose.yaw);
+    ctx.fillStyle = "#e7e7de";
+    ctx.strokeStyle = "#213d37";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#2a7957";
+    ctx.beginPath();
+    ctx.moveTo(0, 24);
+    ctx.lineTo(-7, 10);
+    ctx.lineTo(7, 10);
+    ctx.fill();
+    ctx.restore();
+  }
+};
+
 // web/office-race-model.ts
 var racePersonalities = [
   { id: "snail", glyphs: ["\u{1F40C}"], name: "Advance-Permission Specialist", hint: "Slow rolling; preapproved handoffs. Prefer the smooth lane and a rolling exchange.", pace: 600, corner: 1100, paper: 0, mishap: 0, quip: "The snail submitted this application last Tuesday." },
@@ -4212,7 +5622,7 @@ var RaceCoordinator = class {
 
 // web/office-race.ts
 var officeRace = liveIncident("race", new RaceCoordinator(officeIncidents));
-var paused2 = false;
+var paused3 = false;
 var visible = () => !document.hidden && document.body.dataset.sitePage === "demo" && !document.querySelector("dialog[open]:not(#office-fullscreen)") && [...document.querySelectorAll(".race-panel[data-active]")].some((p) => {
   const r = p.getBoundingClientRect();
   return !p.closest("[inert]") && r.width > 0 && r.bottom > 0 && r.top < innerHeight;
@@ -4220,7 +5630,7 @@ var visible = () => !document.hidden && document.body.dataset.sitePage === "demo
 var scheduler3 = new PresentationScheduler(visible);
 function setRacePaused(value) {
   officeRace.advance(performance.now(), false);
-  paused2 = value;
+  paused3 = value;
   scheduler3.refresh();
 }
 function actOnRace(action) {
@@ -4228,7 +5638,7 @@ function actOnRace(action) {
 }
 function tick3(now) {
   if (liveRunning()) return;
-  officeRace.advance(now, !paused2 && !officeEstate.moving);
+  officeRace.advance(now, !paused3 && !officeEstate.moving);
   if (officeRace.active) scheduler3.request(tick3);
 }
 officeRace.subscribe(() => {
@@ -4497,7 +5907,7 @@ var propSounds = {
 // web/sound-office.ts
 function installOfficeSounds() {
   let flight = officeFlight.snapshot, heist = officeHeist.snapshot, race = officeRace.snapshot, relocationPhase2 = "", sequence = 0;
-  const emit = (ids, scope2) => {
+  const emit2 = (ids, scope2) => {
     if (liveOffice.synchronizing) return;
     for (const id of ids) soundCue(id, `${scope2}:${++sequence}`, scope2);
   };
@@ -4505,12 +5915,12 @@ function installOfficeSounds() {
     const next = officeFlight.snapshot;
     if (next) {
       if (!flight || flight.id !== next.id) demoSound().preloadGroup("aviation");
-      emit(flightSounds(flight, next), "flight");
+      emit2(flightSounds(flight, next), "flight");
     } else if (flight) {
       const record2 = officeFlight.records.at(-1);
       if (record2 && ["landed", "redirected", "expedited"].includes(record2.resolution)) {
         finishSoundScope("flight");
-        emit(["flight-land"], "office-completion");
+        emit2(["flight-land"], "office-completion");
       } else stopSoundScope("flight");
     }
     flight = next;
@@ -4520,12 +5930,12 @@ function installOfficeSounds() {
     const next = officeHeist.snapshot;
     if (next) {
       if (!heist || heist.id !== next.id) demoSound().preloadGroup("heists");
-      emit(heistSounds(heist, next), "heist");
+      emit2(heistSounds(heist, next), "heist");
     } else if (heist) {
       const record2 = officeHeist.records.at(-1);
       if (record2 && ["biscuit", "intercepted", "automatic"].includes(record2.resolution)) {
         finishSoundScope("heist");
-        emit(["heist-stamp-returned"], "office-completion");
+        emit2(["heist-stamp-returned"], "office-completion");
       } else stopSoundScope("heist");
     }
     heist = next;
@@ -4535,7 +5945,7 @@ function installOfficeSounds() {
     const next = officeRace.snapshot;
     if (next) {
       if (!race || race.id !== next.id) demoSound().preloadGroup("racing");
-      emit(raceSounds(race, next), "race");
+      emit2(raceSounds(race, next), "race");
     } else if (race) {
       if (officeRace.records.at(-1)?.resolution === "finished") finishSoundScope("race");
       else stopSoundScope("race");
@@ -4546,16 +5956,16 @@ function installOfficeSounds() {
   const remove = [officeFlight.subscribe(flightUpdate), officeHeist.subscribe(heistUpdate), officeRace.subscribe(raceUpdate), officeEstate.subscribe((event) => {
     if (event.kind === "staged") {
       demoSound().preloadGroup("facilities");
-      emit(["relocation-announced"], "relocation");
+      emit2(["relocation-announced"], "relocation");
       relocationPhase2 = "";
     }
     if (event.kind === "progress" && relocationPhase2 !== event.relocation.phase) {
       relocationPhase2 = event.relocation.phase;
-      emit([{ packing: "relocation-box-tape", moving: "relocation-furniture-slide", unpacking: "relocation-unpack", returning: "relocation-wall-click" }[relocationPhase2]], "relocation");
+      emit2([{ packing: "relocation-box-tape", moving: "relocation-furniture-slide", unpacking: "relocation-unpack", returning: "relocation-wall-click" }[relocationPhase2]], "relocation");
     }
     if (event.kind === "committed") {
       finishSoundScope("relocation");
-      emit(["relocation-complete"], "relocation");
+      emit2(["relocation-complete"], "relocation");
     } else if (event.kind === "cancelled") stopSoundScope("relocation");
     if (event.kind !== "progress") {
       flightUpdate();
@@ -4565,6 +5975,58 @@ function installOfficeSounds() {
   })];
   addEventListener("pagehide", (event) => {
     if (!event.persisted) for (const unsubscribe of remove) unsubscribe();
+  });
+}
+
+// web/sound-custodial.ts
+function installCustodialSounds() {
+  let previous = officeCustodial.snapshot?.drive, duckUntil = 0, lastTurn = 0;
+  const emit2 = (id, key2) => {
+    if (!liveOffice.synchronizing) soundCue(id, key2, "custodial-effects");
+  };
+  const off = officeCustodial.subscribe(() => {
+    const next = officeCustodial.snapshot?.drive, now = performance.now();
+    if (next) {
+      const same = previous?.id === next.id, key2 = "custodial:" + next.id;
+      if (!same) {
+        demoSound().preloadGroup("custodial");
+        emit2("robot-start", key2 + ":start");
+      }
+      if (next.phase === "parking" && previous?.phase === "driving") emit2("robot-wind-down", key2 + ":wind-down");
+      if (next.bump && next.bump !== previous?.bump) emit2("robot-bumper", key2 + ":bump:" + next.bump);
+      if (same && Math.abs(next.pose.yaw - previous.pose.yaw) > 0.05 && now - lastTurn > 1500) {
+        lastTurn = now;
+        emit2("robot-turn", key2 + ":turn:" + Math.floor(now));
+      }
+      for (const scrap of next.scraps) if (scrap.cleaned && !previous?.scraps.find((s) => s.id === scrap.id)?.cleaned) emit2("robot-debris-pickup", key2 + ":scrap:" + scrap.id);
+      for (const p of next.pests) {
+        const before = same ? previous?.pests.find((v) => v.id === p.id) : void 0;
+        if (!before) {
+          emit2(`pest-${p.species}-spawn`, key2 + ":spawn:" + p.id);
+          duckUntil = now + 650;
+        }
+        if (p.state === "captured" && before?.state !== "captured") {
+          emit2(`pest-${p.species}-capture`, key2 + ":capture:" + p.id);
+          duckUntil = now + 650;
+        }
+      }
+      const pest = next.pests.find((p) => p.state === "chasing" && p.moving);
+      soundLoop(next.phase === "driving" ? next.moving ? next.carpet ? "robot-carpet-loop" : "robot-hardfloor-loop" : "robot-idle-loop" : void 0, "custodial-motor");
+      soundLoop(next.phase === "driving" && pest ? `pest-${pest.species}-move-loop` : void 0, "custodial-pest");
+      demoSound().mixScope("custodial-motor", now < duckUntil ? 0.22 : 1);
+      if (pest) {
+        const dx = pest.x - next.pose.x, dz = pest.z - next.pose.z, side = dx * Math.cos(next.pose.yaw) - dz * Math.sin(next.pose.yaw);
+        demoSound().mixScope("custodial-pest", Math.min(1, 2 / Math.max(1, Math.hypot(dx, dz))), side / 2);
+      }
+    } else {
+      soundLoop(void 0, "custodial-motor");
+      soundLoop(void 0, "custodial-pest");
+      if (previous) emit2(previous.phase === "parking" ? "robot-dock" : "robot-stop", "custodial:" + previous.id + ":stop");
+    }
+    previous = next;
+  });
+  addEventListener("pagehide", (event) => {
+    if (!event.persisted) off();
   });
 }
 
@@ -4578,11 +6040,11 @@ function installControlSounds() {
 
 // web/sound-recognition.ts
 var SoundRecognition = class {
-  constructor(score) {
-    this.score = score;
-    this.badges = new Set(Object.keys(score.snapshot().cabinet));
-    const release = score.subscribe(() => {
-      const state = score.snapshot(), run = state.current;
+  constructor(score2) {
+    this.score = score2;
+    this.badges = new Set(Object.keys(score2.snapshot().cabinet));
+    const release = score2.subscribe(() => {
+      const state = score2.snapshot(), run = state.current;
       if (!run) return;
       if (this.run !== run.id) {
         this.run = run.id;
@@ -4630,570 +6092,6 @@ var SoundRecognition = class {
     soundCue(cue[event.kind], event.runId + ":points:" + event.id, "recognition");
   }
 };
-
-// web/office-design-catalog.ts
-var designCategories = ["finish", "carpet", "poster", "plant", "object"];
-var item = (category, id, name, description, colors, motif = id, action, answer, sound) => ({ category, id, name, description, colors, motif, action, answer, sound });
-var designCatalog = [
-  item("finish", "peach", "Procurement Peach", "A warm welcome for a second, separately requisitioned z.", ["#c5795d", "#f2d4bb", "#534034"]),
-  item("finish", "sage", "Institutional Sage", "Calm has been adopted as a mandatory operating principle.", ["#55745b", "#d5dfc5", "#354638"]),
-  item("finish", "burgundy", "Executive Burgundy", "The furniture has acquired signing authority.", ["#753c52", "#dfc19d", "#bd9445"]),
-  item("finish", "yellow", "Motivational Yellow", "Every surface is very pleased about your deadline.", ["#be8429", "#f5df8f", "#564327"]),
-  item("finish", "blue", "Archive Blue", "The future is filed beside the former future.", ["#42677d", "#c3dce1", "#354752"]),
-  item("finish", "grey", "Budget Freeze", "Management has deferred the remaining wavelengths.", ["#686d70", "#d3d3ce", "#45494a"]),
-  item("finish", "mint", "Compulsory Freshness", "A refreshing change from the last refreshing change.", ["#338878", "#c4eadb", "#315e55"]),
-  item("finish", "violet", "Visionary Violet", "An expensive-looking commitment to an unspecified future.", ["#77578c", "#e2cfe8", "#4f3b58"]),
-  item("carpet", "swirl", "Conference Hotel Swirl", "An original looping pattern designed to conceal strategic uncertainty.", ["#863f51", "#ebc986", "#324f69"]),
-  item("carpet", "grid", "Quarterly Grid", "Every square has a measurable target.", ["#415865", "#d2bc87", "#71918c"]),
-  item("carpet", "green", "Executive Putting Green", "A hole in the strategy has become an amenity.", ["#427b4c", "#95b269", "#eee2bb"]),
-  item("carpet", "runner", "Permanent Temporary Runner", "Temporary boundaries renewed until further permanence.", ["#b29067", "#653e36", "#e7d5b2"]),
-  item("carpet", "beige", "Accountancy Beige", "A subtle herringbone tribute to the approved minimum.", ["#b8a88e", "#ddcfb7", "#8e806b"]),
-  item("carpet", "marble", "Marble of Questionable Provenance", "Printed stone. Authentic confidence.", ["#e4ded1", "#a49686", "#706d69"]),
-  ...[
-    ["milestone", "EVERY LINE A MILESTONE", "mountain"],
-    ["alignment", "ALIGNMENT IS A DIRECTION", "arrows"],
-    ["template", "PLEASE INNOVATE WITHIN THE TEMPLATE", "grid"],
-    ["meeting", "THIS MEETING HAS BEEN A ROOM", "circles"],
-    ["growth", "GROWTH IS A DESK PLANT", "leaf"],
-    ["urgent", "URGENT IS A COLOUR", "sun"],
-    ["synergy", "TOGETHER WE CAN SCHEDULE MORE", "circles"],
-    ["nothing", "CERTIFIED TO CONTAIN NOTHING", "frame"],
-    ["temporary", "PERMANENTLY READY FOR TEMPORARY CHANGE", "arrows"],
-    ["potential", "YOUR POTENTIAL REQUIRES A FORM", "mountain"],
-    ["wellness", "RELAX WITH GREATER URGENCY", "sun"],
-    ["archive", "REMEMBER TO FILE THIS MEMORY", "grid"]
-  ].map(([id, name, motif], index) => item("poster", id, name, "An original departmental composition. The slogan has passed its own approval process.", [["#f4dcaf", "#683d47"], ["#dce7d1", "#315447"], ["#e8d4e9", "#553c65"]][index % 3], motif, "Read the fine print", "Facilities confirms that this message applies even when its meaning does not.", "ui-paper-inspect")),
-  item("plant", "fern", "Director of Photosynthesis", "Six fronds, six direct reports.", ["#426c48", "#8bab63", "#e2d6b9"], "fern", "Request a growth forecast", "The fern produces a new leaf. Management schedules a meeting to establish how it happened.", "prop-whiteboard-scribble"),
-  item("plant", "cactus", "Boundary-Setting Cactus", "Maintains a clear stakeholder engagement perimeter.", ["#59866a", "#b9ce86", "#c47a56"], "cactus", "Offer constructive feedback", "The cactus maintains its position. Human Resources records exemplary consistency.", "ui-button-click"),
-  item("plant", "bonsai", "Strategic Downsizing Bonsai", "A deliberately small tree with an exceptionally large remit.", ["#476941", "#83674b", "#445d6e"], "bonsai", "Approve the next branch", "The tree gains one branch. Two committees immediately claim oversight.", "approval-stamp"),
-  item("plant", "plastic", "Artificial Growth Initiative", "Guaranteed evergreen projections.", ["#4e9781", "#b0dfac", "#797979"], "plastic", "Inspect its performance", "The plant has achieved another quarter of exactly zero organic growth. Its forecast remains excellent.", "prop-gavel-tap"),
-  item("plant", "vine", "Scope Creep", "It began as a modest request for one leaf.", ["#4f774b", "#9db75d", "#b18e65"], "vine", "Clarify the remit", "A tendril reaches beyond the agreed scope. The amended scope now includes the tendril.", "prop-drawer-open"),
-  item("plant", "flowers", "Executive Bouquet", "A cross-functional arrangement of individually accountable petals.", ["#bd637e", "#f3c763", "#ece2c5"], "flowers", "Convene the petals", "The petals open in different directions. Leadership celebrates a diversity of alignment.", "ui-panel-open"),
-  item("object", "duck", "Executive Rubber Duck", "An advisor with a documented listening strategy.", ["#e4b43f", "#d87939", "#273e43"], "duck", "Squeeze the executive duck", "The duck nods. Its advisory opinion is to consider the implications of considering the implications.", "heist-stamp-snatch"),
-  item("object", "stapler", "Golden Stapler", "A capital asset capable of joining two opinions.", ["#bc9448", "#e6cf83", "#37464b"], "stapler", "Staple an approval", "An approval is attached to an otherwise empty sheet. The sheet is now substantially more accountable.", "approval-stamp"),
-  item("object", "boardroom", "Miniature Boardroom", "A meeting small enough to fit inside the meeting about it.", ["#896d50", "#4a736b", "#e6d8b8"], "boardroom", "Rearrange the tiny chairs", "The chairs convene another meeting to discuss the disruption caused by their previous meeting.", "prop-chair-squeak"),
-  item("object", "button", "Emergency Approval Button", "For urgent authorizations of the authorization process.", ["#ae4845", "#e1c079", "#465357"], "button", "Press the emergency button", "A request for permission to press this button has been printed. Please attach evidence that it was necessary.", "prop-ticket-dispenser"),
-  item("object", "garden", "Desk Sand Garden", "Small grains working toward a larger absence of deliverables.", ["#d8c196", "#6e5943", "#898c7d"], "garden", "Rake the strategic sand", "The sand is aligned. A single pebble has requested an exception.", "prop-whiteboard-scribble"),
-  item("object", "trophy", "Trophy for Modesty", "A disproportionately large recognition of understated achievement.", ["#c19b45", "#f1d68d", "#4d4139"], "trophy", "Accept the modest distinction", "The trophy rises slightly to ensure nobody overlooks your humility.", "prop-gavel-tap"),
-  item("object", "cradle", "Executive Consequence Machine", "A pendulum-powered illustration of forwarding responsibility.", ["#657580", "#d6dfe1", "#754f3d"], "cradle", "Forward responsibility", "Responsibility reaches the final sphere and is immediately returned to the originating department.", "ui-toggle-on"),
-  item("object", "inbox", "Bottomless In-Tray", "A finite model of an infinite expectation.", ["#4c756e", "#e7dfc7", "#b76850"], "inbox", "Process one item", "One memo has been processed. A second memo certifies that processing took place.", "glyph-delivery"),
-  item("object", "globe", "Global Alignment Globe", "A world of opportunities to rearrange the same desk.", ["#507e98", "#b5c87e", "#c49d59"], "globe", "Rotate the global strategy", "The strategy has changed direction. The planet remains approximately where it was.", "prop-clock-wind"),
-  item("object", "hourglass", "Deadline Extension Hourglass", "Time divided into upper management and lower management.", ["#d2ae6e", "#89705c", "#cfdfde"], "hourglass", "Extend the deadline", "The hourglass turns over. The deadline is now equally urgent from the opposite direction.", "relocation-wall-click")
-];
-var itemsFor = (category) => designCatalog.filter((item2) => item2.category === category);
-var designItem = (category, id) => designCatalog.find((item2) => item2.category === category && item2.id === id);
-var designPresets = [
-  { id: "budget", name: "Budget Freeze", items: ["grey", "beige", "temporary", "plastic", "inbox"] },
-  { id: "executive", name: "Executive Excess", items: ["burgundy", "marble", "potential", "flowers", "trophy"] },
-  { id: "fun", name: "Mandatory Fun", items: ["yellow", "swirl", "synergy", "cactus", "duck"] },
-  { id: "wellness", name: "Wellness Initiative", items: ["sage", "green", "wellness", "fern", "garden"] },
-  { id: "interim", name: "Permanent Interim", items: ["peach", "runner", "template", "vine", "button"] },
-  { id: "archive", name: "Archive Chic", items: ["blue", "grid", "archive", "bonsai", "globe"] }
-];
-
-// web/office-design-model.ts
-var designVersion = "decor-v2";
-var maxFurnishings = 8;
-var decorationSlots = ["poster", "plant", "object"];
-var emptyRoom = () => ({ finish: "", carpet: "", items: [] });
-var originalDesign = () => Object.fromEntries(rooms.map((room) => [room.id, emptyRoom()]));
-var cloneDesign = (design) => structuredClone(design);
-var decorationPositions = { poster: [{ x: -0.85, y: 1.25, z: -2.5 }, { x: 0.85, y: 1.25, z: -2.5 }], plant: [{ x: -2.78, y: 0, z: 0.35 }, { x: 2.78, y: 0, z: 1 }], object: [{ x: -0.12, y: 0.92, z: -0.23 }, { x: -0.12, y: 0.92, z: 0.28 }] };
-var record = (v) => {
-  if (!v || typeof v !== "object" || Array.isArray(v)) throw Error("Expected an office design.");
-  return v;
-};
-var catalogue = (slot, id) => {
-  if (typeof id !== "string" || id !== "" && !designItem(slot, id)) throw Error("Unknown furnishing.");
-  return id;
-};
-var quantize = (n) => Math.round(n * 100) / 100;
-function readDesign(value) {
-  const input = record(value), out = originalDesign();
-  if (Object.keys(input).length !== rooms.length) throw Error("Expected all eight departments.");
-  for (const { id } of rooms) {
-    const r = record(input[id]), next = out[id];
-    next.finish = catalogue("finish", r.finish);
-    next.carpet = catalogue("carpet", r.carpet);
-    if (!("items" in r)) {
-      if (Object.keys(r).length !== 6) throw Error("Unfamiliar legacy design.");
-      const placements = record(r.placement);
-      if (Object.keys(placements).length !== 3) throw Error("Incomplete placement.");
-      for (const [index, slot] of decorationSlots.entries()) {
-        const item2 = catalogue(slot, r[slot]), p = record(placements[slot]);
-        if (Object.keys(p).length !== 2 || ![0, 1].includes(p.position) || ![0, 1, 2, 3].includes(p.rotation)) throw Error("Invalid legacy position.");
-        if (item2) {
-          const anchor = decorationPositions[slot][p.position];
-          next.items.push({ id: index + 1, slot, item: item2, x: anchor.x, z: anchor.z, rotation: Number(p.rotation) * 6 });
-        }
-      }
-    } else {
-      if (Object.keys(r).length !== 3 || !Array.isArray(r.items) || r.items.length > maxFurnishings) throw Error("The room contains too many furnishings.");
-      const ids = /* @__PURE__ */ new Set();
-      for (const raw of r.items) {
-        const i = record(raw);
-        if (Object.keys(i).length !== 6 || !Number.isInteger(i.id) || Number(i.id) < 1 || Number(i.id) > 46655 || ids.has(Number(i.id)) || !decorationSlots.includes(i.slot)) throw Error("Invalid furnishing identity.");
-        if (typeof i.x !== "number" || typeof i.z !== "number" || !Number.isFinite(i.x) || !Number.isFinite(i.z) || Math.abs(i.x) > 3.2 || Math.abs(i.z) > 3 || !Number.isInteger(i.rotation) || Number(i.rotation) < 0 || Number(i.rotation) > 23) throw Error("Invalid furnishing placement.");
-        const item2 = catalogue(String(i.slot), i.item);
-        if (!item2) throw Error("Empty furnishing.");
-        ids.add(Number(i.id));
-        next.items.push({ id: Number(i.id), slot: i.slot, item: item2, x: quantize(i.x), z: quantize(i.z), rotation: Number(i.rotation) });
-      }
-    }
-  }
-  return out;
-}
-var code = (n, width2 = 1) => n.toString(36).padStart(width2, "0");
-function designToken(design) {
-  const d = readDesign(design);
-  return designVersion + "." + rooms.map(({ id }) => {
-    const r = d[id];
-    return code(r.finish ? itemsFor("finish").findIndex((i) => i.id === r.finish) + 1 : 0) + code(r.carpet ? itemsFor("carpet").findIndex((i) => i.id === r.carpet) + 1 : 0) + code(r.items.length) + r.items.map((i) => code(i.id, 3) + code(decorationSlots.indexOf(i.slot)) + code(itemsFor(i.slot).findIndex((v) => v.id === i.item)) + code(Math.round(i.x * 100) + 320, 2) + code(Math.round(i.z * 100) + 300, 2) + code(i.rotation)).join("");
-  }).join("");
-}
-function parseDesignToken(token) {
-  if (/^decor-v1\.[0-9a-z]{88}$/.test(token)) {
-    const legacy = {};
-    for (const [index, { id }] of rooms.entries()) {
-      const codes = [...token.slice(9 + index * 11, 20 + index * 11)].map((c) => parseInt(c, 36)), r = {}, categories = ["finish", "carpet", ...decorationSlots];
-      categories.forEach((c, i) => {
-        if (codes[i] > itemsFor(c).length) throw Error("Unknown legacy item.");
-        r[c] = codes[i] ? itemsFor(c)[codes[i] - 1].id : "";
-      });
-      r.placement = Object.fromEntries(decorationSlots.map((s, i) => [s, { position: codes[5 + i * 2], rotation: codes[6 + i * 2] }]));
-      legacy[id] = r;
-    }
-    return readDesign(legacy);
-  }
-  if (!/^decor-v2\.[0-9a-z]{24,664}$/.test(token)) throw Error("This decorating link is unfamiliar.");
-  const out = originalDesign();
-  let offset = 9;
-  const take = (width2 = 1) => {
-    const s = token.slice(offset, offset + width2);
-    offset += width2;
-    if (s.length !== width2) throw Error("Incomplete decorating link.");
-    return parseInt(s, 36);
-  };
-  for (const { id } of rooms) {
-    const r = out[id];
-    for (const c of ["finish", "carpet"]) {
-      const n = take();
-      if (n > itemsFor(c).length) throw Error("Unknown finish.");
-      r[c] = n ? itemsFor(c)[n - 1].id : "";
-    }
-    const count = take();
-    if (count > maxFurnishings) throw Error("Too many furnishings.");
-    for (let n = 0; n < count; n++) {
-      const instanceId = take(3), slot = decorationSlots[take()];
-      if (!slot) throw Error("Unknown furnishing category.");
-      const item2 = itemsFor(slot)[take()];
-      if (!item2) throw Error("Unknown furnishing.");
-      r.items.push({ id: instanceId, slot, item: item2.id, x: (take(2) - 320) / 100, z: (take(2) - 300) / 100, rotation: take() });
-    }
-  }
-  if (offset !== token.length) throw Error("Extra decorating data.");
-  return readDesign(out);
-}
-var sameDesign = (a, b) => designToken(a) === designToken(b);
-function presetRoom(id) {
-  const p = designPresets.find((p2) => p2.id === id);
-  if (!p) throw Error("Unknown style.");
-  return { finish: p.items[0], carpet: p.items[1], items: decorationSlots.map((slot, i) => ({ id: i + 1, slot, item: p.items[i + 2], x: decorationPositions[slot][0].x, z: decorationPositions[slot][0].z, rotation: 0 })) };
-}
-function consultantDesign(seed2) {
-  if (!seed2 || seed2.length > 100) throw Error("Enter a short consultant reference.");
-  let h = 2166136261;
-  for (const c of seed2) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
-  const next = (max) => {
-    h = Math.imul(h, 1664525) + 1013904223 >>> 0;
-    return h % max;
-  }, out = originalDesign();
-  for (const { id } of rooms) {
-    const r = out[id];
-    for (const c of ["finish", "carpet"]) r[c] = itemsFor(c)[next(itemsFor(c).length)].id;
-    for (const [i, slot] of decorationSlots.entries()) {
-      const item2 = itemsFor(slot)[next(itemsFor(slot).length)].id, p = decorationPositions[slot][next(2)];
-      const proposed = { id: i + 1, slot, item: item2, x: p.x, z: p.z, rotation: next(4) * 6 };
-      if (placementIssue(r, proposed)) proposed.rotation = 0;
-      if (placementIssue(r, proposed)) {
-        const valid = newInstance(r, slot, item2);
-        if (valid) r.items.push(valid);
-      } else r.items.push(proposed);
-    }
-  }
-  return out;
-}
-function appraisal(r) {
-  if (r.items.some((i) => i.item === "plastic")) return "Another quarter of zero organic growth. The evergreen forecast has been renewed.";
-  if (r.items.some((i) => i.item === "duck")) return "All decisions remain subject to quack review.";
-  if (r.finish === "burgundy" && r.items.some((i) => ["stapler", "trophy"].includes(i.item))) return "The desk accessory now outranks its operator.";
-  return r.items.length ? `${r.items.length} furnishings. An unprecedented concentration of taste.` : "The original room is coping with its unsettling adequacy.";
-}
-function footprint(i) {
-  const a = i.slot === "poster" ? 0.58 : i.slot === "plant" ? 0.35 : 0.23, b = i.slot === "poster" ? 0.18 : i.slot === "plant" ? 0.35 : 0.17, t = i.rotation * Math.PI / 12;
-  return { x: Math.abs(Math.cos(t)) * a + Math.abs(Math.sin(t)) * b, z: Math.abs(Math.sin(t)) * a + Math.abs(Math.cos(t)) * b };
-}
-function placementIssue(room, i) {
-  const f = footprint(i), overlaps = (x, z, w, d) => Math.abs(i.x - x) < f.x + w && Math.abs(i.z - z) < f.z + d;
-  if (i.slot === "object") {
-    if (Math.abs(i.x) + f.x > 0.83 || Math.abs(i.z) + f.z > 0.5) return "Keep desk objects on the desk.";
-    if (overlaps(0.48, 0.1, 0.15, 0.35) || overlaps(-0.55, 0, 0.12, 0.18)) return "Leave the monitor and paperwork clear.";
-  } else {
-    if (Math.abs(i.x) + f.x > 3.16 || Math.abs(i.z) + f.z > 2.77) return "Keep furnishings inside this room.";
-    if (overlaps(0, 0, 0.94, 0.6) || overlaps(0, 1.68, 0.62, 1.12) || overlaps(0.53, -0.95, 0.35, 0.42)) return "Keep the desk and walking route clear.";
-    for (const x of [-2.35, 2.35]) for (const z of [-1.6, 2.15]) if (overlaps(x, z, 0.8, 0.56)) return "Leave the existing office furniture clear.";
-    if (overlaps(2.7, 0.25, 0.3, 0.3)) return "The office plant already occupies this space.";
-  }
-  for (const other of room.items) {
-    if (other.id === i.id || other.slot === "object" !== (i.slot === "object")) continue;
-    const o = footprint(other);
-    if (overlaps(other.x, other.z, o.x + 0.04, o.z + 0.04)) return "Give each furnishing a little space.";
-  }
-  return void 0;
-}
-function newInstance(room, slot, item2) {
-  if (room.items.length >= maxFurnishings) return;
-  let id = 1;
-  while (room.items.some((i) => i.id === id)) id++;
-  const instance = { id, slot, item: item2, x: 0, z: 0, rotation: 0 };
-  for (const p of decorationPositions[slot]) {
-    Object.assign(instance, { x: p.x, z: p.z });
-    if (!placementIssue(room, instance)) return instance;
-  }
-  const step = slot === "object" ? 0.12 : 0.2;
-  for (let z = slot === "object" ? -0.3 : -2.5; z <= (slot === "object" ? 0.3 : 2.5); z += step) for (let x = slot === "object" ? -0.6 : -2.8; x <= (slot === "object" ? 0.6 : 2.8); x += step) {
-    Object.assign(instance, { x: quantize(x), z: quantize(z) });
-    if (!placementIssue(room, instance)) return instance;
-  }
-  return void 0;
-}
-var DesignHistory = class _DesignHistory {
-  present;
-  past = [];
-  future = [];
-  constructor(design = originalDesign()) {
-    this.present = readDesign(design);
-  }
-  change(design) {
-    const next = readDesign(design);
-    if (sameDesign(next, this.present)) return false;
-    this.past.push(cloneDesign(this.present));
-    this.past = this.past.slice(-30);
-    this.present = next;
-    this.future = [];
-    return true;
-  }
-  undo() {
-    const p = this.past.pop();
-    if (p) {
-      this.future.push(this.present);
-      this.present = p;
-    }
-  }
-  redo() {
-    const n = this.future.pop();
-    if (n) {
-      this.past.push(this.present);
-      this.present = n;
-    }
-  }
-  serialize() {
-    return { present: cloneDesign(this.present), past: this.past.map(cloneDesign), future: this.future.map(cloneDesign) };
-  }
-  static restore(value) {
-    const r = record(value);
-    if (!Array.isArray(r.past) || !Array.isArray(r.future) || r.past.length + r.future.length > 30) throw Error("Too much design history.");
-    const h = new _DesignHistory(readDesign(r.present));
-    h.past = r.past.map(readDesign);
-    h.future = r.future.map(readDesign);
-    return h;
-  }
-};
-
-// web/office-design-store.ts
-var designStorageKey = "slopbuzz:office-design:v2";
-var designDraftKey = "slopbuzz:office-design-draft:v2";
-var sharedDesignDraftKey = "slopbuzz:office-design-visit-draft:v2";
-function readSavedDesign(raw) {
-  if (raw.length > 24e3) throw Error("Oversized design.");
-  const v = JSON.parse(raw);
-  if (!["office-design/v1", "office-design/v2"].includes(v?.schema) || typeof v.revision !== "string" || v.revision.length > 100) throw Error("Unfamiliar saved design.");
-  return { schema: "office-design/v2", revision: v.revision, design: readDesign(v.design) };
-}
-var initial2 = () => ({ schema: "office-design/v2", revision: "", design: originalDesign() });
-var OfficeDesignStore = class {
-  approved;
-  history;
-  editing = false;
-  shared = false;
-  conflict = false;
-  recovered = false;
-  gesture = false;
-  notice = "";
-  status = "saved";
-  saved;
-  baseRevision = "";
-  listeners = /* @__PURE__ */ new Set();
-  queue = Promise.resolve();
-  generation = 0;
-  outstanding = 0;
-  local;
-  session;
-  revision;
-  lock;
-  visitToken;
-  constructor(local, session, revision, sharedToken, lock = async (write) => write()) {
-    this.local = local;
-    this.session = session;
-    this.revision = revision;
-    this.lock = lock;
-    this.saved = initial2();
-    try {
-      this.saved = this.readSaved();
-    } catch {
-      this.notice = "Saved designs are unavailable. Changes will stay in this visit.";
-      this.status = "unsaved";
-    }
-    this.baseRevision = this.saved.revision;
-    this.approved = cloneDesign(this.saved.design);
-    this.history = new DesignHistory(this.approved);
-    if (sharedToken != null) {
-      try {
-        this.approved = parseDesignToken(sharedToken);
-        this.visitToken = sharedToken;
-        this.history = new DesignHistory(this.approved);
-        this.shared = true;
-        this.status = "visit";
-        this.notice = "Shared office. Make it yours to save changes to your personal office.";
-      } catch {
-        this.notice = "This decorating link is unfamiliar. Your saved office is available.";
-      }
-    }
-    try {
-      const raw = session.getItem(this.draftKey) || session.getItem(this.draftKey.replace(":v2", ":v1"));
-      if (raw) {
-        if (raw.length > 6e5) throw Error("Oversized history.");
-        const d = JSON.parse(raw);
-        if (!["office-design-draft/v1", "office-design-draft/v2"].includes(d?.schema) || typeof d.baseRevision !== "string") throw Error("Unfamiliar history.");
-        if (d.visitToken !== this.visitToken) return;
-        this.history = DesignHistory.restore(d.history);
-        if (this.shared) this.approved = cloneDesign(this.history.present);
-        this.baseRevision = d.baseRevision;
-        this.conflict = this.baseRevision !== this.saved.revision;
-        this.recovered = !this.shared && !sameDesign(this.history.present, this.approved);
-        if (this.recovered) {
-          this.status = "unsaved";
-          this.notice = "Recovered changes. Restore them or use your saved office.";
-        }
-      }
-    } catch {
-      this.history = new DesignHistory(this.approved);
-      this.baseRevision = this.saved.revision;
-      this.notice = "The saved office is available; its previous editing history could not be restored.";
-    }
-  }
-  readSaved() {
-    const raw = this.local.getItem(designStorageKey) || this.local.getItem(designStorageKey.replace(":v2", ":v1"));
-    return raw ? readSavedDesign(raw) : initial2();
-  }
-  get dirty() {
-    return !sameDesign(this.history.present, this.approved);
-  }
-  get displayed() {
-    return this.editing ? this.history.present : this.approved;
-  }
-  get whenSaved() {
-    return this.queue;
-  }
-  subscribe(listener) {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  }
-  notify() {
-    for (const listener of this.listeners) listener();
-  }
-  get draftKey() {
-    return this.visitToken ? sharedDesignDraftKey : designDraftKey;
-  }
-  saveDraft() {
-    try {
-      this.session.setItem(this.draftKey, JSON.stringify({ schema: "office-design-draft/v2", visitToken: this.visitToken, baseRevision: this.baseRevision, history: this.history.serialize() }));
-    } catch {
-      this.notice = "Session recovery is unavailable. Copy a design link to keep this office.";
-    }
-  }
-  open() {
-    this.editing = true;
-    this.notify();
-  }
-  close() {
-    this.editing = false;
-    this.gesture = false;
-    this.saveDraft();
-    this.notify();
-  }
-  change(design) {
-    if (this.history.change(design)) {
-      this.recovered = false;
-      this.afterEdit();
-    }
-  }
-  undo() {
-    if (this.history.past.length) {
-      this.history.undo();
-      this.recovered = false;
-      this.afterEdit();
-    }
-  }
-  redo() {
-    if (this.history.future.length) {
-      this.history.redo();
-      this.recovered = false;
-      this.afterEdit();
-    }
-  }
-  afterEdit() {
-    this.saveDraft();
-    if (this.shared) {
-      this.approved = cloneDesign(this.history.present);
-      this.status = "visit";
-      this.notify();
-    } else if (this.conflict) {
-      this.status = "unsaved";
-      this.notify();
-    } else void this.save();
-  }
-  receiveExternal(_raw) {
-    try {
-      const latest = this.readSaved();
-      if (latest.revision === this.saved.revision) return;
-      this.saved = latest;
-      if (this.gesture || this.outstanding || this.dirty || this.shared || this.recovered) {
-        this.conflict = true;
-        this.status = "unsaved";
-        this.notice = "Another tab changed this office. Use latest or keep your version.";
-      } else {
-        this.approved = cloneDesign(latest.design);
-        this.history = new DesignHistory(this.approved);
-        this.baseRevision = latest.revision;
-        this.notice = "Updated from another tab.";
-        this.status = "saved";
-        this.saveDraft();
-      }
-      this.notify();
-    } catch {
-      this.notice = "Another tab supplied an unreadable design. Your work is retained.";
-      this.notify();
-    }
-  }
-  loadSaved() {
-    try {
-      this.saved = this.readSaved();
-    } catch {
-      this.status = "unsaved";
-      this.notice = "Saved designs cannot be read right now.";
-      this.notify();
-      return;
-    }
-    this.generation++;
-    this.approved = cloneDesign(this.saved.design);
-    this.history = new DesignHistory(this.approved);
-    this.baseRevision = this.saved.revision;
-    this.shared = false;
-    this.conflict = false;
-    this.recovered = false;
-    this.status = "saved";
-    this.notice = "Saved office restored.";
-    this.leaveVisit();
-    this.saveDraft();
-    this.notify();
-  }
-  leaveVisit() {
-    if (this.visitToken) {
-      try {
-        this.session.removeItem(sharedDesignDraftKey);
-        this.session.removeItem(designDraftKey);
-        this.session.removeItem(designDraftKey.replace(":v2", ":v1"));
-      } catch {
-      }
-      this.visitToken = void 0;
-    }
-  }
-  save(overwrite = false, adopt = false) {
-    if (this.shared && !adopt) return Promise.resolve();
-    const snapshot = cloneDesign(this.history.present), generation = this.generation, reviewed = this.saved.revision;
-    this.outstanding++;
-    this.status = "saving";
-    this.notify();
-    this.queue = this.queue.then(() => this.lock(() => {
-      if (generation !== this.generation) return;
-      try {
-        const latest = this.readSaved();
-        if (latest.revision !== this.baseRevision && !(overwrite && latest.revision === reviewed)) {
-          this.saved = latest;
-          this.conflict = true;
-          this.status = "unsaved";
-          this.notice = "Another tab changed this office. Use latest or keep your version.";
-          return;
-        }
-        if (this.conflict && !overwrite) {
-          this.status = "unsaved";
-          return;
-        }
-        const next = { schema: "office-design/v2", revision: this.revision(), design: snapshot };
-        this.local.setItem(designStorageKey, JSON.stringify(next));
-        this.saved = next;
-        this.baseRevision = next.revision;
-        this.approved = cloneDesign(snapshot);
-        this.conflict = false;
-        this.recovered = false;
-        this.shared = false;
-        this.leaveVisit();
-        this.status = "saved";
-        this.notice = "";
-      } catch {
-        this.approved = cloneDesign(snapshot);
-        this.status = "unsaved";
-        this.notice = "Not saved. Browser storage is unavailable; copy a design link to keep this office.";
-      }
-    })).catch(() => {
-      this.status = "unsaved";
-      this.notice = "Not saved. Your changes are still here; try again or copy a design link.";
-    }).finally(() => {
-      this.outstanding--;
-      this.saveDraft();
-      if (this.outstanding && this.status === "saved") this.status = "saving";
-      this.notify();
-    });
-    return this.queue;
-  }
-};
-
-// web/office-design.ts
-var storage = (kind) => ({ getItem: (key2) => window[kind].getItem(key2), setItem: (key2, value) => window[kind].setItem(key2, value), removeItem: (key2) => window[kind].removeItem(key2) });
-var officeDesign = new OfficeDesignStore(storage("localStorage"), storage("sessionStorage"), () => crypto.randomUUID(), new URL(location.href).searchParams.get("decor"), async (write) => {
-  if (navigator.locks) await navigator.locks.request("slopbuzz:office-design-write", write);
-  else write();
-});
-officeDesign.subscribe(() => {
-  officeIncidents.designEditing = officeDesign.editing;
-  document.body.dataset.designEditing = String(officeDesign.editing);
-  updateDesignAddress();
-  document.dispatchEvent(new Event("office-design-change"));
-});
-function updateDesignAddress() {
-  const url = new URL(location.href);
-  if (url.searchParams.has("decor") && !officeDesign.shared) {
-    url.searchParams.set("decor", designToken(officeDesign.approved));
-    history.replaceState(history.state, "", url);
-  }
-}
-window.addEventListener("storage", (event) => {
-  if (event.key === designStorageKey || event.key === null) officeDesign.receiveExternal(event.key === null ? null : event.newValue);
-});
-for (const name of ["site-page-change", "demo-desk-change"]) document.addEventListener(name, () => {
-  if (officeDesign.editing && (document.body.dataset.sitePage !== "demo" || document.body.dataset.desk !== "facilities")) officeDesign.close();
-});
 
 // web/live-office-discoveries.ts
 function presentLiveDiscoveries(state, storage2, store, key2, changedRun) {
@@ -6703,6 +7601,7 @@ var OfficeTourDesk = class {
         this.activity();
       });
     }, select: (room) => this.select(room), zoom: (direction) => this.renderer?.zoom(direction), point: (x, y, slot) => this.renderer?.designPoint?.(x, y, slot), hit: (x, y) => this.renderer?.designHit?.(x, y) });
+    officeCustodial.subscribe(() => this.syncRenderer());
     officeHeist.subscribe(() => this.syncRenderer());
     officeRace.subscribe(() => this.syncRenderer());
     officeFlight.subscribe(() => this.syncRenderer());
@@ -7091,6 +7990,7 @@ var OfficeTourDesk = class {
     else this.canvas.setAttribute("aria-hidden", "true");
   }
   close(target = this.enter) {
+    if (officeCustodial.driving) officeCustodial.end();
     this.design.close(false);
     if (officeFullscreen().mode === "facilities") officeFullscreen().close(false);
     this.exitFocus = target;
@@ -7292,13 +8192,13 @@ var OfficeTourDesk = class {
   }
   sceneState() {
     const file = this.archive.current(), d = file ? this.archive.companions.get(file.ordinal) : void 0;
-    return { design: officeDesign.displayed, designEditing: this.design?.editingState, designReaction: this.designReaction, room: this.room, route: routeFor(file), ordinal: file?.ordinal || "", text: file?.text || "", emoji: d?.companion.emoji, companionName: d?.companion.name, paused: this.paused, followRoute: byId2("office-follow-route").checked, reducedMotion: !this.motion.checked, quality: byId2("office-quality").value, seed: tourSeed(this.archive.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot };
+    return { design: officeDesign.displayed, designEditing: this.design?.editingState, designReaction: this.designReaction, room: this.room, route: routeFor(file), ordinal: file?.ordinal || "", text: file?.text || "", emoji: d?.companion.emoji, companionName: d?.companion.name, paused: this.paused, followRoute: byId2("office-follow-route").checked, reducedMotion: !this.motion.checked, quality: byId2("office-quality").value, seed: tourSeed(this.archive.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot, custodial: officeCustodial.snapshot, custodialDriving: officeCustodial.driving };
   }
   syncRenderer() {
     try {
       const state = this.sceneState();
       if (this.liveMode) {
-        state.cameraMode = this.followingActivity ? "follow" : "free";
+        state.cameraMode = this.followingActivity && !officeCustodial.driving ? "follow" : "free";
         state.route = [];
         state.ordinal = this.liveCue?.step.ordinal || "";
         state.text = this.liveCue?.step.text || "";
@@ -7315,6 +8215,7 @@ var OfficeTourDesk = class {
     }
   }
   setLiveMode(value) {
+    if (!value && officeCustodial.driving) officeCustodial.end();
     this.liveMode = value;
     this.root.dataset.tourMode = value ? "live" : "recorded";
     this.modeLive.setAttribute("aria-pressed", String(value));
@@ -7338,6 +8239,14 @@ var OfficeTourDesk = class {
     this.livePause.textContent = snapshot.paused ? "Resume run" : "Pause run";
     this.livePause.disabled = !["running", "requesting"].includes(snapshot.status);
     this.syncRenderer();
+  }
+  async openDriving() {
+    this.design.close(false);
+    this.selectedMode = true;
+    this.setLiveMode(true);
+    await this.open(false, false);
+    byId2("office-stage").scrollIntoView({ block: "center", behavior: "instant" });
+    this.canvas.focus({ preventScroll: true });
   }
   openLive() {
     this.selectedMode = true;
@@ -7582,6 +8491,7 @@ var element = (id) => document.getElementById(id);
 var OfficeSupervisionDesk = class {
   constructor(authority) {
     this.authority = authority;
+    officeCustodial.subscribe(() => this.updateScene());
     officeHeist.subscribe(() => this.updateScene());
     officeFlight.subscribe(() => this.updateScene());
     officeRace.subscribe(() => this.updateScene());
@@ -7724,12 +8634,12 @@ var OfficeSupervisionDesk = class {
     if (user) this.authority.wake();
   }
   syncControls() {
-    const reading2 = this.authority.reading(), paused4 = this.authority.paused();
+    const reading2 = this.authority.reading(), paused5 = this.authority.paused();
     const button2 = element("supervision-pause");
-    playbackIcon(button2, paused4 ? "play" : "pause", paused4 ? "Resume" : "Pause");
+    playbackIcon(button2, paused5 ? "play" : "pause", paused5 ? "Resume" : "Pause");
     button2.setAttribute("aria-disabled", String(!reading2));
-    button2.setAttribute("aria-pressed", String(paused4));
-    element("supervision-next").setAttribute("aria-disabled", String(!reading2 || !paused4 || officeEstate.moving || officeIncidents.active));
+    button2.setAttribute("aria-pressed", String(paused5));
+    element("supervision-next").setAttribute("aria-disabled", String(!reading2 || !paused5 || officeEstate.moving || officeIncidents.active));
     if (officeEstate.moving && reading2) this.authority.notice("Facilities has suspended disclosure while all eight departments reconsider their addresses. Your pause and current decision are retained.");
     else if (officeIncidents.kind === "race" && reading2) this.authority.notice("The Grand Prix holds proceedings at this completed number. Your Pause setting is retained.");
     else if (officeIncidents.kind === "flight" && reading2) this.authority.notice("Paperwork is airborne. Proceedings will resume here after landing. Your Pause setting is retained.");
@@ -7861,7 +8771,7 @@ var OfficeSupervisionDesk = class {
     element("supervision-current").textContent = text2;
   }
   sceneState(step = this.activeStep || this.lastStep) {
-    return { design: liveOffice.snapshot?.design || officeDesign.approved, room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot };
+    return { design: liveOffice.snapshot?.design || officeDesign.approved, room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot, custodial: officeCustodial.snapshot };
   }
   painted(frame) {
     this.paintedAt = frame.now;
@@ -8079,9 +8989,9 @@ var OfficeSupervisionDesk = class {
           this.updateScene(step);
         }
         this.activity();
-        const moving = officeEstate.moving || officeIncidents.active, paused4 = this.authority.paused();
+        const moving = officeEstate.moving || officeIncidents.active, paused5 = this.authority.paused();
         if (!shown) {
-          if (!moving && (!paused4 || this.credits > 0)) {
+          if (!moving && (!paused5 || this.credits > 0)) {
             shown = true;
             this.show(step, index, total);
           } else {
@@ -8089,11 +8999,11 @@ var OfficeSupervisionDesk = class {
             return;
           }
         }
-        if (!moving && paused4 && this.credits > 0) {
+        if (!moving && paused5 && this.credits > 0) {
           this.credits = 0;
           manual = true;
         }
-        const allow = !moving && (!paused4 || manual);
+        const allow = !moving && (!paused5 || manual);
         const painting = this.sceneActive && this.ready && !this.fallback;
         clockAt = Math.max(clockAt, painting ? this.paintedAt : now);
         const cue = clock.tick(clockAt, allow, manual, this.governor.budget(this.cadence.value, step, clock.elapsed, arrivalFrames, this.sceneActive, this.media.matches));
@@ -9317,9 +10227,9 @@ var RankingView = class {
       for (const [name, value] of Object.entries(entry.conditions)) details.append(element2("p", `${name}: ${value}`));
       details.append(element2("p", "Score recorded " + new Date(entry.updatedAt).toLocaleString()));
       info.append(details);
-      const score = element2("td", number(entry.score));
-      score.className = "leaderboard-points";
-      row.append(rank, info, score);
+      const score2 = element2("td", number(entry.score));
+      score2.className = "leaderboard-points";
+      row.append(rank, info, score2);
       return row;
     }));
     if (focused) {
@@ -11929,9 +12839,9 @@ var DemoWorkspace = class {
       }
     }
   }
-  runActivity(active, paused4 = false, mode = "mandate", interruption = "") {
+  runActivity(active, paused5 = false, mode = "mandate", interruption = "") {
     this.running = active;
-    this.held = paused4;
+    this.held = paused5;
     this.activity = mode;
     this.interruption = interruption;
     const warning = byId("mandate-collision-warning");
@@ -12299,7 +13209,7 @@ var streaming = false;
 var followOutput = byId("follow-output");
 var reading = false;
 var productionActive = false;
-var paused3 = false;
+var paused4 = false;
 var revealAll = false;
 var wakeReading;
 var activityMode = "mandate";
@@ -12315,7 +13225,7 @@ var aviation;
 var races;
 if (liveConnection) attachLiveOffice(liveConnection);
 var office = new OfficeTourDesk();
-var supervision = new OfficeSupervisionDesk({ reading: () => reading, paused: () => paused3, pause: setReadingPaused, wake: () => {
+var supervision = new OfficeSupervisionDesk({ reading: () => reading, paused: () => paused4, pause: setReadingPaused, wake: () => {
   wakeReading?.();
   readingControls();
 }, notice: (text2) => setText("run-status", text2), worked: (step) => {
@@ -12356,6 +13266,7 @@ recognition = new SoundRecognition(portfolio);
 if (liveConnection) highScoreDesk().publicationAuthority(() => liveConnection.publisher);
 highScoreDesk().attach(portfolio);
 if (!liveConnection) new OfficeScoringAdapter(portfolio);
+initializeCustodial(portfolio);
 var scoreFeedback = new ScoreFeedbackView(portfolio);
 var releasePointGains = portfolio.subscribePoints((event) => {
   recognition?.points(event);
@@ -12386,6 +13297,7 @@ races = new ChairRaceDesk(() => reading && productionActive && supervision.enabl
 workspace = new DemoWorkspace({ placeChronicle: (target) => chronicle.place(target) });
 initializePointsPreference();
 installOfficeSounds();
+installCustodialSounds();
 installControlSounds();
 officeIncidents.subscribe(() => {
   wakeReading?.();
@@ -12424,7 +13336,7 @@ async function observeLine(folio, sequence, publish) {
     if (generation === supervision.generation || !supervision.enabled) break;
   }
   if (sequence !== mandateSequence) return false;
-  while ((officeEstate.moving || officeIncidents.active || paused3 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
+  while ((officeEstate.moving || officeIncidents.active || paused4 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
   if (sequence !== mandateSequence) return false;
   release();
   await pendingPortfolio;
@@ -12434,15 +13346,15 @@ async function observeLine(folio, sequence, publish) {
   return sequence === mandateSequence;
 }
 function readingControls() {
-  demoSound().setPaused(reading && paused3);
-  workspace?.runActivity(productionActive || reading, reading && paused3, activityMode, officeIncidents.kind === "race" ? "Chair Grand Prix \xB7 proceedings held" : officeIncidents.kind === "flight" ? "Paperwork airborne \xB7 proceedings held" : officeIncidents.active ? "Approval stamp missing \xB7 proceedings held" : "");
+  demoSound().setPaused(reading && paused4);
+  workspace?.runActivity(productionActive || reading, reading && paused4, activityMode, officeIncidents.kind === "race" ? "Chair Grand Prix \xB7 proceedings held" : officeIncidents.kind === "flight" ? "Paperwork airborne \xB7 proceedings held" : officeIncidents.active ? "Approval stamp missing \xB7 proceedings held" : "");
   for (const panel of reorganizationPanels) panel.setReading(reading);
   stopButton.setAttribute("aria-disabled", String(!reading));
   revealButton.textContent = activityMode === "replay" ? "Reveal completed proceedings" : streaming ? "Waive disclosure delays" : "Reveal complete output";
   pauseButton.setAttribute("aria-disabled", String(!reading));
   revealButton.setAttribute("aria-disabled", String(!reading));
-  playbackIcon(pauseButton, paused3 ? "play" : "pause", paused3 ? "Resume run" : "Pause run");
-  pauseButton.setAttribute("aria-pressed", String(paused3));
+  playbackIcon(pauseButton, paused4 ? "play" : "pause", paused4 ? "Resume run" : "Pause run");
+  pauseButton.setAttribute("aria-pressed", String(paused4));
   if (supervision.enabled) revealButton.textContent = "Restore autonomy and reveal output";
   supervision.syncControls();
 }
@@ -12452,19 +13364,20 @@ function setReadingPaused(value) {
     return;
   }
   if (!reading) return;
-  if (paused3 === value) return;
-  paused3 = value;
+  if (paused4 === value) return;
+  paused4 = value;
   demoSound().setPaused(value);
   soundCue(value ? "mandate-paused" : "mandate-resumed", void 0, "ui");
   setHeistPaused(value);
+  officeCustodial.pause(value);
   setRacePaused(value);
   setFlightPaused(value);
   const office2 = supervision.enabled ? byId("supervision-current").querySelector("strong")?.textContent : void 0;
-  setText("run-status", office2 ? "Observation " + (paused3 ? "paused" : "resumed") + " \xB7 " + office2 : paused3 ? "Ceremonial reading paused. Resume or reveal the complete output when ready." : "Ceremonial reading resumed.");
+  setText("run-status", office2 ? "Observation " + (paused4 ? "paused" : "resumed") + " \xB7 " + office2 : paused4 ? "Ceremonial reading paused. Resume or reveal the complete output when ready." : "Ceremonial reading resumed.");
   readingControls();
   wakeReading?.();
 }
-pauseButton.addEventListener("click", () => setReadingPaused(!paused3));
+pauseButton.addEventListener("click", () => setReadingPaused(!paused4));
 revealButton.addEventListener("click", () => {
   if (liveConnection && liveRunning()) {
     liveConnection.command({ kind: "reveal" });
@@ -12474,7 +13387,7 @@ revealButton.addEventListener("click", () => {
   supervision.disable();
   demoSound().setPaused(false);
   revealAll = true;
-  paused3 = false;
+  paused4 = false;
   setHeistPaused(false);
   setRacePaused(false);
   setFlightPaused(false);
@@ -12487,6 +13400,8 @@ function followLatest() {
 followOutput.addEventListener("change", followLatest);
 readingControls();
 function finishProduction(status = "completed") {
+  officeCustodial.pause(false);
+  if (status !== "completed") officeCustodial.stop();
   const wasActive = productionActive;
   demoSound().setPaused(false);
   if (status !== "completed") demoSound().stop();
@@ -12565,7 +13480,7 @@ stopButton.addEventListener("click", () => {
   officeEstate.finish(), ++mandateSequence;
   reading = false;
   streaming = false;
-  paused3 = false;
+  paused4 = false;
   finishProduction("stopped");
   wakeReading?.();
   readingControls();
@@ -12613,7 +13528,7 @@ async function revealOutput(text2, sequence, serviceMillis) {
   if (supervision.enabled) await supervision.prelude(() => sequence === mandateSequence);
   for (let index = 0; index < lines2.length; index++) {
     if (sequence !== mandateSequence) return;
-    while ((officeEstate.moving || officeIncidents.active || paused3 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
+    while ((officeEstate.moving || officeIncidents.active || paused4 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
     if (sequence !== mandateSequence) return;
     if (immediate()) {
       discloseLines(String(index + 1), lines2.slice(index));
@@ -12654,7 +13569,7 @@ async function streamMandate(limit, sequence, started) {
   let first = true;
   streaming = true;
   reading = true;
-  paused3 = false;
+  paused4 = false;
   revealAll = false;
   readingControls();
   const output = byId("output");
@@ -12678,7 +13593,7 @@ async function streamMandate(limit, sequence, started) {
     setText("output-count", `${disclosed} of ${bound} lines \xB7 latest ${Math.min(1e3, output.childNodes.length)} retained`);
   }
   while (sequence === mandateSequence) {
-    while ((officeIncidents.active || officeEstate.moving || paused3 && (!supervision.enabled || !supervision.hasStepCredit)) && sequence === mandateSequence) await waitForPace();
+    while ((officeIncidents.active || officeEstate.moving || paused4 && (!supervision.enabled || !supervision.hasStepCredit)) && sequence === mandateSequence) await waitForPace();
     if (sequence !== mandateSequence) return;
     const count = windowCount(next, limit);
     const answer = await proclamation(`/fizzbuzz/window?start=${next}&count=${count}`);
@@ -12710,7 +13625,7 @@ async function streamMandate(limit, sequence, started) {
     }
     if (!answer.ok) throw new Error(`Extended proclamation desk returned ${answer.status}.`);
     for (let i = 0; i < lines2.length; ) {
-      while ((officeIncidents.active || officeEstate.moving || paused3 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
+      while ((officeIncidents.active || officeEstate.moving || paused4 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
       if (sequence !== mandateSequence) return;
       if (immediate()) {
         append(lines2.slice(i));
@@ -12761,6 +13676,8 @@ async function runMandate(event) {
   officeEstate.finish();
   if (productionActive) companions.withdrawRun();
   workspace.commitDraft(String(limit));
+  officeCustodial.stop();
+  officeCustodial.pause(false);
   portfolio.begin(String(limit), byId("companion-strategy").value || "factor-resonance-v1", { runtime: config.mode, engine: config.engine || "auto", companions: String(byId("emoji-companions").checked), flights: String(byId("paper-flights").checked), heists: String(byId("stamp-heists").checked), races: String(byId("chair-races").checked) });
   pendingPortfolio = Promise.resolve();
   setHeistPaused(false);
@@ -12824,7 +13741,7 @@ async function runMandate(event) {
     runButton.removeAttribute("aria-disabled");
     byId("output").removeAttribute("aria-busy");
     reading = true;
-    paused3 = false;
+    paused4 = false;
     revealAll = false;
     readingControls();
     const record2 = personnel2.responseRecord(answer);
@@ -12870,7 +13787,7 @@ function beginPersonnelActivity(mode) {
   manualStep = mode === "inspection";
   reading = mode !== "inspection";
   streaming = false;
-  paused3 = false;
+  paused4 = false;
   revealAll = false;
   runButton.removeAttribute("aria-disabled");
   byId("output").removeAttribute("aria-busy");
@@ -12899,7 +13816,7 @@ async function replayPersonnel() {
     if (supervision.enabled) await supervision.prelude(() => sequence === mandateSequence);
   }
   for (let i = 0; i < saved.folios.length; ) {
-    while ((officeIncidents.active || officeEstate.moving || paused3 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
+    while ((officeIncidents.active || officeEstate.moving || paused4 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
     if (sequence !== mandateSequence) return;
     const batch = immediate() ? saved.folios.slice(i) : saved.folios.slice(i, i + 1), shown = i + batch.length;
     const publish = () => {
@@ -13028,7 +13945,7 @@ function installLiveView() {
       }
       hydrate?.();
       reading = productionActive = ["running", "requesting"].includes(s.status);
-      paused3 = s.paused;
+      paused4 = s.paused;
       demoSound().setPaused(s.paused);
       streaming = BigInt(s.mandate) > 1000n;
       if (announceAudio && lastState !== s.status) {
@@ -13207,6 +14124,10 @@ function liveTourControls() {
   }
   controls.append(tour, link);
   byId("watch-view").parentElement.after(controls);
+  new CustodialDesk(async () => {
+    workspace.navigate("facilities");
+    await office.openDriving();
+  });
   const notice = liveConnection?.notice || document.documentElement.dataset.liveOfficeUnavailable;
   if (notice) {
     const message = document.createElement("p");

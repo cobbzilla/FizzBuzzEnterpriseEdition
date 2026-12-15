@@ -44,6 +44,7 @@
     "test:heist": "node --test scripts/office-heist.test.ts",
     "test:workspace": "node --test scripts/demo-workspace.test.ts",
     "test:live": "node --test scripts/live-office.test.ts scripts/live-office-connection.test.ts",
+    "test:custodial": "node --test --test-concurrency=1 scripts/office-custodial.test.ts scripts/office-custodial-render.test.ts",
     "test:aviation": "node --test scripts/office-flight.test.ts scripts/office-flight-render.test.ts",
     "test:race": "node --test --test-concurrency=1 scripts/office-race.test.ts scripts/office-race-render.test.ts",
     "test:design": "node --test --test-concurrency=1 scripts/office-design.test.ts scripts/office-design-render.test.ts scripts/office-walking.test.ts"

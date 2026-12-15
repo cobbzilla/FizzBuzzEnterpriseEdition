@@ -63,7 +63,8 @@ export async function verifyPublic(origin: string, revision: string) {
     assert.deepEqual(businessRequests,[]);assert.deepEqual(publicationRequests,[],'Release verification must not send score mutations');await browser.close();browser=await launchBrowser(engine);
     context=await browser.newContext();await protectProductionScores(context);page=await context.newPage();page.setDefaultTimeout(60000);demo=demoNavigator(page);observeRequests();
    };
-   await page.goto(origin+'/sound-effects/');await expect(page.locator('[data-sound]')).toHaveCount(100);
+   await page.goto(origin+'/sound-effects/');await expect(page.locator('[data-sound]')).toHaveCount(146);
+   await page.selectOption('#group','custodial');await expect(page.locator('[data-sound]:visible')).toHaveCount(46);await page.getByRole('button',{name:'Roomba + cricket: full chase mix',exact:true}).click();await expect(page.locator('#status')).toContainText('Full chase mix:');await page.click('#stop');await page.selectOption('#group','');
    await expect(page.locator('[data-sound="race-casters-loop"] a[href*="freesound.org"]')).toHaveAttribute('href','https://freesound.org/people/slugore/sounds/94640/');
    await page.click('[data-play="race-casters-loop"]');await expect(page.locator('[data-playing]')).toHaveAttribute('data-sound','race-casters-loop');await page.click('#stop');await expect(page.locator('[data-playing]')).toHaveCount(0);
    const recorded=await page.evaluate(async()=>{
@@ -178,6 +179,11 @@ export async function verifyPublic(origin: string, revision: string) {
     if ((route === 'about'||route === 'company-history')) await expect(page.getByRole('heading',{name:'Confounding the courage to convene'})).toBeVisible();
    }
    console.log(`${engine.name()}: public controls, numerical runtime and navigation passed; releasing that browser.`);
+   await freshBrowser();
+   await page.addInitScript(()=>localStorage.setItem('slopbuzz:badge-cabinet:v2',JSON.stringify({affairs:{firstEarned:'2026-12-14T12:00:00.000Z',tier:'1'}})));
+   await page.goto(origin+'/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE',{timeout:60000});await demo.desk('observe');await page.click('#drive-roomba');await expect(page.locator('#custodial-controls')).toBeVisible();await expect(page.locator('#office-canvas')).toHaveAttribute('data-rendered','true');
+   const robot=()=>page.locator('#office-canvas').evaluate(async element=>{const canvas=element as HTMLCanvasElement,m=await import(canvas.dataset.module!);return m.inspectOffice(canvas);});
+   await expect.poll(async()=>(await robot()).camera.y).toBeCloseTo(.30,2);const pose=(await robot()).custodial.pose;await page.locator('#office-canvas').focus();await page.keyboard.down('ArrowUp');await expect.poll(async()=>(await robot()).custodial.pose.z).toBeGreaterThan(pose.z+.2);await page.keyboard.up('ArrowUp');await page.click('#custodial-end');await expect(page.locator('#custodial-controls')).toBeHidden({timeout:10000});await expect(page.locator('#office-drive-roomba')).toContainText('Ready in');
    await freshBrowser();await page.goto(origin+'/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE',{timeout:60000});
    await page.uncheck('#authorize-executive-hovering');await page.selectOption('#authorize-display-speed','225');await page.fill('#limit','120');await page.click('#run-button');await expect(page.locator('body')).toHaveAttribute('data-live-status','running');
    const liveRun=await page.locator('body').getAttribute('data-live-run'),tourURL=await page.locator('#tour-live-new-tab').getAttribute('href'),original=page;

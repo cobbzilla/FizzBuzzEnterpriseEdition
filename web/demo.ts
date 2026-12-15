@@ -1,5 +1,8 @@
+import {initializeCustodial,officeCustodial} from './office-custodial.ts';
+import {CustodialDesk} from './office-custodial-view.ts';
 import {initializeSound,demoSound,soundCue} from './sound';
 import {installOfficeSounds} from './sound-office';
+import {installCustodialSounds} from './sound-custodial.ts';
 import {installControlSounds} from './sound-controls';
 import {SoundRecognition} from './sound-recognition';
 import {officeEstate} from './office-estate';
@@ -77,6 +80,7 @@ recognition=new SoundRecognition(portfolio);
 if(liveConnection)highScoreDesk().publicationAuthority(()=>liveConnection!.publisher);
 highScoreDesk().attach(portfolio);
 if(!liveConnection)new OfficeScoringAdapter(portfolio);
+initializeCustodial(portfolio);
 const scoreFeedback=new ScoreFeedbackView(portfolio);
 const releasePointGains=portfolio.subscribePoints(event=>{recognition?.points(event);scoreFeedback.event(event);supervision.points(event);office.points(event);});
 window.addEventListener('pagehide',event=>{if(!event.persisted){releasePointGains();scoreFeedback.dispose();}});
@@ -92,7 +96,7 @@ aviation=new PaperAviationDesk(()=>reading&&productionActive&&supervision.enable
 races=new ChairRaceDesk(()=>reading&&productionActive&&supervision.enabled&&!revealAll);
 workspace=new DemoWorkspace({placeChronicle:target=>chronicle.place(target)});
 initializePointsPreference();
-installOfficeSounds();installControlSounds();
+installOfficeSounds();installCustodialSounds();installControlSounds();
 officeIncidents.subscribe(()=>{wakeReading?.();readingControls();});
 function discloseLines(start:string,lines:readonly string[]){
  if(lines.length===1&&!immediate())soundCue(lines[0]==='Fizz'?'output-fizz':lines[0]==='Buzz'?'output-buzz':lines[0]==='FizzBuzz'?'output-fizzbuzz':'output-number',portfolio.runId+':output:'+start,'output');
@@ -134,7 +138,7 @@ function setReadingPaused(value:boolean){
   if(paused===value)return;
   paused = value;
   demoSound().setPaused(value);soundCue(value?'mandate-paused':'mandate-resumed',undefined,'ui');
-  setHeistPaused(value);
+  setHeistPaused(value);officeCustodial.pause(value);
   setRacePaused(value);
   setFlightPaused(value);
   const office=supervision.enabled?byId('supervision-current').querySelector('strong')?.textContent:undefined;
@@ -154,7 +158,7 @@ speedControl.addEventListener('change', () => wakeReading?.());
 function followLatest() { if (followOutput.checked) byId('output').scrollTop = byId('output').scrollHeight; }
 followOutput.addEventListener('change', followLatest);
 readingControls();
-function finishProduction(status:'completed'|'stopped'|'interrupted'='completed'){const wasActive=productionActive;demoSound().setPaused(false);if(status!=='completed')demoSound().stop();productionActive=false;if(wasActive)soundCue(status==='completed'?(currentLimit==='0'?'mandate-zero-completed':'mandate-completed'):status==='stopped'?'mandate-stopped':'runtime-request-failed',portfolio.runId+':finish','ui');portfolio.finish(status);companions.completeRun();heists?.complete();aviation?.complete();races?.complete();}
+function finishProduction(status:'completed'|'stopped'|'interrupted'='completed'){officeCustodial.pause(false);if(status!=='completed')officeCustodial.stop();const wasActive=productionActive;demoSound().setPaused(false);if(status!=='completed')demoSound().stop();productionActive=false;if(wasActive)soundCue(status==='completed'?(currentLimit==='0'?'mandate-zero-completed':'mandate-completed'):status==='stopped'?'mandate-stopped':'runtime-request-failed',portfolio.runId+':finish','ui');portfolio.finish(status);companions.completeRun();heists?.complete();aviation?.complete();races?.complete();}
 
 
 const autocorrect = byId<HTMLInputElement>('numeric-autocorrect');
@@ -345,7 +349,7 @@ async function runMandate(event: Event) {
   heists?.cancel();aviation?.cancel();races?.cancel();officeEstate.finish();
   if(productionActive)companions.withdrawRun();
   workspace!.commitDraft(String(limit));
-  portfolio.begin(String(limit),byId<HTMLSelectElement>('companion-strategy').value||'factor-resonance-v1',{runtime:config.mode,engine:config.engine||'auto',companions:String(byId<HTMLInputElement>('emoji-companions').checked),flights:String(byId<HTMLInputElement>('paper-flights').checked),heists:String(byId<HTMLInputElement>('stamp-heists').checked),races:String(byId<HTMLInputElement>('chair-races').checked)});pendingPortfolio=Promise.resolve();setHeistPaused(false);setRacePaused(false);
+  officeCustodial.stop();officeCustodial.pause(false);portfolio.begin(String(limit),byId<HTMLSelectElement>('companion-strategy').value||'factor-resonance-v1',{runtime:config.mode,engine:config.engine||'auto',companions:String(byId<HTMLInputElement>('emoji-companions').checked),flights:String(byId<HTMLInputElement>('paper-flights').checked),heists:String(byId<HTMLInputElement>('stamp-heists').checked),races:String(byId<HTMLInputElement>('chair-races').checked)});pendingPortfolio=Promise.resolve();setHeistPaused(false);setRacePaused(false);
   companions.beginRun(String(limit));productionActive=true;
   officeIncidents.begin(String(limit));heists?.begin(String(limit));aviation?.begin(String(limit));races?.begin(String(limit));
   wakeReading?.(); reading = false; streaming=false;activityMode='mandate';manualStep=false;inspection=undefined;lastPlayback=undefined;receivedPacket=undefined;currentLimit=String(limit);supervision.begin(currentLimit);readingControls();personnel.setPlaybackAvailable(false);personnel.loading();chronicle.begin(currentLimit);office.begin(currentLimit);
@@ -522,6 +526,7 @@ function liveTourControls(){
  for(const [control,icon,label] of [[tour,'tour','Tour live office'],[link,'external','Open tour in new tab']] as const){playbackIcon(control,icon,label);const text=document.createElement('span');text.className='live-tour-label';text.textContent=label;control.append(text);}
  if(liveConnection){const connection=liveConnection;const updateLink=()=>{const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('desk','facilities');url.searchParams.set('tour','live');url.searchParams.set('session',connection.snapshot?.session||connection.session);link.href=url.href;};updateLink();connection.subscribe(event=>{if(event.kind==='joined')updateLink();});}else{link.setAttribute('aria-disabled','true');link.title='This browser does not allow a shared office session. Tour in this tab.';}
  controls.append(tour,link);byId('watch-view').parentElement!.after(controls);
+ new CustodialDesk(async()=>{workspace!.navigate('facilities');await office.openDriving();});
  const notice=liveConnection?.notice||document.documentElement.dataset.liveOfficeUnavailable;if(notice){const message=document.createElement('p');message.className='field-help';message.textContent=notice;controls.append(message);}
  if(new URL(location.href).searchParams.get('tour')==='live'){workspace!.navigate('facilities');office.openLive();}
 }

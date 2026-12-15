@@ -1,6 +1,6 @@
-# Recording sources — revision 4
+# Recording sources — revision 5
 
-These 10 recordings were published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They supply 26 effects. The other 74 effects remain original synthesized designs. Source excerpts are pinned in `data/sound-sources/`; ordinary builds need no network or audio converter.
+These 23 recordings were published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They supply 72 effects. The other 74 effects remain original synthesized designs. Source excerpts are pinned in `data/sound-sources/`; ordinary builds need no network or audio converter.
 
 All edits use trimming, mono conversion, gain and short boundary fades. Loops use a 60 ms tail/head crossfade. Any speed changes, filtering and Foley substitutions are documented below. Source excerpt times are relative to the original downloads; effect edit times in `sources.json` are relative to those excerpts.
 
@@ -83,6 +83,9 @@ Original BWF/WAV recording. Retained excerpt: 0s–1.12s.
 
 Download SHA-256: `773b4f1bbc16abf5e1cec240ee69ecc87d35ea54e7d17cebc68a33ce2e8a515b`. Pinned WAV SHA-256: `60f950929f08028270b15dc79b85d59a6920e732874353c1f92737351a5ceadb`.
 
+- `custodial/robot/robot-dock.wav`: Gentle mechanical seating Foley assembled from two recorded contacts.
+- `custodial/pests/woodlouse/spawn.wav`: Wooden contact, a soft rolling rattle, and a rounded glass tock.
+- `custodial/pests/weevil/move.wav`: A wooden knock, five stuttering clops, and a real cork plop with mouth resonance.
 - `props/prop-drawer-open.wav`: Actual wooden drawer opening, including its end-stop clunk.
 
 ## Wooden drawer, closing
@@ -92,6 +95,12 @@ Original BWF/WAV recording. Retained excerpt: 0s–1.33s.
 
 Download SHA-256: `dd13396875e76471ada2b4f5ac124646ab9bb85cd2c592b0eedc54942e4d3f0a`. Pinned WAV SHA-256: `3bb5de421d1b2091ca15c3691ecb88ff0555bc0766fa15e77d02fb0b7644165d`.
 
+- `custodial/robot/robot-bumper.wav`: A soft wooden impact used as bumper Foley, not a recorded Roomba collision.
+- `custodial/pests/cockroach/spawn.wav`: Dry mechanism clack, irregular paper scuttle, wooden intake thud and bin rattle.
+- `custodial/pests/cockroach/capture.wav`: Dry mechanism clack, irregular paper scuttle, wooden intake thud and bin rattle.
+- `custodial/pests/earwig/capture.wav`: Paired comb snaps, ratchet feet with cloth contact, and a double click-clunk.
+- `custodial/pests/woodlouse/capture.wav`: Wooden contact, a soft rolling rattle, and a rounded glass tock.
+- `custodial/pests/weevil/spawn.wav`: A wooden knock, five stuttering clops, and a real cork plop with mouth resonance.
 - `mandates/mandate-stopped.wav`: Actual wooden drawer closing, including the final thud.
 - `production/approval-stamp.wav`: Recorded wooden closure thud, slowed and darkened for stamp Foley.
 - `production/rejection-stamp.wav`: Two edits of a recorded wooden impact, used as impatient stamp Foley.
@@ -107,8 +116,167 @@ Original BWF/WAV recording. Retained excerpt: 0s–1s.
 
 Download SHA-256: `62e1b661fc6ef01afbe296d51a574e9d84951fb5f9799b06fcbd9430b809f4e3`. Pinned WAV SHA-256: `ca27e4aabde7724482db4e7a57ed1d4378006fc956e8ea51b16511fba5a03a2e`.
 
+- `custodial/robot/robot-dock.wav`: Gentle mechanical seating Foley assembled from two recorded contacts.
+- `custodial/pests/ant/spawn.wav`: Tiny mechanical ticks in an eight-footfall rhythm, ending with recorded mouth Foley.
+- `custodial/pests/ant/move.wav`: Tiny mechanical ticks in an eight-footfall rhythm, ending with recorded mouth Foley.
+- `custodial/pests/cricket/move.wav`: Actual field-cricket chirps, separated takeoff/landing taps, then chirp and mouth pop.
+- `custodial/pests/earwig/capture.wav`: Paired comb snaps, ratchet feet with cloth contact, and a double click-clunk.
 - `controls/ui-button-click.wav`: Shortened recording of a mechanical key.
 - `controls/ui-copy-confirmed.wav`: Mechanical key and its return; slightly slowed.
 - `production/notary-seal.wav`: Recorded mechanical click and weighted wooden impact, used as seal-press Foley.
 - `output/output-number.wav`: Recorded Hermes Precisa 305 key strike.
 - `aviation/flight-fan-turn.wav`: Recorded switch-like key click followed by a real fan motor.
+
+## Robot vacuum
+
+Joseph SARDIN · [Original source](https://bigsoundbank.com/robot-vacuum-s1623.html) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-15.
+MP3 preview supplied by the source page. Retained excerpt: 0s–158.48716666666667s.
+
+Download SHA-256: `6183fbdf5ab6bff3296a6f2b8b9b1907325b65bfbbd5e5ee895c6fc5be3e49cd`. Pinned WAV SHA-256: `69b370eeb4e117df281331d402376086d5f7f79cbab5577d48da2fa19bae6444`.
+
+- `custodial/robot/robot-start.wav`: Actual Roomba i7 motor engaging at natural speed; mechanical source for the classic-looking robot.
+- `custodial/robot/robot-idle-loop.wav`: Subdued real vacuum bed; crossfaded loop.
+- `custodial/robot/robot-hardfloor-loop.wav`: Recorded running Roomba motor and brush at natural speed.
+- `custodial/robot/robot-carpet-loop.wav`: A separate recorded pass, softened for carpet; the source does not identify its floor surface.
+- `custodial/robot/robot-turn.wav`: Recorded short mechanism adjustment layered with real Roomba motor.
+- `custodial/robot/robot-wind-down.wav`: The actual end of the vacuum run and motor spin-down.
+- `custodial/robot/robot-stop.wav`: The final recorded release of the Roomba motor.
+
+## Zipper #3
+
+DenisChardonnet · [Original source](https://bigsoundbank.com/zipper-3-s0271.html) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-15.
+MP3 preview supplied by the source page. Retained excerpt: 0s–1.2277708333333333s.
+
+Download SHA-256: `3827a753d50d13d93016baa3e59fcf33fd8f195b9915fdb8c55b24e1fba7a6b0`. Pinned WAV SHA-256: `414b4b0975975b63f9fb1226a891aa6701a3ec29d3913052e42b8e380ab95877`.
+
+- `custodial/pests/house-centipede/capture.wav`: Recorded ratchet flourish and many-legged rattle, with a real zipper capture.
+- `custodial/pests/silverfish/capture.wav`: Recorded foil flicks and skitters, ending with a short zipper and foil slide.
+
+## Ball paper #5
+
+Joseph SARDIN · [Original source](https://bigsoundbank.com/ball-paper-5-s1224.html) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-15.
+MP3 preview supplied by the source page. Retained excerpt: 0s–2.488541666666667s.
+
+Download SHA-256: `d88d1ba35257a2ecd279e95401b11252952daea484a9d211b5c90b769a109aa9`. Pinned WAV SHA-256: `744007072d2f3aeec7045a2c95c8a7205e1c23fcc9c6c0528d44e1854c7a7c26`.
+
+- `custodial/robot/robot-debris-pickup.wav`: A recorded paper crackle used for the brush collecting a scrap.
+- `custodial/pests/cockroach/move.wav`: Dry mechanism clack, irregular paper scuttle, wooden intake thud and bin rattle.
+- `custodial/pests/carpet-beetle/capture.wav`: A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop.
+- `custodial/pests/stink-bug/spawn.wav`: Dry paper-and-rattle wings, papery shuffle, and a comic recorded mouth gulp.
+- `custodial/pests/stink-bug/move.wav`: Dry paper-and-rattle wings, papery shuffle, and a comic recorded mouth gulp.
+
+## Field cricket
+
+Joseph SARDIN · [Original source](https://bigsoundbank.com/field-cricket-s1020.html) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-15.
+MP3 preview supplied by the source page. Retained excerpt: 0s–8s.
+
+Download SHA-256: `6dca346c4e802868236445e7e1005a77d0889e2e93d1e3a136cff3ecc46690b7`. Pinned WAV SHA-256: `bf95cacb06ba5a479518111428b0778968529037300e79898204ef61e16b3181`.
+
+- `custodial/pests/cricket/spawn.wav`: Actual field-cricket chirps, separated takeoff/landing taps, then chirp and mouth pop.
+- `custodial/pests/cricket/move.wav`: Actual field-cricket chirps, separated takeoff/landing taps, then chirp and mouth pop.
+- `custodial/pests/cricket/capture.wav`: Actual field-cricket chirps, separated takeoff/landing taps, then chirp and mouth pop.
+
+## Champagne Cork #1
+
+Joseph SARDIN · [Original source](https://bigsoundbank.com/champagne-cork-s0211.html) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-15.
+MP3 preview supplied by the source page. Retained excerpt: 0s–2.690625s.
+
+Download SHA-256: `7d6fcad294bdffe666e0ded49e3d27d9df95aafbfc15deee601e6e88a2f44f18`. Pinned WAV SHA-256: `b8ea8407b11bc695fef2a9cc2577040ffc79ef59f8bd847cab73cb7718694133`.
+
+- `custodial/pests/ant/capture.wav`: Tiny mechanical ticks in an eight-footfall rhythm, ending with recorded mouth Foley.
+- `custodial/pests/carpet-beetle/spawn.wav`: A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop.
+- `custodial/pests/weevil/capture.wav`: A wooden knock, five stuttering clops, and a real cork plop with mouth resonance.
+
+## Aluminium foil #3
+
+DenisChardonnet · [Original source](https://bigsoundbank.com/aluminium-foil-2-s0348.html) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-15.
+MP3 preview supplied by the source page. Retained excerpt: 0s–8s.
+
+Download SHA-256: `5e9fb49d0f14e601bcdf8d7e8ebffedec10f1e86fe9cae33a9b6d7316df269c7`. Pinned WAV SHA-256: `6bb1d19bf372aeaca6b0fa81f41b53608f79b25b50c8bdf642787d7c9ae1c205`.
+
+- `custodial/pests/silverfish/spawn.wav`: Recorded foil flicks and skitters, ending with a short zipper and foil slide.
+- `custodial/pests/silverfish/move.wav`: Recorded foil flicks and skitters, ending with a short zipper and foil slide.
+- `custodial/pests/silverfish/capture.wav`: Recorded foil flicks and skitters, ending with a short zipper and foil slide.
+
+## Ratchet tensioner
+
+Joseph SARDIN · [Original source](https://bigsoundbank.com/ratchet-tensioner-s1824.html) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-15.
+MP3 preview supplied by the source page. Retained excerpt: 0s–9.769416666666666s.
+
+Download SHA-256: `05c0db6fe69fecf9733a2f235aaeed170640ac4d0a46af570d77a3ce196efd15`. Pinned WAV SHA-256: `ef99b838176c7fdcb35c284b7bd0ef0a2b9188dcadedc22d3627b92bb909e4de`.
+
+- `custodial/robot/robot-turn.wav`: Recorded short mechanism adjustment layered with real Roomba motor.
+- `custodial/pests/cockroach/spawn.wav`: Dry mechanism clack, irregular paper scuttle, wooden intake thud and bin rattle.
+- `custodial/pests/house-centipede/spawn.wav`: Recorded ratchet flourish and many-legged rattle, with a real zipper capture.
+- `custodial/pests/house-centipede/move.wav`: Recorded ratchet flourish and many-legged rattle, with a real zipper capture.
+- `custodial/pests/earwig/move.wav`: Paired comb snaps, ratchet feet with cloth contact, and a double click-clunk.
+
+## Comb teeth #1
+
+DenisChardonnet · [Original source](https://bigsoundbank.com/comb-teeth-1-s0349.html) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-15.
+MP3 preview supplied by the source page. Retained excerpt: 0s–1.6834583333333333s.
+
+Download SHA-256: `57bafd0aff9dc34e49c68276e262a5b44c721ba38f3fee0f8327097085fd3dee`. Pinned WAV SHA-256: `96a0cbd2e91e04fd84a41e7682c0ac6ff3a6377960a40cb08a654f09d5946787`.
+
+- `custodial/pests/earwig/spawn.wav`: Paired comb snaps, ratchet feet with cloth contact, and a double click-clunk.
+- `custodial/pests/millipede/spawn.wav`: A real comb flutter and rolling teeth, followed by a tumbling toy rattle.
+- `custodial/pests/millipede/move.wav`: A real comb flutter and rolling teeth, followed by a tumbling toy rattle.
+- `custodial/pests/stink-bug/move.wav`: Dry paper-and-rattle wings, papery shuffle, and a comic recorded mouth gulp.
+
+## Cloth
+
+Joseph SARDIN · [Original source](https://bigsoundbank.com/cloth-s0013.html) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-15.
+MP3 preview supplied by the source page. Retained excerpt: 0s–8s.
+
+Download SHA-256: `93ce221ab889ca535e21b948efe1646a58ef0e9d28ae2974a418cd455f647a63`. Pinned WAV SHA-256: `87bfa4f376be6d09cd88736ce01fe002f8b8961cc2003f4613cac89c661269d2`.
+
+- `custodial/pests/house-spider/move.wav`: Real spring twang, uneven mouth/cloth taps and a springy suction-like mouth sound.
+- `custodial/pests/earwig/move.wav`: Paired comb snaps, ratchet feet with cloth contact, and a double click-clunk.
+- `custodial/pests/carpet-beetle/move.wav`: A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop.
+
+## Large spring
+
+Joseph SARDIN · [Original source](https://bigsoundbank.com/large-spring-s0206.html) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-15.
+MP3 preview supplied by the source page. Retained excerpt: 0s–8s.
+
+Download SHA-256: `c112879211050a26ec8365996866f212d282dd2f90061b71ab54b409e3cfd5bd`. Pinned WAV SHA-256: `aaa0f253f715281df971770e2bc7820426151adcf1459c2674664ff5c1c7ae9c`.
+
+- `custodial/pests/house-spider/spawn.wav`: Real spring twang, uneven mouth/cloth taps and a springy suction-like mouth sound.
+- `custodial/pests/house-spider/capture.wav`: Real spring twang, uneven mouth/cloth taps and a springy suction-like mouth sound.
+
+## Mouth Noises #1
+
+DavidGreck · [Original source](https://bigsoundbank.com/mouth-noises-1-s0352.html) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-15.
+MP3 preview supplied by the source page. Retained excerpt: 0s–4.884916666666666s.
+
+Download SHA-256: `cdb86a3e026b4fc3516cc57c5ad0fdb1b2c08f54f3c4d045f447a8a6f8802efa`. Pinned WAV SHA-256: `d8d93e6273a7c89c6734dd83f089edad9f69529066155772cd8e524f9bbf61c9`.
+
+- `custodial/pests/ant/capture.wav`: Tiny mechanical ticks in an eight-footfall rhythm, ending with recorded mouth Foley.
+- `custodial/pests/house-spider/move.wav`: Real spring twang, uneven mouth/cloth taps and a springy suction-like mouth sound.
+- `custodial/pests/house-spider/capture.wav`: Real spring twang, uneven mouth/cloth taps and a springy suction-like mouth sound.
+- `custodial/pests/cricket/capture.wav`: Actual field-cricket chirps, separated takeoff/landing taps, then chirp and mouth pop.
+- `custodial/pests/carpet-beetle/capture.wav`: A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop.
+- `custodial/pests/weevil/capture.wav`: A wooden knock, five stuttering clops, and a real cork plop with mouth resonance.
+- `custodial/pests/stink-bug/capture.wav`: Dry paper-and-rattle wings, papery shuffle, and a comic recorded mouth gulp.
+
+## Rattle (toy)
+
+Joseph SARDIN · [Original source](https://bigsoundbank.com/rattle-toy-s0371.html) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-15.
+MP3 preview supplied by the source page. Retained excerpt: 0s–6.138791666666667s.
+
+Download SHA-256: `a84bd65f7c8614347ecb39729ad84fada610b6a90462a6c8f7abbe7c6c9de8c5`. Pinned WAV SHA-256: `df40798a3c024acea90b533b23ea33d724eb223d4673d109c2e67aabd4f4f86e`.
+
+- `custodial/pests/cockroach/capture.wav`: Dry mechanism clack, irregular paper scuttle, wooden intake thud and bin rattle.
+- `custodial/pests/woodlouse/move.wav`: Wooden contact, a soft rolling rattle, and a rounded glass tock.
+- `custodial/pests/millipede/capture.wav`: A real comb flutter and rolling teeth, followed by a tumbling toy rattle.
+- `custodial/pests/stink-bug/spawn.wav`: Dry paper-and-rattle wings, papery shuffle, and a comic recorded mouth gulp.
+
+## Glass, Placed on Table
+
+Joseph SARDIN · [Original source](https://bigsoundbank.com/glass-placed-on-table-s1204.html) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-15.
+MP3 preview supplied by the source page. Retained excerpt: 0s–8s.
+
+Download SHA-256: `2c051003d9587280cf9881a996d26d787febe6f263d7397f437d6db0021301d9`. Pinned WAV SHA-256: `d3f4b336dc4b561df21099f8360ca642f94d1062ff106ee8b59469f0a95b9991`.
+
+- `custodial/pests/woodlouse/capture.wav`: Wooden contact, a soft rolling rattle, and a rounded glass tock.
+- `custodial/pests/weevil/spawn.wav`: A wooden knock, five stuttering clops, and a real cork plop with mouth resonance.

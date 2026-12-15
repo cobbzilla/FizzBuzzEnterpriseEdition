@@ -1,5 +1,8 @@
+import {custodialSoundDefinitions,custodialSoundFile} from './sound-custodial-catalog.ts';
+import {pestCatalog} from './office-custodial-model.ts';
 /** The Procurement Catalogue of Deliberately Audible Business. See sound-recordings.ts for CC0 sources. */
 export const soundDefinitions = [
+ ...custodialSoundDefinitions,
  ['ui-button-click','controls','Accepted action: recorded typewriter key click','key',.12],
  ['ui-toggle-on','controls','Enable an option: upward switch','switch-up',.16],
  ['ui-toggle-off','controls','Disable an option: downward switch','switch-down',.16],
@@ -108,14 +111,16 @@ export type SoundRecipe = typeof soundDefinitions[number][3];
 export interface SoundEffect {id:SoundId;group:SoundGroup;description:string;recipe:SoundRecipe;duration:number;file:string;gain:number;loop:boolean}
 const quietGroups:readonly SoundGroup[]=['production','output'];
 export const soundEffects:readonly SoundEffect[]=soundDefinitions.map(([id,group,description,recipe,duration])=>({
- id,group,description,recipe,duration,file:`${group}/${id}.wav`,
- gain:id.endsWith('-loop')?.18:quietGroups.includes(group)?.38:group==='controls'?.4:.65,
+ id,group,description,recipe,duration,file:group==='custodial'?custodialSoundFile(id):`${group}/${id}.wav`,
+ gain:id.startsWith('robot-')?.13:id.startsWith('pest-')?(id.endsWith('-loop')?.13:.6):id.endsWith('-loop')?.18:quietGroups.includes(group)?.38:group==='controls'?.4:.65,
  loop:id.endsWith('-loop'),
 }));
 export const soundById=new Map<SoundId,SoundEffect>(soundEffects.map(effect=>[effect.id,effect]));
 export const soundGroups=[...new Set(soundEffects.map(effect=>effect.group))];
-export const audioPolicy={maxVoices:24,retriggerGapMs:60,maxBufferBytes:16*1024*1024,maxPackBytes:8*1024*1024,defaultVolume:.35} as const;
+export const audioPolicy={maxVoices:24,maxLoops:3,retriggerGapMs:60,maxBufferBytes:16*1024*1024,maxPackBytes:12*1024*1024,defaultVolume:.35} as const;
 export const soundSequences:Record<string,readonly SoundId[]>={
+ 'Roomba drive':['robot-start','robot-idle-loop','robot-hardfloor-loop','robot-turn','robot-carpet-loop','robot-bumper','robot-debris-pickup','robot-wind-down','robot-dock','robot-stop'],
+ ...Object.fromEntries(pestCatalog.map(p=>[p.name+' chase',[`pest-${p.id}-spawn`,`pest-${p.id}-move-loop`,`pest-${p.id}-capture`] as SoundId[]])),
  'Recorded wheels & aircraft':['race-grid-assembly','race-casters-loop','race-corner-squeak','race-handoff-rolling','flight-launch','flight-glide-loop','flight-holding-loop','flight-land'],
  'Recorded office objects':['glyph-requisition','printer-line','prop-ticket-dispenser','prop-drawer-open','mandate-stopped','approval-stamp','notary-seal','prop-chair-squeak','relocation-furniture-slide'],
  'Stamp, jet & ta-da':['approval-stamp','notary-seal','flight-launch','flight-glide-loop','flight-land','heist-caught'],

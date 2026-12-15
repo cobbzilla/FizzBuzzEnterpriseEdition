@@ -6,6 +6,7 @@ import {auditLeaderboardReceipt} from '../deploy/leaderboard-audit.ts';
 import {LeaderboardStore} from '../deploy/leaderboard-store.ts';
 import {highScores} from '../deploy/high-scores.ts';
 import {localLeaderboard} from './high-scores-local.ts';
+import {preCustodialEdition} from '../deploy/scoring-pre-custodial.ts';
 
 const policy='factor-resonance-v1',stamp='2026-11-23T12:00:00.000Z';
 export async function scoreFixture(count=15,mandate=String(count),id=crypto.randomUUID()){
@@ -14,6 +15,17 @@ export async function scoreFixture(count=15,mandate=String(count),id=crypto.rand
  service.receive({start:'1',end:String(count),global:{},cycles:{},closing:{},complete:true});await service.disclose('1',lines,undefined,async()=>[]);return service;
 }
 const receipt=(service:EnterpriseScoringService)=>publicationReceipt(service.snapshot().current!)!;
+test('custodial bonuses audit alongside production and cannot exceed per-drive caps',async()=>{
+ const service=await scoreFixture(15,'100'),run=service.runId!;service.startCustodial(1);
+ service.custodialAward('custodialExpert',1,1,run);service.custodialAward('custodialEscape',1,1,run);service.custodialAward('custodialClean',1,1,run);service.custodialAward('custodialComplete',1,0,run);
+ const valid=receipt(service);assert.equal(auditLeaderboardReceipt(valid).run.counters.custodialDrives,'1');
+ const invalid=structuredClone(valid);invalid.run.counters.custodialDrives='0';assert.throws(()=>auditLeaderboardReceipt(invalid),/Custodial awards/);
+ service.finish('stopped');auditLeaderboardReceipt(receipt(service));
+});
+test('pre-custodial receipts retain their original rules identity and remain publishable',async()=>{
+ const service=await scoreFixture(15),r=receipt(service);r.run.identity=preCustodialEdition.identity;
+ assert.equal(auditLeaderboardReceipt(r).run.identity,preCustodialEdition.identity);
+});
 test('names enforce the exact public alphabet and length',()=>{
  for(const name of ['A','Jane Doe','R2-D2','clerk_47','  Space Cadet  '])assert.equal(leaderboardName(name),name.trim());
  for(const name of ['', '   ','---','_','é','名字','<img>','a\nb','a'.repeat(25),'👻'])assert.throws(()=>leaderboardName(name));

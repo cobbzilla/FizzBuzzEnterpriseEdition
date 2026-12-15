@@ -8,7 +8,7 @@ export class LiveOfficeConnection {
  private listeners=new Set<(event:LiveOfficeEvent)=>void>();
  private heartbeat?:ReturnType<typeof setInterval>;private closed=false;private presenting=false;
  private instance?:string;private opening?:Promise<void>;private configuration?:Extract<LiveOfficeMessage,{kind:'connect'}>;
- snapshot?:LiveOfficeSnapshot;joined?:Extract<LiveOfficeEvent,{kind:'joined'}>;audio=false;publisher=false;session='';notice='';
+ snapshot?:LiveOfficeSnapshot;joined?:Extract<LiveOfficeEvent,{kind:'joined'}>;audio=false;publisher=false;session='';view='';notice='';
  private readonly worker:SharedWorker;
  constructor(worker:SharedWorker){this.worker=worker;worker.port.onmessage=event=>this.receive(event.data);worker.port.start();}
  private receive(message:LiveOfficeReply){
@@ -42,7 +42,7 @@ export class LiveOfficeConnection {
  private failPending(reason:string){for(const p of this.pending.values()){clearTimeout(p.timer);p.reject(Error(reason));}this.pending.clear();}
  private handshake(){
   const opening=(async()=>{const reply=await this.rpc({...this.configuration!,id:crypto.randomUUID(),session:this.session||this.configuration!.session},15000);
-   if(reply.kind!=='ready')throw Error('The shared office could not be opened.');this.session=reply.session;this.notice=reply.notice||'';
+   if(reply.kind!=='ready')throw Error('The shared office could not be opened.');this.session=reply.session;this.view=reply.view||'';this.notice=reply.notice||'';
   })();
   this.opening=opening;void opening.then(()=>{if(this.opening===opening){this.opening=undefined;this.presence();}},()=>{});return opening;
  }
@@ -50,7 +50,7 @@ export class LiveOfficeConnection {
   const legacy:Record<string,string>={};try{for(const key of liveLegacyKeys){const value=localStorage.getItem(key);if(value)legacy[key]=value;}}catch{}
   this.configuration={kind:'connect',id:'',protocol:liveOfficeProtocol,config,scope,session:new URL(location.href).searchParams.get('session')||undefined,legacy};await this.handshake();
   const presence=()=>this.presence();for(const event of ['visibilitychange','site-page-change','demo-desk-change'])document.addEventListener(event,presence);
-  addEventListener('focus',presence);addEventListener('blur',presence);this.heartbeat=setInterval(presence,5000);this.presence();
+  let beat=0;addEventListener('focus',presence);addEventListener('blur',presence);this.heartbeat=setInterval(()=>{if(++beat%5===0||this.snapshot?.custodial?.drive?.owner===this.view)presence();},1000);this.presence();
   addEventListener('pagehide',event=>{if((event as PageTransitionEvent).persisted)this.send({kind:'presence',visible:false,eligible:false,focused:false,presenting:this.presenting});else this.close();});addEventListener('pageshow',()=>this.presence());return this;
  }
  presenterReady(){this.presenting=true;this.presence();}

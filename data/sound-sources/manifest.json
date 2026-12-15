@@ -209,6 +209,266 @@
       },
       "sha256": "ca27e4aabde7724482db4e7a57ed1d4378006fc956e8ea51b16511fba5a03a2e",
       "bytes": 96044
+    },
+    {
+      "id": "robot-vacuum",
+      "file": "robot-vacuum.wav",
+      "title": "Robot vacuum",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/robot-vacuum-s1623.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/1623.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "6183fbdf5ab6bff3296a6f2b8b9b1907325b65bfbbd5e5ee895c6fc5be3e49cd",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 158.48716666666667,
+        "gain": 0.9503770983423987
+      },
+      "sha256": "69b370eeb4e117df281331d402376086d5f7f79cbab5577d48da2fa19bae6444",
+      "bytes": 15214812
+    },
+    {
+      "id": "pest-zipper",
+      "file": "pest-zipper.wav",
+      "title": "Zipper #3",
+      "author": "DenisChardonnet",
+      "url": "https://bigsoundbank.com/zipper-3-s0271.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/0271.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "3827a753d50d13d93016baa3e59fcf33fd8f195b9915fdb8c55b24e1fba7a6b0",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 1.2277708333333333,
+        "gain": 1
+      },
+      "sha256": "414b4b0975975b63f9fb1226a891aa6701a3ec29d3913052e42b8e380ab95877",
+      "bytes": 117910
+    },
+    {
+      "id": "pest-paper",
+      "file": "pest-paper.wav",
+      "title": "Ball paper #5",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/ball-paper-5-s1224.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/1224.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "d88d1ba35257a2ecd279e95401b11252952daea484a9d211b5c90b769a109aa9",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 2.488541666666667,
+        "gain": 0.8992021888185475
+      },
+      "sha256": "744007072d2f3aeec7045a2c95c8a7205e1c23fcc9c6c0528d44e1854c7a7c26",
+      "bytes": 238944
+    },
+    {
+      "id": "pest-cricket",
+      "file": "pest-cricket.wav",
+      "title": "Field cricket",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/field-cricket-s1020.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/1020.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "6dca346c4e802868236445e7e1005a77d0889e2e93d1e3a136cff3ecc46690b7",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 8,
+        "gain": 1
+      },
+      "sha256": "bf95cacb06ba5a479518111428b0778968529037300e79898204ef61e16b3181",
+      "bytes": 768044
+    },
+    {
+      "id": "pest-cork",
+      "file": "pest-cork.wav",
+      "title": "Champagne Cork #1",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/champagne-cork-s0211.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/0211.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "7d6fcad294bdffe666e0ded49e3d27d9df95aafbfc15deee601e6e88a2f44f18",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 2.690625,
+        "gain": 0.9474595061930655
+      },
+      "sha256": "b8ea8407b11bc695fef2a9cc2577040ffc79ef59f8bd847cab73cb7718694133",
+      "bytes": 258344
+    },
+    {
+      "id": "pest-foil",
+      "file": "pest-foil.wav",
+      "title": "Aluminium foil #3",
+      "author": "DenisChardonnet",
+      "url": "https://bigsoundbank.com/aluminium-foil-2-s0348.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/0348.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "5e9fb49d0f14e601bcdf8d7e8ebffedec10f1e86fe9cae33a9b6d7316df269c7",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 8,
+        "gain": 0.9127475195502175
+      },
+      "sha256": "6bb1d19bf372aeaca6b0fa81f41b53608f79b25b50c8bdf642787d7c9ae1c205",
+      "bytes": 768044
+    },
+    {
+      "id": "pest-ratchet",
+      "file": "pest-ratchet.wav",
+      "title": "Ratchet tensioner",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/ratchet-tensioner-s1824.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/1824.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "05c0db6fe69fecf9733a2f235aaeed170640ac4d0a46af570d77a3ce196efd15",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 9.769416666666666,
+        "gain": 0.9493310575626787
+      },
+      "sha256": "ef99b838176c7fdcb35c284b7bd0ef0a2b9188dcadedc22d3627b92bb909e4de",
+      "bytes": 937908
+    },
+    {
+      "id": "pest-comb",
+      "file": "pest-comb.wav",
+      "title": "Comb teeth #1",
+      "author": "DenisChardonnet",
+      "url": "https://bigsoundbank.com/comb-teeth-1-s0349.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/0349.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "57bafd0aff9dc34e49c68276e262a5b44c721ba38f3fee0f8327097085fd3dee",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 1.6834583333333333,
+        "gain": 1
+      },
+      "sha256": "96a0cbd2e91e04fd84a41e7682c0ac6ff3a6377960a40cb08a654f09d5946787",
+      "bytes": 161656
+    },
+    {
+      "id": "pest-cloth",
+      "file": "pest-cloth.wav",
+      "title": "Cloth",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/cloth-s0013.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/0013.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "93ce221ab889ca535e21b948efe1646a58ef0e9d28ae2974a418cd455f647a63",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 8,
+        "gain": 1
+      },
+      "sha256": "87bfa4f376be6d09cd88736ce01fe002f8b8961cc2003f4613cac89c661269d2",
+      "bytes": 768044
+    },
+    {
+      "id": "pest-spring",
+      "file": "pest-spring.wav",
+      "title": "Large spring",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/large-spring-s0206.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/0206.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "c112879211050a26ec8365996866f212d282dd2f90061b71ab54b409e3cfd5bd",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 8,
+        "gain": 1
+      },
+      "sha256": "aaa0f253f715281df971770e2bc7820426151adcf1459c2674664ff5c1c7ae9c",
+      "bytes": 768044
+    },
+    {
+      "id": "pest-mouth",
+      "file": "pest-mouth.wav",
+      "title": "Mouth Noises #1",
+      "author": "DavidGreck",
+      "url": "https://bigsoundbank.com/mouth-noises-1-s0352.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/0352.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "cdb86a3e026b4fc3516cc57c5ad0fdb1b2c08f54f3c4d045f447a8a6f8802efa",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 4.884916666666666,
+        "gain": 0.7452726740346858
+      },
+      "sha256": "d8d93e6273a7c89c6734dd83f089edad9f69529066155772cd8e524f9bbf61c9",
+      "bytes": 468996
+    },
+    {
+      "id": "pest-rattle",
+      "file": "pest-rattle.wav",
+      "title": "Rattle (toy)",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/rattle-toy-s0371.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/0371.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "a84bd65f7c8614347ecb39729ad84fada610b6a90462a6c8f7abbe7c6c9de8c5",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 6.138791666666667,
+        "gain": 0.9809126456996389
+      },
+      "sha256": "df40798a3c024acea90b533b23ea33d724eb223d4673d109c2e67aabd4f4f86e",
+      "bytes": 589368
+    },
+    {
+      "id": "pest-glass",
+      "file": "pest-glass.wav",
+      "title": "Glass, Placed on Table",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/glass-placed-on-table-s1204.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/1204.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "2c051003d9587280cf9881a996d26d787febe6f263d7397f437d6db0021301d9",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 8,
+        "gain": 1
+      },
+      "sha256": "d3f4b336dc4b561df21099f8360ca642f94d1062ff106ee8b59469f0a95b9991",
+      "bytes": 768044
     }
   ]
 }

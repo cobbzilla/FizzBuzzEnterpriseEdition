@@ -14,9 +14,9 @@ import {HeistCoordinator,planHeist} from '../web/office-heist-model.ts';
 import {RaceCoordinator,planRace} from '../web/office-race-model.ts';
 import {metadata} from './b2-support.ts';
 
-test('all 100 WAVs match the manifest, decode as PCM, have signal and obey the pack budget',async()=>{
+test('all 146 WAVs match the manifest, decode as PCM, have signal and obey the pack budget',async()=>{
  const manifest=JSON.parse(await readFile('sound-effects/manifest.json','utf8'));
- assert.equal(soundEffects.length,100);assert.equal(new Set(soundEffects.map(s=>s.id)).size,100);
+ assert.equal(soundEffects.length,146);assert.equal(new Set(soundEffects.map(s=>s.id)).size,146);
  let total=0;const hashes=new Set<string>();
  for(const effect of soundEffects){
   const bytes=await readFile('sound-effects/'+effect.file),entry=manifest.effects.find((e:{id:string})=>e.id===effect.id);
@@ -39,7 +39,7 @@ test('every recorded edit and synthesis recipe reproduces the shipped WAV, and p
 test('all recorded edits have pinned, verified CC0 source waveforms and published provenance',async()=>{
  const manifest=JSON.parse(await readFile('sound-effects/manifest.json','utf8'));
  const published=JSON.parse(await readFile('sound-effects/sources.json','utf8'));
- assert.equal(manifest.designRevision,4);assert.equal(Object.keys(recordedEdits).length,26);
+ assert.equal(manifest.designRevision,5);assert.equal(Object.keys(recordedEdits).length,72);
  assert.deepEqual(published.sources,sourceManifest.sources);assert.deepEqual(published.edits,recordedEdits);
  const used=new Set();
  for(const effect of soundEffects){
@@ -47,7 +47,7 @@ test('all recorded edits have pinned, verified CC0 source waveforms and publishe
   assert.equal(entry.rendering,edit?'recorded':'synthesized');assert.deepEqual(entry.recordingEdit,edit);
   if(edit)for(const layer of edit.layers){used.add(layer.source);assert(readRecording(layer.source).length>0);}
  }
- assert.equal(used.size,10);
+ assert.equal(used.size,23);
  for(const source of sourceManifest.sources){assert.equal(source.license,'CC0-1.0');assert.equal(source.url,recordingSources[source.id].url);assert.match(source.downloadSha256,/^[a-f0-9]{64}$/);assert.equal(readRecording(source.id).length/48000,source.sourceExcerpt.duration);}
 });
 test('wheel and aircraft audio preserve the actual recording waveforms at their original speed',()=>{

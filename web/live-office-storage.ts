@@ -1,7 +1,7 @@
 import {discoveryStorageKey} from './discovery-model.ts';
 import {scoringStorageKey,cabinetStorageKey} from './scoring-service.ts';
 import {portfolioStorageKey} from './portfolio-model.ts';
-export const liveLegacyKeys=[scoringStorageKey,cabinetStorageKey,portfolioStorageKey,discoveryStorageKey];
+export const liveLegacyKeys=[scoringStorageKey,cabinetStorageKey,portfolioStorageKey,discoveryStorageKey,'slopbuzz:custodial:v1'];
 /** Synchronous model adapter backed by coalesced, ordered IndexedDB commits. */
 export class LiveOfficeStorage {
  private values=new Map<string,string>();private dirty=false;private flushing?:Promise<void>;private pending=false;

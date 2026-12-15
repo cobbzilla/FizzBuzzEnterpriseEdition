@@ -32,6 +32,21 @@ function fixture(policy:Partial<LiveOfficePolicy>={}){
  const until=async(predicate:(s:LiveOfficeSnapshot)=>boolean,max=12000)=>{for(let i=0;i<max&&!predicate(engine.snapshot());i++)await tick();assert.ok(predicate(engine.snapshot()),JSON.stringify({status:engine.snapshot().status,through:engine.snapshot().through,error:engine.snapshot().error}));};
  return {engine,scoring,runtime,requests,command,start,tick,until,storage};
 }
+test('earned auxiliary driving keeps production running and rejects commands from another view',async()=>{
+ const f=fixture({hovering:false,companions:false,cadence:'225'});f.start('100');await f.until(s=>s.through==='1');f.engine.custodial.unlock();
+ const command=(action:LiveOfficeAction,owner:string)=>f.engine.command({id:crypto.randomUUID(),session:f.engine.session,run:f.engine.snapshot().run,action},owner);
+ assert(command({kind:'custodial-start'},'driver'));const d=f.engine.snapshot().custodial!.drive!;assert.equal(f.engine.incidents.active,false);
+ assert(!command({kind:'custodial-input',drive:d.id,forward:1,turn:0,active:true},'observer'));assert(!command({kind:'custodial-end',drive:d.id},'observer'));
+ for(let i=0;i<20;i++){command({kind:'custodial-input',drive:d.id,forward:1,turn:0,active:true},'driver');await f.tick(100);}
+ assert(BigInt(f.engine.snapshot().through)>1n);assert(f.engine.snapshot().custodial!.drive);assert.equal(f.scoring.snapshot().current!.counters.custodialDrives,'1');
+ const elapsed=f.engine.snapshot().custodial!.drive!.elapsed;f.command({kind:'pause',value:true});await f.tick(1000);assert.equal(f.engine.snapshot().custodial!.drive!.elapsed,elapsed);
+ f.command({kind:'pause',value:false});f.command({kind:'stop'});assert.equal(f.engine.snapshot().custodial!.drive,undefined);assert.equal(f.engine.snapshot().custodial!.cooldownMs,20000);
+});
+test('natural numerical completion preserves a current drive and freezes its completed account',async()=>{
+ const f=fixture({hovering:false,companions:false,cadence:'225'});f.start('3');await f.until(s=>s.through==='1');f.engine.custodial.unlock();f.command({kind:'custodial-start'});const d=f.engine.snapshot().custodial!.drive!;
+ await f.until(s=>s.status==='completed');assert(f.engine.snapshot().custodial!.drive);const before=f.scoring.snapshot().current!;
+ assert.equal(f.scoring.custodialAward('custodialExpert',d.id,1,before.id),false);await f.tick(250);assert.deepEqual(f.scoring.snapshot().current,before);
+});
 for(const completed of [false,true])test(`a replacement owner retains a ${completed?'completed':'browser-interrupted'} receipt without restarting its mandate`,async()=>{
  const f=fixture({hovering:false,companions:false,cadence:completed?'0':'225'});f.start('15');await f.until(s=>completed?s.status==='completed':s.through==='1');const before=f.scoring.snapshot().current!;
  const scoring=new EnterpriseScoringService({getItem:key=>f.storage.get(key)||null,setItem:(key,value)=>{f.storage.set(key,value);}});

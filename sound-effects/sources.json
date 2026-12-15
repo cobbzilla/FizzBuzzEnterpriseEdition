@@ -209,9 +209,1180 @@
       },
       "sha256": "ca27e4aabde7724482db4e7a57ed1d4378006fc956e8ea51b16511fba5a03a2e",
       "bytes": 96044
+    },
+    {
+      "id": "robot-vacuum",
+      "file": "robot-vacuum.wav",
+      "title": "Robot vacuum",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/robot-vacuum-s1623.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/1623.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "6183fbdf5ab6bff3296a6f2b8b9b1907325b65bfbbd5e5ee895c6fc5be3e49cd",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 158.48716666666667,
+        "gain": 0.9503770983423987
+      },
+      "sha256": "69b370eeb4e117df281331d402376086d5f7f79cbab5577d48da2fa19bae6444",
+      "bytes": 15214812
+    },
+    {
+      "id": "pest-zipper",
+      "file": "pest-zipper.wav",
+      "title": "Zipper #3",
+      "author": "DenisChardonnet",
+      "url": "https://bigsoundbank.com/zipper-3-s0271.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/0271.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "3827a753d50d13d93016baa3e59fcf33fd8f195b9915fdb8c55b24e1fba7a6b0",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 1.2277708333333333,
+        "gain": 1
+      },
+      "sha256": "414b4b0975975b63f9fb1226a891aa6701a3ec29d3913052e42b8e380ab95877",
+      "bytes": 117910
+    },
+    {
+      "id": "pest-paper",
+      "file": "pest-paper.wav",
+      "title": "Ball paper #5",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/ball-paper-5-s1224.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/1224.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "d88d1ba35257a2ecd279e95401b11252952daea484a9d211b5c90b769a109aa9",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 2.488541666666667,
+        "gain": 0.8992021888185475
+      },
+      "sha256": "744007072d2f3aeec7045a2c95c8a7205e1c23fcc9c6c0528d44e1854c7a7c26",
+      "bytes": 238944
+    },
+    {
+      "id": "pest-cricket",
+      "file": "pest-cricket.wav",
+      "title": "Field cricket",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/field-cricket-s1020.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/1020.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "6dca346c4e802868236445e7e1005a77d0889e2e93d1e3a136cff3ecc46690b7",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 8,
+        "gain": 1
+      },
+      "sha256": "bf95cacb06ba5a479518111428b0778968529037300e79898204ef61e16b3181",
+      "bytes": 768044
+    },
+    {
+      "id": "pest-cork",
+      "file": "pest-cork.wav",
+      "title": "Champagne Cork #1",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/champagne-cork-s0211.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/0211.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "7d6fcad294bdffe666e0ded49e3d27d9df95aafbfc15deee601e6e88a2f44f18",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 2.690625,
+        "gain": 0.9474595061930655
+      },
+      "sha256": "b8ea8407b11bc695fef2a9cc2577040ffc79ef59f8bd847cab73cb7718694133",
+      "bytes": 258344
+    },
+    {
+      "id": "pest-foil",
+      "file": "pest-foil.wav",
+      "title": "Aluminium foil #3",
+      "author": "DenisChardonnet",
+      "url": "https://bigsoundbank.com/aluminium-foil-2-s0348.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/0348.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "5e9fb49d0f14e601bcdf8d7e8ebffedec10f1e86fe9cae33a9b6d7316df269c7",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 8,
+        "gain": 0.9127475195502175
+      },
+      "sha256": "6bb1d19bf372aeaca6b0fa81f41b53608f79b25b50c8bdf642787d7c9ae1c205",
+      "bytes": 768044
+    },
+    {
+      "id": "pest-ratchet",
+      "file": "pest-ratchet.wav",
+      "title": "Ratchet tensioner",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/ratchet-tensioner-s1824.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/1824.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "05c0db6fe69fecf9733a2f235aaeed170640ac4d0a46af570d77a3ce196efd15",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 9.769416666666666,
+        "gain": 0.9493310575626787
+      },
+      "sha256": "ef99b838176c7fdcb35c284b7bd0ef0a2b9188dcadedc22d3627b92bb909e4de",
+      "bytes": 937908
+    },
+    {
+      "id": "pest-comb",
+      "file": "pest-comb.wav",
+      "title": "Comb teeth #1",
+      "author": "DenisChardonnet",
+      "url": "https://bigsoundbank.com/comb-teeth-1-s0349.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/0349.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "57bafd0aff9dc34e49c68276e262a5b44c721ba38f3fee0f8327097085fd3dee",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 1.6834583333333333,
+        "gain": 1
+      },
+      "sha256": "96a0cbd2e91e04fd84a41e7682c0ac6ff3a6377960a40cb08a654f09d5946787",
+      "bytes": 161656
+    },
+    {
+      "id": "pest-cloth",
+      "file": "pest-cloth.wav",
+      "title": "Cloth",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/cloth-s0013.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/0013.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "93ce221ab889ca535e21b948efe1646a58ef0e9d28ae2974a418cd455f647a63",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 8,
+        "gain": 1
+      },
+      "sha256": "87bfa4f376be6d09cd88736ce01fe002f8b8961cc2003f4613cac89c661269d2",
+      "bytes": 768044
+    },
+    {
+      "id": "pest-spring",
+      "file": "pest-spring.wav",
+      "title": "Large spring",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/large-spring-s0206.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/0206.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "c112879211050a26ec8365996866f212d282dd2f90061b71ab54b409e3cfd5bd",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 8,
+        "gain": 1
+      },
+      "sha256": "aaa0f253f715281df971770e2bc7820426151adcf1459c2674664ff5c1c7ae9c",
+      "bytes": 768044
+    },
+    {
+      "id": "pest-mouth",
+      "file": "pest-mouth.wav",
+      "title": "Mouth Noises #1",
+      "author": "DavidGreck",
+      "url": "https://bigsoundbank.com/mouth-noises-1-s0352.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/0352.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "cdb86a3e026b4fc3516cc57c5ad0fdb1b2c08f54f3c4d045f447a8a6f8802efa",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 4.884916666666666,
+        "gain": 0.7452726740346858
+      },
+      "sha256": "d8d93e6273a7c89c6734dd83f089edad9f69529066155772cd8e524f9bbf61c9",
+      "bytes": 468996
+    },
+    {
+      "id": "pest-rattle",
+      "file": "pest-rattle.wav",
+      "title": "Rattle (toy)",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/rattle-toy-s0371.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/0371.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "a84bd65f7c8614347ecb39729ad84fada610b6a90462a6c8f7abbe7c6c9de8c5",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 6.138791666666667,
+        "gain": 0.9809126456996389
+      },
+      "sha256": "df40798a3c024acea90b533b23ea33d724eb223d4673d109c2e67aabd4f4f86e",
+      "bytes": 589368
+    },
+    {
+      "id": "pest-glass",
+      "file": "pest-glass.wav",
+      "title": "Glass, Placed on Table",
+      "author": "Joseph SARDIN",
+      "url": "https://bigsoundbank.com/glass-placed-on-table-s1204.html",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://bigsoundbank.com/UPLOAD/mp3/1204.mp3",
+      "downloadFormat": "MP3 preview supplied by the source page",
+      "downloadSha256": "2c051003d9587280cf9881a996d26d787febe6f263d7397f437d6db0021301d9",
+      "retrieved": "2026-12-15",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 8,
+        "gain": 1
+      },
+      "sha256": "d3f4b336dc4b561df21099f8360ca642f94d1062ff106ee8b59469f0a95b9991",
+      "bytes": 768044
     }
   ],
   "edits": {
+    "robot-start": {
+      "layers": [
+        {
+          "source": "robot-vacuum",
+          "start": 5.3,
+          "length": 2.4,
+          "at": 0,
+          "gain": 1
+        }
+      ],
+      "note": "Actual Roomba i7 motor engaging at natural speed; mechanical source for the classic-looking robot."
+    },
+    "robot-idle-loop": {
+      "layers": [
+        {
+          "source": "robot-vacuum",
+          "start": 30,
+          "length": 2,
+          "at": 0,
+          "gain": 1,
+          "lowpassHz": 1800
+        }
+      ],
+      "note": "Subdued real vacuum bed; crossfaded loop."
+    },
+    "robot-hardfloor-loop": {
+      "layers": [
+        {
+          "source": "robot-vacuum",
+          "start": 73,
+          "length": 3,
+          "at": 0,
+          "gain": 1
+        }
+      ],
+      "note": "Recorded running Roomba motor and brush at natural speed."
+    },
+    "robot-carpet-loop": {
+      "layers": [
+        {
+          "source": "robot-vacuum",
+          "start": 105,
+          "length": 3,
+          "at": 0,
+          "gain": 1,
+          "lowpassHz": 1400
+        }
+      ],
+      "note": "A separate recorded pass, softened for carpet; the source does not identify its floor surface."
+    },
+    "robot-turn": {
+      "layers": [
+        {
+          "source": "pest-ratchet",
+          "start": 4.23,
+          "length": 0.28,
+          "at": 0,
+          "gain": 0.4
+        },
+        {
+          "source": "robot-vacuum",
+          "start": 40,
+          "length": 0.3,
+          "at": 0.03,
+          "gain": 0.7
+        }
+      ],
+      "note": "Recorded short mechanism adjustment layered with real Roomba motor."
+    },
+    "robot-bumper": {
+      "layers": [
+        {
+          "source": "drawer-close",
+          "start": 0.95,
+          "length": 0.22,
+          "at": 0,
+          "gain": 1,
+          "lowpassHz": 1000
+        }
+      ],
+      "note": "A soft wooden impact used as bumper Foley, not a recorded Roomba collision."
+    },
+    "robot-debris-pickup": {
+      "layers": [
+        {
+          "source": "pest-paper",
+          "start": 0.96,
+          "length": 0.28,
+          "at": 0,
+          "gain": 1
+        }
+      ],
+      "note": "A recorded paper crackle used for the brush collecting a scrap."
+    },
+    "robot-wind-down": {
+      "layers": [
+        {
+          "source": "robot-vacuum",
+          "start": 156,
+          "length": 2,
+          "at": 0,
+          "gain": 1
+        }
+      ],
+      "note": "The actual end of the vacuum run and motor spin-down."
+    },
+    "robot-dock": {
+      "layers": [
+        {
+          "source": "drawer-open",
+          "start": 0.9,
+          "length": 0.18,
+          "at": 0,
+          "gain": 0.8,
+          "lowpassHz": 1700
+        },
+        {
+          "source": "typewriter-key",
+          "start": 0.18,
+          "length": 0.13,
+          "at": 0.23,
+          "gain": 0.3
+        }
+      ],
+      "note": "Gentle mechanical seating Foley assembled from two recorded contacts."
+    },
+    "robot-stop": {
+      "layers": [
+        {
+          "source": "robot-vacuum",
+          "start": 156.65,
+          "length": 0.65,
+          "at": 0,
+          "gain": 1
+        }
+      ],
+      "note": "The final recorded release of the Roomba motor."
+    },
+    "pest-cockroach-spawn": {
+      "layers": [
+        {
+          "source": "pest-ratchet",
+          "start": 3.08,
+          "length": 0.13,
+          "at": 0,
+          "gain": 1
+        },
+        {
+          "source": "drawer-close",
+          "start": 0.96,
+          "length": 0.09,
+          "at": 0.13,
+          "gain": 0.5
+        }
+      ],
+      "note": "Dry mechanism clack, irregular paper scuttle, wooden intake thud and bin rattle."
+    },
+    "pest-cockroach-move-loop": {
+      "layers": [
+        {
+          "source": "pest-paper",
+          "start": 0.62,
+          "length": 0.17,
+          "at": 0,
+          "gain": 1
+        },
+        {
+          "source": "pest-paper",
+          "start": 1.02,
+          "length": 0.16,
+          "at": 0.25,
+          "gain": 1
+        },
+        {
+          "source": "pest-paper",
+          "start": 1.48,
+          "length": 0.12,
+          "at": 0.54,
+          "gain": 1
+        },
+        {
+          "source": "pest-paper",
+          "start": 0.88,
+          "length": 0.1,
+          "at": 0.8,
+          "gain": 1
+        }
+      ],
+      "note": "Dry mechanism clack, irregular paper scuttle, wooden intake thud and bin rattle."
+    },
+    "pest-cockroach-capture": {
+      "layers": [
+        {
+          "source": "drawer-close",
+          "start": 0.92,
+          "length": 0.18,
+          "at": 0,
+          "gain": 1,
+          "lowpassHz": 1600
+        },
+        {
+          "source": "pest-rattle",
+          "start": 4.22,
+          "length": 0.23,
+          "at": 0.22,
+          "gain": 0.65
+        }
+      ],
+      "note": "Dry mechanism clack, irregular paper scuttle, wooden intake thud and bin rattle."
+    },
+    "pest-ant-spawn": {
+      "layers": [
+        {
+          "source": "typewriter-key",
+          "start": 0.16,
+          "length": 0.05,
+          "at": 0,
+          "gain": 1
+        },
+        {
+          "source": "typewriter-key",
+          "start": 0.19,
+          "length": 0.04,
+          "at": 0.12,
+          "gain": 0.4
+        }
+      ],
+      "note": "Tiny mechanical ticks in an eight-footfall rhythm, ending with recorded mouth Foley."
+    },
+    "pest-ant-move-loop": {
+      "layers": [
+        {
+          "source": "typewriter-key",
+          "start": 0.17,
+          "length": 0.025,
+          "at": 0,
+          "gain": 0.45
+        },
+        {
+          "source": "typewriter-key",
+          "start": 0.17700000000000002,
+          "length": 0.025,
+          "at": 0.09,
+          "gain": 0.315
+        },
+        {
+          "source": "typewriter-key",
+          "start": 0.18400000000000002,
+          "length": 0.025,
+          "at": 0.2,
+          "gain": 0.45
+        },
+        {
+          "source": "typewriter-key",
+          "start": 0.191,
+          "length": 0.025,
+          "at": 0.32,
+          "gain": 0.315
+        },
+        {
+          "source": "typewriter-key",
+          "start": 0.198,
+          "length": 0.025,
+          "at": 0.46,
+          "gain": 0.45
+        },
+        {
+          "source": "typewriter-key",
+          "start": 0.20500000000000002,
+          "length": 0.025,
+          "at": 0.6,
+          "gain": 0.315
+        },
+        {
+          "source": "typewriter-key",
+          "start": 0.21200000000000002,
+          "length": 0.025,
+          "at": 0.73,
+          "gain": 0.45
+        },
+        {
+          "source": "typewriter-key",
+          "start": 0.21900000000000003,
+          "length": 0.025,
+          "at": 0.88,
+          "gain": 0.315
+        }
+      ],
+      "note": "Tiny mechanical ticks in an eight-footfall rhythm, ending with recorded mouth Foley."
+    },
+    "pest-ant-capture": {
+      "layers": [
+        {
+          "source": "pest-mouth",
+          "start": 0.25,
+          "length": 0.22,
+          "at": 0,
+          "gain": 1
+        },
+        {
+          "source": "pest-cork",
+          "start": 1.41,
+          "length": 0.1,
+          "at": 0.27,
+          "gain": 0.15
+        }
+      ],
+      "note": "Tiny mechanical ticks in an eight-footfall rhythm, ending with recorded mouth Foley."
+    },
+    "pest-house-spider-spawn": {
+      "layers": [
+        {
+          "source": "pest-spring",
+          "start": 0.25,
+          "length": 0.4,
+          "at": 0,
+          "gain": 0.7
+        }
+      ],
+      "note": "Real spring twang, uneven mouth/cloth taps and a springy suction-like mouth sound."
+    },
+    "pest-house-spider-move-loop": {
+      "layers": [
+        {
+          "source": "pest-mouth",
+          "start": 0.88,
+          "length": 0.045,
+          "at": 0,
+          "gain": 0.6
+        },
+        {
+          "source": "pest-mouth",
+          "start": 0.887,
+          "length": 0.045,
+          "at": 0.17,
+          "gain": 0.42
+        },
+        {
+          "source": "pest-mouth",
+          "start": 0.894,
+          "length": 0.045,
+          "at": 0.25,
+          "gain": 0.6
+        },
+        {
+          "source": "pest-mouth",
+          "start": 0.901,
+          "length": 0.045,
+          "at": 0.55,
+          "gain": 0.42
+        },
+        {
+          "source": "pest-mouth",
+          "start": 0.908,
+          "length": 0.045,
+          "at": 0.65,
+          "gain": 0.6
+        },
+        {
+          "source": "pest-cloth",
+          "start": 0.51,
+          "length": 0.08,
+          "at": 0.83,
+          "gain": 0.5
+        }
+      ],
+      "note": "Real spring twang, uneven mouth/cloth taps and a springy suction-like mouth sound."
+    },
+    "pest-house-spider-capture": {
+      "layers": [
+        {
+          "source": "pest-mouth",
+          "start": 1.81,
+          "length": 0.25,
+          "at": 0,
+          "gain": 1
+        },
+        {
+          "source": "pest-spring",
+          "start": 7.55,
+          "length": 0.22,
+          "at": 0.23,
+          "gain": 0.35
+        }
+      ],
+      "note": "Real spring twang, uneven mouth/cloth taps and a springy suction-like mouth sound."
+    },
+    "pest-house-centipede-spawn": {
+      "layers": [
+        {
+          "source": "pest-ratchet",
+          "start": 0.88,
+          "length": 0.4,
+          "at": 0,
+          "gain": 1
+        }
+      ],
+      "note": "Recorded ratchet flourish and many-legged rattle, with a real zipper capture."
+    },
+    "pest-house-centipede-move-loop": {
+      "layers": [
+        {
+          "source": "pest-ratchet",
+          "start": 2.7,
+          "length": 0.93,
+          "at": 0,
+          "gain": 0.8
+        }
+      ],
+      "note": "Recorded ratchet flourish and many-legged rattle, with a real zipper capture."
+    },
+    "pest-house-centipede-capture": {
+      "layers": [
+        {
+          "source": "pest-zipper",
+          "start": 0.01,
+          "length": 0.53,
+          "at": 0,
+          "gain": 1
+        }
+      ],
+      "note": "Recorded ratchet flourish and many-legged rattle, with a real zipper capture."
+    },
+    "pest-cricket-spawn": {
+      "layers": [
+        {
+          "source": "pest-cricket",
+          "start": 1.55,
+          "length": 0.43,
+          "at": 0,
+          "gain": 1
+        }
+      ],
+      "note": "Actual field-cricket chirps, separated takeoff/landing taps, then chirp and mouth pop."
+    },
+    "pest-cricket-move-loop": {
+      "layers": [
+        {
+          "source": "typewriter-key",
+          "start": 0.15,
+          "length": 0.09,
+          "at": 0,
+          "gain": 1
+        },
+        {
+          "source": "typewriter-key",
+          "start": 0.18,
+          "length": 0.06,
+          "at": 0.4,
+          "gain": 0.65
+        },
+        {
+          "source": "pest-cricket",
+          "start": 4.25,
+          "length": 0.18,
+          "at": 0.69,
+          "gain": 0.2
+        }
+      ],
+      "note": "Actual field-cricket chirps, separated takeoff/landing taps, then chirp and mouth pop."
+    },
+    "pest-cricket-capture": {
+      "layers": [
+        {
+          "source": "pest-cricket",
+          "start": 5.2,
+          "length": 0.25,
+          "at": 0,
+          "gain": 1
+        },
+        {
+          "source": "pest-mouth",
+          "start": 0.9,
+          "length": 0.18,
+          "at": 0.28,
+          "gain": 1
+        }
+      ],
+      "note": "Actual field-cricket chirps, separated takeoff/landing taps, then chirp and mouth pop."
+    },
+    "pest-silverfish-spawn": {
+      "layers": [
+        {
+          "source": "pest-foil",
+          "start": 1.86,
+          "length": 0.25,
+          "at": 0,
+          "gain": 1
+        }
+      ],
+      "note": "Recorded foil flicks and skitters, ending with a short zipper and foil slide."
+    },
+    "pest-silverfish-move-loop": {
+      "layers": [
+        {
+          "source": "pest-foil",
+          "start": 5.23,
+          "length": 0.2,
+          "at": 0,
+          "gain": 1
+        },
+        {
+          "source": "pest-foil",
+          "start": 6.08,
+          "length": 0.18,
+          "at": 0.33,
+          "gain": 1
+        },
+        {
+          "source": "pest-foil",
+          "start": 6.3,
+          "length": 0.16,
+          "at": 0.72,
+          "gain": 1
+        }
+      ],
+      "note": "Recorded foil flicks and skitters, ending with a short zipper and foil slide."
+    },
+    "pest-silverfish-capture": {
+      "layers": [
+        {
+          "source": "pest-zipper",
+          "start": 0.31,
+          "length": 0.24,
+          "at": 0,
+          "gain": 1
+        },
+        {
+          "source": "pest-foil",
+          "start": 3.5,
+          "length": 0.18,
+          "at": 0.3,
+          "gain": 0.4
+        }
+      ],
+      "note": "Recorded foil flicks and skitters, ending with a short zipper and foil slide."
+    },
+    "pest-earwig-spawn": {
+      "layers": [
+        {
+          "source": "pest-comb",
+          "start": 0.04,
+          "length": 0.08,
+          "at": 0,
+          "gain": 1
+        },
+        {
+          "source": "pest-comb",
+          "start": 0.21,
+          "length": 0.08,
+          "at": 0.17,
+          "gain": 1
+        }
+      ],
+      "note": "Paired comb snaps, ratchet feet with cloth contact, and a double click-clunk."
+    },
+    "pest-earwig-move-loop": {
+      "layers": [
+        {
+          "source": "pest-ratchet",
+          "start": 1.01,
+          "length": 0.06,
+          "at": 0,
+          "gain": 1
+        },
+        {
+          "source": "pest-ratchet",
+          "start": 1.017,
+          "length": 0.06,
+          "at": 0.24,
+          "gain": 0.7
+        },
+        {
+          "source": "pest-ratchet",
+          "start": 1.024,
+          "length": 0.06,
+          "at": 0.49,
+          "gain": 1
+        },
+        {
+          "source": "pest-ratchet",
+          "start": 1.031,
+          "length": 0.06,
+          "at": 0.8,
+          "gain": 0.7
+        },
+        {
+          "source": "pest-cloth",
+          "start": 4.7,
+          "length": 0.12,
+          "at": 0.59,
+          "gain": 0.3
+        }
+      ],
+      "note": "Paired comb snaps, ratchet feet with cloth contact, and a double click-clunk."
+    },
+    "pest-earwig-capture": {
+      "layers": [
+        {
+          "source": "typewriter-key",
+          "start": 0.16,
+          "length": 0.09,
+          "at": 0,
+          "gain": 1
+        },
+        {
+          "source": "typewriter-key",
+          "start": 0.2,
+          "length": 0.08,
+          "at": 0.15,
+          "gain": 0.7
+        },
+        {
+          "source": "drawer-close",
+          "start": 1.01,
+          "length": 0.13,
+          "at": 0.3,
+          "gain": 0.55
+        }
+      ],
+      "note": "Paired comb snaps, ratchet feet with cloth contact, and a double click-clunk."
+    },
+    "pest-woodlouse-spawn": {
+      "layers": [
+        {
+          "source": "drawer-open",
+          "start": 0.87,
+          "length": 0.2,
+          "at": 0,
+          "gain": 0.8,
+          "lowpassHz": 1800
+        }
+      ],
+      "note": "Wooden contact, a soft rolling rattle, and a rounded glass tock."
+    },
+    "pest-woodlouse-move-loop": {
+      "layers": [
+        {
+          "source": "pest-rattle",
+          "start": 0.54,
+          "length": 0.3,
+          "at": 0,
+          "gain": 0.7,
+          "lowpassHz": 1300
+        },
+        {
+          "source": "pest-rattle",
+          "start": 0.92,
+          "length": 0.3,
+          "at": 0.5,
+          "gain": 0.5,
+          "lowpassHz": 1300
+        }
+      ],
+      "note": "Wooden contact, a soft rolling rattle, and a rounded glass tock."
+    },
+    "pest-woodlouse-capture": {
+      "layers": [
+        {
+          "source": "pest-glass",
+          "start": 0.15,
+          "length": 0.3,
+          "at": 0,
+          "gain": 1,
+          "lowpassHz": 2200
+        },
+        {
+          "source": "drawer-close",
+          "start": 1.04,
+          "length": 0.09,
+          "at": 0.33,
+          "gain": 0.15
+        }
+      ],
+      "note": "Wooden contact, a soft rolling rattle, and a rounded glass tock."
+    },
+    "pest-carpet-beetle-spawn": {
+      "layers": [
+        {
+          "source": "pest-cork",
+          "start": 0.005,
+          "length": 0.17,
+          "at": 0,
+          "gain": 0.6,
+          "lowpassHz": 2200
+        }
+      ],
+      "note": "A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop."
+    },
+    "pest-carpet-beetle-move-loop": {
+      "layers": [
+        {
+          "source": "pest-cloth",
+          "start": 0.72,
+          "length": 0.28,
+          "at": 0,
+          "gain": 1
+        },
+        {
+          "source": "pest-cloth",
+          "start": 4.72,
+          "length": 0.24,
+          "at": 0.43,
+          "gain": 1
+        },
+        {
+          "source": "pest-cloth",
+          "start": 6.77,
+          "length": 0.18,
+          "at": 0.75,
+          "gain": 1
+        }
+      ],
+      "note": "A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop."
+    },
+    "pest-carpet-beetle-capture": {
+      "layers": [
+        {
+          "source": "pest-mouth",
+          "start": 1.33,
+          "length": 0.22,
+          "at": 0,
+          "gain": 1,
+          "lowpassHz": 1500
+        },
+        {
+          "source": "pest-paper",
+          "start": 1.2,
+          "length": 0.13,
+          "at": 0.29,
+          "gain": 0.2
+        }
+      ],
+      "note": "A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop."
+    },
+    "pest-millipede-spawn": {
+      "layers": [
+        {
+          "source": "pest-comb",
+          "start": 0.01,
+          "length": 0.43,
+          "at": 0,
+          "gain": 1
+        }
+      ],
+      "note": "A real comb flutter and rolling teeth, followed by a tumbling toy rattle."
+    },
+    "pest-millipede-move-loop": {
+      "layers": [
+        {
+          "source": "pest-comb",
+          "start": 0.13,
+          "length": 0.8,
+          "at": 0,
+          "gain": 0.8,
+          "lowpassHz": 1900
+        }
+      ],
+      "note": "A real comb flutter and rolling teeth, followed by a tumbling toy rattle."
+    },
+    "pest-millipede-capture": {
+      "layers": [
+        {
+          "source": "pest-rattle",
+          "start": 4.26,
+          "length": 0.5,
+          "at": 0,
+          "gain": 1,
+          "lowpassHz": 2600
+        }
+      ],
+      "note": "A real comb flutter and rolling teeth, followed by a tumbling toy rattle."
+    },
+    "pest-weevil-spawn": {
+      "layers": [
+        {
+          "source": "drawer-close",
+          "start": 0.94,
+          "length": 0.13,
+          "at": 0,
+          "gain": 1,
+          "lowpassHz": 2500
+        },
+        {
+          "source": "pest-glass",
+          "start": 3.19,
+          "length": 0.05,
+          "at": 0.22,
+          "gain": 0.12
+        }
+      ],
+      "note": "A wooden knock, five stuttering clops, and a real cork plop with mouth resonance."
+    },
+    "pest-weevil-move-loop": {
+      "layers": [
+        {
+          "source": "drawer-open",
+          "start": 0.91,
+          "length": 0.04,
+          "at": 0,
+          "gain": 0.7
+        },
+        {
+          "source": "drawer-open",
+          "start": 0.917,
+          "length": 0.04,
+          "at": 0.13,
+          "gain": 0.48999999999999994
+        },
+        {
+          "source": "drawer-open",
+          "start": 0.924,
+          "length": 0.04,
+          "at": 0.39,
+          "gain": 0.7
+        },
+        {
+          "source": "drawer-open",
+          "start": 0.931,
+          "length": 0.04,
+          "at": 0.7,
+          "gain": 0.48999999999999994
+        },
+        {
+          "source": "drawer-open",
+          "start": 0.9380000000000001,
+          "length": 0.04,
+          "at": 0.83,
+          "gain": 0.7
+        }
+      ],
+      "note": "A wooden knock, five stuttering clops, and a real cork plop with mouth resonance."
+    },
+    "pest-weevil-capture": {
+      "layers": [
+        {
+          "source": "pest-cork",
+          "start": 1.405,
+          "length": 0.21,
+          "at": 0,
+          "gain": 1,
+          "lowpassHz": 1800
+        },
+        {
+          "source": "pest-mouth",
+          "start": 1.4,
+          "length": 0.15,
+          "at": 0.29,
+          "gain": 0.35
+        }
+      ],
+      "note": "A wooden knock, five stuttering clops, and a real cork plop with mouth resonance."
+    },
+    "pest-stink-bug-spawn": {
+      "layers": [
+        {
+          "source": "pest-paper",
+          "start": 1.02,
+          "length": 0.27,
+          "at": 0,
+          "gain": 1
+        },
+        {
+          "source": "pest-rattle",
+          "start": 0.1,
+          "length": 0.12,
+          "at": 0.28,
+          "gain": 0.4
+        }
+      ],
+      "note": "Dry paper-and-rattle wings, papery shuffle, and a comic recorded mouth gulp."
+    },
+    "pest-stink-bug-move-loop": {
+      "layers": [
+        {
+          "source": "pest-paper",
+          "start": 1.52,
+          "length": 0.19,
+          "at": 0,
+          "gain": 1
+        },
+        {
+          "source": "pest-paper",
+          "start": 0.7,
+          "length": 0.22,
+          "at": 0.36,
+          "gain": 1
+        },
+        {
+          "source": "pest-comb",
+          "start": 0.6,
+          "length": 0.14,
+          "at": 0.75,
+          "gain": 0.45
+        }
+      ],
+      "note": "Dry paper-and-rattle wings, papery shuffle, and a comic recorded mouth gulp."
+    },
+    "pest-stink-bug-capture": {
+      "layers": [
+        {
+          "source": "pest-mouth",
+          "start": 3.06,
+          "length": 0.48,
+          "at": 0,
+          "gain": 1,
+          "lowpassHz": 1800
+        }
+      ],
+      "note": "Dry paper-and-rattle wings, papery shuffle, and a comic recorded mouth gulp."
+    },
     "flight-launch": {
       "layers": [
         {

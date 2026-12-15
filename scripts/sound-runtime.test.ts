@@ -26,7 +26,7 @@ async function harness(run:(h:{audio:DemoSound;document:EventTarget&{hidden:bool
   time=end;for(const context of contexts)context.currentTime=time/1000;
  };
  set('fetch',async(input:URL,{signal}:{signal:AbortSignal})=>{
-  const id=input.pathname.split('/').at(-1)!.replace('.wav','');requests.push({id,signal});signal.throwIfAborted();
+  const id=soundEffects.find(effect=>input.pathname.endsWith('/'+effect.file))!.id;requests.push({id,signal});signal.throwIfAborted();
   let abort:()=>void=()=>{};
   try{await Promise.race([holds.get(id),new Promise<never>((_,reject)=>{abort=()=>reject(signal.reason);signal.addEventListener('abort',abort,{once:true});})]);}finally{signal.removeEventListener('abort',abort);}
   const body=new ArrayBuffer(4);new DataView(body).setFloat32(0,soundById.get(id as SoundId)!.duration);return new Response(body);
@@ -78,12 +78,20 @@ test('rapid awards overlap with distinct attacks and every clip reaches its natu
 test('voice saturation queues all kinds and never steals a playing clip for an award',()=>harness(async h=>{
  const ids=soundEffects.filter(effect=>!effect.loop).slice(0,audioPolicy.maxVoices+8).map(effect=>effect.id);
  for(const id of ids)await h.audio.play(id,id,'ui');await h.audio.play('badge-unlocked','badge','ui');
- assert.equal(Number(h.document.documentElement.dataset.soundVoices),audioPolicy.maxVoices-1);assert.equal(Number(h.document.documentElement.dataset.soundQueued),ids.length+1-(audioPolicy.maxVoices-1));
+ assert.equal(Number(h.document.documentElement.dataset.soundVoices),audioPolicy.maxVoices-audioPolicy.maxLoops);assert.equal(Number(h.document.documentElement.dataset.soundQueued),ids.length+1-(audioPolicy.maxVoices-audioPolicy.maxLoops));
  assert(h.contexts[0].sources.every(source=>!source.stopped));h.advance(10000);
  assert.deepEqual([...h.played].sort(),[...ids,'badge-unlocked'].sort());assert(h.contexts[0].sources.every(source=>source.ended&&!source.stopped));assert.equal(h.document.documentElement.dataset.soundVoices,'0');assert.equal(h.document.documentElement.dataset.soundQueued,'0');
 }));
 test('reading another department suppresses production but retains direct user feedback',()=>harness(async h=>{
  h.document.body.dataset.desk='evidence';await h.audio.play('printer-line','print','production');await h.audio.play('ui-paper-inspect','inspect','ui');assert.deepEqual(h.played,['ui-paper-inspect']);
+}));
+test('office, vacuum and pest loops coexist while captures finish naturally',()=>harness(async h=>{
+ h.audio.loop('office-footsteps-loop','walking');h.audio.loop('robot-hardfloor-loop','custodial-motor');h.audio.loop('pest-cricket-move-loop','custodial-pest');await h.settle();
+ assert.equal(h.contexts[0].sources.filter(s=>s.loop&&!s.stopped).length,3);
+ await h.audio.play('pest-cricket-capture','capture:1','custodial');h.audio.loop(undefined,'custodial-pest');
+ assert.equal(h.contexts[0].sources.filter(s=>s.loop&&!s.stopped).length,2);
+ h.advance(2000);const capture=h.contexts[0].sources.find(s=>!s.loop)!;assert(capture.ended&&!capture.stopped);
+ h.audio.setEnabled(false);assert(h.contexts[0].sources.every(s=>s.ended));
 }));
 for(const action of ['mute','pause','replacement','scope','stop','hidden'] as const)test(action+' cancels both overlapping voices and queued awards',()=>harness(async h=>{
  for(let i=0;i<20;i++)await h.audio.play('points-banked','cancel:'+i,'recognition');h.advance(100);const played=h.played.length;

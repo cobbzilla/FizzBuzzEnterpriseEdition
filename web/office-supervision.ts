@@ -1,3 +1,4 @@
+import {officeCustodial} from './office-custodial.ts';
 import {soundCue} from './sound';
 import {productionSound} from './sound-office-model';
 import {liveOffice,liveRunning} from './office-live-state';
@@ -45,7 +46,7 @@ export class OfficeSupervisionDesk {
  private folio?:Folio;private published=false;private companion?:Discovery;private mandate='15';private mode='mandate';private observed=0;
 
  constructor(private readonly authority:ReadingAuthority){
-  officeHeist.subscribe(()=>this.updateScene());officeFlight.subscribe(()=>this.updateScene());officeRace.subscribe(()=>this.updateScene());
+  officeCustodial.subscribe(()=>this.updateScene());officeHeist.subscribe(()=>this.updateScene());officeFlight.subscribe(()=>this.updateScene());officeRace.subscribe(()=>this.updateScene());
   officeDesign.subscribe(()=>this.updateScene());
   officeEstate.subscribe(event=>{this.updateScene();if(event.kind==='committed'){const label=element('supervision-current').querySelector('strong'),step=this.activeStep||this.lastStep;if(label&&step)label.textContent=label.textContent!.replace(/ · Address [A-D][1-3]$/,' · Address '+officeEstate.current.placements.find(p=>p.room===step.shot.room)!.address);}
    if(event.kind!=='progress'){this.syncControls();this.authority.wake();}});
@@ -137,7 +138,7 @@ export class OfficeSupervisionDesk {
   this.pane.dataset.state=snapshot.paused?'paused':snapshot.status;this.syncControls();this.activity();if(this.enabled)void this.ensureScene();
  }
  private current(text:string){element('supervision-current').textContent=text;}
- private sceneState(step=this.activeStep||this.lastStep):OfficeSceneState{return {design:liveOffice.snapshot?.design||officeDesign.approved,room:step?.shot.room||'reception',route:[],ordinal:this.folio?.ordinal||'',text:this.published?this.folio?.text||'':'PENDING',emoji:this.companion?.companion.emoji,companionName:this.companion?.companion.name,paused:true,reducedMotion:this.media.matches,quality:this.governor.quality,seed:tourSeed(this.mandate),layout:officeEstate.displayed,relocation:officeEstate.relocation,heist:officeHeist.snapshot,flight:officeFlight.snapshot,race:officeRace.snapshot};}
+ private sceneState(step=this.activeStep||this.lastStep):OfficeSceneState{return {design:liveOffice.snapshot?.design||officeDesign.approved,room:step?.shot.room||'reception',route:[],ordinal:this.folio?.ordinal||'',text:this.published?this.folio?.text||'':'PENDING',emoji:this.companion?.companion.emoji,companionName:this.companion?.companion.name,paused:true,reducedMotion:this.media.matches,quality:this.governor.quality,seed:tourSeed(this.mandate),layout:officeEstate.displayed,relocation:officeEstate.relocation,heist:officeHeist.snapshot,flight:officeFlight.snapshot,race:officeRace.snapshot,custodial:officeCustodial.snapshot};}
  private painted(frame:OfficeRenderFrame){this.paintedAt=frame.now;this.paintedCue=frame.cue;if(this.governor.observeFrame(frame.intervalMs,frame.renderMs)){this.pane.dataset.renderQuality=this.governor.quality;this.updateScene();}this.paintCompletedAt=performance.now();}
  private updateScene(step=this.activeStep||this.lastStep){try{this.renderer?.update(this.sceneState(step));}catch(error){this.graphicsFailure(String(error));}}
  private visible(){

@@ -1,12 +1,1521 @@
 {
   "schema": "slopbuzz-sound-library/v1",
-  "designRevision": 4,
+  "designRevision": 5,
   "sampleRate": 48000,
   "channels": 1,
   "bits": 16,
-  "provenance": "26 effects edited from 10 CC0 recordings; 74 original synthesized effects. See sources.json and SOURCES.md for creators, licenses, source downloads and edits.",
-  "totalBytes": 7124720,
+  "provenance": "72 effects edited from 23 CC0 recordings; 74 original synthesized effects. See sources.json and SOURCES.md for creators, licenses, source downloads and edits.",
+  "totalBytes": 10813144,
   "effects": [
+    {
+      "id": "robot-start",
+      "group": "custodial",
+      "description": "Roomba starts: recorded motor engaging",
+      "recipe": "wood",
+      "duration": 2.4,
+      "file": "custodial/robot/robot-start.wav",
+      "gain": 0.13,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "robot-vacuum",
+            "start": 5.3,
+            "length": 2.4,
+            "at": 0,
+            "gain": 1
+          }
+        ],
+        "note": "Actual Roomba i7 motor engaging at natural speed; mechanical source for the classic-looking robot."
+      },
+      "bytes": 230444,
+      "sha256": "85a24e8b83426bcbeac22acab6dc131ea4c075711f00f4b2bf6a946fb8f2c908"
+    },
+    {
+      "id": "robot-idle-loop",
+      "group": "custodial",
+      "description": "Roomba waiting: subdued real vacuum motor",
+      "recipe": "wood",
+      "duration": 2,
+      "file": "custodial/robot/robot-idle-loop.wav",
+      "gain": 0.13,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "robot-vacuum",
+            "start": 30,
+            "length": 2,
+            "at": 0,
+            "gain": 1,
+            "lowpassHz": 1800
+          }
+        ],
+        "note": "Subdued real vacuum bed; crossfaded loop."
+      },
+      "bytes": 192044,
+      "sha256": "ca10cd33c469a3c9ea0802b7ffb5168449577bd5788b66f2fe7468c86d7628c9"
+    },
+    {
+      "id": "robot-hardfloor-loop",
+      "group": "custodial",
+      "description": "Roomba on hard floor: recorded brush and motor",
+      "recipe": "wood",
+      "duration": 3,
+      "file": "custodial/robot/robot-hardfloor-loop.wav",
+      "gain": 0.13,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "robot-vacuum",
+            "start": 73,
+            "length": 3,
+            "at": 0,
+            "gain": 1
+          }
+        ],
+        "note": "Recorded running Roomba motor and brush at natural speed."
+      },
+      "bytes": 288044,
+      "sha256": "cc6878227e364ac32f6aa0754c4a271aa3920ce32f85584f42650d7c80fd0d42"
+    },
+    {
+      "id": "robot-carpet-loop",
+      "group": "custodial",
+      "description": "Roomba on carpet: softened recorded motor and brush",
+      "recipe": "wood",
+      "duration": 3,
+      "file": "custodial/robot/robot-carpet-loop.wav",
+      "gain": 0.13,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "robot-vacuum",
+            "start": 105,
+            "length": 3,
+            "at": 0,
+            "gain": 1,
+            "lowpassHz": 1400
+          }
+        ],
+        "note": "A separate recorded pass, softened for carpet; the source does not identify its floor surface."
+      },
+      "bytes": 288044,
+      "sha256": "def1469fcde9ebb5e1e4d43864eb79c64bae4c833f63484dfeb168b1a734765b"
+    },
+    {
+      "id": "robot-turn",
+      "group": "custodial",
+      "description": "Roomba steering: short mechanical adjustment",
+      "recipe": "wood",
+      "duration": 0.35,
+      "file": "custodial/robot/robot-turn.wav",
+      "gain": 0.13,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-ratchet",
+            "start": 4.23,
+            "length": 0.28,
+            "at": 0,
+            "gain": 0.4
+          },
+          {
+            "source": "robot-vacuum",
+            "start": 40,
+            "length": 0.3,
+            "at": 0.03,
+            "gain": 0.7
+          }
+        ],
+        "note": "Recorded short mechanism adjustment layered with real Roomba motor."
+      },
+      "bytes": 33644,
+      "sha256": "d42eafb95d3377c61983b25efb5ead7d83bf54f9bd6793b448c69ad30ca607f3"
+    },
+    {
+      "id": "robot-bumper",
+      "group": "custodial",
+      "description": "Roomba bumper: soft physical contact",
+      "recipe": "wood",
+      "duration": 0.25,
+      "file": "custodial/robot/robot-bumper.wav",
+      "gain": 0.13,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "drawer-close",
+            "start": 0.95,
+            "length": 0.22,
+            "at": 0,
+            "gain": 1,
+            "lowpassHz": 1000
+          }
+        ],
+        "note": "A soft wooden impact used as bumper Foley, not a recorded Roomba collision."
+      },
+      "bytes": 24044,
+      "sha256": "cbeba0247278fa27107ea1e9178d677f15289355b87841b7464d82cb8accfb22"
+    },
+    {
+      "id": "robot-debris-pickup",
+      "group": "custodial",
+      "description": "Paper scrap enters the brush with a small crackle",
+      "recipe": "wood",
+      "duration": 0.3,
+      "file": "custodial/robot/robot-debris-pickup.wav",
+      "gain": 0.13,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-paper",
+            "start": 0.96,
+            "length": 0.28,
+            "at": 0,
+            "gain": 1
+          }
+        ],
+        "note": "A recorded paper crackle used for the brush collecting a scrap."
+      },
+      "bytes": 28844,
+      "sha256": "49b68a3df22bca0283bdc2f2ca08ea0a6cb331e5a4197c1c649e54fbffe3eb3c"
+    },
+    {
+      "id": "robot-wind-down",
+      "group": "custodial",
+      "description": "Roomba parking: real motor winding down",
+      "recipe": "wood",
+      "duration": 2,
+      "file": "custodial/robot/robot-wind-down.wav",
+      "gain": 0.13,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "robot-vacuum",
+            "start": 156,
+            "length": 2,
+            "at": 0,
+            "gain": 1
+          }
+        ],
+        "note": "The actual end of the vacuum run and motor spin-down."
+      },
+      "bytes": 192044,
+      "sha256": "75a34589690b4d3279f0ab36d5e1a0d1f9d9bd27a1b5c734a9dc931acaba28c6"
+    },
+    {
+      "id": "robot-dock",
+      "group": "custodial",
+      "description": "Roomba finishes parking: gentle mechanical seating",
+      "recipe": "wood",
+      "duration": 0.45,
+      "file": "custodial/robot/robot-dock.wav",
+      "gain": 0.13,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "drawer-open",
+            "start": 0.9,
+            "length": 0.18,
+            "at": 0,
+            "gain": 0.8,
+            "lowpassHz": 1700
+          },
+          {
+            "source": "typewriter-key",
+            "start": 0.18,
+            "length": 0.13,
+            "at": 0.23,
+            "gain": 0.3
+          }
+        ],
+        "note": "Gentle mechanical seating Foley assembled from two recorded contacts."
+      },
+      "bytes": 43244,
+      "sha256": "86f1a91b893f008467177f4c7c57ac6b9168ab5009e09d7b744905522f477e27"
+    },
+    {
+      "id": "robot-stop",
+      "group": "custodial",
+      "description": "Roomba stops: recorded motor release",
+      "recipe": "wood",
+      "duration": 0.65,
+      "file": "custodial/robot/robot-stop.wav",
+      "gain": 0.13,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "robot-vacuum",
+            "start": 156.65,
+            "length": 0.65,
+            "at": 0,
+            "gain": 1
+          }
+        ],
+        "note": "The final recorded release of the Roomba motor."
+      },
+      "bytes": 62444,
+      "sha256": "c633da1eb658c4a85d4619cb236cde07dacfa26cf53c42159587ae807186bc51"
+    },
+    {
+      "id": "pest-cockroach-spawn",
+      "group": "custodial",
+      "description": "Cockroach appears: its own recorded Foley cue",
+      "recipe": "wood",
+      "duration": 0.45,
+      "file": "custodial/pests/cockroach/spawn.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-ratchet",
+            "start": 3.08,
+            "length": 0.13,
+            "at": 0,
+            "gain": 1
+          },
+          {
+            "source": "drawer-close",
+            "start": 0.96,
+            "length": 0.09,
+            "at": 0.13,
+            "gain": 0.5
+          }
+        ],
+        "note": "Dry mechanism clack, irregular paper scuttle, wooden intake thud and bin rattle."
+      },
+      "bytes": 43244,
+      "sha256": "0edb11d6d80dbe7f6ea3b79497ac34e99da798d63d427fbba61e4f49bd8cc3bf"
+    },
+    {
+      "id": "pest-cockroach-move-loop",
+      "group": "custodial",
+      "description": "Cockroach moves: a distinctive miniature foot rhythm",
+      "recipe": "wood",
+      "duration": 1,
+      "file": "custodial/pests/cockroach/move.wav",
+      "gain": 0.13,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-paper",
+            "start": 0.62,
+            "length": 0.17,
+            "at": 0,
+            "gain": 1
+          },
+          {
+            "source": "pest-paper",
+            "start": 1.02,
+            "length": 0.16,
+            "at": 0.25,
+            "gain": 1
+          },
+          {
+            "source": "pest-paper",
+            "start": 1.48,
+            "length": 0.12,
+            "at": 0.54,
+            "gain": 1
+          },
+          {
+            "source": "pest-paper",
+            "start": 0.88,
+            "length": 0.1,
+            "at": 0.8,
+            "gain": 1
+          }
+        ],
+        "note": "Dry mechanism clack, irregular paper scuttle, wooden intake thud and bin rattle."
+      },
+      "bytes": 96044,
+      "sha256": "40913fa944b26d1442fa6cb69cb4e79163260fd1cd0bfa16776be43f29ae6276"
+    },
+    {
+      "id": "pest-cockroach-capture",
+      "group": "custodial",
+      "description": "Cockroach captured: a distinct comic collection sound",
+      "recipe": "wood",
+      "duration": 0.55,
+      "file": "custodial/pests/cockroach/capture.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "drawer-close",
+            "start": 0.92,
+            "length": 0.18,
+            "at": 0,
+            "gain": 1,
+            "lowpassHz": 1600
+          },
+          {
+            "source": "pest-rattle",
+            "start": 4.22,
+            "length": 0.23,
+            "at": 0.22,
+            "gain": 0.65
+          }
+        ],
+        "note": "Dry mechanism clack, irregular paper scuttle, wooden intake thud and bin rattle."
+      },
+      "bytes": 52844,
+      "sha256": "ec5b43604f894f934b995c6cf0e6ff12e3148c3a9a9b6874b5e0bf0c361d6717"
+    },
+    {
+      "id": "pest-ant-spawn",
+      "group": "custodial",
+      "description": "Ant appears: its own recorded Foley cue",
+      "recipe": "wood",
+      "duration": 0.45,
+      "file": "custodial/pests/ant/spawn.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "typewriter-key",
+            "start": 0.16,
+            "length": 0.05,
+            "at": 0,
+            "gain": 1
+          },
+          {
+            "source": "typewriter-key",
+            "start": 0.19,
+            "length": 0.04,
+            "at": 0.12,
+            "gain": 0.4
+          }
+        ],
+        "note": "Tiny mechanical ticks in an eight-footfall rhythm, ending with recorded mouth Foley."
+      },
+      "bytes": 43244,
+      "sha256": "0a45d307a17e940563cd2bb6a08d7812c25935ae37932027eccd2d4b61ea31b7"
+    },
+    {
+      "id": "pest-ant-move-loop",
+      "group": "custodial",
+      "description": "Ant moves: a distinctive miniature foot rhythm",
+      "recipe": "wood",
+      "duration": 1,
+      "file": "custodial/pests/ant/move.wav",
+      "gain": 0.13,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "typewriter-key",
+            "start": 0.17,
+            "length": 0.025,
+            "at": 0,
+            "gain": 0.45
+          },
+          {
+            "source": "typewriter-key",
+            "start": 0.17700000000000002,
+            "length": 0.025,
+            "at": 0.09,
+            "gain": 0.315
+          },
+          {
+            "source": "typewriter-key",
+            "start": 0.18400000000000002,
+            "length": 0.025,
+            "at": 0.2,
+            "gain": 0.45
+          },
+          {
+            "source": "typewriter-key",
+            "start": 0.191,
+            "length": 0.025,
+            "at": 0.32,
+            "gain": 0.315
+          },
+          {
+            "source": "typewriter-key",
+            "start": 0.198,
+            "length": 0.025,
+            "at": 0.46,
+            "gain": 0.45
+          },
+          {
+            "source": "typewriter-key",
+            "start": 0.20500000000000002,
+            "length": 0.025,
+            "at": 0.6,
+            "gain": 0.315
+          },
+          {
+            "source": "typewriter-key",
+            "start": 0.21200000000000002,
+            "length": 0.025,
+            "at": 0.73,
+            "gain": 0.45
+          },
+          {
+            "source": "typewriter-key",
+            "start": 0.21900000000000003,
+            "length": 0.025,
+            "at": 0.88,
+            "gain": 0.315
+          }
+        ],
+        "note": "Tiny mechanical ticks in an eight-footfall rhythm, ending with recorded mouth Foley."
+      },
+      "bytes": 96044,
+      "sha256": "919b388c1acebc0c936612d075453d6ab7feda1dd15d764e563ad891f15f83bb"
+    },
+    {
+      "id": "pest-ant-capture",
+      "group": "custodial",
+      "description": "Ant captured: a distinct comic collection sound",
+      "recipe": "wood",
+      "duration": 0.55,
+      "file": "custodial/pests/ant/capture.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-mouth",
+            "start": 0.25,
+            "length": 0.22,
+            "at": 0,
+            "gain": 1
+          },
+          {
+            "source": "pest-cork",
+            "start": 1.41,
+            "length": 0.1,
+            "at": 0.27,
+            "gain": 0.15
+          }
+        ],
+        "note": "Tiny mechanical ticks in an eight-footfall rhythm, ending with recorded mouth Foley."
+      },
+      "bytes": 52844,
+      "sha256": "097fcfd90f351b36da8f7436429895cfc43dc497915537f5959ce82dcfe4e483"
+    },
+    {
+      "id": "pest-house-spider-spawn",
+      "group": "custodial",
+      "description": "House spider appears: its own recorded Foley cue",
+      "recipe": "wood",
+      "duration": 0.45,
+      "file": "custodial/pests/house-spider/spawn.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-spring",
+            "start": 0.25,
+            "length": 0.4,
+            "at": 0,
+            "gain": 0.7
+          }
+        ],
+        "note": "Real spring twang, uneven mouth/cloth taps and a springy suction-like mouth sound."
+      },
+      "bytes": 43244,
+      "sha256": "74154ab88263a9155708c33c3c9e7cfa174cdc5d0e0cedd6e02af6447e17eeb3"
+    },
+    {
+      "id": "pest-house-spider-move-loop",
+      "group": "custodial",
+      "description": "House spider moves: a distinctive miniature foot rhythm",
+      "recipe": "wood",
+      "duration": 1,
+      "file": "custodial/pests/house-spider/move.wav",
+      "gain": 0.13,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-mouth",
+            "start": 0.88,
+            "length": 0.045,
+            "at": 0,
+            "gain": 0.6
+          },
+          {
+            "source": "pest-mouth",
+            "start": 0.887,
+            "length": 0.045,
+            "at": 0.17,
+            "gain": 0.42
+          },
+          {
+            "source": "pest-mouth",
+            "start": 0.894,
+            "length": 0.045,
+            "at": 0.25,
+            "gain": 0.6
+          },
+          {
+            "source": "pest-mouth",
+            "start": 0.901,
+            "length": 0.045,
+            "at": 0.55,
+            "gain": 0.42
+          },
+          {
+            "source": "pest-mouth",
+            "start": 0.908,
+            "length": 0.045,
+            "at": 0.65,
+            "gain": 0.6
+          },
+          {
+            "source": "pest-cloth",
+            "start": 0.51,
+            "length": 0.08,
+            "at": 0.83,
+            "gain": 0.5
+          }
+        ],
+        "note": "Real spring twang, uneven mouth/cloth taps and a springy suction-like mouth sound."
+      },
+      "bytes": 96044,
+      "sha256": "3c159663f83b33f5f141d2a9432685288432a04e69346df4dacdf03064dc3865"
+    },
+    {
+      "id": "pest-house-spider-capture",
+      "group": "custodial",
+      "description": "House spider captured: a distinct comic collection sound",
+      "recipe": "wood",
+      "duration": 0.55,
+      "file": "custodial/pests/house-spider/capture.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-mouth",
+            "start": 1.81,
+            "length": 0.25,
+            "at": 0,
+            "gain": 1
+          },
+          {
+            "source": "pest-spring",
+            "start": 7.55,
+            "length": 0.22,
+            "at": 0.23,
+            "gain": 0.35
+          }
+        ],
+        "note": "Real spring twang, uneven mouth/cloth taps and a springy suction-like mouth sound."
+      },
+      "bytes": 52844,
+      "sha256": "a91b374962615dc2f82c968f589a6a5326616f2e83dbc543157b427d26f22047"
+    },
+    {
+      "id": "pest-house-centipede-spawn",
+      "group": "custodial",
+      "description": "House centipede appears: its own recorded Foley cue",
+      "recipe": "wood",
+      "duration": 0.45,
+      "file": "custodial/pests/house-centipede/spawn.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-ratchet",
+            "start": 0.88,
+            "length": 0.4,
+            "at": 0,
+            "gain": 1
+          }
+        ],
+        "note": "Recorded ratchet flourish and many-legged rattle, with a real zipper capture."
+      },
+      "bytes": 43244,
+      "sha256": "16184207564e16fd9a7adec76958787107dc5b1da0360063b6211be26bb80aee"
+    },
+    {
+      "id": "pest-house-centipede-move-loop",
+      "group": "custodial",
+      "description": "House centipede moves: a distinctive miniature foot rhythm",
+      "recipe": "wood",
+      "duration": 1,
+      "file": "custodial/pests/house-centipede/move.wav",
+      "gain": 0.13,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-ratchet",
+            "start": 2.7,
+            "length": 0.93,
+            "at": 0,
+            "gain": 0.8
+          }
+        ],
+        "note": "Recorded ratchet flourish and many-legged rattle, with a real zipper capture."
+      },
+      "bytes": 96044,
+      "sha256": "58c27f9a36d1d3eac483ca568ad87e5e9e048a98ab545bbd8f9fa5d2f26a2a8d"
+    },
+    {
+      "id": "pest-house-centipede-capture",
+      "group": "custodial",
+      "description": "House centipede captured: a distinct comic collection sound",
+      "recipe": "wood",
+      "duration": 0.55,
+      "file": "custodial/pests/house-centipede/capture.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-zipper",
+            "start": 0.01,
+            "length": 0.53,
+            "at": 0,
+            "gain": 1
+          }
+        ],
+        "note": "Recorded ratchet flourish and many-legged rattle, with a real zipper capture."
+      },
+      "bytes": 52844,
+      "sha256": "800e8ab8cab1179759c3979e5db0cdc52c017b096bcb6c1896fb766bc04ec86f"
+    },
+    {
+      "id": "pest-cricket-spawn",
+      "group": "custodial",
+      "description": "Cricket appears: its own recorded Foley cue",
+      "recipe": "wood",
+      "duration": 0.45,
+      "file": "custodial/pests/cricket/spawn.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-cricket",
+            "start": 1.55,
+            "length": 0.43,
+            "at": 0,
+            "gain": 1
+          }
+        ],
+        "note": "Actual field-cricket chirps, separated takeoff/landing taps, then chirp and mouth pop."
+      },
+      "bytes": 43244,
+      "sha256": "c3b4289e5829d7dd476fcc5433a5e6bd9da2791810aed0bf5364af8fea98af72"
+    },
+    {
+      "id": "pest-cricket-move-loop",
+      "group": "custodial",
+      "description": "Cricket moves: a distinctive miniature foot rhythm",
+      "recipe": "wood",
+      "duration": 1,
+      "file": "custodial/pests/cricket/move.wav",
+      "gain": 0.13,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "typewriter-key",
+            "start": 0.15,
+            "length": 0.09,
+            "at": 0,
+            "gain": 1
+          },
+          {
+            "source": "typewriter-key",
+            "start": 0.18,
+            "length": 0.06,
+            "at": 0.4,
+            "gain": 0.65
+          },
+          {
+            "source": "pest-cricket",
+            "start": 4.25,
+            "length": 0.18,
+            "at": 0.69,
+            "gain": 0.2
+          }
+        ],
+        "note": "Actual field-cricket chirps, separated takeoff/landing taps, then chirp and mouth pop."
+      },
+      "bytes": 96044,
+      "sha256": "b1e129df41cd43e5f7dec2ef457ae5a165ba71b5790167017a833e21e9467d8d"
+    },
+    {
+      "id": "pest-cricket-capture",
+      "group": "custodial",
+      "description": "Cricket captured: a distinct comic collection sound",
+      "recipe": "wood",
+      "duration": 0.55,
+      "file": "custodial/pests/cricket/capture.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-cricket",
+            "start": 5.2,
+            "length": 0.25,
+            "at": 0,
+            "gain": 1
+          },
+          {
+            "source": "pest-mouth",
+            "start": 0.9,
+            "length": 0.18,
+            "at": 0.28,
+            "gain": 1
+          }
+        ],
+        "note": "Actual field-cricket chirps, separated takeoff/landing taps, then chirp and mouth pop."
+      },
+      "bytes": 52844,
+      "sha256": "950ae7e252be7939d6165606a7613662d17ba5469a4dfe78c8dce49c7058673c"
+    },
+    {
+      "id": "pest-silverfish-spawn",
+      "group": "custodial",
+      "description": "Silverfish appears: its own recorded Foley cue",
+      "recipe": "wood",
+      "duration": 0.45,
+      "file": "custodial/pests/silverfish/spawn.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-foil",
+            "start": 1.86,
+            "length": 0.25,
+            "at": 0,
+            "gain": 1
+          }
+        ],
+        "note": "Recorded foil flicks and skitters, ending with a short zipper and foil slide."
+      },
+      "bytes": 43244,
+      "sha256": "e132da3ad51ea734d6d5cbb85d63de0e34f3468169a36d1c67b60cf64675fcc3"
+    },
+    {
+      "id": "pest-silverfish-move-loop",
+      "group": "custodial",
+      "description": "Silverfish moves: a distinctive miniature foot rhythm",
+      "recipe": "wood",
+      "duration": 1,
+      "file": "custodial/pests/silverfish/move.wav",
+      "gain": 0.13,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-foil",
+            "start": 5.23,
+            "length": 0.2,
+            "at": 0,
+            "gain": 1
+          },
+          {
+            "source": "pest-foil",
+            "start": 6.08,
+            "length": 0.18,
+            "at": 0.33,
+            "gain": 1
+          },
+          {
+            "source": "pest-foil",
+            "start": 6.3,
+            "length": 0.16,
+            "at": 0.72,
+            "gain": 1
+          }
+        ],
+        "note": "Recorded foil flicks and skitters, ending with a short zipper and foil slide."
+      },
+      "bytes": 96044,
+      "sha256": "a91c9c154f6d5e0a1a7c8cc7673f6ee0b1d6a2f1a6738150e61fc78e9a411ebe"
+    },
+    {
+      "id": "pest-silverfish-capture",
+      "group": "custodial",
+      "description": "Silverfish captured: a distinct comic collection sound",
+      "recipe": "wood",
+      "duration": 0.55,
+      "file": "custodial/pests/silverfish/capture.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-zipper",
+            "start": 0.31,
+            "length": 0.24,
+            "at": 0,
+            "gain": 1
+          },
+          {
+            "source": "pest-foil",
+            "start": 3.5,
+            "length": 0.18,
+            "at": 0.3,
+            "gain": 0.4
+          }
+        ],
+        "note": "Recorded foil flicks and skitters, ending with a short zipper and foil slide."
+      },
+      "bytes": 52844,
+      "sha256": "2c361c78e942cd7b3032365d178dd43e6b8e0433cd80092f2b4e3063b56cfe5d"
+    },
+    {
+      "id": "pest-earwig-spawn",
+      "group": "custodial",
+      "description": "Earwig appears: its own recorded Foley cue",
+      "recipe": "wood",
+      "duration": 0.45,
+      "file": "custodial/pests/earwig/spawn.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-comb",
+            "start": 0.04,
+            "length": 0.08,
+            "at": 0,
+            "gain": 1
+          },
+          {
+            "source": "pest-comb",
+            "start": 0.21,
+            "length": 0.08,
+            "at": 0.17,
+            "gain": 1
+          }
+        ],
+        "note": "Paired comb snaps, ratchet feet with cloth contact, and a double click-clunk."
+      },
+      "bytes": 43244,
+      "sha256": "edc7501728519034f4225aad04dcc58f9ca309569aeeff719c30bffcff414596"
+    },
+    {
+      "id": "pest-earwig-move-loop",
+      "group": "custodial",
+      "description": "Earwig moves: a distinctive miniature foot rhythm",
+      "recipe": "wood",
+      "duration": 1,
+      "file": "custodial/pests/earwig/move.wav",
+      "gain": 0.13,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-ratchet",
+            "start": 1.01,
+            "length": 0.06,
+            "at": 0,
+            "gain": 1
+          },
+          {
+            "source": "pest-ratchet",
+            "start": 1.017,
+            "length": 0.06,
+            "at": 0.24,
+            "gain": 0.7
+          },
+          {
+            "source": "pest-ratchet",
+            "start": 1.024,
+            "length": 0.06,
+            "at": 0.49,
+            "gain": 1
+          },
+          {
+            "source": "pest-ratchet",
+            "start": 1.031,
+            "length": 0.06,
+            "at": 0.8,
+            "gain": 0.7
+          },
+          {
+            "source": "pest-cloth",
+            "start": 4.7,
+            "length": 0.12,
+            "at": 0.59,
+            "gain": 0.3
+          }
+        ],
+        "note": "Paired comb snaps, ratchet feet with cloth contact, and a double click-clunk."
+      },
+      "bytes": 96044,
+      "sha256": "808e91c0a2e7c0cffc807926ca40ab8824c4d8fa868a30c7a3eb6b7484e14f9f"
+    },
+    {
+      "id": "pest-earwig-capture",
+      "group": "custodial",
+      "description": "Earwig captured: a distinct comic collection sound",
+      "recipe": "wood",
+      "duration": 0.55,
+      "file": "custodial/pests/earwig/capture.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "typewriter-key",
+            "start": 0.16,
+            "length": 0.09,
+            "at": 0,
+            "gain": 1
+          },
+          {
+            "source": "typewriter-key",
+            "start": 0.2,
+            "length": 0.08,
+            "at": 0.15,
+            "gain": 0.7
+          },
+          {
+            "source": "drawer-close",
+            "start": 1.01,
+            "length": 0.13,
+            "at": 0.3,
+            "gain": 0.55
+          }
+        ],
+        "note": "Paired comb snaps, ratchet feet with cloth contact, and a double click-clunk."
+      },
+      "bytes": 52844,
+      "sha256": "07ba1199ae66e527ddf64c714676c58ba0597830b0bb8c7ff547d3427fa62e9c"
+    },
+    {
+      "id": "pest-woodlouse-spawn",
+      "group": "custodial",
+      "description": "Woodlouse appears: its own recorded Foley cue",
+      "recipe": "wood",
+      "duration": 0.45,
+      "file": "custodial/pests/woodlouse/spawn.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "drawer-open",
+            "start": 0.87,
+            "length": 0.2,
+            "at": 0,
+            "gain": 0.8,
+            "lowpassHz": 1800
+          }
+        ],
+        "note": "Wooden contact, a soft rolling rattle, and a rounded glass tock."
+      },
+      "bytes": 43244,
+      "sha256": "d60ae8925a3004b44ff7b4026813955eb7e1339332e8e9b3f54d91f9280f01d2"
+    },
+    {
+      "id": "pest-woodlouse-move-loop",
+      "group": "custodial",
+      "description": "Woodlouse moves: a distinctive miniature foot rhythm",
+      "recipe": "wood",
+      "duration": 1,
+      "file": "custodial/pests/woodlouse/move.wav",
+      "gain": 0.13,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-rattle",
+            "start": 0.54,
+            "length": 0.3,
+            "at": 0,
+            "gain": 0.7,
+            "lowpassHz": 1300
+          },
+          {
+            "source": "pest-rattle",
+            "start": 0.92,
+            "length": 0.3,
+            "at": 0.5,
+            "gain": 0.5,
+            "lowpassHz": 1300
+          }
+        ],
+        "note": "Wooden contact, a soft rolling rattle, and a rounded glass tock."
+      },
+      "bytes": 96044,
+      "sha256": "536c6fb73e82300906e3dba2802d2fc3a09a4619bf0e53cbac93c0b328cf65b3"
+    },
+    {
+      "id": "pest-woodlouse-capture",
+      "group": "custodial",
+      "description": "Woodlouse captured: a distinct comic collection sound",
+      "recipe": "wood",
+      "duration": 0.55,
+      "file": "custodial/pests/woodlouse/capture.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-glass",
+            "start": 0.15,
+            "length": 0.3,
+            "at": 0,
+            "gain": 1,
+            "lowpassHz": 2200
+          },
+          {
+            "source": "drawer-close",
+            "start": 1.04,
+            "length": 0.09,
+            "at": 0.33,
+            "gain": 0.15
+          }
+        ],
+        "note": "Wooden contact, a soft rolling rattle, and a rounded glass tock."
+      },
+      "bytes": 52844,
+      "sha256": "29481311437f73971460fa994713fcf931d2a6fa310e4556962546c4fc74857b"
+    },
+    {
+      "id": "pest-carpet-beetle-spawn",
+      "group": "custodial",
+      "description": "Carpet beetle appears: its own recorded Foley cue",
+      "recipe": "wood",
+      "duration": 0.45,
+      "file": "custodial/pests/carpet-beetle/spawn.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-cork",
+            "start": 0.005,
+            "length": 0.17,
+            "at": 0,
+            "gain": 0.6,
+            "lowpassHz": 2200
+          }
+        ],
+        "note": "A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop."
+      },
+      "bytes": 43244,
+      "sha256": "008e1d82eccd6cfd34ff4022f0d2bd4fa4e126e7453c34a26cbd406c1046cba0"
+    },
+    {
+      "id": "pest-carpet-beetle-move-loop",
+      "group": "custodial",
+      "description": "Carpet beetle moves: a distinctive miniature foot rhythm",
+      "recipe": "wood",
+      "duration": 1,
+      "file": "custodial/pests/carpet-beetle/move.wav",
+      "gain": 0.13,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-cloth",
+            "start": 0.72,
+            "length": 0.28,
+            "at": 0,
+            "gain": 1
+          },
+          {
+            "source": "pest-cloth",
+            "start": 4.72,
+            "length": 0.24,
+            "at": 0.43,
+            "gain": 1
+          },
+          {
+            "source": "pest-cloth",
+            "start": 6.77,
+            "length": 0.18,
+            "at": 0.75,
+            "gain": 1
+          }
+        ],
+        "note": "A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop."
+      },
+      "bytes": 96044,
+      "sha256": "94c9260e0ea6f68fbfec94dd47937448c50b91b0e449fd466315eb8dfbd69abe"
+    },
+    {
+      "id": "pest-carpet-beetle-capture",
+      "group": "custodial",
+      "description": "Carpet beetle captured: a distinct comic collection sound",
+      "recipe": "wood",
+      "duration": 0.55,
+      "file": "custodial/pests/carpet-beetle/capture.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-mouth",
+            "start": 1.33,
+            "length": 0.22,
+            "at": 0,
+            "gain": 1,
+            "lowpassHz": 1500
+          },
+          {
+            "source": "pest-paper",
+            "start": 1.2,
+            "length": 0.13,
+            "at": 0.29,
+            "gain": 0.2
+          }
+        ],
+        "note": "A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop."
+      },
+      "bytes": 52844,
+      "sha256": "6704a55d798e7a1a724664a56af5c55ea0b04ca0911137bc14303bee787927c5"
+    },
+    {
+      "id": "pest-millipede-spawn",
+      "group": "custodial",
+      "description": "Millipede appears: its own recorded Foley cue",
+      "recipe": "wood",
+      "duration": 0.45,
+      "file": "custodial/pests/millipede/spawn.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-comb",
+            "start": 0.01,
+            "length": 0.43,
+            "at": 0,
+            "gain": 1
+          }
+        ],
+        "note": "A real comb flutter and rolling teeth, followed by a tumbling toy rattle."
+      },
+      "bytes": 43244,
+      "sha256": "c7b46b90db7f38ecffb8085d592cbd1e523e92f7857c183a09733e314e2743af"
+    },
+    {
+      "id": "pest-millipede-move-loop",
+      "group": "custodial",
+      "description": "Millipede moves: a distinctive miniature foot rhythm",
+      "recipe": "wood",
+      "duration": 1,
+      "file": "custodial/pests/millipede/move.wav",
+      "gain": 0.13,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-comb",
+            "start": 0.13,
+            "length": 0.8,
+            "at": 0,
+            "gain": 0.8,
+            "lowpassHz": 1900
+          }
+        ],
+        "note": "A real comb flutter and rolling teeth, followed by a tumbling toy rattle."
+      },
+      "bytes": 96044,
+      "sha256": "dc6355d0123622f066b2e1aff1534ba1e1892cfbeb85fef06ec9b02f8778c067"
+    },
+    {
+      "id": "pest-millipede-capture",
+      "group": "custodial",
+      "description": "Millipede captured: a distinct comic collection sound",
+      "recipe": "wood",
+      "duration": 0.55,
+      "file": "custodial/pests/millipede/capture.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-rattle",
+            "start": 4.26,
+            "length": 0.5,
+            "at": 0,
+            "gain": 1,
+            "lowpassHz": 2600
+          }
+        ],
+        "note": "A real comb flutter and rolling teeth, followed by a tumbling toy rattle."
+      },
+      "bytes": 52844,
+      "sha256": "3ffce16c6b0ec42653dcadc0ab723c3c1328136ce26a77872f150db42cd40e51"
+    },
+    {
+      "id": "pest-weevil-spawn",
+      "group": "custodial",
+      "description": "Weevil appears: its own recorded Foley cue",
+      "recipe": "wood",
+      "duration": 0.45,
+      "file": "custodial/pests/weevil/spawn.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "drawer-close",
+            "start": 0.94,
+            "length": 0.13,
+            "at": 0,
+            "gain": 1,
+            "lowpassHz": 2500
+          },
+          {
+            "source": "pest-glass",
+            "start": 3.19,
+            "length": 0.05,
+            "at": 0.22,
+            "gain": 0.12
+          }
+        ],
+        "note": "A wooden knock, five stuttering clops, and a real cork plop with mouth resonance."
+      },
+      "bytes": 43244,
+      "sha256": "25437d2569efe51debf55c777a6fab15ff231f2a14dadc5a5ad09be520239ae6"
+    },
+    {
+      "id": "pest-weevil-move-loop",
+      "group": "custodial",
+      "description": "Weevil moves: a distinctive miniature foot rhythm",
+      "recipe": "wood",
+      "duration": 1,
+      "file": "custodial/pests/weevil/move.wav",
+      "gain": 0.13,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "drawer-open",
+            "start": 0.91,
+            "length": 0.04,
+            "at": 0,
+            "gain": 0.7
+          },
+          {
+            "source": "drawer-open",
+            "start": 0.917,
+            "length": 0.04,
+            "at": 0.13,
+            "gain": 0.48999999999999994
+          },
+          {
+            "source": "drawer-open",
+            "start": 0.924,
+            "length": 0.04,
+            "at": 0.39,
+            "gain": 0.7
+          },
+          {
+            "source": "drawer-open",
+            "start": 0.931,
+            "length": 0.04,
+            "at": 0.7,
+            "gain": 0.48999999999999994
+          },
+          {
+            "source": "drawer-open",
+            "start": 0.9380000000000001,
+            "length": 0.04,
+            "at": 0.83,
+            "gain": 0.7
+          }
+        ],
+        "note": "A wooden knock, five stuttering clops, and a real cork plop with mouth resonance."
+      },
+      "bytes": 96044,
+      "sha256": "83be8a45e0f5b87a1c72c0c9dffa9858cecbfc740333bd9770bceb9ad89fac82"
+    },
+    {
+      "id": "pest-weevil-capture",
+      "group": "custodial",
+      "description": "Weevil captured: a distinct comic collection sound",
+      "recipe": "wood",
+      "duration": 0.55,
+      "file": "custodial/pests/weevil/capture.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-cork",
+            "start": 1.405,
+            "length": 0.21,
+            "at": 0,
+            "gain": 1,
+            "lowpassHz": 1800
+          },
+          {
+            "source": "pest-mouth",
+            "start": 1.4,
+            "length": 0.15,
+            "at": 0.29,
+            "gain": 0.35
+          }
+        ],
+        "note": "A wooden knock, five stuttering clops, and a real cork plop with mouth resonance."
+      },
+      "bytes": 52844,
+      "sha256": "f897403bd0532e43734abd8c4ac6c5e23618168e8ecee5568d5febdbe8f65738"
+    },
+    {
+      "id": "pest-stink-bug-spawn",
+      "group": "custodial",
+      "description": "Stink bug appears: its own recorded Foley cue",
+      "recipe": "wood",
+      "duration": 0.45,
+      "file": "custodial/pests/stink-bug/spawn.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-paper",
+            "start": 1.02,
+            "length": 0.27,
+            "at": 0,
+            "gain": 1
+          },
+          {
+            "source": "pest-rattle",
+            "start": 0.1,
+            "length": 0.12,
+            "at": 0.28,
+            "gain": 0.4
+          }
+        ],
+        "note": "Dry paper-and-rattle wings, papery shuffle, and a comic recorded mouth gulp."
+      },
+      "bytes": 43244,
+      "sha256": "cbf6c0ab075bef061a113e3680828e169df9ef4eb960d8ec12969be0cc017ea6"
+    },
+    {
+      "id": "pest-stink-bug-move-loop",
+      "group": "custodial",
+      "description": "Stink bug moves: a distinctive miniature foot rhythm",
+      "recipe": "wood",
+      "duration": 1,
+      "file": "custodial/pests/stink-bug/move.wav",
+      "gain": 0.13,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-paper",
+            "start": 1.52,
+            "length": 0.19,
+            "at": 0,
+            "gain": 1
+          },
+          {
+            "source": "pest-paper",
+            "start": 0.7,
+            "length": 0.22,
+            "at": 0.36,
+            "gain": 1
+          },
+          {
+            "source": "pest-comb",
+            "start": 0.6,
+            "length": 0.14,
+            "at": 0.75,
+            "gain": 0.45
+          }
+        ],
+        "note": "Dry paper-and-rattle wings, papery shuffle, and a comic recorded mouth gulp."
+      },
+      "bytes": 96044,
+      "sha256": "3ade1be034389380737bf48771dfeadc232b2f158b92503af15a08786e24467b"
+    },
+    {
+      "id": "pest-stink-bug-capture",
+      "group": "custodial",
+      "description": "Stink bug captured: a distinct comic collection sound",
+      "recipe": "wood",
+      "duration": 0.55,
+      "file": "custodial/pests/stink-bug/capture.wav",
+      "gain": 0.6,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-mouth",
+            "start": 3.06,
+            "length": 0.48,
+            "at": 0,
+            "gain": 1,
+            "lowpassHz": 1800
+          }
+        ],
+        "note": "Dry paper-and-rattle wings, papery shuffle, and a comic recorded mouth gulp."
+      },
+      "bytes": 52844,
+      "sha256": "0a7d8044eb9ff452a088092fcff3d91ad10bc8b64a77485500bb7c8435f5b2e6"
+    },
     {
       "id": "ui-button-click",
       "group": "controls",

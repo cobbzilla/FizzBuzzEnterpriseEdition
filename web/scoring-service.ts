@@ -5,6 +5,7 @@ import type {Discovery} from './discovery-model.ts';
 import type {Rarity} from '../catalog/bestiary.ts';
 import {meritPoints,PendingWorkPoints,type PointsEvent} from './scoring-feedback.ts';
 import type {ExecutionEvent} from './chronicle.ts';
+import type {CustodialRule} from './office-custodial-model.ts';
 
 export const scoringStorageKey='slopbuzz:enterprise-score:v2',cabinetStorageKey='slopbuzz:badge-cabinet:v2';
 /** Notification cadence; the elapsed-time theft formula remains authoritative. */
@@ -73,6 +74,7 @@ export class EnterpriseScoringService {
  private publicationStates=new Map<string,string>();
  private pendingWork=new PendingWorkPoints();private pointListeners=new Set<(event:PointsEvent)=>void>();
  private pointActor?:number;private pointSequence=0;private pointQueue:Omit<PointsEvent,'id'>[]=[];
+ private custodial?:{id:number;run:string;receipts:Set<string>;pests:Set<number>;counts:Partial<Record<CustodialRule,number>>};
  constructor(storage?:Pick<Storage,'getItem'|'setItem'>,clock=()=>new Date().toISOString(),id=()=>crypto.randomUUID(),recover=true){
   this.storage=storage;this.clock=clock;this.id=id;this.persistent=!!storage;
   try{
@@ -194,6 +196,17 @@ export class EnterpriseScoringService {
    if(tier<=previous)continue;r.badges[badge.id]=String(tier);if(badge.award)this.award(badge.award,{quantity:tier-previous});
    const old=this.cabinet[badge.id];this.cabinet[badge.id]={firstEarned:old?.firstEarned||this.clock(),tier:old&&BigInt(old.tier)>tier?old.tier:String(tier)};
   }
+ }
+ startCustodial(id:number,runId=this.runId){
+  const r=this.active;if(!r||r.id!==runId||!Number.isSafeInteger(id)||id<=Number(r.lastIncidents.custodial||0))return false;
+  r.lastIncidents.custodial=String(id);this.custodial={id,run:r.id,receipts:new Set(),pests:new Set(),counts:{}};this.count('custodialDrives');this.publish();return true;
+ }
+ custodialAward(rule:CustodialRule,drive:number,receipt:number,runId?:string){
+  const r=this.active,c=this.custodial;if(!r||r.id!==runId||!c||c.id!==drive||c.run!==r.id||!Number.isSafeInteger(receipt)||receipt<0||receipt>10)return false;
+  const key=rule+':'+receipt;if(c.receipts.has(key)||(c.counts[rule]||0)>=(ruleById.get(rule)?.cap||0))return false;
+  const capture=['custodialStandard','custodialAgile','custodialExpert'].includes(rule);
+  if(capture&&(c.pests.has(receipt)||c.pests.size>=3)||rule==='custodialEscape'&&!c.pests.has(receipt))return false;
+  c.receipts.add(key);c.counts[rule]=(c.counts[rule]||0)+1;if(capture)c.pests.add(receipt);this.award(rule);this.publish();return true;
  }
  startIncident(kind:'flight'|'heist'|'race',id:string,ordinal:string,rarity:Rarity,runId=this.runId){
   const r=this.active;if(!r||runId!==r.id||r.incident||BigInt(ordinal)>BigInt(r.verification.through)||!rarityTables.rarity[rarity]||BigInt(id)<=BigInt(r.lastIncidents[kind]||'0'))return false;

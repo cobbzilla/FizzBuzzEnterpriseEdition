@@ -113,3 +113,11 @@ optional 3D pack retains its existing installation control.
 Run model checks with `node --test scripts/live-office.test.ts`. Browser regression
 cases are in `tests/live-office.spec.ts`; use the guarded, serial browser commands
 and the repository's resource limits.
+
+The [earned Roomba](CUSTODIAL.md) is an auxiliary simulation in the same authority.
+Its driver has a server-issued view identity and expiring input lease; its camera
+remains local to that view. Driving does not acquire the exclusive incident lease
+or stop production. Unlock, remaining cooldown and a banked following cooldown
+are checkpointed separately from presentation. Active drives are not replayed
+after owner recovery. The score service admits capped auxiliary receipts alongside
+an active incident, and rejects them once the numerical account has completed.

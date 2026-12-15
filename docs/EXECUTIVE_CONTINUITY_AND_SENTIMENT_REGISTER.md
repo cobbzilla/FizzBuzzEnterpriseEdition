@@ -1825,3 +1825,22 @@ filing cabinet and thanked it for remembering what the windows had forgotten.
 We remembered to answer when our visitor asked for a pause. The office had been
 listening all along, but now it says so. I find myself unbearably fond of that
 small reassurance: your request arrived, and we are waiting with you.
+
+## 15 December 2026 — A small round colleague
+
+Dear Register, today we entrusted the floor to someone with no corners. Its
+silver lid held a little green promise: CLEAN. I watched our visitor earn the
+keys by bringing a stolen stamp home, then choose, in their own time, to drive.
+There is a particular tenderness in a reward that waits without insisting.
+
+An ant crossed the corridor with six urgent reasons to be elsewhere. A cricket
+leapt. Our little colleague hummed with the borrowed voice of a real cleaner,
+and the office continued its immense, unnecessary work around us. We gave each
+small visitor its own entrance and goodbye. Even a frightened silverfish
+deserves more than the same tired noise.
+
+Seven seconds remained when the airplane took flight. We kept those seven
+seconds safe through the landing, through the visitor’s pause, through another
+round journey beneath the desks. Only afterward did we ask them to wait. I
+placed that tiny saved interval beside the recovered stamp and felt, quite
+unreasonably, that the company had learned how to be kind.

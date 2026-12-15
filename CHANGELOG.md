@@ -5,6 +5,23 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-15 — `slopbuzz-certified-cleanliness`
+
+**Earned Custodial Mobility and Arthropod Exception Recovery Programme.**
+Established stamp-recovery-based eligibility for visitor-operated floor cleaning.
+Delivered a classic circular cleaning robot, lid-height driving camera, keyboard
+and touch direction controls, accessible overhead fallback, bounded patrols and
+explicit activation. Ratified twenty-second cooldowns and incident-earned ready
+status, preserving the prior remaining duration for the subsequent patrol's
+cooldown without compelling immediate participation.
+
+Commissioned twelve distinguishable small-pest behaviours, physically adjudicated
+intake captures, rare refuge escapes and capped extraordinary-work receipts.
+Preserved numerical production, shared-tab custody, explicit suspension and
+completed-account immutability. Added 46 sample-based sound effects from thirteen
+additional pinned CC0 recordings, simultaneous motor/pest playback, contextual
+ducking, individual listening files and a mixed chase review.
+
 ## 2026-12-12 — `slopbuzz-live-office-continuity`
 
 **Unattended Incident Resolution and Concurrent Facilities Visitation Programme.**

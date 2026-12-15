@@ -313,6 +313,12 @@ var meritRules = [
     ["heistResume", "Heist continued after reorganization", 500, "Once per case, after actual progress resumes."]
   ]),
   ...rates("Extraordinary operations", "flat", [
+    ["custodialClean", "Paper scrap swept up", 50, "One actual scrap, at most ten per earned drive.", 10],
+    ["custodialComplete", "Cleanliness certificate", 500, "Once after an earned drive with at least five seconds of actual movement.", 1],
+    ["custodialStandard", "Small pest captured", 1e3, "One physically captured standard pest; at most three pests of all tiers per drive.", 3],
+    ["custodialAgile", "Agile pest captured", 1500, "One physically captured agile pest; at most three pests of all tiers per drive.", 3],
+    ["custodialExpert", "Expert pest captured", 2e3, "One physically captured expert pest; at most three pests of all tiers per drive.", 3],
+    ["custodialEscape", "Rare escape intercepted", 1e3, "An additional award for a captured pest with an escape opportunity.", 3],
     ["moveCharter", "Reorganization charter", 100],
     ["movePack", "Room packed", 25, void 0, 8],
     ["moveRoom", "Room moved", 50, void 0, 8],
@@ -398,7 +404,7 @@ var cabinetStorageKey = "slopbuzz:badge-cabinet:v2";
 var scoreCategories = [...new Set(meritRules.map((r) => r.category))];
 
 // web/live-office-storage.ts
-var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey];
+var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1"];
 
 // web/live-office-connection.ts
 var LiveOfficeConnection = class {
@@ -415,6 +421,7 @@ var LiveOfficeConnection = class {
   audio = false;
   publisher = false;
   session = "";
+  view = "";
   notice = "";
   worker;
   constructor(worker) {
@@ -518,6 +525,7 @@ var LiveOfficeConnection = class {
       const reply = await this.rpc({ ...this.configuration, id: crypto.randomUUID(), session: this.session || this.configuration.session }, 15e3);
       if (reply.kind !== "ready") throw Error("The shared office could not be opened.");
       this.session = reply.session;
+      this.view = reply.view || "";
       this.notice = reply.notice || "";
     })();
     this.opening = opening;
@@ -543,9 +551,12 @@ var LiveOfficeConnection = class {
     await this.handshake();
     const presence = () => this.presence();
     for (const event of ["visibilitychange", "site-page-change", "demo-desk-change"]) document.addEventListener(event, presence);
+    let beat = 0;
     addEventListener("focus", presence);
     addEventListener("blur", presence);
-    this.heartbeat = setInterval(presence, 5e3);
+    this.heartbeat = setInterval(() => {
+      if (++beat % 5 === 0 || this.snapshot?.custodial?.drive?.owner === this.view) presence();
+    }, 1e3);
     this.presence();
     addEventListener("pagehide", (event) => {
       if (event.persisted) this.send({ kind: "presence", visible: false, eligible: false, focused: false, presenting: this.presenting });

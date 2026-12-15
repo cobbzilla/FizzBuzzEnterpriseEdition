@@ -1,7 +1,214 @@
 // Generated from TypeScript by pnpm sounds:generate.
 
+// web/office-content.ts
+var prop = (id, name, object, story, a, aa, b, bb) => ({ id, name, object, story, actions: [{ label: a, answer: aa }, { label: b, answer: bb }] });
+var rooms = [
+  { id: "reception", name: "Reception & Queue Formation", short: "Reception", subtitle: "Please take a number. Numbers must first take a number.", color: "#d7bf83", props: [
+    prop("ticket-machine", "The ticket machine", "kiosk", "A brass plaque explains that the queue for tickets is ticketed. The machine is very proud of having eliminated uncertainty about where to wait.", "Request a ticket", "Your request has been placed in the queue for permission to join the queue. The estimated waiting time is one successful organizational transformation.", "Ask who is ahead of you", "The machine prints a blank ticket. Nobody is ahead of you. Nobody has seniority."),
+    prop("authorized-shortcut", "Authorized shortcut", "door", "The arrow promises Reception in only one corridor. You are standing in Reception. The arrow is technically delivering exceptional value.", "Take the shortcut", "You arrive at Reception. A congratulatory notice welcomes you back from your successful cross-functional journey. Your departure and arrival have been recorded as two office visits.", "Suggest a shorter route", "The Committee for Reducing Corridors requests a longer corridor in which to discuss your suggestion."),
+    prop("suggestion-shredder", "Your Voice Matters", "shredder", "The suggestion box sits directly on a shredder. A little green lamp indicates that stakeholder feedback is being processed in real time.", "Submit a suggestion", "The machine makes a thoughtful noise and produces twelve narrow action items. The company celebrates its most granular feedback to date.", "Ask for a receipt", "A receipt is printed, read aloud to the shredder, and processed. You are thanked for your commitment to a paperless feedback culture."),
+    prop("visitor-badge", "Visitor identity desk", "badge", "A badge says VISITOR. Under it, in smaller type: A visitor is someone wearing a visitor badge. The definition has survived three independent audits.", "Request a permanent badge", "Your permanent badge says TEMPORARY PERMANENT VISITOR. It expires when permanence is redefined.", "Ask to leave", "Departure is available at any time through the visible Close office control. Reception is disappointed by this unusually humane policy.")
+  ] },
+  { id: "personnel", name: "First Ordinal Recruitment", short: "Recruitment", subtitle: "One vacancy. One candidate. Seven offices. Tremendous competition.", color: "#b7d0ba", props: [
+    prop("portrait-of-one", "Employee of the Entire Sequence", "portrait", "A framed numeral 1 looks down upon an empty chair. Nobody can remember whether the portrait was taken before or after its induction.", "Congratulate One", "One thanks you for recognizing its individual contribution. It would also like to recognize itself as the team that made the contribution possible.", "Nominate Two", "Two has excellent potential but was not present at the beginning. The panel encourages it to apply for a later beginning."),
+    prop("orientation-chair", "Orientation chair", "chair", "The chair has completed orientation six times. It understands the company better than anyone and is therefore ineligible for promotion.", "Offer the chair a promotion", "The chair declines a standing appointment. HR records a regrettable lack of flexibility.", "Ask where One sits", "One has been granted a flexible seating arrangement consisting of this one chair. The company calls this choice."),
+    prop("welcome-cake", "The induction cake", "cake", "A cake reads WELCOME TO YOUR PROBATIONARY COMMENCEMENT. The slice marked 1 has its own probationary period.", "Request a slice", "Catering asks whether you intend to eat the slice or merely occupy it. Facilities has strong views about unauthorized occupancy.", "Read the ingredients", "Sugar, flour, and the unanimous confidence of seven independently appointed offices. May contain traces of ambition."),
+    prop("headcount-chart", "Strategic headcount forecast", "chart", "A chart rises impressively from zero to one. The vertical axis begins at 0.999. The board has described the growth as unprecedented.", "Ask about recruitment costs", "The company recruited exactly one employee and established seven offices to support the appointment. HR describes the ratio as people-first.", "Set a stretch target", "The stretch target is 1.0. HR has already convened a working group to distinguish it from 1.")
+  ] },
+  { id: "procurement", name: "Glyph Procurement & Receiving", short: "Procurement", subtitle: "The second z is a separate commercial obligation.", color: "#e0b19c", props: [
+    prop("second-z", "The second z", "crate", "Two identical crates contain two different contractual obligations. The second z insists that similarity is not consent to unpaid overtime.", "Ask to reuse the first z", "Receiving refuses. The first z is already at work. Asking it to appear twice would constitute an undocumented secondment.", "Offer the second z a title", "The z accepts Senior Terminal Consonant. The other z immediately requests a parity review."),
+    prop("approved-forklift", "The requisition forklift", "forklift", "A tiny forklift is licensed to carry one letter. It has been waiting all morning for written confirmation that F is not two letters standing on each other.", "Load a capital B", "The forklift requests a structural drawing showing whether the two bulges are independent business units.", "Ask about lowercase stock", "Lowercase inventory is competitively priced and entirely inadmissible. Procurement calls this a strong supplier relationship."),
+    prop("purchase-order", "Eight positions, eight promises", "papers", "An enormous purchase order itemizes F, i, z, z, B, u, z, z. Each z has initialed its own row, creating an exciting new legibility problem.", "Consolidate the line items", "Four z requisitions are merged into one requisition to request four separate z requisitions. Procurement reports a 75% reduction in top-level complexity.", "Request expedited shipping", "Your letters arrive in alphabetical order. Assembly requests that they return through the approved entrance."),
+    prop("supplier-phone", "The inexhaustible supplier", "phone", "A telephone connects to an inexhaustible fictional supplier. Its hold message says that your character is very important to us.", "Ask when z will arrive", "The supplier says z is last on its list, then clarifies that the list is alphabetical and delivery is immediate.", "Request a supplier review", "The supplier awards Procurement five stars for ordering the same five things forever. Both parties describe this as a diversified portfolio.")
+  ] },
+  { id: "premises", name: "Vacant String Estate Agency", short: "Premises", subtitle: "Certified nothing. Ready for immediate numerical occupation.", color: "#b4c9d9", props: [
+    prop("invisible-tenant", "The invisible tenant", "room", "An apparently empty miniature room contains a tiny sign reading SITTING TENANT. This is fictional tour scenery; an actual discovered character is identified in the evidence panel.", "Knock politely", "A non-breaking space says it cannot leave because it has made a binding commitment to remain attached to the premises.", "Request an inspection", "The sign produces a tenancy agreement whose signature is a blank space. Legal considers the execution flawless."),
+    prop("bel-doorbell", "The confiscated BEL", "bell", "A brass bell is labeled BEL, NOT A PERSONALITY TRAIT. The inspector keeps it in a soundproof evidence cabinet.", "Ring the bell", "The cabinet displays DING. An internal memo apologizes for the unauthorized appearance of a word outside the numerical production system.", "Ask why it was evicted", "The bell was found occupying an empty string and repeatedly announcing that nobody was there."),
+    prop("vertical-staircase", "The vertical tab staircase", "stairs", "A staircase goes up exactly one decorative step and immediately comes back down. The sign calls it an executive development pathway.", "Take the development pathway", "You return with exactly the same elevation and a certificate of increased potential.", "Ask for a horizontal tab", "The horizontal tab has requested a transfer to Workplace Spacing. Both departments have become considerably wider."),
+    prop("vacancy-certificate", "Certificate of nothing", "frame", "A large frame contains no picture. It is the most comprehensively documented object in the room.", "Inspect the frame", "The frame is occupied by its vacancy certificate. Facilities has opened an incident concerning the certificate\u2019s effect on vacancy.", "Move in", "This is a tour display. Actual numerical occupants obtain real request-bound leases through the production offices. The miniature landlord nevertheless asks for three references.")
+  ] },
+  { id: "notary", name: "Independent Proclamation Notary", short: "Notary", subtitle: "Trust, but convene a separate office to inspect the trust.", color: "#c3bad6", props: [
+    prop("rubber-stamp", "The approval stamp", "stamp", "The stamp reads APPROVED. A smaller stamp reads APPROVED FOR APPROVAL. The second stamp is waiting for the first to become available.", "Stamp the approval", "A third stamp appears: ACKNOWLEDGED. It declines to express an opinion on the first two stamps.", "Ask for a digital signature", "The stamp is photographed at extremely high resolution. Digital transformation is declared complete."),
+    prop("magnifying-glass", "The independent lens", "lens", "A magnifying glass sits under a second magnifying glass. The second has been appointed to ensure that the first is not making things up.", "Look more closely", "The company becomes larger while its purpose remains exactly the same. Strategy considers this a successful growth intervention.", "Ask who inspects the second lens", "The inspector points to the perfectly visible lens directory. The tour mercifully declines to generate an infinite number of lenses."),
+    prop("capitalization-court", "The capitalization bench", "papers", "A capital F and a lowercase f sit at opposite ends of a desk. The lowercase f has brought excellent references and the wrong identity.", "Hear the lowercase appeal", "The bench recognizes the applicant\u2019s potential while declining to recognize it as Fizz.", "Approve BuzzFizz", "Both words have arrived, but the independent witness notices that they are standing in the wrong order. Communications blames a matrix reporting structure."),
+    prop("notary-plant", "Independent botanical witness", "plant", "A plant has been placed beside the desk to make scrutiny feel more welcoming. It has received no instructions and is therefore the most independent thing in the room.", "Ask for its opinion", "The plant offers a new leaf. The bench records this as constructive feedback.", "Request more transparency", "The pot is replaced by an identical pot containing a policy on transparency. The plant\u2019s roots remain undisclosed.")
+  ] },
+  { id: "memory", name: "Institutional Memory Archives", short: "Memory", subtitle: "We remember everything except why.", color: "#c4c5a0", props: [
+    prop("forgotten-shelf", "The forgotten shelf", "shelves", "Rows of files are impeccably indexed under THINGS WE WILL CERTAINLY REMEMBER. A sticky note asks whose files these are.", "Ask whether we met before", "The archive finds a perfect record of our previous meeting and asks you to introduce yourself for continuity purposes.", "Find the filing policy", "The policy is filed under FINDING THE FILING POLICY. Access requires familiarity with the filing policy."),
+    prop("memory-ladder", "The career ladder", "stairs", "A ladder reaches a shelf labeled LOW-HANGING FRUIT. A second sign says the ladder is reserved for senior stakeholders.", "Climb the career ladder", "At the top is a memorandum congratulating you on the climb and inviting you to support someone else\u2019s ladder.", "Ask what is on the bottom shelf", "The bottom shelf contains strategic priorities. They have been placed there to ensure that everyone can step over them."),
+    prop("reuse-court", "The Non-Performance Award", "trophy", "A trophy celebrates work that was correctly not done again. Its maker has produced an identical second trophy pending review.", "Congratulate the archive", "The archive recalls your congratulations from an earlier engagement and returns a certified copy of its thanks.", "Demand fresh work", "The archive asks why. It records your answer, in case someone asks the same question again."),
+    prop("expiry-clock", "The relevance clock", "clock", "A clock has two hands: CURRENT and FORMERLY CURRENT. Their disagreement is described as a healthy succession pipeline.", "Ask what time it is", "It is the right time to revisit our assumptions. The clock declines to give a more operational answer.", "Request permanent relevance", "Your request will remain permanently relevant until the applicable expiry policy changes.")
+  ] },
+  { id: "publication", name: "Official Publication & Distribution", short: "Publication", subtitle: "Please remain calm. A complete line is about to happen.", color: "#9fc9c2", props: [
+    prop("serious-printer", "The very serious printer", "printer", "A printer waits beneath a banner reading EVERY LINE A MILESTONE. It has never experienced a normal day.", "Print a test page", "The test page says TEST PAGE. A committee is astonished by the precision of the deliverable.", "Ask why it is so large", "The printer accommodates both the numerical output and the organization\u2019s expectations of itself."),
+    prop("paper-airport", "The paper departure lounge", "papers", "A single sheet waits at a miniature departure gate. Its destination is THE USER. It has arrived three hours early.", "Announce boarding", "The sheet is asked to prove that it is the same sheet whose boarding was announced. Boarding pauses for document reconciliation.", "Request priority boarding", "Priority boarding gives the sheet permission to wait in a smaller, more exclusive queue."),
+    prop("output-conveyor", "The complete-line conveyor", "conveyor", "A conveyor carries perfectly ordinary sheets with extraordinary confidence. A sign warns that fragments must travel together.", "Separate the fragments", "The belt refuses to stage a family separation. Fizz and its line ending continue under joint custody.", "Accelerate the conveyor", "The conveyor writes URGENT on the same delivery schedule. Operations calls this an escalation path."),
+    prop("celebration-budget", "Strategic confetti reserve", "confetti", "A small jar contains a single paper triangle. The celebration budget has been optimized for shareholder confidence.", "Release the confetti", "The triangle moves ceremonially to the other side of the jar. Leadership thanks everyone for making the moment possible.", "Request a larger celebration", "The company authorizes a larger jar. The triangle is encouraged to grow into its expanded responsibilities.")
+  ] },
+  { id: "executive", name: "Executive Alignment & Exemptions", short: "Executive", subtitle: "The organization has never been more organized around organizing.", color: "#c9b48c", props: [
+    prop("open-door", "Open Door Policy", "door", "A closed door carries an OPEN DOOR POLICY poster. Behind it is another closed door, demonstrating depth of commitment.", "Open the door", "The second door welcomes you to a more senior level of openness. It has requested that you knock through the appropriate channels.", "Ask to speak directly", "Direct communication is available by scheduling a conversation with the office that schedules direct communication."),
+    prop("work-life-plant", "Work\u2013Life Balance", "plant", "A plant labeled WORK\u2013LIFE BALANCE leans toward the exit. It has submitted a flexible growing request.", "Water the plant", "The plant receives a resilience webinar. It would still quite like water.", "Approve flexible growing", "The plant may lean toward any window, provided it remains facing its desk during core hours."),
+    prop("strategy-whiteboard", "The strategy whiteboard", "chart", "The board contains one enormous circle labeled ALIGNMENT. Around it is a second circle labeled ALIGNMENT ON ALIGNMENT.", "Request a concrete action", "A third circle is drawn. It is labeled ACTION ORIENTATION. The meeting declares itself outcome-focused.", "Erase a circle", "The company forms a task force to understand the emerging alignment gap."),
+    prop("exit-strategy", "The Exit Strategy", "badge", "An exquisitely framed EXIT STRATEGY points toward a stationery cupboard. The actual Close office control remains available to every visitor.", "Inspect the strategy", "The cupboard contains several ways forward, all of them folders. The company celebrates a diversified exit portfolio.", "Leave a final thought", "Thank you for your time and attention. Your continued ability to leave has been approved as an exceptional stakeholder benefit.")
+  ] }
+];
+
+// web/office-layout.ts
+var layoutVersion = "estate-v1";
+var partitionStyles = [
+  { id: "hearts", name: "Giant pink hearts", claim: "Psychological Safety Infrastructure", placard: "PSYCHOLOGICAL SAFETY" },
+  { id: "bars", name: "Jail bars", claim: "Employee Autonomy Framework", placard: "EMPLOYEE AUTONOMY" },
+  { id: "picket", name: "White picket fences", claim: "Boundaryless Collaboration", placard: "BOUNDARYLESS COLLABORATION" },
+  { id: "cheese", name: "Giant cheese panels", claim: "A More Porous Organization", placard: "POROUS ORGANIZATION" },
+  { id: "blinds", name: "Venetian blinds", claim: "Radical Transparency", placard: "RADICAL TRANSPARENCY" },
+  { id: "tape", name: "Tangled red tape", claim: "Frictionless Delivery", placard: "FRICTIONLESS DELIVERY" },
+  { id: "hedges", name: "Tall hedges", claim: "Organic Growth", placard: "ORGANIC GROWTH" },
+  { id: "cardboard", name: "Cardboard fortifications", claim: "Permanent Interim Arrangements", placard: "PERMANENT INTERIM" },
+  { id: "cabinets", name: "Filing cabinets", claim: "Open Access to Information", placard: "OPEN ACCESS" },
+  { id: "bubbles", name: "Bubble-wrap panels", claim: "Organizational Resilience", placard: "RESILIENCE" },
+  { id: "dominoes", name: "Oversized dominoes", claim: "Independent Risk Containment", placard: "RISK CONTAINMENT" },
+  { id: "waffles", name: "Waffle grids", claim: "Matrix Management", placard: "MATRIX MANAGEMENT" }
+];
+var width = 7.2;
+var depth = 6.8;
+var hash = (value) => {
+  let n = 2166136261;
+  for (const c of value) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
+  return n >>> 0;
+};
+function random(seed) {
+  let n = hash(seed);
+  return () => {
+    n += 1831565813;
+    let t = n;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function shuffle(values, rng) {
+  const out = [...values];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+var rounded = (n) => Math.round(n * 1e6) / 1e6;
+var slotPosition = (slot, rows, columns) => ({ x: rounded((slot % columns - (columns - 1) / 2) * width), y: 0, z: rounded((Math.floor(slot / columns) - (rows - 1) / 2) * depth) });
+var slotAddress = (slot, columns) => String.fromCharCode(65 + slot % columns) + (Math.floor(slot / columns) + 1);
+function generate(seed, edition, rows, columns) {
+  if (!/^[a-f0-9]{32}$/.test(seed) || !Number.isSafeInteger(edition) || edition < 0 || edition > 1e6) throw new Error("Facilities received an unfamiliar estate charter.");
+  const rng = random(seed + ":" + edition), slots = Array.from({ length: rows * columns }, (_, i) => i), amenitySlot = rows === 3 ? Math.floor(rng() * 9) : -1;
+  const available = slots.filter((i) => i !== amenitySlot), order = edition === 0 ? rooms.map((r) => r.id) : shuffle(rooms.map((r) => r.id), rng);
+  const palette = shuffle([...partitionStyles.map((s) => s.id)], rng);
+  if (edition === 1) {
+    palette.splice(palette.indexOf("hearts"), 1);
+    palette.splice(palette.indexOf("bars"), 1);
+    palette.unshift("hearts", "bars");
+  }
+  const placements = order.map((room, i) => {
+    const slot = available[i], row = Math.floor(slot / columns);
+    return Object.freeze({ room, slot, address: slotAddress(slot, columns), position: Object.freeze(slotPosition(slot, rows, columns)), yaw: edition === 0 ? 0 : row === rows - 1 ? Math.PI : 0, partition: edition === 0 ? "classic" : palette[i] });
+  });
+  const amenity = amenitySlot < 0 ? void 0 : Object.freeze({ slot: amenitySlot, address: slotAddress(amenitySlot, columns), kind: rng() < 0.5 ? "atrium" : "breakroom", position: Object.freeze(slotPosition(amenitySlot, rows, columns)) });
+  return Object.freeze({ version: layoutVersion, seed, edition, rows, columns, placements: Object.freeze(placements), amenity, bounds: Object.freeze({ minX: -columns * width / 2, maxX: columns * width / 2, minZ: -rows * depth / 2, maxZ: rows * depth / 2 }) });
+}
+var rowEstate = { create: (s, e) => generate(s, e, 2, 4) };
+var squareEstate = { create: (s, e) => generate(s, e, 3, 3) };
+function estate(seed, edition) {
+  return (edition % 2 ? squareEstate : rowEstate).create(seed, edition);
+}
+var foundingEstate = estate("00000000000000000000000000000000", 0);
+
+// web/office-design-catalog.ts
+var item = (category, id, name, description, colors, motif = id, action, answer, sound) => ({ category, id, name, description, colors, motif, action, answer, sound });
+var designCatalog = [
+  item("finish", "peach", "Procurement Peach", "A warm welcome for a second, separately requisitioned z.", ["#c5795d", "#f2d4bb", "#534034"]),
+  item("finish", "sage", "Institutional Sage", "Calm has been adopted as a mandatory operating principle.", ["#55745b", "#d5dfc5", "#354638"]),
+  item("finish", "burgundy", "Executive Burgundy", "The furniture has acquired signing authority.", ["#753c52", "#dfc19d", "#bd9445"]),
+  item("finish", "yellow", "Motivational Yellow", "Every surface is very pleased about your deadline.", ["#be8429", "#f5df8f", "#564327"]),
+  item("finish", "blue", "Archive Blue", "The future is filed beside the former future.", ["#42677d", "#c3dce1", "#354752"]),
+  item("finish", "grey", "Budget Freeze", "Management has deferred the remaining wavelengths.", ["#686d70", "#d3d3ce", "#45494a"]),
+  item("finish", "mint", "Compulsory Freshness", "A refreshing change from the last refreshing change.", ["#338878", "#c4eadb", "#315e55"]),
+  item("finish", "violet", "Visionary Violet", "An expensive-looking commitment to an unspecified future.", ["#77578c", "#e2cfe8", "#4f3b58"]),
+  item("carpet", "swirl", "Conference Hotel Swirl", "An original looping pattern designed to conceal strategic uncertainty.", ["#863f51", "#ebc986", "#324f69"]),
+  item("carpet", "grid", "Quarterly Grid", "Every square has a measurable target.", ["#415865", "#d2bc87", "#71918c"]),
+  item("carpet", "green", "Executive Putting Green", "A hole in the strategy has become an amenity.", ["#427b4c", "#95b269", "#eee2bb"]),
+  item("carpet", "runner", "Permanent Temporary Runner", "Temporary boundaries renewed until further permanence.", ["#b29067", "#653e36", "#e7d5b2"]),
+  item("carpet", "beige", "Accountancy Beige", "A subtle herringbone tribute to the approved minimum.", ["#b8a88e", "#ddcfb7", "#8e806b"]),
+  item("carpet", "marble", "Marble of Questionable Provenance", "Printed stone. Authentic confidence.", ["#e4ded1", "#a49686", "#706d69"]),
+  ...[
+    ["milestone", "EVERY LINE A MILESTONE", "mountain"],
+    ["alignment", "ALIGNMENT IS A DIRECTION", "arrows"],
+    ["template", "PLEASE INNOVATE WITHIN THE TEMPLATE", "grid"],
+    ["meeting", "THIS MEETING HAS BEEN A ROOM", "circles"],
+    ["growth", "GROWTH IS A DESK PLANT", "leaf"],
+    ["urgent", "URGENT IS A COLOUR", "sun"],
+    ["synergy", "TOGETHER WE CAN SCHEDULE MORE", "circles"],
+    ["nothing", "CERTIFIED TO CONTAIN NOTHING", "frame"],
+    ["temporary", "PERMANENTLY READY FOR TEMPORARY CHANGE", "arrows"],
+    ["potential", "YOUR POTENTIAL REQUIRES A FORM", "mountain"],
+    ["wellness", "RELAX WITH GREATER URGENCY", "sun"],
+    ["archive", "REMEMBER TO FILE THIS MEMORY", "grid"]
+  ].map(([id, name, motif], index) => item("poster", id, name, "An original departmental composition. The slogan has passed its own approval process.", [["#f4dcaf", "#683d47"], ["#dce7d1", "#315447"], ["#e8d4e9", "#553c65"]][index % 3], motif, "Read the fine print", "Facilities confirms that this message applies even when its meaning does not.", "ui-paper-inspect")),
+  item("plant", "fern", "Director of Photosynthesis", "Six fronds, six direct reports.", ["#426c48", "#8bab63", "#e2d6b9"], "fern", "Request a growth forecast", "The fern produces a new leaf. Management schedules a meeting to establish how it happened.", "prop-whiteboard-scribble"),
+  item("plant", "cactus", "Boundary-Setting Cactus", "Maintains a clear stakeholder engagement perimeter.", ["#59866a", "#b9ce86", "#c47a56"], "cactus", "Offer constructive feedback", "The cactus maintains its position. Human Resources records exemplary consistency.", "ui-button-click"),
+  item("plant", "bonsai", "Strategic Downsizing Bonsai", "A deliberately small tree with an exceptionally large remit.", ["#476941", "#83674b", "#445d6e"], "bonsai", "Approve the next branch", "The tree gains one branch. Two committees immediately claim oversight.", "approval-stamp"),
+  item("plant", "plastic", "Artificial Growth Initiative", "Guaranteed evergreen projections.", ["#4e9781", "#b0dfac", "#797979"], "plastic", "Inspect its performance", "The plant has achieved another quarter of exactly zero organic growth. Its forecast remains excellent.", "prop-gavel-tap"),
+  item("plant", "vine", "Scope Creep", "It began as a modest request for one leaf.", ["#4f774b", "#9db75d", "#b18e65"], "vine", "Clarify the remit", "A tendril reaches beyond the agreed scope. The amended scope now includes the tendril.", "prop-drawer-open"),
+  item("plant", "flowers", "Executive Bouquet", "A cross-functional arrangement of individually accountable petals.", ["#bd637e", "#f3c763", "#ece2c5"], "flowers", "Convene the petals", "The petals open in different directions. Leadership celebrates a diversity of alignment.", "ui-panel-open"),
+  item("object", "duck", "Executive Rubber Duck", "An advisor with a documented listening strategy.", ["#e4b43f", "#d87939", "#273e43"], "duck", "Squeeze the executive duck", "The duck nods. Its advisory opinion is to consider the implications of considering the implications.", "heist-stamp-snatch"),
+  item("object", "stapler", "Golden Stapler", "A capital asset capable of joining two opinions.", ["#bc9448", "#e6cf83", "#37464b"], "stapler", "Staple an approval", "An approval is attached to an otherwise empty sheet. The sheet is now substantially more accountable.", "approval-stamp"),
+  item("object", "boardroom", "Miniature Boardroom", "A meeting small enough to fit inside the meeting about it.", ["#896d50", "#4a736b", "#e6d8b8"], "boardroom", "Rearrange the tiny chairs", "The chairs convene another meeting to discuss the disruption caused by their previous meeting.", "prop-chair-squeak"),
+  item("object", "button", "Emergency Approval Button", "For urgent authorizations of the authorization process.", ["#ae4845", "#e1c079", "#465357"], "button", "Press the emergency button", "A request for permission to press this button has been printed. Please attach evidence that it was necessary.", "prop-ticket-dispenser"),
+  item("object", "garden", "Desk Sand Garden", "Small grains working toward a larger absence of deliverables.", ["#d8c196", "#6e5943", "#898c7d"], "garden", "Rake the strategic sand", "The sand is aligned. A single pebble has requested an exception.", "prop-whiteboard-scribble"),
+  item("object", "trophy", "Trophy for Modesty", "A disproportionately large recognition of understated achievement.", ["#c19b45", "#f1d68d", "#4d4139"], "trophy", "Accept the modest distinction", "The trophy rises slightly to ensure nobody overlooks your humility.", "prop-gavel-tap"),
+  item("object", "cradle", "Executive Consequence Machine", "A pendulum-powered illustration of forwarding responsibility.", ["#657580", "#d6dfe1", "#754f3d"], "cradle", "Forward responsibility", "Responsibility reaches the final sphere and is immediately returned to the originating department.", "ui-toggle-on"),
+  item("object", "inbox", "Bottomless In-Tray", "A finite model of an infinite expectation.", ["#4c756e", "#e7dfc7", "#b76850"], "inbox", "Process one item", "One memo has been processed. A second memo certifies that processing took place.", "glyph-delivery"),
+  item("object", "globe", "Global Alignment Globe", "A world of opportunities to rearrange the same desk.", ["#507e98", "#b5c87e", "#c49d59"], "globe", "Rotate the global strategy", "The strategy has changed direction. The planet remains approximately where it was.", "prop-clock-wind"),
+  item("object", "hourglass", "Deadline Extension Hourglass", "Time divided into upper management and lower management.", ["#d2ae6e", "#89705c", "#cfdfde"], "hourglass", "Extend the deadline", "The hourglass turns over. The deadline is now equally urgent from the opposite direction.", "relocation-wall-click")
+];
+
+// web/office-custodial-model.ts
+var pestCatalog = [
+  { id: "cockroach", name: "Cockroach", color: "#69412b", legs: 6, size: 0.12, tier: "agile", motion: "wall" },
+  { id: "ant", name: "Ant", color: "#8e3628", legs: 6, size: 0.07, tier: "standard", motion: "corners" },
+  { id: "house-spider", name: "House spider", color: "#49334f", legs: 8, size: 0.11, tier: "agile", motion: "sideways" },
+  { id: "house-centipede", name: "House centipede", color: "#a87938", legs: 24, size: 0.13, tier: "expert", motion: "bursts" },
+  { id: "cricket", name: "Cricket", color: "#47713c", legs: 6, size: 0.11, tier: "expert", motion: "hops" },
+  { id: "silverfish", name: "Silverfish", color: "#71939f", legs: 6, size: 0.1, tier: "agile", motion: "curves" },
+  { id: "earwig", name: "Earwig", color: "#704e35", legs: 6, size: 0.1, tier: "standard", motion: "reverse" },
+  { id: "woodlouse", name: "Woodlouse", color: "#65777e", legs: 14, size: 0.09, tier: "standard", motion: "curl" },
+  { id: "carpet-beetle", name: "Carpet beetle", color: "#ad7047", legs: 6, size: 0.08, tier: "standard", motion: "arcs" },
+  { id: "millipede", name: "Millipede", color: "#8a5341", legs: 30, size: 0.13, tier: "standard", motion: "winding" },
+  { id: "weevil", name: "Weevil", color: "#94834e", legs: 6, size: 0.08, tier: "standard", motion: "stutter" },
+  { id: "stink-bug", name: "Stink bug", color: "#678047", legs: 6, size: 0.1, tier: "agile", motion: "shuffle" }
+];
+
+// web/sound-custodial-catalog.ts
+var custodialSoundDefinitions = [
+  ["robot-start", "custodial", "Roomba starts: recorded motor engaging", "wood", 2.4],
+  ["robot-idle-loop", "custodial", "Roomba waiting: subdued real vacuum motor", "wood", 2],
+  ["robot-hardfloor-loop", "custodial", "Roomba on hard floor: recorded brush and motor", "wood", 3],
+  ["robot-carpet-loop", "custodial", "Roomba on carpet: softened recorded motor and brush", "wood", 3],
+  ["robot-turn", "custodial", "Roomba steering: short mechanical adjustment", "wood", 0.35],
+  ["robot-bumper", "custodial", "Roomba bumper: soft physical contact", "wood", 0.25],
+  ["robot-debris-pickup", "custodial", "Paper scrap enters the brush with a small crackle", "wood", 0.3],
+  ["robot-wind-down", "custodial", "Roomba parking: real motor winding down", "wood", 2],
+  ["robot-dock", "custodial", "Roomba finishes parking: gentle mechanical seating", "wood", 0.45],
+  ["robot-stop", "custodial", "Roomba stops: recorded motor release", "wood", 0.65],
+  ...pestCatalog.flatMap((p) => [
+    [`pest-${p.id}-spawn`, "custodial", `${p.name} appears: its own recorded Foley cue`, "wood", 0.45],
+    [`pest-${p.id}-move-loop`, "custodial", `${p.name} moves: a distinctive miniature foot rhythm`, "wood", 1],
+    [`pest-${p.id}-capture`, "custodial", `${p.name} captured: a distinct comic collection sound`, "wood", 0.55]
+  ])
+];
+var custodialSoundFile = (id) => id.startsWith("robot-") ? `custodial/robot/${id}.wav` : `custodial/pests/${id.replace(/^pest-/, "").replace(/-(spawn|move-loop|capture)$/, "")}/${id.endsWith("-spawn") ? "spawn" : id.endsWith("-capture") ? "capture" : "move"}.wav`;
+
 // web/sound-catalog.ts
 var soundDefinitions = [
+  ...custodialSoundDefinitions,
   ["ui-button-click", "controls", "Accepted action: recorded typewriter key click", "key", 0.12],
   ["ui-toggle-on", "controls", "Enable an option: upward switch", "switch-up", 0.16],
   ["ui-toggle-off", "controls", "Disable an option: downward switch", "switch-down", 0.16],
@@ -110,14 +317,16 @@ var soundEffects = soundDefinitions.map(([id, group2, description, recipe, durat
   description,
   recipe,
   duration,
-  file: `${group2}/${id}.wav`,
-  gain: id.endsWith("-loop") ? 0.18 : quietGroups.includes(group2) ? 0.38 : group2 === "controls" ? 0.4 : 0.65,
+  file: group2 === "custodial" ? custodialSoundFile(id) : `${group2}/${id}.wav`,
+  gain: id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group2) ? 0.38 : group2 === "controls" ? 0.4 : 0.65,
   loop: id.endsWith("-loop")
 }));
 var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
 var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
-var audioPolicy = { maxVoices: 24, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 8 * 1024 * 1024, defaultVolume: 0.35 };
+var audioPolicy = { maxVoices: 24, maxLoops: 3, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 12 * 1024 * 1024, defaultVolume: 0.35 };
 var soundSequences = {
+  "Roomba drive": ["robot-start", "robot-idle-loop", "robot-hardfloor-loop", "robot-turn", "robot-carpet-loop", "robot-bumper", "robot-debris-pickup", "robot-wind-down", "robot-dock", "robot-stop"],
+  ...Object.fromEntries(pestCatalog.map((p) => [p.name + " chase", [`pest-${p.id}-spawn`, `pest-${p.id}-move-loop`, `pest-${p.id}-capture`]])),
   "Recorded wheels & aircraft": ["race-grid-assembly", "race-casters-loop", "race-corner-squeak", "race-handoff-rolling", "flight-launch", "flight-glide-loop", "flight-holding-loop", "flight-land"],
   "Recorded office objects": ["glyph-requisition", "printer-line", "prop-ticket-dispenser", "prop-drawer-open", "mandate-stopped", "approval-stamp", "notary-seal", "prop-chair-squeak", "relocation-furniture-slide"],
   "Stamp, jet & ta-da": ["approval-stamp", "notary-seal", "flight-launch", "flight-glide-loop", "flight-land", "heist-caught"],
@@ -128,8 +337,113 @@ var soundSequences = {
   "Chair race": ["race-grid-assembly", "race-countdown-tick", "race-countdown-tick", "race-start", "race-casters-loop", "race-corner-squeak", "race-handoff-stamp", "race-handoff-rolling", "race-finish", "race-golden-caster"]
 };
 
+// web/sound-custodial-sources.ts
+var custodialRecordingSources = {
+  "robot-vacuum": {
+    "title": "Robot vacuum",
+    "author": "Joseph SARDIN",
+    "url": "https://bigsoundbank.com/robot-vacuum-s1623.html"
+  },
+  "pest-zipper": {
+    "title": "Zipper #3",
+    "author": "DenisChardonnet",
+    "url": "https://bigsoundbank.com/zipper-3-s0271.html"
+  },
+  "pest-paper": {
+    "title": "Ball paper #5",
+    "author": "Joseph SARDIN",
+    "url": "https://bigsoundbank.com/ball-paper-5-s1224.html"
+  },
+  "pest-cricket": {
+    "title": "Field cricket",
+    "author": "Joseph SARDIN",
+    "url": "https://bigsoundbank.com/field-cricket-s1020.html"
+  },
+  "pest-cork": {
+    "title": "Champagne Cork #1",
+    "author": "Joseph SARDIN",
+    "url": "https://bigsoundbank.com/champagne-cork-s0211.html"
+  },
+  "pest-foil": {
+    "title": "Aluminium foil #3",
+    "author": "DenisChardonnet",
+    "url": "https://bigsoundbank.com/aluminium-foil-2-s0348.html"
+  },
+  "pest-ratchet": {
+    "title": "Ratchet tensioner",
+    "author": "Joseph SARDIN",
+    "url": "https://bigsoundbank.com/ratchet-tensioner-s1824.html"
+  },
+  "pest-comb": {
+    "title": "Comb teeth #1",
+    "author": "DenisChardonnet",
+    "url": "https://bigsoundbank.com/comb-teeth-1-s0349.html"
+  },
+  "pest-cloth": {
+    "title": "Cloth",
+    "author": "Joseph SARDIN",
+    "url": "https://bigsoundbank.com/cloth-s0013.html"
+  },
+  "pest-spring": {
+    "title": "Large spring",
+    "author": "Joseph SARDIN",
+    "url": "https://bigsoundbank.com/large-spring-s0206.html"
+  },
+  "pest-mouth": {
+    "title": "Mouth Noises #1",
+    "author": "DavidGreck",
+    "url": "https://bigsoundbank.com/mouth-noises-1-s0352.html"
+  },
+  "pest-rattle": {
+    "title": "Rattle (toy)",
+    "author": "Joseph SARDIN",
+    "url": "https://bigsoundbank.com/rattle-toy-s0371.html"
+  },
+  "pest-glass": {
+    "title": "Glass, Placed on Table",
+    "author": "Joseph SARDIN",
+    "url": "https://bigsoundbank.com/glass-placed-on-table-s1204.html"
+  }
+};
+
+// web/sound-custodial-edits.ts
+var cut = (source, start, length, at = 0, gain = 1, lowpassHz) => ({ source, start, length, at, gain, ...lowpassHz ? { lowpassHz } : {} });
+var taps = (source, start, length, times, gain = 1) => times.map((at, i) => cut(source, start + i * 7e-3, length, at, gain * (i % 2 ? 0.7 : 1)));
+var designs = [
+  ["cockroach", [cut("pest-ratchet", 3.08, 0.13), cut("drawer-close", 0.96, 0.09, 0.13, 0.5)], [cut("pest-paper", 0.62, 0.17), cut("pest-paper", 1.02, 0.16, 0.25), cut("pest-paper", 1.48, 0.12, 0.54), cut("pest-paper", 0.88, 0.1, 0.8)], [cut("drawer-close", 0.92, 0.18, 0, 1, 1600), cut("pest-rattle", 4.22, 0.23, 0.22, 0.65)], "Dry mechanism clack, irregular paper scuttle, wooden intake thud and bin rattle."],
+  ["ant", [cut("typewriter-key", 0.16, 0.05), cut("typewriter-key", 0.19, 0.04, 0.12, 0.4)], [...taps("typewriter-key", 0.17, 0.025, [0, 0.09, 0.2, 0.32, 0.46, 0.6, 0.73, 0.88], 0.45)], [cut("pest-mouth", 0.25, 0.22), cut("pest-cork", 1.41, 0.1, 0.27, 0.15)], "Tiny mechanical ticks in an eight-footfall rhythm, ending with recorded mouth Foley."],
+  ["house-spider", [cut("pest-spring", 0.25, 0.4, 0, 0.7)], [...taps("pest-mouth", 0.88, 0.045, [0, 0.17, 0.25, 0.55, 0.65], 0.6), cut("pest-cloth", 0.51, 0.08, 0.83, 0.5)], [cut("pest-mouth", 1.81, 0.25), cut("pest-spring", 7.55, 0.22, 0.23, 0.35)], "Real spring twang, uneven mouth/cloth taps and a springy suction-like mouth sound."],
+  ["house-centipede", [cut("pest-ratchet", 0.88, 0.4)], [cut("pest-ratchet", 2.7, 0.93, 0, 0.8)], [cut("pest-zipper", 0.01, 0.53)], "Recorded ratchet flourish and many-legged rattle, with a real zipper capture."],
+  ["cricket", [cut("pest-cricket", 1.55, 0.43)], [cut("typewriter-key", 0.15, 0.09), cut("typewriter-key", 0.18, 0.06, 0.4, 0.65), cut("pest-cricket", 4.25, 0.18, 0.69, 0.2)], [cut("pest-cricket", 5.2, 0.25), cut("pest-mouth", 0.9, 0.18, 0.28)], "Actual field-cricket chirps, separated takeoff/landing taps, then chirp and mouth pop."],
+  ["silverfish", [cut("pest-foil", 1.86, 0.25)], [cut("pest-foil", 5.23, 0.2), cut("pest-foil", 6.08, 0.18, 0.33), cut("pest-foil", 6.3, 0.16, 0.72)], [cut("pest-zipper", 0.31, 0.24), cut("pest-foil", 3.5, 0.18, 0.3, 0.4)], "Recorded foil flicks and skitters, ending with a short zipper and foil slide."],
+  ["earwig", [cut("pest-comb", 0.04, 0.08), cut("pest-comb", 0.21, 0.08, 0.17)], [...taps("pest-ratchet", 1.01, 0.06, [0, 0.24, 0.49, 0.8]), cut("pest-cloth", 4.7, 0.12, 0.59, 0.3)], [cut("typewriter-key", 0.16, 0.09), cut("typewriter-key", 0.2, 0.08, 0.15, 0.7), cut("drawer-close", 1.01, 0.13, 0.3, 0.55)], "Paired comb snaps, ratchet feet with cloth contact, and a double click-clunk."],
+  ["woodlouse", [cut("drawer-open", 0.87, 0.2, 0, 0.8, 1800)], [cut("pest-rattle", 0.54, 0.3, 0, 0.7, 1300), cut("pest-rattle", 0.92, 0.3, 0.5, 0.5, 1300)], [cut("pest-glass", 0.15, 0.3, 0, 1, 2200), cut("drawer-close", 1.04, 0.09, 0.33, 0.15)], "Wooden contact, a soft rolling rattle, and a rounded glass tock."],
+  ["carpet-beetle", [cut("pest-cork", 5e-3, 0.17, 0, 0.6, 2200)], [cut("pest-cloth", 0.72, 0.28), cut("pest-cloth", 4.72, 0.24, 0.43), cut("pest-cloth", 6.77, 0.18, 0.75)], [cut("pest-mouth", 1.33, 0.22, 0, 1, 1500), cut("pest-paper", 1.2, 0.13, 0.29, 0.2)], "A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop."],
+  ["millipede", [cut("pest-comb", 0.01, 0.43)], [cut("pest-comb", 0.13, 0.8, 0, 0.8, 1900)], [cut("pest-rattle", 4.26, 0.5, 0, 1, 2600)], "A real comb flutter and rolling teeth, followed by a tumbling toy rattle."],
+  ["weevil", [cut("drawer-close", 0.94, 0.13, 0, 1, 2500), cut("pest-glass", 3.19, 0.05, 0.22, 0.12)], [...taps("drawer-open", 0.91, 0.04, [0, 0.13, 0.39, 0.7, 0.83], 0.7)], [cut("pest-cork", 1.405, 0.21, 0, 1, 1800), cut("pest-mouth", 1.4, 0.15, 0.29, 0.35)], "A wooden knock, five stuttering clops, and a real cork plop with mouth resonance."],
+  ["stink-bug", [cut("pest-paper", 1.02, 0.27), cut("pest-rattle", 0.1, 0.12, 0.28, 0.4)], [cut("pest-paper", 1.52, 0.19), cut("pest-paper", 0.7, 0.22, 0.36), cut("pest-comb", 0.6, 0.14, 0.75, 0.45)], [cut("pest-mouth", 3.06, 0.48, 0, 1, 1800)], "Dry paper-and-rattle wings, papery shuffle, and a comic recorded mouth gulp."]
+];
+var custodialRecordedEdits = {
+  "robot-start": { layers: [cut("robot-vacuum", 5.3, 2.4)], note: "Actual Roomba i7 motor engaging at natural speed; mechanical source for the classic-looking robot." },
+  "robot-idle-loop": { layers: [cut("robot-vacuum", 30, 2, 0, 1, 1800)], note: "Subdued real vacuum bed; crossfaded loop." },
+  "robot-hardfloor-loop": { layers: [cut("robot-vacuum", 73, 3)], note: "Recorded running Roomba motor and brush at natural speed." },
+  "robot-carpet-loop": { layers: [cut("robot-vacuum", 105, 3, 0, 1, 1400)], note: "A separate recorded pass, softened for carpet; the source does not identify its floor surface." },
+  "robot-turn": { layers: [cut("pest-ratchet", 4.23, 0.28, 0, 0.4), cut("robot-vacuum", 40, 0.3, 0.03, 0.7)], note: "Recorded short mechanism adjustment layered with real Roomba motor." },
+  "robot-bumper": { layers: [cut("drawer-close", 0.95, 0.22, 0, 1, 1e3)], note: "A soft wooden impact used as bumper Foley, not a recorded Roomba collision." },
+  "robot-debris-pickup": { layers: [cut("pest-paper", 0.96, 0.28)], note: "A recorded paper crackle used for the brush collecting a scrap." },
+  "robot-wind-down": { layers: [cut("robot-vacuum", 156, 2)], note: "The actual end of the vacuum run and motor spin-down." },
+  "robot-dock": { layers: [cut("drawer-open", 0.9, 0.18, 0, 0.8, 1700), cut("typewriter-key", 0.18, 0.13, 0.23, 0.3)], note: "Gentle mechanical seating Foley assembled from two recorded contacts." },
+  "robot-stop": { layers: [cut("robot-vacuum", 156.65, 0.65)], note: "The final recorded release of the Roomba motor." }
+};
+for (const [id, spawn, move, capture, note] of designs) {
+  custodialRecordedEdits[`pest-${id}-spawn`] = { layers: spawn, note };
+  custodialRecordedEdits[`pest-${id}-move-loop`] = { layers: move, note };
+  custodialRecordedEdits[`pest-${id}-capture`] = { layers: capture, note };
+}
+
 // web/sound-recordings.ts
 var recordingSources = {
+  ...custodialRecordingSources,
   "rolling-chair": { title: "ROLLING CHAIR.wav", author: "slugore", url: "https://freesound.org/people/slugore/sounds/94640/" },
   "airliner-approach": { title: "airliner_approach_1.aif", author: "Heigh-hoo", url: "https://freesound.org/people/Heigh-hoo/sounds/51490/" },
   "airliner-takeoff": { title: "Embraer 175: Take off and climb (more engine)", author: "flood-mix", url: "https://freesound.org/people/flood-mix/sounds/504723/" },
@@ -143,6 +457,7 @@ var recordingSources = {
 };
 var recordingLicense = { name: "CC0 1.0", url: "https://creativecommons.org/publicdomain/zero/1.0/" };
 var recordedEdits = {
+  ...custodialRecordedEdits,
   "flight-launch": { layers: [{ source: "airliner-takeoff", start: 1.1, length: 2.8 }], note: "Actual Embraer engine accelerating; natural pitch and speed." },
   "flight-glide-loop": { layers: [{ source: "airliner-approach", start: 4, length: 4 }], note: "Exterior airliner engine; crossfaded loop at natural speed." },
   "flight-holding-loop": { layers: [{ source: "airliner-takeoff", start: 7.5, length: 4.8 }], note: "Steady cabin engine from the climb; crossfaded loop at natural speed." },
@@ -229,9 +544,12 @@ player.preload = "none";
 var serial = 0;
 var timer;
 var finish;
+var mix;
+var mixVolume;
 var current;
 function level() {
   player.volume = Number(volume.value) / 100 * (mode.value === "demo" && current ? soundById.get(current).gain : 1);
+  if (mixVolume) mixVolume.gain.value = Number(volume.value) / 100;
 }
 function stop() {
   ++serial;
@@ -242,6 +560,9 @@ function stop() {
   player.removeAttribute("src");
   player.load();
   current = void 0;
+  if (mix) void mix.close();
+  mix = void 0;
+  mixVolume = void 0;
   for (const row of document.querySelectorAll("[data-playing]")) row.removeAttribute("data-playing");
 }
 function matching() {
@@ -312,6 +633,52 @@ for (const [name, ids] of Object.entries(soundSequences)) {
   button.addEventListener("click", () => void play(ids));
   query("sequences").append(button);
 }
+var chase = document.createElement("button");
+chase.type = "button";
+chase.textContent = "Roomba + cricket: full chase mix";
+query("sequences").prepend(chase);
+chase.addEventListener("click", () => void (async () => {
+  stop();
+  const ticket = serial, context = new AudioContext();
+  mix = context;
+  mixVolume = context.createGain();
+  mixVolume.connect(context.destination);
+  level();
+  await context.resume();
+  status.textContent = "Loading the eight-second chase mix\u2026";
+  const events = [["robot-start", 0], ["robot-hardfloor-loop", 0.7, 6], ["pest-cricket-spawn", 2], ["pest-cricket-move-loop", 2.5, 2.7], ["pest-cricket-capture", 5.2], ["robot-wind-down", 6.6]];
+  try {
+    const buffers = await Promise.all(events.map(async ([id]) => context.decodeAudioData(await (await fetch(asset(soundById.get(id).file))).arrayBuffer())));
+    if (ticket !== serial) return;
+    const start = context.currentTime + 0.1;
+    events.forEach(([id, at, duration], index) => {
+      const sound = soundById.get(id), source = context.createBufferSource(), gain = context.createGain();
+      source.buffer = buffers[index];
+      source.loop = !!duration;
+      gain.gain.value = sound.gain;
+      source.connect(gain);
+      gain.connect(mixVolume);
+      if (id === "robot-hardfloor-loop") for (const cue of [2, 5.2]) {
+        gain.gain.setValueAtTime(sound.gain * 0.22, start + cue);
+        gain.gain.linearRampToValueAtTime(sound.gain, start + cue + 0.65);
+      }
+      source.start(start + at);
+      if (duration) source.stop(start + at + duration);
+    });
+    status.textContent = "Full chase mix: recorded vacuum, cricket arrival and movement, capture, then parking. Demo balance; volume remains adjustable.";
+    timer = setTimeout(() => {
+      if (ticket === serial) {
+        stop();
+        status.textContent = "Chase mix complete.";
+      }
+    }, 8500);
+  } catch (error) {
+    if (ticket === serial) {
+      stop();
+      status.textContent = "Chase preview failed: " + error.message;
+    }
+  }
+})());
 query("source-credits").href = asset("SOURCES.md");
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {

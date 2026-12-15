@@ -73,6 +73,7 @@ test('a live palindrome freezes disclosure, preserves an explicit pause, and res
  await page.waitForTimeout(350);expect((await account(page)).incident!.elapsed).toBe(paused.incident!.elapsed);
  await page.click('#portfolio-open');await expect(page.locator('#score-reconciliation')).toContainText('stolen');await page.waitForTimeout(350);expect((await account(page)).stolen).toBe(paused.stolen);await page.click('#score-close');
  await page.locator('#supervision-heist').getByRole('button',{name:'Offer an amnesty biscuit'}).click();
+ await expect(page.locator('#drive-roomba')).toBeEnabled();await expect(page.locator('#custodial-controls')).toBeHidden();
  // The worker acknowledges recovery and publishes its receipt asynchronously.
  // Observe that receipt before comparing the retained stolen/recovered amounts.
  await expect(page.locator('#supervision-heist')).toContainText('Amnesty accepted');await expect.poll(async()=>BigInt((await account(page)).recovered)).toBeGreaterThan(0n);const rescued=await account(page);expect(BigInt(rescued.recovered)).toBeLessThan(BigInt(rescued.stolen));

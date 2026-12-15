@@ -21,9 +21,10 @@ for(const sound of soundEffects){
  const button=document.createElement('button');button.type='button';button.dataset.play=sound.id;button.textContent='Play';button.setAttribute('aria-label','Play '+sound.id);row.insertCell().append(button);query('effects').append(row);
 }
 const player=new Audio();player.preload='none';let serial=0,timer:ReturnType<typeof setTimeout>|undefined,finish:(()=>void)|undefined;
+let mix:AudioContext|undefined,mixVolume:GainNode|undefined;
 let current:SoundId|undefined;
-function level(){player.volume=Number(volume.value)/100*(mode.value==='demo'&&current?soundById.get(current)!.gain:1);}
-function stop(){++serial;clearTimeout(timer);finish?.();finish=undefined;player.pause();player.removeAttribute('src');player.load();current=undefined;for(const row of document.querySelectorAll('[data-playing]'))row.removeAttribute('data-playing');}
+function level(){player.volume=Number(volume.value)/100*(mode.value==='demo'&&current?soundById.get(current)!.gain:1);if(mixVolume)mixVolume.gain.value=Number(volume.value)/100;}
+function stop(){++serial;clearTimeout(timer);finish?.();finish=undefined;player.pause();player.removeAttribute('src');player.load();current=undefined;if(mix)void mix.close();mix=undefined;mixVolume=undefined;for(const row of document.querySelectorAll('[data-playing]'))row.removeAttribute('data-playing');}
 function matching(){const text=search.value.trim().toLowerCase();return soundEffects.filter(s=>(!group.value||s.group===group.value)&&(!text||(s.id+' '+s.description).toLowerCase().includes(text)));}
 function filter(){const matches=new Set(matching().map(s=>s.id));for(const row of document.querySelectorAll<HTMLTableRowElement>('[data-sound]'))row.hidden=!matches.has(row.dataset.sound as SoundId);query('count').textContent=`${matches.size} of ${soundEffects.length} effects`;}
 async function play(ids:readonly SoundId[]){
@@ -43,5 +44,19 @@ document.addEventListener('click',event=>{const button=(event.target as Element)
 query('stop').addEventListener('click',()=>{stop();status.textContent='Listening stopped.';});query('play-group').addEventListener('click',()=>void play(matching().map(s=>s.id)));
 search.addEventListener('input',filter);group.addEventListener('change',filter);volume.addEventListener('input',level);mode.addEventListener('change',level);
 for(const [name,ids]of Object.entries(soundSequences)){const button=document.createElement('button');button.type='button';button.textContent=name;button.addEventListener('click',()=>void play(ids));query('sequences').append(button);}
+const chase=document.createElement('button');chase.type='button';chase.textContent='Roomba + cricket: full chase mix';query('sequences').prepend(chase);
+chase.addEventListener('click',()=>void (async()=>{
+ stop();const ticket=serial,context=new AudioContext();mix=context;mixVolume=context.createGain();mixVolume.connect(context.destination);level();await context.resume();status.textContent='Loading the eight-second chase mix…';
+ const events:[SoundId,number,number?][]=[['robot-start',0],['robot-hardfloor-loop',.7,6],['pest-cricket-spawn',2],['pest-cricket-move-loop',2.5,2.7],['pest-cricket-capture',5.2],['robot-wind-down',6.6]];
+ try{
+  const buffers=await Promise.all(events.map(async([id])=>context.decodeAudioData(await(await fetch(asset(soundById.get(id)!.file))).arrayBuffer())));if(ticket!==serial)return;
+  const start=context.currentTime+.1;
+  events.forEach(([id,at,duration],index)=>{const sound=soundById.get(id)!,source=context.createBufferSource(),gain=context.createGain();source.buffer=buffers[index];source.loop=!!duration;gain.gain.value=sound.gain;source.connect(gain);gain.connect(mixVolume!);
+   if(id==='robot-hardfloor-loop')for(const cue of [2,5.2]){gain.gain.setValueAtTime(sound.gain*.22,start+cue);gain.gain.linearRampToValueAtTime(sound.gain,start+cue+.65);}
+   source.start(start+at);if(duration)source.stop(start+at+duration);
+  });status.textContent='Full chase mix: recorded vacuum, cricket arrival and movement, capture, then parking. Demo balance; volume remains adjustable.';
+  timer=setTimeout(()=>{if(ticket===serial){stop();status.textContent='Chase mix complete.';}},8500);
+ }catch(error){if(ticket===serial){stop();status.textContent='Chase preview failed: '+(error as Error).message;}}
+})());
 query<HTMLAnchorElement>('source-credits').href=asset('SOURCES.md');
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();status.textContent='Listening stopped while the gallery is hidden.';}});addEventListener('pagehide',stop);filter();
