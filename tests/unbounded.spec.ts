@@ -60,7 +60,12 @@ test('BigInt mandates keep their exact bound, rotate a warning and can be stoppe
 test('extended disclosure can pause and waive delays without losing browser responsiveness',async({page})=>{
  await page.goto('/demo/');await demoAction(page,'fill','#limit','1001');await demoAction(page,'selectOption','#display-speed','225');await demoAction(page,'click','#run-button');
  await expect(page.locator('#output-count')).toContainText('of 1001 lines');
- await demoAction(page,'click','#pause-reading');const paused=await page.locator('#output').textContent();await page.waitForTimeout(300);
+ await demoAction(page,'click','#pause-reading');
+ // Pause is acknowledged by the shared runtime; a click alone does not drain
+ // output messages that were already in transit to this view.
+ await expect(page.locator('#pause-reading')).toHaveAttribute('aria-label','Resume run');
+ await expect(page.locator('#pause-reading')).toHaveAttribute('aria-pressed','true');
+ const paused=await page.locator('#output').textContent();await page.waitForTimeout(300);
  expect(await page.locator('#output').textContent()).toBe(paused);
  const waive=await demoControl(page,'#reveal-all');await expect(waive).toHaveText('Waive disclosure delays');await waive.click();
  await expect(page.locator('#run-status')).toContainText('Mandate complete. 1001 lines disclosed');
