@@ -29,7 +29,7 @@ test('an explicit pause survives draft changes, navigation and browser history u
 });
 test('all Watch arrangements and companion biographies share the same retained evidence',async({page})=>{
  await ready(page);await run(page);await expect(page.locator('#companion-list li')).toHaveCount(7);const before=await custody(page);
- for(const view of ['output','companions','commentary','overview']){await page.selectOption('#watch-view',view);await expect(page.locator('#mandate-output')).toHaveAttribute('data-watch-view',view);}
+ for(const view of ['output','companions','commentary','overview']){await page.selectOption('#watch-view',view);await expect(page.locator('#mandate-output')).toHaveAttribute('data-watch-view',view);await expect(page.locator('#watch-commentary')).toBeVisible({visible:view==='output'||view==='overview'});}
  await expect(page.locator('#spotlight-open')).toBeEnabled();await page.click('#spotlight-open');await expect(page.locator('#companion-dialog')).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('#spotlight-open')).toBeFocused();
  await page.selectOption('#watch-view','commentary');await expect(page.locator('#chronicle-scroll')).toBeVisible();await page.locator('#chronicle-scroll').evaluate(e=>e.scrollTop=300);await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));expect(await page.locator('#chronicle-scroll').evaluate(e=>e.scrollTop)).toBe(300);await department(page,'evidence');await expect(page.locator('#chronicle-scroll')).toBeVisible();expect(await page.locator('#chronicle-scroll').evaluate(e=>e.scrollTop)).toBe(300);expect((await custody(page)).headDigest).toBe(before.headDigest);
 });

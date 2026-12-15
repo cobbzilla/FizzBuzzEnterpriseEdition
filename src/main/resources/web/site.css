@@ -547,6 +547,8 @@ html { scroll-padding-bottom: calc(var(--discovery-height, 0px) + 1rem); }
 .watch-workspace[data-watch-view=commentary] #watch-output { grid-column: 2; grid-row: 1; }
 .watch-workspace[data-watch-view=commentary] #companion-spotlight { grid-column: 2; grid-row: 2; }
 .watch-workspace[data-watch-view=commentary] #watch-chronicle-slot { display: block; min-height: 0; grid-column: 1; grid-row: 1 / 3; }
+/* These focused views use the side cell for companions, not the compact prose preview. */
+.watch-workspace:is([data-watch-view=companions],[data-watch-view=commentary]) #watch-commentary { display: none; }
 #watch-chronicle-slot .chronicle { display: flex; flex-direction: column; height: 100%; min-height: 0; margin: 0; padding: 12px; border: 1px solid var(--line); background: var(--white); }
 #watch-chronicle-slot h3 { font-size: 1rem; margin: 0 0 6px; }
 #watch-chronicle-slot .chronicle-current, #watch-chronicle-slot .chronicle-caption { display: none; }
