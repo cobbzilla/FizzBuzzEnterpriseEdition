@@ -29,7 +29,14 @@ export async function demoAction(page:Page,action:'click'|'fill'|'selectOption'|
  await mounted(page);
  // These legacy ordinary-reading scenarios explicitly opt out of the default office.
  if(action==='selectOption'&&selector==='#display-speed'&&await page.locator('body').getAttribute('data-desk')==='authorize')await (await paintedControl(page,page.locator('#authorize-executive-hovering'))).uncheck();
- const control=await demoControl(page,selector);if(['click','fill','selectOption','check','uncheck','hover','tap'].includes(action))await paintedControl(page,control);const result=await Reflect.apply(control[action],control,args);
+ const control=await demoControl(page,selector);if(['click','fill','selectOption','check','uncheck','hover','tap'].includes(action))await paintedControl(page,control);
+ const sharedStart=action==='click'&&selector==='#run-button'&&!!await page.locator('body').getAttribute('data-live-session');
+ const previousRun=sharedStart?await page.locator('body').getAttribute('data-live-run'):undefined;
+ const result=await Reflect.apply(control[action],control,args);
+ // A shared-worker command is asynchronous. Do not let the previous mandate's
+ // completion notice satisfy assertions intended for the newly requested run.
+ // Invalid input intentionally produces no start command and no new run ID.
+ if(sharedStart&&await page.locator('#limit').getAttribute('aria-invalid')!=='true')await expect.poll(()=>page.locator('body').getAttribute('data-live-run')).not.toBe(previousRun);
  // An incident-ending setting can asynchronously restore a view and close this
  // panel. Escape dismisses the focused settings without waiting for a vanished
  // close button; the final hidden assertion still verifies the intended state.
