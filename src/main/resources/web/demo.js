@@ -5180,18 +5180,59 @@ function initializeCustodial(scoring) {
 // web/office-walking.ts
 var walkingCodes = /* @__PURE__ */ new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
 
+// web/playback-controls.ts
+var paths = {
+  pause: "M9 5v14M15 5v14",
+  play: "M8 5l11 7-11 7V5Z",
+  stop: "M6 6h12v12H6Z",
+  next: "M5 5l10 7-10 7V5ZM19 5v14",
+  options: "M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM18 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
+  evidence: "M14 3H5v18h8M14 3l5 5h-5V3ZM8 8h3M8 12h3M8 16h3M20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 20l2 2",
+  waive: "M3 5l8 7-8 7V5ZM12 5l8 7-8 7V5ZM22 5v14",
+  fullscreen: "M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5",
+  restore: "M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5",
+  tour: "m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15",
+  external: "M14 3h7v7m0-7L10 14M10 3H3v18h18v-7",
+  roomba: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM8 7h8M5 16a8 8 0 0 0 14 0"
+};
+function playbackIcon(button2, icon, label) {
+  button2.setAttribute("aria-label", label);
+  button2.title = label;
+  button2.classList.add("playback-icon");
+  if (button2.dataset.icon === icon) return;
+  const svg2 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg2.setAttribute("viewBox", "0 0 24 24");
+  svg2.setAttribute("aria-hidden", "true");
+  svg2.setAttribute("focusable", "false");
+  svg2.setAttribute("fill", "none");
+  svg2.setAttribute("stroke", "currentColor");
+  svg2.setAttribute("stroke-width", "2");
+  svg2.setAttribute("stroke-linecap", "round");
+  svg2.setAttribute("stroke-linejoin", "round");
+  const path = document.createElementNS(svg2.namespaceURI, "path");
+  path.setAttribute("d", paths[icon]);
+  svg2.append(path);
+  button2.dataset.icon = icon;
+  button2.replaceChildren(svg2);
+}
+
 // web/office-custodial-view.ts
 var CustodialDesk = class {
   constructor(openDriving) {
     this.openDriving = openDriving;
     for (const target of [document.querySelector(".live-tour-controls"), document.querySelector(".office-live-bar")]) {
       if (!target) continue;
-      const strip = node("span"), button2 = node("button", "Drive Roomba"), label = node("small");
+      const strip = node("span"), button2 = node("button"), label = node("small"), caption = node("span", "Drive Roomba");
       strip.className = "custodial-reward";
       button2.type = "button";
       button2.className = "custodial-drive";
       button2.id = this.buttons.length ? "office-drive-roomba" : "drive-roomba";
+      playbackIcon(button2, "roomba", "Drive Roomba");
+      caption.className = "custodial-drive-label";
+      button2.append(caption);
       label.className = "custodial-reward-status";
+      label.id = button2.id + "-status";
+      button2.setAttribute("aria-describedby", label.id);
       button2.addEventListener("click", () => void this.start());
       strip.append(button2, label);
       target.append(strip);
@@ -5347,7 +5388,9 @@ var CustodialDesk = class {
     document.getElementById("office-canvas").setAttribute("aria-describedby", own ? "custodial-help" : "office-camera-help");
     for (const b of this.buttons) {
       b.disabled = this.pending || !s.unlocked || !!d || s.cooldownMs > 0 || !!liveOffice.snapshot?.paused;
-      b.textContent = this.pending ? "Opening office\u2026" : !s.unlocked ? "Roomba locked" : d ? "Roomba driving" : s.cooldownMs > 0 ? "Ready in " + Math.ceil(s.cooldownMs / 1e3) + "s" : "Drive Roomba";
+      const caption = this.pending ? "Opening office\u2026" : !s.unlocked ? "Roomba locked" : d ? "Roomba driving" : s.cooldownMs > 0 ? "Ready in " + Math.ceil(s.cooldownMs / 1e3) + "s" : "Drive Roomba";
+      playbackIcon(b, "roomba", caption);
+      b.querySelector(".custodial-drive-label").textContent = caption;
     }
     for (const l of this.labels) l.textContent = !s.unlocked ? "Catch a stamp thief to unlock" : d ? own ? "You are at the wheel" : "Another view is driving" : s.bankMs ? "Next cooldown: " + Math.ceil(s.bankMs / 1e3) + "s" : "";
     const restoreFocus = this.driveId > 0 && !own && !!document.activeElement && this.hud.contains(document.activeElement);
@@ -6277,7 +6320,7 @@ function designThumbnail(item2) {
 }
 
 // web/office-design-icons.ts
-var paths = {
+var paths2 = {
   back: "M15 5l-7 7 7 7M8 12h13",
   undo: "M9 5L3 10l6 5M3 10h11a6 6 0 010 12",
   redo: "M15 5l6 5-6 5M21 10H10a6 6 0 000 12",
@@ -6308,7 +6351,7 @@ var paths = {
   zoomOut: "M6 10h8M16 16l6 6M18 10a8 8 0 11-16 0 8 8 0 0116 0"
 };
 function designIcon(name) {
-  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name] || paths.more}"/></svg>`;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths2[name] || paths2.more}"/></svg>`;
 }
 
 // web/office-design-editor.ts
@@ -7218,41 +7261,6 @@ var byId = (id) => {
 };
 function setText(id, value) {
   byId(id).textContent = String(value);
-}
-
-// web/playback-controls.ts
-var paths2 = {
-  pause: "M9 5v14M15 5v14",
-  play: "M8 5l11 7-11 7V5Z",
-  stop: "M6 6h12v12H6Z",
-  next: "M5 5l10 7-10 7V5ZM19 5v14",
-  options: "M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM18 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
-  evidence: "M14 3H5v18h8M14 3l5 5h-5V3ZM8 8h3M8 12h3M8 16h3M20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 20l2 2",
-  waive: "M3 5l8 7-8 7V5ZM12 5l8 7-8 7V5ZM22 5v14",
-  fullscreen: "M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5",
-  restore: "M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5",
-  tour: "m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15",
-  external: "M14 3h7v7m0-7L10 14M10 3H3v18h18v-7"
-};
-function playbackIcon(button2, icon, label) {
-  button2.setAttribute("aria-label", label);
-  button2.title = label;
-  button2.classList.add("playback-icon");
-  if (button2.dataset.icon === icon) return;
-  const svg2 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg2.setAttribute("viewBox", "0 0 24 24");
-  svg2.setAttribute("aria-hidden", "true");
-  svg2.setAttribute("focusable", "false");
-  svg2.setAttribute("fill", "none");
-  svg2.setAttribute("stroke", "currentColor");
-  svg2.setAttribute("stroke-width", "2");
-  svg2.setAttribute("stroke-linecap", "round");
-  svg2.setAttribute("stroke-linejoin", "round");
-  const path = document.createElementNS(svg2.namespaceURI, "path");
-  path.setAttribute("d", paths2[icon]);
-  svg2.append(path);
-  button2.dataset.icon = icon;
-  button2.replaceChildren(svg2);
 }
 
 // web/office-fullscreen.ts

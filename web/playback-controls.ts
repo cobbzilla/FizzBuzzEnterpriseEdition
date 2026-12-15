@@ -1,4 +1,4 @@
-export type PlaybackIcon = 'pause' | 'play' | 'stop' | 'next' | 'options' | 'evidence' | 'waive' | 'fullscreen' | 'restore' | 'tour' | 'external';
+export type PlaybackIcon = 'pause' | 'play' | 'stop' | 'next' | 'options' | 'evidence' | 'waive' | 'fullscreen' | 'restore' | 'tour' | 'external' | 'roomba';
 const paths: Record<PlaybackIcon, string> = {
  pause: 'M9 5v14M15 5v14',
  play: 'M8 5l11 7-11 7V5Z',
@@ -10,7 +10,8 @@ const paths: Record<PlaybackIcon, string> = {
  fullscreen: 'M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5',
  restore: 'M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5',
  tour: 'm3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15',
- external: 'M14 3h7v7m0-7L10 14M10 3H3v18h18v-7'
+ external: 'M14 3h7v7m0-7L10 14M10 3H3v18h18v-7',
+ roomba: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM8 7h8M5 16a8 8 0 0 0 14 0'
 };
 
 /** SVGs carry no competing text; the button keeps its live accessible name and tooltip. */

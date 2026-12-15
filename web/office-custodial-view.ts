@@ -6,6 +6,7 @@ import {footprint} from './office-design-model.ts';
 import {liveOffice} from './office-live-state.ts';
 import {node} from './companion-story.ts';
 import {walkingCodes} from './office-walking.ts';
+import {playbackIcon} from './playback-controls.ts';
 
 /** One reward button in each existing surface; one driving HUD and input owner. */
 export class CustodialDesk {
@@ -13,7 +14,7 @@ export class CustodialDesk {
  private hud=node('section');private title=node('strong');private status=node('span');private announcement=node('p');private map=node('canvas');private overhead=node('button','⌖ Overhead');private mapMode=false;private lastEvent=-1;private driveId=0;private pending=false;
  constructor(private readonly openDriving:()=>Promise<void>){
   for(const target of [document.querySelector('.live-tour-controls'),document.querySelector('.office-live-bar')]){
-   if(!target)continue;const strip=node('span'),button=node('button','Drive Roomba'),label=node('small');strip.className='custodial-reward';button.type='button';button.className='custodial-drive';button.id=this.buttons.length?'office-drive-roomba':'drive-roomba';label.className='custodial-reward-status';button.addEventListener('click',()=>void this.start());strip.append(button,label);target.append(strip);this.buttons.push(button);this.labels.push(label);
+   if(!target)continue;const strip=node('span'),button=node('button'),label=node('small'),caption=node('span','Drive Roomba');strip.className='custodial-reward';button.type='button';button.className='custodial-drive';button.id=this.buttons.length?'office-drive-roomba':'drive-roomba';playbackIcon(button,'roomba','Drive Roomba');caption.className='custodial-drive-label';button.append(caption);label.className='custodial-reward-status';label.id=button.id+'-status';button.setAttribute('aria-describedby',label.id);button.addEventListener('click',()=>void this.start());strip.append(button,label);target.append(strip);this.buttons.push(button);this.labels.push(label);
   }
   this.hud.className='custodial-hud';this.hud.id='custodial-controls';this.hud.hidden=true;this.hud.setAttribute('aria-label','Roomba driving controls');
   const end=node('button','End drive');end.type='button';end.id='custodial-end';end.addEventListener('click',()=>officeCustodial.end());this.overhead.type='button';this.overhead.setAttribute('aria-pressed','false');this.overhead.addEventListener('click',()=>{this.mapMode=!this.mapMode;this.overhead.setAttribute('aria-pressed',String(this.mapMode));this.render();});
@@ -36,7 +37,7 @@ export class CustodialDesk {
  private async start(){if(this.pending)return;this.pending=true;this.render();try{await this.openDriving();officeCustodial.start();}finally{this.pending=false;this.render();}}
  private render(){
   const s=officeCustodial.snapshot;if(!s)return;const d=s.drive,own=officeCustodial.driving;document.getElementById('office-camera-help')!.hidden=own;document.getElementById('office-canvas')!.setAttribute('aria-describedby',own?'custodial-help':'office-camera-help');
-  for(const b of this.buttons){b.disabled=this.pending||!s.unlocked||!!d||s.cooldownMs>0||!!liveOffice.snapshot?.paused;b.textContent=this.pending?'Opening office…':!s.unlocked?'Roomba locked':d?'Roomba driving':s.cooldownMs>0?'Ready in '+Math.ceil(s.cooldownMs/1000)+'s':'Drive Roomba';}
+  for(const b of this.buttons){b.disabled=this.pending||!s.unlocked||!!d||s.cooldownMs>0||!!liveOffice.snapshot?.paused;const caption=this.pending?'Opening office…':!s.unlocked?'Roomba locked':d?'Roomba driving':s.cooldownMs>0?'Ready in '+Math.ceil(s.cooldownMs/1000)+'s':'Drive Roomba';playbackIcon(b,'roomba',caption);b.querySelector('.custodial-drive-label')!.textContent=caption;}
   for(const l of this.labels)l.textContent=!s.unlocked?'Catch a stamp thief to unlock':d?(own?'You are at the wheel':'Another view is driving'):s.bankMs?'Next cooldown: '+Math.ceil(s.bankMs/1000)+'s':'';
   const restoreFocus=this.driveId>0&&!own&&!!document.activeElement&&this.hud.contains(document.activeElement);this.hud.hidden=!own;if(!d||!own){this.driveId=0;this.keys.clear();if(restoreFocus)document.getElementById('office-canvas')?.focus({preventScroll:true});return;}
   this.title.textContent=d.phase==='parking'?'Parking…':'Roomba';this.status.textContent=Math.ceil((60000-d.elapsed)/1000)+'s · '+d.captures+' caught · '+d.points+' pts'+(!d.run||liveOffice.snapshot&&liveOffice.snapshot.status!=='running'?' · Practice':'');
