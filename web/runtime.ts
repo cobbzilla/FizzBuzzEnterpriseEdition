@@ -23,8 +23,18 @@ export const proclamation=(path:string)=>(runtime as BrowserRuntimeClient|Server
 export const request = (path: string, options?: RequestInit) => path === '/openapi.json' && (!options?.method || options.method === 'GET') ? fetch(releaseFile('openapi.json')) : runtime.request(path, options);
 // Offline installation is an infrastructure concern, not a site-wide announcement.
 if ('serviceWorker' in navigator && config.mode === 'browser') {
-  void navigator.serviceWorker.register(new URL('sw.js', scope), {scope: new URL(scope).pathname})
-    .catch(error => console.warn('Offline installation unavailable', error));
+  void (async()=>{
+    const script=new URL('sw.js',scope),registration=await navigator.serviceWorker.getRegistration(scope);
+    // Recovery has already installed this release under a unique URL. Keep that
+    // URL for ordinary update checks instead of immediately downloading the
+    // same pack again and making a subsequent reset wait behind its install.
+    const current=registration?.scope===scope&&(registration.installing||registration.waiting||registration.active);
+    if(current){
+      const installed=new URL(current.scriptURL),recovery=installed.searchParams.get('recovery');
+      if(installed.origin===script.origin&&installed.pathname===script.pathname&&installed.searchParams.size===1&&recovery&&/^[0-9a-f-]{36}$/.test(recovery))script.search=installed.search;
+    }
+    await navigator.serviceWorker.register(script,{scope:new URL(scope).pathname});
+  })().catch(error=>console.warn('Offline installation unavailable',error));
 }
 // Raw operational links remain useful on a static host, without pretending to be HTTP endpoints.
 const desks = /^\/(?:companions\/|fizzbuzz|onboarding\/rehearsal|precedent\/rehearsal|procurement\/dossier|capacity\/forecast|healthz|readyz|cache\/status|operations\/|audit\/)/;

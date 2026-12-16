@@ -22,6 +22,9 @@ completed-account immutability. Added 46 sample-based sound effects from thirtee
 additional pinned CC0 recordings, simultaneous motor/pest playback, contextual
 ducking, individual listening files and a mixed chase review.
 
+Eliminated redundant offline-pack installation following application recovery;
+subsequent full reset no longer queues behind an unnecessary second download.
+
 ## 2026-12-12 — `slopbuzz-live-office-continuity`
 
 **Unattended Incident Resolution and Concurrent Facilities Visitation Programme.**

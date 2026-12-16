@@ -14,6 +14,11 @@ async function custody(page:Page,scope:string){return page.evaluate(async scope=
 },scope);}
 
 for(const base of ['/', '/portfolio/slopbuzz/'])test(`reset escapes a retired worker with another tab open and preserves saved data: ${base}`,async({page,context})=>{
+ await page.addInitScript(()=>{
+  const calls:string[]=[];Object.defineProperty(window,'resetRegistrationCalls',{value:calls});
+  const register=navigator.serviceWorker.register.bind(navigator.serviceWorker);
+  navigator.serviceWorker.register=(script,options)=>{calls.push(new URL(String(script),location.href).href);return register(script,options);};
+ });
  const directory=await mkdtemp(`${tmpdir()}/slopbuzz-reset-`);
  // Link immutable build assets; recovery fixtures need no duplicate WASM tree.
  for(const name of await readdir('dist'))await symlink(resolve('dist',name),`${directory}/${name}`);
@@ -37,6 +42,9 @@ for(const base of ['/', '/portfolio/slopbuzz/'])test(`reset escapes a retired wo
   await page.goto(scope+'reset/');await expect(page).toHaveURL(scope);await expect(page.getByRole('link',{name:'Live demo',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>new URL(navigator.serviceWorker.controller!.scriptURL).searchParams.has('recovery'))).toBe(true);
   await expect(page.locator('#operations-health-value')).toHaveText('LIVE');await expect(page.locator('#discovery-list li')).toHaveCount(5);
+  const recoveredWorker=await page.evaluate(()=>navigator.serviceWorker.controller!.scriptURL);
+  await expect.poll(()=>page.evaluate(expected=>{const calls=Reflect.get(window,'resetRegistrationCalls') as string[];return calls.length>0&&calls.every(script=>script===expected);},recoveredWorker)).toBe(true);
+  expect(await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return [...new Set([r?.installing,r?.waiting,r?.active].filter(Boolean).map(worker=>worker!.scriptURL))];})).toEqual([recoveredWorker]);
   await page.evaluate(async scope=>{
    await navigator.serviceWorker.register(scope+'retired-worker.js',{scope:scope+'another-app/'});
    const registration=await navigator.serviceWorker.register(scope+'retired-worker.js',{scope});await registration.update();

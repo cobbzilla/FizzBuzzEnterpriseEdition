@@ -1844,3 +1844,7 @@ seconds safe through the landing, through the visitor’s pause, through another
 round journey beneath the desks. Only afterward did we ask them to wait. I
 placed that tiny saved interval beside the recovered stamp and felt, quite
 unreasonably, that the company had learned how to be kind.
+
+We also stopped asking the newly recovered office to unpack its bags twice.
+It had already brought every little sound home. Now we let it settle, and the
+next fresh start need not wait while the same suitcase is emptied again.
