@@ -16,7 +16,7 @@ export function demoSound(){return (window as AudioHost)[audioSymbol]!;}
 export class DemoSound {
  preference:SoundPreference;private context?:AudioContext;private master?:GainNode;private mix?:DynamicsCompressorNode;
  private admission=new SoundAdmission();private voices=new Set<Voice>();private buffers=new Map<SoundId,AudioBuffer>();private pending=new Map<SoundId,Promise<AudioBuffer|undefined>>();
- private loaders=0;private waiting:(()=>void)[]=[];private bytes=0;private epoch=0;private scopes=new Map<string,number>();private paused=false;private disposed=false;private unavailable=false;
+ private loaders=0;private waiting:{id:SoundId;resume:()=>void}[]=[];private bytes=0;private epoch=0;private scopes=new Map<string,number>();private paused=false;private disposed=false;private unavailable=false;
  // Count repeated cues instead of allocating a node or closure for each queued award.
  private queued=new Map<string,QueuedCue>();private lastStart=new Map<SoundId,number>();private drainTimer?:ReturnType<typeof setTimeout>;
  private downloads=new Set<AbortController>();private downloadGeneration=0;private leaving=false;
@@ -58,17 +58,18 @@ export class DemoSound {
    await this.context.resume();this.unavailable=false;this.sync();this.drain();this.refreshLoops();
   }catch{this.unavailable=true;this.sync();}
  }
- private async buffer(id:SoundId):Promise<AudioBuffer|undefined>{
+ private async buffer(id:SoundId,priority=false):Promise<AudioBuffer|undefined>{
   const cached=this.buffers.get(id);if(cached){this.buffers.delete(id);this.buffers.set(id,cached);return cached;}
-  if(this.pending.has(id))return this.pending.get(id);
+  if(this.pending.has(id)){if(priority){const index=this.waiting.findIndex(item=>item.id===id);if(index>0)this.waiting.unshift(this.waiting.splice(index,1)[0]);}return this.pending.get(id);}
   if(!this.context||this.disposed)return;
   const generation=this.downloadGeneration;
   const task=(async()=>{
-   if(this.loaders>=3)await new Promise<void>(resolve=>this.waiting.push(resolve));this.loaders++;
+   if(this.loaders>=3)await new Promise<void>(resume=>{const item={id,resume};if(priority)this.waiting.unshift(item);else this.waiting.push(item);});this.loaders++;
    const controller=new AbortController();let timeout:ReturnType<typeof setTimeout>|undefined;
    try{
     if(this.disposed||this.leaving||generation!==this.downloadGeneration)return;
-    this.downloads.add(controller);timeout=setTimeout(()=>controller.abort(),8000);
+    // A cold public download can outlast eight seconds even after headers arrive.
+    this.downloads.add(controller);timeout=setTimeout(()=>controller.abort(),30000);
     const response=await fetch(releaseAsset('sounds/'+soundById.get(id)!.file),{signal:controller.signal});if(!response.ok)return;
     const bytes=await response.arrayBuffer();if(bytes.byteLength>512*1024)return;
     const buffer=await this.context!.decodeAudioData(bytes);if(this.disposed||generation!==this.downloadGeneration)return;
@@ -78,8 +79,9 @@ export class DemoSound {
    }catch{
     // WebKit can cancel navigation requests before pagehide. Retire their queued
     // preloads too, rather than fetching again against the departing document.
-    if(generation===this.downloadGeneration)this.cancelDownloads();return undefined;
-   }finally{clearTimeout(timeout);this.downloads.delete(controller);this.loaders--;this.waiting.shift()?.();}
+    // Our own per-file deadline must not retire unrelated queued sounds.
+    if(!controller.signal.aborted&&generation===this.downloadGeneration)this.cancelDownloads();return undefined;
+   }finally{clearTimeout(timeout);this.downloads.delete(controller);this.loaders--;this.waiting.shift()?.resume();}
   })();this.pending.set(id,task);try{return await task;}finally{this.pending.delete(id);}
  }
  private cancelDownloads(){this.downloadGeneration++;for(const controller of this.downloads)controller.abort();}
@@ -93,12 +95,12 @@ export class DemoSound {
    const queueKey=scope+'\0'+id,queued=this.queued.get(queueKey);
    if(queued){queued.count++;this.drain();return;}
    const cue:QueuedCue={id,scope,count:1};this.queued.set(queueKey,cue);this.syncDiagnostics();
-   const buffer=await this.buffer(id);
+   const buffer=await this.buffer(id,true);
    if(this.queued.get(queueKey)!==cue)return;
    if(!buffer){this.queued.delete(queueKey);this.syncDiagnostics();return;}
    cue.buffer=buffer;this.drain();return;
   }
-  const buffer=await this.buffer(id);
+  const buffer=await this.buffer(id,true);
   if(!buffer||epoch!==this.epoch||generation!==(this.scopes.get(scope)||0)||!this.eligible()||!this.sceneEligible(scope)||this.paused||this.context?.state!=='running'||this.loops.get(scope)!==id)return;
   for(const voice of [...this.voices])if(voice.loop&&voice.scope===scope)this.stopVoice(voice);
   const loops=[...this.voices].filter(v=>v.loop);if(loops.length>=audioPolicy.maxLoops)this.stopVoice(loops[0]);

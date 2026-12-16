@@ -24,6 +24,9 @@ ducking, individual listening files and a mixed chase review.
 
 Eliminated redundant offline-pack installation following application recovery;
 subsequent full reset no longer queues behind an unnecessary second download.
+Isolated individual sound-download deadlines from batch retirement, extended
+cold-transfer tolerance and prioritized demanded playback over speculative
+preloads while retaining three concurrent transfers and complete overlapping cues.
 
 ## 2026-12-12 — `slopbuzz-live-office-continuity`
 

@@ -76,6 +76,19 @@ test('rapid scoring overlaps with other effects, completes every clip, and mute 
 
 test.describe('pending audio requests',()=>{
 test.use({serviceWorkers:'block'});
+test('a cold sound arriving after eight seconds still plays every queued award to completion',async({page})=>{
+ await ready(page);await page.click('#numeric-autocorrect');await expect(page.locator('html')).toHaveAttribute('data-sound-state','running');
+ await page.route('**/sounds/props/prop-coffee-pour.wav',async route=>{await new Promise(resolve=>setTimeout(resolve,9000));await route.continue();});
+ const result=await page.evaluate(()=>new Promise<{started:number;ended:number;interrupted:number}>((resolve,reject)=>{
+  const audio=(window as unknown as Record<symbol,DemoSound>)[Symbol.for('slopbuzz.audio.v1')];const result={started:0,ended:0,interrupted:0};
+  const timer=setTimeout(()=>{cleanup();reject(Error('Delayed effects did not finish'));},20000);
+  const cleanup=()=>{clearTimeout(timer);document.removeEventListener('sound-played',started);document.removeEventListener('sound-ended',ended);};
+  const started=(event:Event)=>{if((event as CustomEvent).detail.scope==='slow-test')result.started++;};
+  const ended=(event:Event)=>{const detail=(event as CustomEvent).detail;if(detail.scope!=='slow-test')return;if(detail.interrupted)result.interrupted++;if(++result.ended===3){cleanup();resolve(result);}};
+  document.addEventListener('sound-played',started);document.addEventListener('sound-ended',ended);for(let i=0;i<3;i++)void audio.play('prop-coffee-pour','slow:'+i,'slow-test');
+ }));
+ expect(result).toEqual({started:3,ended:3,interrupted:0});await expect(page.locator('html')).toHaveAttribute('data-sound-queued','0');
+});
 test('mute cuts an active loop and invalidates a sound still being fetched',async({page})=>{
  await ready(page);await page.click('#numeric-autocorrect');await expect(page.locator('html')).toHaveAttribute('data-sound-state','running');
  await page.evaluate(()=>{const audio=(window as unknown as Record<symbol,DemoSound>)[Symbol.for('slopbuzz.audio.v1')];audio.loop('office-footsteps-loop','test-loop');});

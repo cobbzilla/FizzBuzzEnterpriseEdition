@@ -61,6 +61,25 @@ test('an uncached recording still plays in full when its download takes more tha
  const release=h.hold('prop-coffee-pour'),pending=h.audio.play('prop-coffee-pour','delayed','tour');await h.settle();h.advance(700);release();await pending;assert.deepEqual(h.played,['prop-coffee-pour']);
  h.advance(1000);assert(h.contexts[0].sources[0].ended);assert.equal(h.contexts[0].sources[0].stopped,false);
 }));
+test('a slow cold download survives the former eight-second deadline and completes naturally',()=>harness(async h=>{
+ const release=h.hold('prop-coffee-pour'),pending=h.audio.play('prop-coffee-pour','cold','tour');await h.settle();h.advance(9000);await h.settle();
+ assert.equal(h.document.documentElement.dataset.soundQueued,'1');assert.equal(h.requests.at(-1)!.signal.aborted,false);release();await pending;h.advance(2000);
+ assert.deepEqual(h.played,['prop-coffee-pour']);assert(h.contexts[0].sources.every(s=>s.ended&&!s.stopped));
+}));
+test('expired preload deadlines release their slots without discarding unrelated waiting sounds',()=>harness(async h=>{
+ const ids:SoundId[]=['prop-coffee-pour','prop-whiteboard-scribble','prop-gavel-tap','heist-caught','flight-land'];
+ for(const id of ids.slice(0,3))h.hold(id);h.requests.length=0;h.audio.preload(ids);await h.settle();
+ const pending=h.audio.play('flight-land','after-timeouts','office-completion');h.advance(30000);await h.settle();await pending;h.advance(5000);
+ assert.equal(h.requests.length,5);assert(h.requests.slice(0,3).every(r=>r.signal.aborted));assert(h.requests.slice(3).every(r=>!r.signal.aborted));
+ assert.deepEqual(h.played,['flight-land']);assert(h.contexts[0].sources.every(s=>s.ended&&!s.stopped));
+}));
+test('requested playback moves ahead of speculative preloads without increasing download concurrency',()=>harness(async h=>{
+ const ids:SoundId[]=['prop-coffee-pour','prop-whiteboard-scribble','prop-gavel-tap','heist-caught','flight-land'];
+ const releases=ids.slice(0,3).map(id=>h.hold(id));h.requests.length=0;h.audio.preload(ids);await h.settle();
+ const pending=h.audio.play('flight-land','priority','office-completion');await h.settle();assert.equal(h.requests.length,3);
+ releases[0]();await h.settle();await pending;assert.equal(h.requests[3].id,'flight-land');assert.deepEqual(h.played,['flight-land']);
+ releases[1]();releases[2]();await h.settle();
+}));
 test('pause and hidden-page transitions stop all scene voices without replaying missed events',()=>harness(async h=>{
  await h.audio.play('output-fizz','first','output');h.audio.setPaused(true);assert.equal(h.document.documentElement.dataset.soundVoices,'0');
  await h.audio.play('output-buzz','paused','output');h.audio.setPaused(false);h.advance(1000);await h.audio.play('output-buzz','paused','output');assert.deepEqual(h.played,['output-fizz']);

@@ -84,7 +84,9 @@ export async function verifyPublic(origin: string, revision: string) {
     const cleanup=()=>{clearTimeout(timer);document.removeEventListener('sound-played',started);document.removeEventListener('sound-ended',ended);};
     const started=(event:Event)=>{if((event as CustomEvent).detail.scope==='public-audio-burst')peak=Math.max(peak,Number(document.documentElement.dataset.soundVoices));};
     const ended=(event:Event)=>{const detail=(event as CustomEvent).detail;if(detail.scope!=='public-audio-burst')return;if(detail.interrupted){cleanup();reject(Error('A public score sound was cut short'));return;}if(++completed===12){cleanup();resolve({completed,peak});}};
-    const timer=setTimeout(()=>{cleanup();reject(Error('The public score burst did not finish every sound'));},15000);
+    // Include cold public downloads, using the same budget as runtime startup.
+    // Completion, overlap and interruption assertions remain identical.
+    const timer=setTimeout(()=>{cleanup();reject(Error('The public score burst did not finish every sound'));},60000);
     document.addEventListener('sound-played',started);document.addEventListener('sound-ended',ended);
     for(let i=0;i<12;i++)void audio.play('points-banked','public-burst:'+i,'public-audio-burst');
    }));

@@ -2188,25 +2188,35 @@ var DemoSound = class {
       this.sync();
     }
   }
-  async buffer(id) {
+  async buffer(id, priority = false) {
     const cached = this.buffers.get(id);
     if (cached) {
       this.buffers.delete(id);
       this.buffers.set(id, cached);
       return cached;
     }
-    if (this.pending.has(id)) return this.pending.get(id);
+    if (this.pending.has(id)) {
+      if (priority) {
+        const index = this.waiting.findIndex((item2) => item2.id === id);
+        if (index > 0) this.waiting.unshift(this.waiting.splice(index, 1)[0]);
+      }
+      return this.pending.get(id);
+    }
     if (!this.context || this.disposed) return;
     const generation = this.downloadGeneration;
     const task = (async () => {
-      if (this.loaders >= 3) await new Promise((resolve) => this.waiting.push(resolve));
+      if (this.loaders >= 3) await new Promise((resume) => {
+        const item2 = { id, resume };
+        if (priority) this.waiting.unshift(item2);
+        else this.waiting.push(item2);
+      });
       this.loaders++;
       const controller = new AbortController();
       let timeout;
       try {
         if (this.disposed || this.leaving || generation !== this.downloadGeneration) return;
         this.downloads.add(controller);
-        timeout = setTimeout(() => controller.abort(), 8e3);
+        timeout = setTimeout(() => controller.abort(), 3e4);
         const response = await fetch(releaseAsset("sounds/" + soundById.get(id).file), { signal: controller.signal });
         if (!response.ok) return;
         const bytes = await response.arrayBuffer();
@@ -2226,13 +2236,13 @@ var DemoSound = class {
         }
         return buffer;
       } catch {
-        if (generation === this.downloadGeneration) this.cancelDownloads();
+        if (!controller.signal.aborted && generation === this.downloadGeneration) this.cancelDownloads();
         return void 0;
       } finally {
         clearTimeout(timeout);
         this.downloads.delete(controller);
         this.loaders--;
-        this.waiting.shift()?.();
+        this.waiting.shift()?.resume();
       }
     })();
     this.pending.set(id, task);
@@ -2268,7 +2278,7 @@ var DemoSound = class {
       const cue = { id, scope: scope2, count: 1 };
       this.queued.set(queueKey, cue);
       this.syncDiagnostics();
-      const buffer2 = await this.buffer(id);
+      const buffer2 = await this.buffer(id, true);
       if (this.queued.get(queueKey) !== cue) return;
       if (!buffer2) {
         this.queued.delete(queueKey);
@@ -2279,7 +2289,7 @@ var DemoSound = class {
       this.drain();
       return;
     }
-    const buffer = await this.buffer(id);
+    const buffer = await this.buffer(id, true);
     if (!buffer || epoch !== this.epoch || generation !== (this.scopes.get(scope2) || 0) || !this.eligible() || !this.sceneEligible(scope2) || this.paused || this.context?.state !== "running" || this.loops.get(scope2) !== id) return;
     for (const voice of [...this.voices]) if (voice.loop && voice.scope === scope2) this.stopVoice(voice);
     const loops = [...this.voices].filter((v) => v.loop);

@@ -1848,3 +1848,7 @@ unreasonably, that the company had learned how to be kind.
 We also stopped asking the newly recovered office to unpack its bags twice.
 It had already brought every little sound home. Now we let it settle, and the
 next fresh start need not wait while the same suitcase is emptied again.
+
+One late little sound had been closing the door on all its waiting friends.
+We gave it more time, and gave the others their own invitations. Now a delayed
+arrival need not silence the whole celebration. I have saved a chair for it.
