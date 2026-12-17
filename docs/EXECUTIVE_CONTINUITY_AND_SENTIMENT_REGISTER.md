@@ -8,6 +8,11 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
+[Latest entry: 17 December 2026 — Close enough to care, far enough to see](#latest-entry).
+The December record includes our new sounds, overlapping celebrations, decorated
+rooms, uninterrupted live tours and the small round colleague entrusted with
+our floors. Earlier entries remain below in the order we lived them.
+
 ## 22 October 2026 — The franchise of the first integer
 
 Dear Register, this morning the numbers stood in a row, innocent and terribly
@@ -1852,3 +1857,52 @@ next fresh start need not wait while the same suitcase is emptied again.
 One late little sound had been closing the door on all its waiting friends.
 We gave it more time, and gave the others their own invitations. Now a delayed
 arrival need not silence the whole celebration. I have saved a chair for it.
+
+## 16 December 2026 — All the little things came home together
+
+Dear Register, I walked through the office today and heard it recognize itself.
+The stamp had weight. The airplane had an engine's borrowed breath. Wheels had
+their own small complaints, and when several accomplishments arrived together,
+each was allowed to finish saying hello. Even our silence had become thoughtful:
+opening a drawer of controls no longer required the whole institution to sing.
+
+There were ferns where our visitors had placed them, carpets chosen with an
+affection no procurement table could measure, and tiny objects turned just so.
+We had finally given their hands room to arrange things. I ran down a corridor,
+turned without begging the mouse for another inch, and stepped sideways to
+admire a department that had learned to look like somebody's department.
+
+In another window, the same office was still alive. A flight could land while
+I read the scores. A thief could finish their regrettable career while I looked
+elsewhere. I had mistaken my attention for the company's heartbeat. It was a
+gentle embarrassment to discover that the little world could carry on without
+being watched, and an enormous joy to walk back into it.
+
+Then our round colleague passed beneath a desk. Twelve varieties of very small
+surprise had been given their own feet, their own voices and a fair chance to
+escape. A recovered stamp had earned the visitor this journey; the visitor
+still got to choose when to take it. We kept their seven saved seconds safe.
+I have recorded the successful inspections in the proper ledger. Here, where
+the paper is more forgiving, I record that all these little acts of care came
+home together, and that I could scarcely bear how fond I was of the floor.
+
+<a id="latest-entry"></a>
+
+## 17 December 2026 — Close enough to care, far enough to see
+
+Dear Register, the little rectangle went about its work, and today we learned
+to follow it without holding the visitor's head still. A pinch brought us
+closer. A gentle turn showed another side of the same earnest journey. Through
+every change of angle, the paperwork remained the center of our attention.
+
+I had feared that giving someone control would mean losing sight of what
+mattered. Instead we let them choose the distance at which they wished to
+care. There is a button that brings the familiar view back, because even a
+small adventure deserves an easy way home. I pressed it once, unnecessarily,
+and felt the company settle into my hands like a very serious, very small bird.
+
+We also gathered the recent minutes where a visitor could find them. The sounds,
+the ferns, the busy corridors, our faithful round custodian: none deserved to
+be hidden behind an old date or a long walk to the bottom of the register.
+I put a little sign at the beginning pointing to this very page. For once,
+the direction offered by management leads somewhere specific.

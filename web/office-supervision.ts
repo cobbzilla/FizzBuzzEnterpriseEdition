@@ -1,4 +1,5 @@
 import {officeCustodial} from './office-custodial.ts';
+import {OfficeCameraOrbit} from './office-camera-controls.ts';
 import {soundCue} from './sound';
 import {productionSound} from './sound-office-model';
 import {liveOffice,liveRunning} from './office-live-state';
@@ -32,6 +33,7 @@ export class OfficeSupervisionDesk {
  private readonly cadence=element<HTMLSelectElement>('display-speed');
  private readonly pane=element('supervision-pane');
  private canvas=element<HTMLCanvasElement>('supervision-canvas');
+ private readonly cameraOrbit=new OfficeCameraOrbit();
  private readonly media=matchMedia('(prefers-reduced-motion: reduce)');
  private readonly normalPaceHelp=element('pace-help').textContent||'';
  private readonly governor=new OfficeCadenceGovernor();private paintedAt=0;private paintCompletedAt=0;private paintedCue?:OfficeCue;
@@ -52,6 +54,9 @@ export class OfficeSupervisionDesk {
    if(event.kind!=='progress'){this.syncControls();this.authority.wake();}});
   this.checkbox.addEventListener('change',()=>this.applyMode(true));
   this.cadence.addEventListener('change',()=>{this.pane.dataset.cadence=this.cadence.value;this.authority.wake();});
+  element('supervision-zoom-in').addEventListener('click',()=>this.cameraOrbit.zoom(.85));
+  element('supervision-zoom-out').addEventListener('click',()=>this.cameraOrbit.zoom(1/.85));
+  element('supervision-camera-reset').addEventListener('click',()=>this.cameraOrbit.reset());
   element('supervision-autonomy').addEventListener('click',()=>{this.disable();this.checkbox.focus();});
   element('supervision-pause').addEventListener('click',()=>{if(this.authority.reading())this.authority.pause(!this.authority.paused());});
   element('supervision-next').addEventListener('click',()=>{if(!this.authority.reading()||!this.authority.paused()||officeEstate.moving||officeIncidents.active)return;if(!element<HTMLDialogElement>('office-fullscreen').open)element('mandate-output').scrollIntoView({block:'start',behavior:'instant'});if(!liveRunning())this.credits=1;this.authority.wake();});
@@ -178,7 +183,7 @@ export class OfficeSupervisionDesk {
     this.module ||= import(releaseAsset('office-world.js').href) as Promise<typeof import('./office-world')>;
     const module=await this.module;if(!this.enabled||!this.visible())return;
     this.canvas.hidden=false;this.canvas.dataset.module=releaseAsset('office-world.js').href;this.canvas.dataset.renderer='babylon';
-    this.renderer=module.createOffice({canvas:this.canvas,state:this.sceneState(),interactive:false,onRoom:()=>{},onProp:()=>{},onStep:()=>{},onView:()=>{},onRaceRacer:(index,id)=>actOnRace(()=>officeRace.support(index,id)),onRaceChoice:(index,id)=>actOnRace(()=>{const r=officeRace.snapshot;if(!r||r.id!==id)return;if(index===0)officeRace.chooseRoute(r.route==='direct'?'smooth':'direct',id);else officeRace.chooseHandoff(r.handoff==='stop'?'rolling':'stop',id);}),onHeistSuspect:(index,id)=>actOnHeist(()=>officeHeist.intercept(index,id)),onHeistFootprint:()=>actOnHeist(()=>officeHeist.follow()),onFlightFan:(index,id)=>officeFlight.turn(index,id),onFlightRunway:(room,id)=>officeFlight.destination(room,id),onFrame:frame=>this.painted(frame),onReady:()=>{this.ready=true;if(this.latestCue)this.renderer?.direct(this.latestCue);clearTimeout(this.readiness);const loading=element('supervision-loading'),focused=loading.contains(document.activeElement);loading.hidden=true;if(focused)element('supervision-title').focus({preventScroll:true});},onProblem:()=>this.graphicsFailure()});
+    this.renderer=module.createOffice({canvas:this.canvas,state:this.sceneState(),interactive:false,cameraOrbit:this.cameraOrbit,onRoom:()=>{},onProp:()=>{},onStep:()=>{},onView:()=>{},onRaceRacer:(index,id)=>actOnRace(()=>officeRace.support(index,id)),onRaceChoice:(index,id)=>actOnRace(()=>{const r=officeRace.snapshot;if(!r||r.id!==id)return;if(index===0)officeRace.chooseRoute(r.route==='direct'?'smooth':'direct',id);else officeRace.chooseHandoff(r.handoff==='stop'?'rolling':'stop',id);}),onHeistSuspect:(index,id)=>actOnHeist(()=>officeHeist.intercept(index,id)),onHeistFootprint:()=>actOnHeist(()=>officeHeist.follow()),onFlightFan:(index,id)=>officeFlight.turn(index,id),onFlightRunway:(room,id)=>officeFlight.destination(room,id),onFrame:frame=>this.painted(frame),onReady:()=>{this.ready=true;if(this.latestCue)this.renderer?.direct(this.latestCue);clearTimeout(this.readiness);const loading=element('supervision-loading'),focused=loading.contains(document.activeElement);loading.hidden=true;if(focused)element('supervision-title').focus({preventScroll:true});},onProblem:()=>this.graphicsFailure()});
     this.sceneActive=!this.visible();this.activity();this.renderer.resize();this.armReadiness();
    }catch{this.module=undefined;this.graphicsFailure();}
   })().finally(()=>{this.loading=undefined;});return this.loading;

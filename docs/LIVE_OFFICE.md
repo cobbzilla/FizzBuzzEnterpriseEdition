@@ -17,6 +17,11 @@ Walking remains available during incidents. **Follow activity** temporarily lend
 the camera to the director; turning it off restores the previous camera position.
 Use arrows or WASD to move and turn, Shift to run, and Alt/Option to strafe.
 Readable incident controls remain available when graphics cannot run.
+In Observe, drag the camera to rotate around the tracked paperwork and pinch or
+scroll to zoom. The target continues following the activity. With the canvas
+focused, arrows rotate, plus/minus zoom and Home resets; the visible zoom and
+reset buttons provide the same adjustments. These viewing preferences belong to
+the current tab and survive temporary display suspension.
 In fullscreen Facilities, the inspector contains the Live/Recorded controls and
 returns them to the ordinary view on exit, including after a failed graphics retry.
 

@@ -76,7 +76,15 @@
 .supervision-pane button[aria-disabled=true]::after { content: none; }
 .supervision-pane button[aria-disabled=true] { opacity: .55; cursor: default; }
 .supervision-stage { position: relative; height: clamp(160px, 30dvh, 300px); overflow: hidden; border: 1px solid var(--ink); border-radius: 4px; background: var(--paper-deep); }
-#supervision-canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+#supervision-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#supervision-canvas:active { cursor: grabbing; }
+.supervision-camera-controls { position: absolute; grid-column: 1; grid-row: 1; bottom: 8px; left: 8px; z-index: 2; display: flex; align-items: center; gap: 4px; max-width: calc(100% - 16px); }
+#supervision-camera-help { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.supervision-camera-controls button { min-width: 44px; min-height: 44px; padding: 4px; background: var(--paper); font-size: 1.25rem; }
+.supervision-camera-controls span { padding: 4px 6px; background: var(--paper); font-size: .65rem; pointer-events: none; }
+.office-fullscreen .supervision-camera-controls { top: calc(var(--immersive-run-height, 0px) + var(--immersive-header-height, 52px) + max(16px, env(safe-area-inset-top))); bottom: auto; left: max(8px, env(safe-area-inset-left)); }
+.supervision-stage:has(#supervision-canvas[hidden]) .supervision-camera-controls, .supervision-stage:has(.supervision-loading:not([hidden])) .supervision-camera-controls { display: none; }
+@media (max-width: 600px) { .supervision-camera-controls span { display: none; } }
 .supervision-loading { position: absolute; inset: 0; display: grid; place-items: center; align-content: start; gap: 12px; overflow: auto; overscroll-behavior: contain; padding: 18px; font-size: .8rem; background: var(--paper-deep); }
 .supervision-loading p { margin: 0; }
 .supervision-controls { display: flex; align-items: center; gap: 8px; margin-top: 8px; }

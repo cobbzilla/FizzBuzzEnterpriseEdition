@@ -8305,6 +8305,30 @@ var OfficeTourDesk = class {
   }
 };
 
+// web/office-camera-controls.ts
+var clamp3 = (n, min, max) => Math.max(min, Math.min(max, n));
+var OfficeCameraOrbit = class {
+  yaw = 0;
+  tilt = 0;
+  scale = 1;
+  rotate(x, y) {
+    if (!Number.isFinite(x + y)) return;
+    this.yaw = Math.atan2(Math.sin(this.yaw - x), Math.cos(this.yaw - x));
+    this.tilt = clamp3(this.tilt - y, -1, 1);
+  }
+  zoom(factor) {
+    if (Number.isFinite(factor) && factor > 0) this.scale = clamp3(this.scale * factor, 0.5, 2.5);
+  }
+  reset() {
+    this.yaw = 0;
+    this.tilt = 0;
+    this.scale = 1;
+  }
+  apply(base) {
+    return { alpha: base.alpha + this.yaw, beta: clamp3(base.beta + this.tilt, 0.28, 1.3), radius: clamp3(base.radius * this.scale, 4, 100) };
+  }
+};
+
 // web/office-supervision-model.ts
 function observationEnvelope(packet, start, count) {
   const first = BigInt(start), last = first + BigInt(Math.max(0, count)) - 1n;
@@ -8538,6 +8562,9 @@ var OfficeSupervisionDesk = class {
       this.pane.dataset.cadence = this.cadence.value;
       this.authority.wake();
     });
+    element("supervision-zoom-in").addEventListener("click", () => this.cameraOrbit.zoom(0.85));
+    element("supervision-zoom-out").addEventListener("click", () => this.cameraOrbit.zoom(1 / 0.85));
+    element("supervision-camera-reset").addEventListener("click", () => this.cameraOrbit.reset());
     element("supervision-autonomy").addEventListener("click", () => {
       this.disable();
       this.checkbox.focus();
@@ -8585,6 +8612,7 @@ var OfficeSupervisionDesk = class {
   cadence = element("display-speed");
   pane = element("supervision-pane");
   canvas = element("supervision-canvas");
+  cameraOrbit = new OfficeCameraOrbit();
   media = matchMedia("(prefers-reduced-motion: reduce)");
   normalPaceHelp = element("pace-help").textContent || "";
   governor = new OfficeCadenceGovernor();
@@ -8886,7 +8914,7 @@ var OfficeSupervisionDesk = class {
         this.canvas.hidden = false;
         this.canvas.dataset.module = releaseAsset("office-world.js").href;
         this.canvas.dataset.renderer = "babylon";
-        this.renderer = module.createOffice({ canvas: this.canvas, state: this.sceneState(), interactive: false, onRoom: () => {
+        this.renderer = module.createOffice({ canvas: this.canvas, state: this.sceneState(), interactive: false, cameraOrbit: this.cameraOrbit, onRoom: () => {
         }, onProp: () => {
         }, onStep: () => {
         }, onView: () => {

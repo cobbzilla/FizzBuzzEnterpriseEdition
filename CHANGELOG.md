@@ -5,6 +5,40 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-17 — `slopbuzz-tracking-camera`
+
+**Visitor-Directed Observation Geometry and Register Currency Programme.**
+Authorized drag rotation, touch and trackpad pinch zoom, wheel zoom and keyboard
+camera adjustments while retaining continuous custody of the moving numerical
+file. Added compact zoom and reset controls. Preserved the visitor's viewing
+preferences through subsequent decisions and display suspension, with bounded
+distance and elevation and gesture separation from incident interventions.
+
+Reconciled the public improvement ledger and executive sentiment register with
+the completed acoustic, decorating, shared-office and custodial programmes.
+Added direct access to the latest executive reflection. Qualified this amendment
+with focused camera, document and browser checks under the stakeholder's express
+instruction to omit the full regression suite.
+
+## 2026-12-16 — `slopbuzz-custodial-release-assurance`
+
+**Integrated Visitor Experience Delivery and Cold-Start Continuity Assurance.**
+Completed public delivery of earned Roomba driving and twelve-species pest
+recovery, including forty-six additional recorded sound effects, manual reward
+activation and incident-earned cooldown banking. Integrated the previously
+delivered overlapping sound catalogue, quiet administrative navigation, visual
+decorating studio, responsive walking controls and concurrent live facilities
+tours. Preserved the operating mandate while visitors inspect scores or attend
+to auxiliary activities.
+
+Corrected redundant offline installation after recovery and isolated slow sound
+downloads so one delayed asset cannot discard unrelated queued recognition.
+Qualified the delivered application with 751 model and unit checks, 7,680 exact
+JVM/browser comparisons and 1,590 passing browser cases, with 444 intentional
+skips. Verified the public deployment in Chromium, Firefox and WebKit. Subsequently
+adjusted the public verifier's cold-render allowance without changing that
+qualified application revision.
+
 ## 2026-12-15 — `slopbuzz-certified-cleanliness`
 
 **Earned Custodial Mobility and Arthropod Exception Recovery Programme.**
