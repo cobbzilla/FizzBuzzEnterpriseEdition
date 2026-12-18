@@ -1,12 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile,readdir} from 'node:fs/promises';
 import {EnterpriseScoringService,cycleAuthority,heistFinancials,netPoints,decodeScoringRun,scoringStorageKey,cabinetStorageKey,type ScoringEvidence} from '../web/scoring-service.ts';
 import {meritRules,ruleById,financialRules,rarityTables,badgeRules,rulesIdentity,validateRules,guidePath} from '../web/scoring-rules.ts';
 import {evaluate,describe,operation,integer} from '../web/scoring-language.ts';
 import {parseStructuredWork,scoringEvidence} from '../web/scoring-evidence.ts';
 import {formatPoints} from '../web/scoring-format.ts';
 import {badgeSVG,badgeArtwork} from '../web/scoring-badges.ts';
-import {renderScoringGuide} from './scoring-guide.ts';
+import {renderScoringGuide,scoringGuideTemplates} from './scoring-guide.ts';
 import {bestiary,catalogVersion,type Rarity} from '../catalog/bestiary.ts';
 import {newPortfolio,portfolioStorageKey} from '../web/portfolio-model.ts';
 import type {Discovery} from '../web/discovery-model.ts';
@@ -141,6 +142,14 @@ test('storage denial preserves exact in-memory scoring',async()=>{const store=ne
 test('malformed persisted negative or duplicate financial custody is rejected',async()=>{const store=fresh('15');await disclose(store,1,15);const r=current(store);for(const patch of [{gross:'-1'},{stolen:'10000000000'},{recovered:'1'},{identity:'unknown'}])assert.equal(decodeScoringRun({...r,...patch}),undefined);});
 test('browser-style locale grouping preserves every digit of huge integer totals',()=>{assert.equal(formatPoints(123456789n,'en-US'),'123,456,789');assert.equal(formatPoints(123456789n,'de-DE'),'123.456.789');assert.equal(formatPoints(123456789n,'fr-FR'),'123\u202f456\u202f789');assert.equal(formatPoints(123456789n,'en-IN'),'12,34,56,789');const huge=10n**100n+9007199254740993n;assert.equal(formatPoints(huge,'en-US').replaceAll(',',''),String(huge));});
 test('generated guide documents every live rule and badge using its exact manifest',()=>{const html=renderScoringGuide();for(const r of meritRules)assert.ok(html.includes('id="rule-'+r.id+'"'),r.id);for(const b of badgeRules)assert.ok(html.includes(b.title));assert.ok(html.includes(rulesIdentity));assert.ok(html.includes('12,000'));assert.ok(html.includes('2,460'));assert.doesNotMatch(html,/eval\(|new Function/);});
+test('current guidance can evolve without rewriting archived scoring editions',async()=>{
+ const directory='catalog/scoring-archives',files=(await readdir(directory)).filter(f=>/^[a-f0-9]{8}\.json$/.test(f));
+ const before=await Promise.all(files.map(f=>readFile(directory+'/'+f,'utf8'))),pages=await scoringGuideTemplates(),live=pages.find(([,path])=>path==='scoring')![0];
+ assert.deepEqual(await Promise.all(files.map(f=>readFile(directory+'/'+f,'utf8'))),before);
+ assert.doesNotMatch(live,/Reveal-all pays|Grace begins only once controls|a hidden tab and reorganization freeze/);
+ for(const raw of before){const saved=JSON.parse(raw),html=pages.find(([,path])=>path===`scoring/${saved.manifest.version}/${saved.identity}`)![0];assert.match(html,/class="archived-scoring-notice"/);assert.equal(html.replace(/<p class="archived-scoring-notice">.*?<\/p>/,''),saved.html);}
+ assert.match(live,/Only a run authorized with Enable executive hovering earns Enterprise Points/);
+});
 test('long runs keep a bounded receipt list and aggregates, without per-ordinal dedup logs',async()=>{const store=fresh('15000');for(let start=1;start<=15000;start+=100)await disclose(store,start,100,undefined);const r=current(store);assert.equal(r.recent.length,100);assert.equal(r.verification.through,'15000');assert.ok(JSON.stringify(r).length<90000);assert.ok(Object.keys(r.buckets).length<150);assert.ok(decodeScoringRun(r));});
 test('Stop freezes the receipt before late companion evidence returns',async()=>{const store=fresh('15');store.receive(packet(1,15));let deliver!:(value:Discovery[])=>void;const pending=store.disclose('1',lines(1,15),policy,()=>new Promise(resolve=>{deliver=resolve;}));store.finish('stopped');const before=current(store);deliver(evidence(1,15,'15'));await pending;assert.deepEqual(current(store),before);assert.equal(current(store).verification.through,'0');assert.equal(current(store).categories.Companions,undefined);assert.equal(current(store).dividend,'0');assert.ok(decodeScoringRun(current(store)));});
 test('late evidence cannot alter either the previous banked receipt or its replacement',async()=>{const store=fresh('15');store.receive(packet(1,15));let deliver!:(value:Discovery[])=>void;const pending=store.disclose('1',lines(1,15),policy,()=>new Promise(resolve=>{deliver=resolve;}));const old=store.runId;store.begin('30',policy);const before=current(store),previous=store.snapshot().saved;deliver(evidence(1,15,'15'));await pending;assert.deepEqual(current(store),before);assert.deepEqual(store.snapshot().saved,previous);assert.equal(store.snapshot().saved!.id,old);assert.equal(store.snapshot().saved!.categories.Companions,undefined);assert.equal(store.snapshot().saved!.status,'replaced');});

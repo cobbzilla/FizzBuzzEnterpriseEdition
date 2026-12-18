@@ -8,7 +8,7 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
-[Latest entry: 18 December 2026 — The little round colleague receives an invoice](#latest-entry).
+[Latest entry: 18 December 2026 — The instructions finally catch up](#latest-entry).
 The December record includes our new sounds, overlapping celebrations, decorated
 rooms, uninterrupted live tours and the small round colleague entrusted with
 our floors. Earlier entries remain below in the order we lived them.
@@ -1993,8 +1993,6 @@ we save. A less fortunate hole takes nothing away. Even our round colleague's
 enthusiastic collection of the ball now leaves the account unharmed. The trophy
 remains, because an embarrassing memory can still deserve a place on the shelf.
 
-<a id="latest-entry"></a>
-
 ## 18 December 2026 — The little round colleague receives an invoice
 
 Dear Register, we had mistaken kindness to the golfer for permission to vacuum
@@ -2005,3 +2003,15 @@ An unfortunate putt still takes nothing from the account. A beautiful one still
 receives ten thousand points for every stroke saved. Driving over the ball is
 another matter. The trophy remains on the shelf beside the invoice, because we
 can love a small machine very dearly and still ask it to respect the equipment.
+
+<a id="latest-entry"></a>
+
+## 18 December 2026 — The instructions finally catch up
+
+Dear Register, the handbook still believed the office stopped when we looked
+away. I found a small ache in that belief. The chairs had kept racing, the plane
+had kept flying, and the words had waited patiently for someone to notice.
+
+Today we brought the sentences home to the work they describe. The old editions
+remain on their shelf, with a gentle sign pointing toward the present. No one's
+earnings changed. For once, all we had to move was our understanding.
