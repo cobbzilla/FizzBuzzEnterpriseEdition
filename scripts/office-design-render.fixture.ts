@@ -26,6 +26,8 @@ export function verifyDesignInventory(){
    for(let frame=0;frame<120;frame++)stage.update(design,{room:'publication',selected:i.id,candidate:{...i,x:i.x+frame/1000},valid:true});
    assert.equal(scene.getTransformNodeByName('design publication '+i.id),root);assert.equal(stage.targets().find(m=>m.metadata.room==='publication'&&m.metadata.designInstance===i.id),mesh);assert.equal(scene.meshes.length,before.meshes+2);assert(scene.materials.length+scene.multiMaterials.length<=before.materials+1);
    stage.update(design);assert.equal(stage.markers().length,0);assert(scene.meshes.length<160);assert(scene.materials.length+scene.multiMaterials.length<160);
+   stage.putting('publication');assert(stage.targets().filter(m=>m.metadata.room==='publication'&&m.metadata.designSlot==='object').every(m=>m.visibility===.12));assert(stage.targets().filter(m=>m.metadata.room!=='publication').every(m=>m.visibility===1));stage.putting();assert(stage.targets().every(m=>m.visibility===1));
+   const object=design.publication.items.find(i=>i.slot==='object')!;stage.update(design,{room:'publication',candidate:object,valid:true});stage.putting();assert(stage.targets().filter(m=>m.metadata.room==='publication'&&m.metadata.designInstance===object.id).every(m=>m.visibility===.75),'Inactive golf must preserve decoration placement opacity');
   }
   stage.update(originalDesign());assert.equal(stage.diagnostics().objects,0);assert.equal(stage.diagnostics().meshes,0);assert(floors.every(m=>m.diffuseTexture===null));stage.dispose();assert.equal(scene.meshes.length,0);assert.equal(scene.materials.length,8);assert.equal(scene.multiMaterials.length,0);assert.equal(scene.transformNodes.length,8);
  }finally{scene.dispose();engine.dispose();}

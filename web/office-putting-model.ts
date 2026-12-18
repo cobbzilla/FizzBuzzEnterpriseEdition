@@ -8,8 +8,9 @@ import {golfHoles,golfRadius,golfCupRadius,golfInside,golfClear,golfLocal,golfWo
 export type GolfCue='putt-soft'|'putt-firm'|'impact-wood'|'impact-metal'|'impact-rubber'|'sand-settle'|'cup-drop'|'ball-return'|'approval-stamp'|'golf-applause'|'round-complete'|'impact-chair-caster'|'impact-shoe'|'roomba-ball-ingestion'|'hole-in-none';
 export interface GolfEvent {id:number;cue:GolfCue;message:string}
 export interface GolfBall extends GolfPoint {vx:number;vz:number;state:'resting'|'rolling'|'holed'|'swallowed';revision:number;motionMs:number;external:boolean}
-export interface GolfHoleResult {hole:number;strokes:number;par:number;assisted:boolean;pickedUp:boolean;course:string}
-export interface GolfRound {id:string;owner?:string;status:'active'|'suspended'|'completed'|'lost'|'abandoned';hole:number;strokes:number;assisted:boolean;practice:boolean;course:GolfCourse;ball:GolfBall;safe:GolfPoint;lastShot?:{point:GolfPoint;strokes:number};results:GolfHoleResult[];notice:string;stamp:boolean;transitionMs?:number;loss?:{id:string;fine:500};startedAt:string}
+export interface GolfHoleResult {hole:number;strokes:number;par:number;assisted:boolean;pickedUp:boolean;course:string;points?:number}
+export interface GolfRound {id:string;owner?:string;status:'active'|'suspended'|'completed'|'lost'|'abandoned';hole:number;strokes:number;assisted:boolean;practice:boolean;course:GolfCourse;ball:GolfBall;safe:GolfPoint;lastShot?:{point:GolfPoint;strokes:number};results:GolfHoleResult[];notice:string;stamp:boolean;transitionMs?:number;loss?:{id:string;fine:0|500};scoreRun?:string;startedAt:string}
+export interface GolfScoring {runId:()=>string|undefined;award:(receipt:number,hole:number,strokes:number,runId:string)=>number}
 export interface GolfSummary {id:string;status:GolfRound['status'];results:GolfHoleResult[];unfinished?:{hole:number;strokes:number};practice:boolean;at:string}
 export interface GolfSnapshot {version:1;round?:GolfRound;events:GolfEvent[];serial:number;notice:string;bests:Record<string,number>;history:GolfSummary[];persistent:boolean}
 export type GolfAction={method:'start';practiceHole?:number}|{method:'resume'|'away'|'next'|'retry'|'pickup'|'abandon';round:string}|{method:'putt';round:string;revision:number;angle:number;power:number};
@@ -39,9 +40,17 @@ export function golfContact(course:GolfCourse,p:GolfPoint,v:GolfPoint,maxTime:nu
  }
  return best;
 }
-/** A short first bank uses exactly the same contact geometry as the live ball. */
-export function golfAimPath(course:GolfCourse,ball:GolfPoint,angle:number,power:number){const v={x:Math.sin(angle),z:Math.cos(angle)},distance=.55+power*1.3,hit=golfContact(course,ball,v,distance),end={x:ball.x+v.x*(hit?.t??distance),z:ball.z+v.z*(hit?.t??distance)},path=[{x:ball.x,z:ball.z},end];if(hit){const d=dot(v,hit.normal),remaining=Math.min(.55,distance-hit.t);path.push({x:end.x+(v.x-2*d*hit.normal.x)*remaining,z:end.z+(v.z-2*d*hit.normal.z)*remaining});}return path;}
-export function golfAimEnd(course:GolfCourse,ball:GolfPoint,angle:number,power:number){return golfAimPath(course,ball,angle,power)[1];}
+const restitution=(material?:GolfMaterial)=>material==='rubber'?.82:material==='metal'?.7:.55;
+/** Direction and first bank, not a promise of rolling distance at the eventual charge. */
+export function golfAimPath(course:GolfCourse,ball:GolfPoint,angle:number){
+ const v={x:Math.sin(angle),z:Math.cos(angle)},bounds=course.bounds;
+ const bounded=(p:GolfPoint,d:GolfPoint,max:number)=>{const a=golfLocal(course,p),b=golfLocal(course,{x:p.x+d.x,z:p.z+d.z});for(const [origin,delta,min,end]of [[a.x,b.x-a.x,bounds.minX,bounds.maxX],[a.z,b.z-a.z,bounds.minZ,bounds.maxZ]])if(Math.abs(delta)>1e-8)max=Math.min(max,Math.max(0,((delta>0?end:min)-origin)/delta));return max;};
+ const distance=bounded(ball,v,Math.hypot(bounds.maxX-bounds.minX,bounds.maxZ-bounds.minZ));
+ const hit=golfContact(course,ball,v,distance),end={x:ball.x+v.x*(hit?.t??distance),z:ball.z+v.z*(hit?.t??distance)},path=[{x:ball.x,z:ball.z},end];
+ if(hit){const d=(1+restitution(hit.material))*dot(v,hit.normal),bounce={x:v.x-d*hit.normal.x,z:v.z-d*hit.normal.z},speed=Math.hypot(bounce.x,bounce.z);bounce.x/=speed;bounce.z/=speed;const start={x:end.x+bounce.x*.001,z:end.z+bounce.z*.001},limit=bounded(start,bounce,1.1),next=golfContact(course,start,bounce,limit),remaining=(next?.t??limit)+.001;path.push({x:end.x+bounce.x*remaining,z:end.z+bounce.z*remaining});}
+ return path;
+}
+export function golfAimEnd(course:GolfCourse,ball:GolfPoint,angle:number){return golfAimPath(course,ball,angle)[1];}
 export function golfMotions(before:readonly GroundActor[],after:readonly GroundActor[],oldRobot?:CustodialSnapshot,newRobot?:CustodialSnapshot):GolfMotion[]{
  const previous=new Map(before.map(a=>[a.key,a]));const result:GolfMotion[]=[];
  for(const actor of after){const from=previous.get(actor.key);if(from&&length(sub(actor,from))<6)result.push({key:actor.key,from,to:actor,radius:actor.radius,kind:actor.kind,name:actor.name});}
@@ -53,6 +62,7 @@ function geometryIdentity(layout:EstateLayout,design?:OfficeDesign){return layou
 
 /** Golf keeps its own turn and round; stepping away never holds the office clock. */
 export class PuttingCoordinator {
+ private scoring?:GolfScoring;
  private round?:GolfRound;private serial=0;private events:GolfEvent[]=[];private notice='Three holes. Nine strokes of recommended bureaucracy.';private bests:Record<string,number>={};private history:GolfSummary[]=[];
  private layout:EstateLayout;private design?:OfficeDesign;private geometry='';private remainder=0;private touching=new Set<string>();private pendingMotions:GolfMotion[]=[];private persistent=true;
  private readonly id:()=>string;private readonly clock:()=>string;
@@ -65,7 +75,7 @@ export class PuttingCoordinator {
    if(Array.isArray(s.history))this.history=s.history.filter(h=>h&&typeof h.id==='string'&&Array.isArray(h.results)&&h.results.length<=3).slice(-12);
    const r=s.round;if(!r||typeof r.id!=='string'||r.id.length>100||!safeInteger(r.hole)||r.hole>2||!safeInteger(r.strokes)||!Array.isArray(r.results)||r.results.length>3||!r.results.every(v=>safeInteger(v.hole)&&v.hole<3&&safeInteger(v.strokes))||!['active','suspended','completed','lost','abandoned'].includes(r.status)||![r.ball?.x,r.ball?.z,r.ball?.vx,r.ball?.vz,r.safe?.x,r.safe?.z].every(finite))return;
    const course=makeGolfCourse(r.hole,layout,design);if(!course)return;
-   this.round=structuredClone(r);this.round.owner=undefined;this.round.course=course;
+   this.round=structuredClone(r);this.round.owner=undefined;this.round.course=course;this.round.scoreRun=undefined;
    if(['active','suspended'].includes(r.status)){this.round.status='suspended';this.round.notice='Saved round. Resume putting when ready.';if(!golfInside(course,r.ball)||!golfClear(course,r.ball)){this.resetHole(true);this.round.status='suspended';}}
    if(r.course.key!==course.key&&r.ball.state!=='holed'&&['active','suspended'].includes(r.status)){this.resetHole(true);this.round.status='suspended';}
    this.round.ball.revision++;this.round.ball.motionMs=finite(r.ball.motionMs)?r.ball.motionMs:0;if(this.round.ball.state==='holed'&&this.round.status==='suspended')this.round.transitionMs=finite(r.transitionMs)?Math.max(0,Math.min(1000,r.transitionMs)):1000;
@@ -75,11 +85,12 @@ export class PuttingCoordinator {
  get active(){return this.round?.status==='active';}
  get revision(){return this.serial+':'+this.round?.ball.revision+':'+this.round?.status;}
  saved(){return this.snapshot;}
+ bindScoring(port:GolfScoring){this.scoring=port;}
  storageAvailable(value:boolean){this.persistent=value;}
  trophy(){this.emit('hole-in-none','Trophy earned: Hole in None. Completed the course cleanup before completing the course.');}
  private emit(cue:GolfCue,message:string){this.events.push({id:++this.serial,cue,message});this.events=this.events.slice(-24);if(this.round)this.round.notice=message;this.notice=message;}
  private archive(){const r=this.round!;this.history=this.history.filter(h=>h.id!==r.id);this.history.push({id:r.id,status:r.status,results:structuredClone(r.results),unfinished:r.results.some(h=>h.hole===r.hole)?undefined:{hole:r.hole,strokes:r.strokes},practice:r.practice,at:this.clock()});this.history=this.history.slice(-12);}
- private resetHole(changed=false){const r=this.round!,course=makeGolfCourse(r.hole,this.layout,this.design);if(!course){r.status='suspended';r.owner=undefined;r.notice='Clear some departmental floor space to resume this hole.';return false;}r.course=course;const p=golfWorld(course,course.tee);r.ball={...p,vx:0,vz:0,state:'resting',revision:(r.ball?.revision||0)+1,motionMs:0,external:false};r.safe={...p};r.strokes=0;r.assisted=false;r.lastShot=undefined;r.stamp=false;r.transitionMs=undefined;if(changed){r.practice=true;r.notice='The floor plan changed. This hole restarts without penalty; earlier holes remain recorded.';}else r.notice=course.hint;this.touching.clear();this.remainder=0;return true;}
+ private resetHole(changed=false){const r=this.round!,course=makeGolfCourse(r.hole,this.layout,this.design);if(!course){r.status='suspended';r.owner=undefined;r.notice='Clear some departmental floor space to resume this hole.';return false;}r.course=course;const p=golfWorld(course,course.tee);r.ball={...p,vx:0,vz:0,state:'resting',revision:(r.ball?.revision||0)+1,motionMs:0,external:false};r.safe={...p};r.strokes=0;r.scoreRun=r.practice?undefined:this.scoring?.runId();r.assisted=false;r.lastShot=undefined;r.stamp=false;r.transitionMs=undefined;if(changed){r.practice=true;r.notice='The floor plan changed. This hole restarts without penalty; earlier holes remain recorded.';}else r.notice=course.hint;this.touching.clear();this.remainder=0;return true;}
  environment(layout:EstateLayout,design?:OfficeDesign){
   const identity=geometryIdentity(layout,design);if(identity===this.geometry)return;const old=this.layout,r=this.round,moved=layoutToken(layout)!==layoutToken(old);this.layout=layout;this.design=design;this.geometry=identity;if(!r||!['active','suspended'].includes(r.status))return;
   if(moved){const room=r.course.room,previous=addresses(old).placement(room),next=addresses(layout).placement(room),carry=(p:GolfPoint)=>addresses(layout).local(room,{...floorLocal(p,previous),y:0}),ball=carry(r.ball),safe=carry(r.safe),delta=next.yaw-previous.yaw,c=Math.cos(delta),s=Math.sin(delta),vx=r.ball.vx,vz=r.ball.vz;Object.assign(r.ball,ball,{vx:vx*c+vz*s,vz:-vx*s+vz*c,revision:r.ball.revision+1});r.safe=safe;r.course={...r.course,origin:{x:next.position.x,z:next.position.z},yaw:next.yaw};if(r.lastShot)r.lastShot.point=carry(r.lastShot.point);this.touching.clear();}
@@ -99,6 +110,7 @@ export class PuttingCoordinator {
   switch(action.method){
    case 'putt':{
     if(r.ball.state!=='resting'||action.revision!==r.ball.revision||![action.angle,action.power].every(finite)||action.power<=0||action.power>1||r.strokes>=7)return false;
+    if(r.strokes===0)r.scoreRun=r.practice?undefined:this.scoring?.runId();
     r.lastShot={point:{x:r.ball.x,z:r.ball.z},strokes:r.strokes};r.safe={...r.lastShot.point};r.strokes++;const speed=action.power*3.7;Object.assign(r.ball,{vx:Math.sin(action.angle)*speed,vz:Math.cos(action.angle)*speed,state:'rolling',revision:r.ball.revision+1,motionMs:0,external:false});this.emit(action.power<.5?'putt-soft':'putt-firm','Stroke '+r.strokes+'. Proceedings are rolling.');return true;
    }
    case 'retry':if(!r.lastShot||r.ball.state==='rolling')return false;r.practice=true;r.results=r.results.filter(h=>h.hole!==r.hole);r.strokes=r.lastShot.strokes;r.transitionMs=undefined;Object.assign(r.ball,r.lastShot.point,{vx:0,vz:0,state:'resting',revision:r.ball.revision+1,motionMs:0,external:false});r.safe={...r.lastShot.point};this.emit('ball-return','Practice retry. The original stroke remains outside personal-best eligibility.');return true;
@@ -122,8 +134,9 @@ export class PuttingCoordinator {
   r.strokes=Math.min(7,r.strokes);Object.assign(r.ball,{vx:0,vz:0,state:'holed',revision:r.ball.revision+1});r.transitionMs=1000;
   r.results.push({hole:r.hole,strokes:r.strokes,par:r.course.par,assisted:r.assisted,pickedUp,course:r.course.key});
   this.emit(pickedUp?'ball-return':'cup-drop',pickedUp?'7 · Consultation complete.':r.assisted?'Holed with office assistance!':r.strokes===1?'Hole in one!':'Holed in '+r.strokes+'.');
+  const points=!r.practice&&r.scoreRun?this.scoring?.award(this.serial,r.hole,r.strokes,r.scoreRun)||0:0;r.results.at(-1)!.points=points;if(points)r.notice+=' +'+points.toLocaleString('en-US')+' Enterprise Points.';
  }
- private swallow(){const r=this.round!;r.ball.state='swallowed';r.ball.vx=r.ball.vz=0;r.ball.revision++;r.status='lost';r.owner=undefined;r.loss={id:r.id,fine:500};this.archive();this.emit('roomba-ball-ingestion','Ball collected by Custodial Services. Round terminated. Equipment-loss fine: 500 points.');}
+ private swallow(){const r=this.round!;r.ball.state='swallowed';r.ball.vx=r.ball.vz=0;r.ball.revision++;r.status='lost';r.owner=undefined;r.loss={id:r.id,fine:0};this.archive();this.emit('roomba-ball-ingestion','Ball collected by Custodial Services. Round terminated. No points lost.');}
  private drop(technical=false){const r=this.round!,b=r.ball;if(!technical&&!b.external)r.strokes=Math.min(7,r.strokes+1);Object.assign(b,r.safe,{vx:0,vz:0,state:'resting',revision:b.revision+1,motionMs:0});this.emit('ball-return',technical?'Technical reset. No penalty.':b.external?'External interference. Free safe drop.':'Out of bounds. One penalty stroke.');b.external=false;this.touching.clear();if(r.strokes>=7)this.finishHole(true);}
  /** Call with matching before/after actor poses for this interval. No renderer acknowledgement. */
  advance(ms:number,motions:readonly GolfMotion[]=[],allow=true){
@@ -156,7 +169,7 @@ export class PuttingCoordinator {
    }
    const t=hit?.t??remaining;b.x+=b.vx*t;b.z+=b.vz*t;remaining-=t;spent+=t;
    if(!hit)break;if(hit.kind==='cup'){Object.assign(b,cup);this.finishHole();return;}if(hit.kind==='ingest'){this.swallow();return;}
-   const n=hit.normal!,other=hit.velocity||{x:0,z:0},relative=sub({x:b.vx,z:b.vz},other),toward=dot(relative,n),bounce=hit.material==='rubber'?.82:hit.material==='metal'?.7:.55;
+   const n=hit.normal!,other=hit.velocity||{x:0,z:0},relative=sub({x:b.vx,z:b.vz},other),toward=dot(relative,n),bounce=restitution(hit.material);
    if(toward<0){b.vx-=(1+bounce)*toward*n.x;b.vz-=(1+bounce)*toward*n.z;const speed=Math.hypot(b.vx,b.vz);if(speed>maxSpeed){b.vx*=maxSpeed/speed;b.vz*=maxSpeed/speed;}}
    b.x+=n.x*.0005;b.z+=n.z*.0005;
    if(hit.actor){const a=hit.actor;if(!this.touching.has(a.key)){b.revision++;b.external=true;r.assisted=true;b.motionMs=0;this.emit(a.kind==='chair'?'impact-chair-caster':a.kind==='shoe'?'impact-shoe':'impact-rubber','Nudged by '+a.name+'. Office-assisted.');}this.touching.add(a.key);}else if(Math.abs(toward)>.15)this.emit(hit.material==='rubber'?'impact-rubber':hit.material==='metal'?'impact-metal':'impact-wood',hit.material==='wood'?'Separate bank-shot obligation acknowledged.':'Material contact recorded.');

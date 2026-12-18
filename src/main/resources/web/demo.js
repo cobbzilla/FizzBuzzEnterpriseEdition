@@ -1220,11 +1220,22 @@ function golfContact(course, p, v, maxTime) {
   }
   return best;
 }
-function golfAimPath(course, ball, angle2, power) {
-  const v = { x: Math.sin(angle2), z: Math.cos(angle2) }, distance4 = 0.55 + power * 1.3, hit = golfContact(course, ball, v, distance4), end = { x: ball.x + v.x * (hit?.t ?? distance4), z: ball.z + v.z * (hit?.t ?? distance4) }, path = [{ x: ball.x, z: ball.z }, end];
+var restitution = (material) => material === "rubber" ? 0.82 : material === "metal" ? 0.7 : 0.55;
+function golfAimPath(course, ball, angle2) {
+  const v = { x: Math.sin(angle2), z: Math.cos(angle2) }, bounds = course.bounds;
+  const bounded = (p, d, max) => {
+    const a = golfLocal(course, p), b = golfLocal(course, { x: p.x + d.x, z: p.z + d.z });
+    for (const [origin, delta, min, end2] of [[a.x, b.x - a.x, bounds.minX, bounds.maxX], [a.z, b.z - a.z, bounds.minZ, bounds.maxZ]]) if (Math.abs(delta) > 1e-8) max = Math.min(max, Math.max(0, ((delta > 0 ? end2 : min) - origin) / delta));
+    return max;
+  };
+  const distance4 = bounded(ball, v, Math.hypot(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ));
+  const hit = golfContact(course, ball, v, distance4), end = { x: ball.x + v.x * (hit?.t ?? distance4), z: ball.z + v.z * (hit?.t ?? distance4) }, path = [{ x: ball.x, z: ball.z }, end];
   if (hit) {
-    const d = dot(v, hit.normal), remaining = Math.min(0.55, distance4 - hit.t);
-    path.push({ x: end.x + (v.x - 2 * d * hit.normal.x) * remaining, z: end.z + (v.z - 2 * d * hit.normal.z) * remaining });
+    const d = (1 + restitution(hit.material)) * dot(v, hit.normal), bounce = { x: v.x - d * hit.normal.x, z: v.z - d * hit.normal.z }, speed = Math.hypot(bounce.x, bounce.z);
+    bounce.x /= speed;
+    bounce.z /= speed;
+    const start = { x: end.x + bounce.x * 1e-3, z: end.z + bounce.z * 1e-3 }, limit = bounded(start, bounce, 1.1), next = golfContact(course, start, bounce, limit), remaining = (next?.t ?? limit) + 1e-3;
+    path.push({ x: end.x + bounce.x * remaining, z: end.z + bounce.z * remaining });
   }
   return path;
 }
@@ -1243,6 +1254,7 @@ function geometryIdentity(layout, design) {
   return layoutToken(layout) + "|" + JSON.stringify(layout.placements.map((p) => [p.room, p.partition, (design?.[p.room].items || []).filter((i) => i.slot !== "object").map((i) => [i.id, i.x, i.z, i.rotation, footprint(i)])]));
 }
 var PuttingCoordinator = class {
+  scoring;
   round;
   serial = 0;
   events = [];
@@ -1277,6 +1289,7 @@ var PuttingCoordinator = class {
       this.round = structuredClone(r);
       this.round.owner = void 0;
       this.round.course = course;
+      this.round.scoreRun = void 0;
       if (["active", "suspended"].includes(r.status)) {
         this.round.status = "suspended";
         this.round.notice = "Saved round. Resume putting when ready.";
@@ -1307,6 +1320,9 @@ var PuttingCoordinator = class {
   }
   saved() {
     return this.snapshot;
+  }
+  bindScoring(port) {
+    this.scoring = port;
   }
   storageAvailable(value) {
     this.persistent = value;
@@ -1339,6 +1355,7 @@ var PuttingCoordinator = class {
     r.ball = { ...p, vx: 0, vz: 0, state: "resting", revision: (r.ball?.revision || 0) + 1, motionMs: 0, external: false };
     r.safe = { ...p };
     r.strokes = 0;
+    r.scoreRun = r.practice ? void 0 : this.scoring?.runId();
     r.assisted = false;
     r.lastShot = void 0;
     r.stamp = false;
@@ -1409,6 +1426,7 @@ var PuttingCoordinator = class {
     switch (action.method) {
       case "putt": {
         if (r.ball.state !== "resting" || action.revision !== r.ball.revision || ![action.angle, action.power].every(finite2) || action.power <= 0 || action.power > 1 || r.strokes >= 7) return false;
+        if (r.strokes === 0) r.scoreRun = r.practice ? void 0 : this.scoring?.runId();
         r.lastShot = { point: { x: r.ball.x, z: r.ball.z }, strokes: r.strokes };
         r.safe = { ...r.lastShot.point };
         r.strokes++;
@@ -1477,6 +1495,9 @@ var PuttingCoordinator = class {
     r.transitionMs = 1e3;
     r.results.push({ hole: r.hole, strokes: r.strokes, par: r.course.par, assisted: r.assisted, pickedUp, course: r.course.key });
     this.emit(pickedUp ? "ball-return" : "cup-drop", pickedUp ? "7 \xB7 Consultation complete." : r.assisted ? "Holed with office assistance!" : r.strokes === 1 ? "Hole in one!" : "Holed in " + r.strokes + ".");
+    const points = !r.practice && r.scoreRun ? this.scoring?.award(this.serial, r.hole, r.strokes, r.scoreRun) || 0 : 0;
+    r.results.at(-1).points = points;
+    if (points) r.notice += " +" + points.toLocaleString("en-US") + " Enterprise Points.";
   }
   swallow() {
     const r = this.round;
@@ -1485,9 +1506,9 @@ var PuttingCoordinator = class {
     r.ball.revision++;
     r.status = "lost";
     r.owner = void 0;
-    r.loss = { id: r.id, fine: 500 };
+    r.loss = { id: r.id, fine: 0 };
     this.archive();
-    this.emit("roomba-ball-ingestion", "Ball collected by Custodial Services. Round terminated. Equipment-loss fine: 500 points.");
+    this.emit("roomba-ball-ingestion", "Ball collected by Custodial Services. Round terminated. No points lost.");
   }
   drop(technical = false) {
     const r = this.round, b = r.ball;
@@ -1560,7 +1581,7 @@ var PuttingCoordinator = class {
         this.swallow();
         return;
       }
-      const n = hit.normal, other = hit.velocity || { x: 0, z: 0 }, relative = sub({ x: b.vx, z: b.vz }, other), toward = dot(relative, n), bounce = hit.material === "rubber" ? 0.82 : hit.material === "metal" ? 0.7 : 0.55;
+      const n = hit.normal, other = hit.velocity || { x: 0, z: 0 }, relative = sub({ x: b.vx, z: b.vz }, other), toward = dot(relative, n), bounce = restitution(hit.material);
       if (toward < 0) {
         b.vx -= (1 + bounce) * toward * n.x;
         b.vz -= (1 + bounce) * toward * n.z;
@@ -2605,6 +2626,7 @@ var meritRules = [
     ["heistResume", "Heist continued after reorganization", 500, "Once per case, after actual progress resumes."]
   ]),
   ...rates("Extraordinary operations", "flat", [
+    ["golfUnderPar", "Golf strokes under par", 1e4, "Each completed non-practice hole: max(0, par \u2212 strokes) \xD7 10,000 during its active scored 3D run. No multiplier or deductions."],
     ["custodialClean", "Paper scrap swept up", 50, "One actual scrap, at most ten per earned drive.", 10],
     ["custodialComplete", "Cleanliness certificate", 500, "Once after an earned drive with at least five seconds of actual movement.", 1],
     ["custodialStandard", "Small pest captured", 1e3, "One physically captured standard pest; at most twelve pests of all tiers per drive.", 12],
@@ -2645,7 +2667,7 @@ var meritRules = [
 var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
 var badgeRules = [
   ...pestBadgeRules,
-  { id: "holeInNone", title: "Hole in None", counter: "golfBallsCollected", target: "1", repeat: false, description: "Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Recognition only; equipment-loss fine: 500 points." },
+  { id: "holeInNone", title: "Hole in None", counter: "golfBallsCollected", target: "1", repeat: false, description: "Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Recognition only; no points lost." },
   { id: "raceLicense", title: "Licensed to Sit", counter: "races", target: "1", repeat: false, description: "Complete a natural Grand Prix heat." },
   { id: "raceLaurel", title: "No Standing Ovation", counter: "races", target: "5", repeat: false, description: "Complete five natural Grand Prix heats." },
   { id: "raceUnderdog", title: "Against Bureaucratic Odds", counter: "raceUnderdogs", target: "1", repeat: false, description: "Support a Common winner against a Legendary or Mythic entrant." },
@@ -2667,7 +2689,7 @@ var badgeRules = [
   { id: "legendary", title: "Legendary Appointment", counter: "legendary", target: "1", repeat: false, description: "Receive a Legendary appointment. Recognition only." },
   { id: "mythic", title: "Mythic Appointment", counter: "mythic", target: "1", repeat: false, description: "Receive a Mythic appointment. Recognition only." }
 ];
-var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, equipment: { golfBallLoss: "500", collection: "Available active-run points excluding reserved heist funds; unpaid fines carry forward without changing finalized accounts." }, financial: financialRules, rules: meritRules, badges: badgeRules };
+var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, equipment: { golfBallLoss: "0", collection: "Golf never deducts points. Unpaid historical golf fines are waived; finalized historical accounts remain unchanged." }, financial: financialRules, rules: meritRules, badges: badgeRules };
 function validateRules() {
   if (ruleById.size !== meritRules.length || new Set(badgeRules.map((b) => b.id)).size !== badgeRules.length) throw Error("Duplicate rule or badge");
   for (const rule of meritRules) {
@@ -4103,6 +4125,7 @@ var EnterpriseScoringService = class {
       this.saved = decodeScoringRun(data?.saved);
       const fines = data?.equipment;
       if (fines && decimal3(fines.pending) && decimal3(fines.assessed) && BigInt(fines.pending) <= BigInt(fines.assessed) && Array.isArray(fines.rounds) && fines.rounds.length <= 256 && fines.rounds.every((id2) => typeof id2 === "string" && id2.length <= 100) && Array.isArray(fines.recent) && fines.recent.length <= 24 && fines.recent.every((r) => r && typeof r.round === "string" && decimal3(r.points) && Number.isFinite(Date.parse(r.at)))) this.equipment = structuredClone(fines);
+      this.equipment.pending = "0";
       const old = JSON.parse(storage2?.getItem(portfolioStorageKey) || "null");
       this.legacy = decodePortfolio(old?.current) || decodePortfolio(old?.saved);
       this.mergeCabinet(JSON.parse(storage2?.getItem(cabinetStorageKey) || "{}"), false);
@@ -4197,7 +4220,6 @@ var EnterpriseScoringService = class {
     }
   }
   publish() {
-    this.collectEquipmentFine();
     if (this.active) this.active.updatedAt = this.clock();
     for (const run of [this.current, this.saved]) if (run?.publicationProtocol === 1) {
       const serialized = JSON.stringify({ ...run, revision: void 0 });
@@ -4242,9 +4264,7 @@ var EnterpriseScoringService = class {
     if (this.presenting || !round || round.length > 100 || this.equipment.rounds.includes(round)) return false;
     this.equipment.rounds.push(round);
     this.equipment.rounds = this.equipment.rounds.slice(-256);
-    this.equipment.pending = String(BigInt(this.equipment.pending) + 500n);
-    this.equipment.assessed = String(BigInt(this.equipment.assessed) + 500n);
-    this.equipment.recent.push({ round, points: "500", at: this.clock(), run: this.active?.id });
+    this.equipment.recent.push({ round, points: "0", at: this.clock(), run: this.active?.id });
     this.equipment.recent = this.equipment.recent.slice(-24);
     const fresh = !this.cabinet.holeInNone;
     this.cabinet.holeInNone ??= { firstEarned: this.clock(), tier: "1" };
@@ -4255,15 +4275,18 @@ var EnterpriseScoringService = class {
     this.publish();
     return fresh;
   }
-  collectEquipmentFine() {
+  golfHole(receipt, hole, strokes, runId) {
     const r = this.active;
-    if (!r || r.status !== "active" || BigInt(this.equipment.pending) === 0n) return;
-    const i = r.incident, reserved = i?.kind === "heist" && !i.settled ? BigInt(i.budget) - BigInt(i.stolen) : 0n, available = netPoints(r) - reserved;
-    if (available <= 0n) return;
-    const amount = available < BigInt(this.equipment.pending) ? available : BigInt(this.equipment.pending);
-    r.equipmentDebits = String(BigInt(r.equipmentDebits || "0") + amount);
-    this.equipment.pending = String(BigInt(this.equipment.pending) - amount);
-    this.queuePoints("penalty", amount, r.id);
+    if (!r || r.id !== runId || ![receipt, hole, strokes].every(Number.isSafeInteger) || receipt <= Number(r.lastIncidents.golf || 0) || hole < 0 || hole > 2 || strokes < 0 || strokes > 7) return 0;
+    r.lastIncidents.golf = String(receipt);
+    this.count("golfHoles");
+    const under = Math.max(0, hole + 2 - strokes);
+    if (under) {
+      this.count("golfStrokesUnderPar", BigInt(under));
+      this.award("golfUnderPar", { quantity: under, hole: hole + 1, strokes, par: hole + 2 });
+    }
+    this.publish();
+    return under * 1e4;
   }
   markPartial() {
     if (this.active) {
@@ -4568,14 +4591,12 @@ var EnterpriseScoringService = class {
     if (!r) return;
     if (status === "completed" && (r.incident || r.verification.through !== r.verification.mandate)) throw Error("Cannot bank unfinished proceedings");
     if (r.incident?.kind === "heist") (r.closedHeists ??= []).push(structuredClone(r.incident));
-    this.collectEquipmentFine();
     if (status === "completed" && BigInt(r.verification.through) > 0n) {
       r.equipmentBeforeDividend = r.equipmentDebits || "0";
       this.award("dividend", { completed: r.verification.through, netScore: netPoints(r) });
       this.count("completed");
     }
     r.incident = void 0;
-    this.collectEquipmentFine();
     r.status = status;
     r.updatedAt = this.clock();
     this.verification?.close(status, this.clock());
@@ -6555,6 +6576,7 @@ function initializePutting(scoring) {
   } catch {
   }
   local2 = new PuttingCoordinator(saved, officeEstate.current, officeDesign.approved);
+  local2.bindScoring({ runId: () => scoring.runId, award: (...args) => scoring.golfHole(...args) });
   const recovered = local2.snapshot.round?.loss;
   if (recovered) scoring.equipmentLoss(recovered.id);
   let before = incidentGroundActors(officeEstate.current, officeHeist.snapshot, officeRace.snapshot), robot = officeCustodial.snapshot, last = performance.now(), stored = "", lastSave = 0, lastRevision = "";
@@ -7239,7 +7261,7 @@ var PuttingDesk = class {
         return values.length ? String(Math.min(...values)) : "\u2014";
       };
       const total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0) + (r.results.some((h) => h.hole === r.hole) ? 0 : r.strokes), relative = total - r.results.reduce((sum2, h) => sum2 + h.par, 0);
-      this.best.textContent = "Total: " + total + (r.status === "completed" ? " \xB7 " + (relative === 0 ? "Even par" : relative > 0 ? "+" + relative + " over par" : relative + " under par") : "") + " \xB7 Best: " + describe2("clean") + " / assisted " + describe2("assisted");
+      this.best.textContent = "Total: " + total + (r.status === "completed" ? " \xB7 " + (relative === 0 ? "Even par" : relative > 0 ? "+" + relative + " over par" : relative + " under par") : "") + (r.results.some((h) => (h.points || 0) > 0) ? " \xB7 +" + r.results.reduce((sum2, h) => sum2 + (h.points || 0), 0).toLocaleString() + " points" : "") + " \xB7 Best: " + describe2("clean") + " / assisted " + describe2("assisted");
       this.history.replaceChildren(...s.history.slice().reverse().map((h) => node("li", h.status + " \xB7 " + h.results.length + "/3 holes \xB7 " + (h.results.reduce((n, v) => n + v.strokes, 0) + (h.unfinished?.strokes || 0)) + " recorded strokes" + (h.practice ? " \xB7 practice" : "") + " \xB7 " + new Date(h.at).toLocaleDateString())));
     }
     this.hud.dataset.state = r.status;
@@ -7335,12 +7357,34 @@ var PuttingDesk = class {
       ctx.fill();
       ctx.stroke();
       if (r.ball.state === "resting") {
-        const path = golfAimPath(c, r.ball, this.angle, this.strength).map((p) => golfLocal(c, p));
-        ctx.strokeStyle = "#ffdf8a";
-        ctx.lineWidth = 3;
+        const path = golfAimPath(c, r.ball, this.angle).map((p) => golfLocal(c, p));
+        for (let i = 1; i < path.length; i++) {
+          const a = path[i - 1], b2 = path[i];
+          for (const [width2, color] of [[7, "#183c32"], [3, i === 1 ? "#ffe19a" : "#58efd5"]]) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width2;
+            ctx.beginPath();
+            ctx.moveTo(px(a.x), pz(a.z));
+            ctx.lineTo(px(b2.x), pz(b2.z));
+            ctx.stroke();
+          }
+        }
+        const end = path.at(-1), before = path.at(-2), yaw = Math.atan2(pz(end.z) - pz(before.z), px(end.x) - px(before.x));
+        ctx.fillStyle = path.length === 3 ? "#58efd5" : "#ffe19a";
+        ctx.strokeStyle = "#183c32";
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        path.forEach((p, i) => i ? ctx.lineTo(px(p.x), pz(p.z)) : ctx.moveTo(px(p.x), pz(p.z)));
+        ctx.moveTo(px(end.x), pz(end.z));
+        for (const side of [-1, 1]) ctx.lineTo(px(end.x) - Math.cos(yaw) * 13 + Math.sin(yaw) * side * 6, pz(end.z) - Math.sin(yaw) * 13 - Math.cos(yaw) * side * 6);
+        ctx.closePath();
+        ctx.fill();
         ctx.stroke();
+        if (path.length === 3) {
+          ctx.beginPath();
+          ctx.arc(px(path[1].x), pz(path[1].z), 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
       }
     }
   }
@@ -11655,7 +11699,7 @@ var PortfolioDesk = class extends EnterpriseScoringService {
     set("portfolio-total", formatPoints(receipt ? netPoints(receipt) : old ? portfolioPoints(old) : 0n));
     set("portfolio-appearances", formatPoints(verification ? appointmentCount(verification) : 0n));
     set("portfolio-distinct", formatPoints(BigInt(verification?.seen.length || 0)));
-    set("score-reconciliation", receipt ? `${formatPoints(BigInt(receipt.gross))} earned \u2212 ${formatPoints(BigInt(receipt.stolen))} stolen + ${formatPoints(BigInt(receipt.recovered))} recovered + ${formatPoints(BigInt(receipt.dividend))} completion dividend \u2212 ${formatPoints(BigInt(receipt.equipmentDebits || "0"))} equipment fines = ${formatPoints(netPoints(receipt))} net points.` : old ? "This historical receipt retains its original companion-only rates." : "No work has been credited yet.");
+    set("score-reconciliation", receipt ? `${formatPoints(BigInt(receipt.gross))} earned \u2212 ${formatPoints(BigInt(receipt.stolen))} stolen + ${formatPoints(BigInt(receipt.recovered))} recovered + ${formatPoints(BigInt(receipt.dividend))} completion dividend${BigInt(receipt.equipmentDebits || "0") > 0n ? " \u2212 " + formatPoints(BigInt(receipt.equipmentDebits)) + " historical equipment fines" : ""} = ${formatPoints(netPoints(receipt))} net points.` : old ? "This historical receipt retains its original companion-only rates." : "No work has been credited yet.");
     set("portfolio-coverage", `${formatPoints(BigInt(verification?.disabled || "0"))} appointments disclosed with companions disabled.` + (receipt?.partial ? " Some procedural or appointment evidence was unavailable; this is a partial score. Numerical output remains valid." : ""));
     for (const details of this.dialog.querySelectorAll("[data-score-category]")) {
       details.hidden = !!old;
@@ -11680,7 +11724,7 @@ var PortfolioDesk = class extends EnterpriseScoringService {
     set("portfolio-highest", best ? `Highest rarity appointed: ${best.emoji} ${best.name} \xB7 ${best.rarity} \xB7 ordinal ${formatPoints(BigInt(best.ordinal))}.` : "No appointed companion yet.");
     set("portfolio-storage", (BigInt(this.snapshot().equipment?.pending || "0") > 0n ? formatPoints(BigInt(this.snapshot().equipment.pending)) + " equipment-fine points await future earnings. " : "") + (persistent ? "The latest run, previous run and achievement cabinet are saved in this browser. New runs start at zero; ordinary refresh preserves the cabinet." : "Browser storage is unavailable. Accounting remains available until this page closes."));
     set("portfolio-receipt", receipt ? JSON.stringify({ run: receipt.id, rules: receipt.rules, identity: receipt.identity, mandate: receipt.verification.mandate, through: receipt.verification.through, status: receipt.status, startedAt: receipt.startedAt, conditions: receipt.conditions, initialAuthority: receipt.verification.initialAuthority, lastAuthority: receipt.verification.lastAuthority, authorityChanges: receipt.verification.authorityChanges, warrants: receipt.warrants }, null, 2) : old ? JSON.stringify(old, null, 2) : "No run receipt yet.");
-    this.dialog.querySelector("#score-recent").replaceChildren(...(this.snapshot().equipment?.recent || []).filter((r) => !receipt || r.run === receipt.id).slice().reverse().map((r) => node("li", "Equipment loss: 500-point fine assessed \xB7 " + new Date(r.at).toLocaleString())), ...(receipt?.recent || []).slice().reverse().map((r) => node("li", `${ruleById.get(r.rule)?.title || r.rule}: ${formatPoints(BigInt(r.quantity))} occurrence(s) \xB7 \xD7${formatPoints(BigInt(r.factor))} \xB7 +${formatPoints(BigInt(r.points))}${r.detail ? " \xB7 " + r.detail : ""}`)));
+    this.dialog.querySelector("#score-recent").replaceChildren(...(this.snapshot().equipment?.recent || []).filter((r) => !receipt || r.run === receipt.id).slice().reverse().map((r) => node("li", (r.points === "0" ? "Golf ball collected \xB7 no points lost" : formatPoints(BigInt(r.points)) + "-point equipment fine \xB7 historical") + " \xB7 " + new Date(r.at).toLocaleString())), ...(receipt?.recent || []).slice().reverse().map((r) => node("li", `${ruleById.get(r.rule)?.title || r.rule}: ${formatPoints(BigInt(r.quantity))} occurrence(s) \xB7 \xD7${formatPoints(BigInt(r.factor))} \xB7 +${formatPoints(BigInt(r.points))}${r.detail ? " \xB7 " + r.detail : ""}`)));
     this.dialog.querySelector("#badges-run").setAttribute("aria-pressed", String(!this.cabinetMode));
     this.dialog.querySelector("#badges-cabinet").setAttribute("aria-pressed", String(this.cabinetMode));
     set("badges-help", this.cabinetMode ? "Your browser\u2019s cabinet retains first-earned dates and highest tiers. Locked badges remain visible." : "Progress in the selected run. Recognition-only badges add no hidden points.");

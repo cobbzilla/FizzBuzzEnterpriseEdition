@@ -1342,6 +1342,7 @@
       ["heistResume", "Heist continued after reorganization", 500, "Once per case, after actual progress resumes."]
     ]),
     ...rates("Extraordinary operations", "flat", [
+      ["golfUnderPar", "Golf strokes under par", 1e4, "Each completed non-practice hole: max(0, par \u2212 strokes) \xD7 10,000 during its active scored 3D run. No multiplier or deductions."],
       ["custodialClean", "Paper scrap swept up", 50, "One actual scrap, at most ten per earned drive.", 10],
       ["custodialComplete", "Cleanliness certificate", 500, "Once after an earned drive with at least five seconds of actual movement.", 1],
       ["custodialStandard", "Small pest captured", 1e3, "One physically captured standard pest; at most twelve pests of all tiers per drive.", 12],
@@ -1382,7 +1383,7 @@
   var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
   var badgeRules = [
     ...pestBadgeRules,
-    { id: "holeInNone", title: "Hole in None", counter: "golfBallsCollected", target: "1", repeat: false, description: "Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Recognition only; equipment-loss fine: 500 points." },
+    { id: "holeInNone", title: "Hole in None", counter: "golfBallsCollected", target: "1", repeat: false, description: "Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Recognition only; no points lost." },
     { id: "raceLicense", title: "Licensed to Sit", counter: "races", target: "1", repeat: false, description: "Complete a natural Grand Prix heat." },
     { id: "raceLaurel", title: "No Standing Ovation", counter: "races", target: "5", repeat: false, description: "Complete five natural Grand Prix heats." },
     { id: "raceUnderdog", title: "Against Bureaucratic Odds", counter: "raceUnderdogs", target: "1", repeat: false, description: "Support a Common winner against a Legendary or Mythic entrant." },
@@ -1404,7 +1405,7 @@
     { id: "legendary", title: "Legendary Appointment", counter: "legendary", target: "1", repeat: false, description: "Receive a Legendary appointment. Recognition only." },
     { id: "mythic", title: "Mythic Appointment", counter: "mythic", target: "1", repeat: false, description: "Receive a Mythic appointment. Recognition only." }
   ];
-  var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, equipment: { golfBallLoss: "500", collection: "Available active-run points excluding reserved heist funds; unpaid fines carry forward without changing finalized accounts." }, financial: financialRules, rules: meritRules, badges: badgeRules };
+  var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, equipment: { golfBallLoss: "0", collection: "Golf never deducts points. Unpaid historical golf fines are waived; finalized historical accounts remain unchanged." }, financial: financialRules, rules: meritRules, badges: badgeRules };
   function validateRules() {
     if (ruleById.size !== meritRules.length || new Set(badgeRules.map((b) => b.id)).size !== badgeRules.length) throw Error("Duplicate rule or badge");
     for (const rule of meritRules) {
@@ -2096,6 +2097,7 @@
         this.saved = decodeScoringRun(data?.saved);
         const fines = data?.equipment;
         if (fines && decimal3(fines.pending) && decimal3(fines.assessed) && BigInt(fines.pending) <= BigInt(fines.assessed) && Array.isArray(fines.rounds) && fines.rounds.length <= 256 && fines.rounds.every((id2) => typeof id2 === "string" && id2.length <= 100) && Array.isArray(fines.recent) && fines.recent.length <= 24 && fines.recent.every((r) => r && typeof r.round === "string" && decimal3(r.points) && Number.isFinite(Date.parse(r.at)))) this.equipment = structuredClone(fines);
+        this.equipment.pending = "0";
         const old = JSON.parse(storage?.getItem(portfolioStorageKey) || "null");
         this.legacy = decodePortfolio(old?.current) || decodePortfolio(old?.saved);
         this.mergeCabinet(JSON.parse(storage?.getItem(cabinetStorageKey) || "{}"), false);
@@ -2190,7 +2192,6 @@
       }
     }
     publish() {
-      this.collectEquipmentFine();
       if (this.active) this.active.updatedAt = this.clock();
       for (const run of [this.current, this.saved]) if (run?.publicationProtocol === 1) {
         const serialized = JSON.stringify({ ...run, revision: void 0 });
@@ -2235,9 +2236,7 @@
       if (this.presenting || !round || round.length > 100 || this.equipment.rounds.includes(round)) return false;
       this.equipment.rounds.push(round);
       this.equipment.rounds = this.equipment.rounds.slice(-256);
-      this.equipment.pending = String(BigInt(this.equipment.pending) + 500n);
-      this.equipment.assessed = String(BigInt(this.equipment.assessed) + 500n);
-      this.equipment.recent.push({ round, points: "500", at: this.clock(), run: this.active?.id });
+      this.equipment.recent.push({ round, points: "0", at: this.clock(), run: this.active?.id });
       this.equipment.recent = this.equipment.recent.slice(-24);
       const fresh = !this.cabinet.holeInNone;
       this.cabinet.holeInNone ??= { firstEarned: this.clock(), tier: "1" };
@@ -2248,15 +2247,18 @@
       this.publish();
       return fresh;
     }
-    collectEquipmentFine() {
+    golfHole(receipt, hole, strokes, runId) {
       const r = this.active;
-      if (!r || r.status !== "active" || BigInt(this.equipment.pending) === 0n) return;
-      const i = r.incident, reserved = i?.kind === "heist" && !i.settled ? BigInt(i.budget) - BigInt(i.stolen) : 0n, available = netPoints(r) - reserved;
-      if (available <= 0n) return;
-      const amount = available < BigInt(this.equipment.pending) ? available : BigInt(this.equipment.pending);
-      r.equipmentDebits = String(BigInt(r.equipmentDebits || "0") + amount);
-      this.equipment.pending = String(BigInt(this.equipment.pending) - amount);
-      this.queuePoints("penalty", amount, r.id);
+      if (!r || r.id !== runId || ![receipt, hole, strokes].every(Number.isSafeInteger) || receipt <= Number(r.lastIncidents.golf || 0) || hole < 0 || hole > 2 || strokes < 0 || strokes > 7) return 0;
+      r.lastIncidents.golf = String(receipt);
+      this.count("golfHoles");
+      const under = Math.max(0, hole + 2 - strokes);
+      if (under) {
+        this.count("golfStrokesUnderPar", BigInt(under));
+        this.award("golfUnderPar", { quantity: under, hole: hole + 1, strokes, par: hole + 2 });
+      }
+      this.publish();
+      return under * 1e4;
     }
     markPartial() {
       if (this.active) {
@@ -2561,14 +2563,12 @@
       if (!r) return;
       if (status === "completed" && (r.incident || r.verification.through !== r.verification.mandate)) throw Error("Cannot bank unfinished proceedings");
       if (r.incident?.kind === "heist") (r.closedHeists ??= []).push(structuredClone(r.incident));
-      this.collectEquipmentFine();
       if (status === "completed" && BigInt(r.verification.through) > 0n) {
         r.equipmentBeforeDividend = r.equipmentDebits || "0";
         this.award("dividend", { completed: r.verification.through, netScore: netPoints(r) });
         this.count("completed");
       }
       r.incident = void 0;
-      this.collectEquipmentFine();
       r.status = status;
       r.updatedAt = this.clock();
       this.verification?.close(status, this.clock());
@@ -3546,6 +3546,7 @@
     }
     return best;
   }
+  var restitution = (material) => material === "rubber" ? 0.82 : material === "metal" ? 0.7 : 0.55;
   function golfMotions(before, after, oldRobot, newRobot) {
     const previous = new Map(before.map((a2) => [a2.key, a2]));
     const result = [];
@@ -3561,6 +3562,7 @@
     return layoutToken(layout) + "|" + JSON.stringify(layout.placements.map((p) => [p.room, p.partition, (design?.[p.room].items || []).filter((i) => i.slot !== "object").map((i) => [i.id, i.x, i.z, i.rotation, footprint(i)])]));
   }
   var PuttingCoordinator = class {
+    scoring;
     round;
     serial = 0;
     events = [];
@@ -3595,6 +3597,7 @@
         this.round = structuredClone(r);
         this.round.owner = void 0;
         this.round.course = course;
+        this.round.scoreRun = void 0;
         if (["active", "suspended"].includes(r.status)) {
           this.round.status = "suspended";
           this.round.notice = "Saved round. Resume putting when ready.";
@@ -3625,6 +3628,9 @@
     }
     saved() {
       return this.snapshot;
+    }
+    bindScoring(port) {
+      this.scoring = port;
     }
     storageAvailable(value) {
       this.persistent = value;
@@ -3657,6 +3663,7 @@
       r.ball = { ...p, vx: 0, vz: 0, state: "resting", revision: (r.ball?.revision || 0) + 1, motionMs: 0, external: false };
       r.safe = { ...p };
       r.strokes = 0;
+      r.scoreRun = r.practice ? void 0 : this.scoring?.runId();
       r.assisted = false;
       r.lastShot = void 0;
       r.stamp = false;
@@ -3727,6 +3734,7 @@
       switch (action.method) {
         case "putt": {
           if (r.ball.state !== "resting" || action.revision !== r.ball.revision || ![action.angle, action.power].every(finite2) || action.power <= 0 || action.power > 1 || r.strokes >= 7) return false;
+          if (r.strokes === 0) r.scoreRun = r.practice ? void 0 : this.scoring?.runId();
           r.lastShot = { point: { x: r.ball.x, z: r.ball.z }, strokes: r.strokes };
           r.safe = { ...r.lastShot.point };
           r.strokes++;
@@ -3795,6 +3803,9 @@
       r.transitionMs = 1e3;
       r.results.push({ hole: r.hole, strokes: r.strokes, par: r.course.par, assisted: r.assisted, pickedUp, course: r.course.key });
       this.emit(pickedUp ? "ball-return" : "cup-drop", pickedUp ? "7 \xB7 Consultation complete." : r.assisted ? "Holed with office assistance!" : r.strokes === 1 ? "Hole in one!" : "Holed in " + r.strokes + ".");
+      const points = !r.practice && r.scoreRun ? this.scoring?.award(this.serial, r.hole, r.strokes, r.scoreRun) || 0 : 0;
+      r.results.at(-1).points = points;
+      if (points) r.notice += " +" + points.toLocaleString("en-US") + " Enterprise Points.";
     }
     swallow() {
       const r = this.round;
@@ -3803,9 +3814,9 @@
       r.ball.revision++;
       r.status = "lost";
       r.owner = void 0;
-      r.loss = { id: r.id, fine: 500 };
+      r.loss = { id: r.id, fine: 0 };
       this.archive();
-      this.emit("roomba-ball-ingestion", "Ball collected by Custodial Services. Round terminated. Equipment-loss fine: 500 points.");
+      this.emit("roomba-ball-ingestion", "Ball collected by Custodial Services. Round terminated. No points lost.");
     }
     drop(technical = false) {
       const r = this.round, b = r.ball;
@@ -3878,7 +3889,7 @@
           this.swallow();
           return;
         }
-        const n = hit.normal, other = hit.velocity || { x: 0, z: 0 }, relative = sub({ x: b.vx, z: b.vz }, other), toward = dot(relative, n), bounce = hit.material === "rubber" ? 0.82 : hit.material === "metal" ? 0.7 : 0.55;
+        const n = hit.normal, other = hit.velocity || { x: 0, z: 0 }, relative = sub({ x: b.vx, z: b.vz }, other), toward = dot(relative, n), bounce = restitution(hit.material);
         if (toward < 0) {
           b.vx -= (1 + bounce) * toward * n.x;
           b.vz -= (1 + bounce) * toward * n.z;
@@ -4107,6 +4118,7 @@
       this.evidence = new LiveCompanionEvidence(runtime2);
       this.custodial = new CustodialCoordinator(custodialSaved, earnedCustodialUnlock(initial), layout, (rule, drive, receipt, run) => scoring.custodialAward(rule, drive, receipt, run), (...args) => scoring.custodialCapture(...args));
       this.putting = new PuttingCoordinator(puttingSaved, layout, design);
+      this.putting.bindScoring({ runId: () => this.policy.hovering ? scoring.runId : void 0, award: (...args) => scoring.golfHole(...args) });
       const loss = this.putting.snapshot.round?.loss;
       if (loss) scoring.equipmentLoss(loss.id);
       bindCustodialRewards(this.custodial, this.heist, this.flight);

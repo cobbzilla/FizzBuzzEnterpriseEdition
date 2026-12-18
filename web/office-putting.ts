@@ -22,6 +22,7 @@ export const officePutting={
 export function initializePutting(scoring:EnterpriseScoringService){
  if(liveOffice.connection)return;let saved:unknown;try{saved=JSON.parse(localStorage.getItem(storageKey)||'null');}catch{}
  local=new PuttingCoordinator(saved,officeEstate.current,officeDesign.approved);
+ local.bindScoring({runId:()=>scoring.runId,award:(...args)=>scoring.golfHole(...args)});
  const recovered=local.snapshot.round?.loss;if(recovered)scoring.equipmentLoss(recovered.id);
  let before=incidentGroundActors(officeEstate.current,officeHeist.snapshot,officeRace.snapshot),robot=officeCustodial.snapshot,last=performance.now(),stored='',lastSave=0,lastRevision='';
  const save=()=>{const state=JSON.stringify(local!.saved());if(state!==stored){try{localStorage.setItem(storageKey,state);stored=state;local!.storageAvailable(true);}catch{local!.storageAvailable(false);}}};

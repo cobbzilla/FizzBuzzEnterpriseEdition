@@ -10,6 +10,11 @@ import {deskLegPositions,greenTriangles,officeGolfSolids} from '../web/office-pu
 function fresh(hole=0){const m=new PuttingCoordinator();assert(m.command({method:'start',...(hole?{practiceHole:hole}:{})},'golfer'));return m;}
 function recover(m:PuttingCoordinator){const n=new PuttingCoordinator(m.saved());assert(n.command({method:'resume',round:n.snapshot.round!.id},'golfer'));return n;}
 function seed(strokes:number,rolling=false,hole=0){const s=fresh(hole).saved();s.round!.strokes=strokes;if(rolling){s.round!.ball.state='rolling';s.round!.ball.vx=.1;}const m=new PuttingCoordinator(s);m.command({method:'resume',round:m.snapshot.round!.id},'golfer');return m;}
+test('the direction guide reaches a distant bank and respects return lines through rotated rooms',()=>{
+ const c={...makeGolfCourse(0,foundingEstate)!,origin:{x:0,z:0},yaw:0,solids:[],walls:[{a:{x:2,z:-2},b:{x:2,z:2},material:'wood' as const,thickness:.05}]},p={x:-1,z:0};
+ const path=golfAimPath(c,p,Math.PI/2);assert.equal(path.length,3);assert(path[1].x>1.8,'The contact lies beyond the former 1.85m guide');assert(path[2].x<path[1].x-1);assert(Math.abs(path[2].z)<1e-8);
+ const rotated={...c,origin:{x:9,z:-3},yaw:Math.PI/2,walls:[]},start=golfWorld(rotated,p),end=golfLocal(rotated,golfAimPath(rotated,start,Math.PI)[1]);assert(Math.abs(end.x-rotated.bounds.maxX)<1e-8);assert(Math.abs(end.z)<1e-8);
+});
 test('held aim starts gently, accelerates to a bounded speed and restarts slowly',()=>{
  assert.equal(puttingTurnDegrees(250),1);assert.equal(puttingTurnDegrees(2250)-puttingTurnDegrees(1250),75);
  const hold=new PuttingHold();hold.start('left',0,4,'pointer:1');assert.equal(hold.sample(100),-.4);assert(hold.sample(1000)<-20);hold.release('pointer:1');assert.equal(hold.sample(3000),0);hold.start('right',4000,4,'key:ArrowRight');assert.equal(hold.sample(4100),.4);
@@ -43,7 +48,7 @@ test('real table legs bounce, while the space beneath the tabletop remains playa
 });
 test('round pots, rotated cabinet corners and thin bumpers use swept contacts and the same preview',()=>{
  const c=makeGolfCourse(0,foundingEstate)!;c.solids=[{kind:'circle',name:'pot',x:0,z:0,radius:.25,material:'wood'}];c.walls=[];const p=golfWorld(c,{x:-1,z:0}),v={x:4.2,z:0},hit=golfContact(c,p,v,.5)!;assert(Math.abs(hit.t-(1-.325)/4.2)<1e-8);assert.equal(hit.normal.x,-1);
- const path=golfAimPath(c,p,Math.PI/2,1);assert.equal(path.length,3);assert(Math.abs(path[1].x-(p.x+hit.t*4.2))<1e-8);assert(path[2].x<path[1].x);
+ const path=golfAimPath(c,p,Math.PI/2);assert.equal(path.length,3);assert(Math.abs(path[1].x-(p.x+hit.t*4.2))<1e-8);assert(path[2].x<path[1].x);
  c.solids=[{kind:'box',name:'cabinet',x:0,z:0,width:.3,depth:.5,yaw:Math.PI/4,material:'metal'}];assert(golfContact(c,p,v,.5));c.solids=[];c.walls=[{a:{x:0,z:-1},b:{x:0,z:1},material:'rubber',thickness:.02}];const thin=golfContact(c,p,v,.5)!;assert(thin.t<.25);assert.equal(thin.material,'rubber');
 });
 test('course variations fit decorations and greens triangulate without filling their cutouts',()=>{

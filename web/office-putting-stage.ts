@@ -6,9 +6,8 @@ import {Scene} from '@babylonjs/core/scene';
 import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode';
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial';
-import {Color3,Color4} from '@babylonjs/core/Maths/math.color';
+import {Color3} from '@babylonjs/core/Maths/math.color';
 import {Vector3} from '@babylonjs/core/Maths/math.vector';
-import type {LinesMesh} from '@babylonjs/core/Meshes/linesMesh';
 import {golfAimPath,type GolfSnapshot} from './office-putting-model.ts';
 import {golfWorld,golfRadius,golfCupRadius,type GolfCourse} from './office-putting-course.ts';
 
@@ -20,7 +19,13 @@ export function createPuttingStage(scene:Scene){
  const ball=MeshBuilder.CreateSphere('Live golf ball',{diameter:golfRadius*2,segments:12},scene);ball.parent=root;ball.material=white;ball.metadata={puttingBall:true};ball.isPickable=true;
  const ring=MeshBuilder.CreateTorus('Ball selection ring',{diameter:.36,thickness:.018,tessellation:24},scene);ring.parent=root;ring.material=white;ring.isPickable=false;ring.renderingGroupId=3;scene.setRenderingAutoClearDepthStencil(3,true,true,false);
  const putter=MeshBuilder.CreateBox('Putter head',{width:.24,height:.065,depth:.065},scene);putter.parent=root;putter.material=metal;putter.isPickable=false;
- let courseRoot:TransformNode|undefined,key='',aim:LinesMesh|undefined,lastSerial=0,struckAt=0,angle=0,aimKey='';const signs:StandardMaterial[]=[];
+ const guide=new TransformNode('Putting aim guide',scene);guide.parent=root;guide.setEnabled(false);
+ const aimGold=mat('Aim direction','#ffe19a'),aimTeal=mat('Aim rebound','#58efd5'),aimOutline=mat('Aim outline','#183c32');for(const m of [aimGold,aimTeal,aimOutline]){m.disableLighting=true;m.emissiveColor=m.diffuseColor;}
+ const guideMesh=(mesh:Mesh,material:StandardMaterial)=>{mesh.parent=guide;mesh.material=material;mesh.isPickable=false;mesh.renderingGroupId=3;return mesh;};
+ const segments=[aimGold,aimTeal].map(material=>({outline:guideMesh(MeshBuilder.CreateBox('Aim contrast',{width:1,height:.002,depth:1},scene),aimOutline),line:guideMesh(MeshBuilder.CreateBox('Aim path',{width:1,height:.002,depth:1},scene),material)}));
+ const arrow=(name:string,material:StandardMaterial)=>{const mesh=new Mesh(name,scene),data=new VertexData();data.positions=[-.1,0,-.18,0,0,0,.1,0,-.18];data.indices=[0,1,2,2,1,0];data.normals=[0,1,0,0,1,0,0,1,0];data.applyToMesh(mesh);return guideMesh(mesh,material);};
+ const arrowBorder=arrow('Aim arrow outline',aimOutline),arrowHead=arrow('Aim arrow',aimGold),bank=guideMesh(MeshBuilder.CreateTorus('First bank marker',{diameter:.17,thickness:.025,tessellation:16},scene),aimTeal);
+ let courseRoot:TransformNode|undefined,key='',lastSerial=0,struckAt=0,angle=0,aimKey='',aimCourse:GolfCourse|undefined,aimPath:{x:number;z:number}[]=[];const signs:StandardMaterial[]=[];
  const build=(c:GolfCourse)=>{
   courseRoot?.dispose();for(const m of signs)m.dispose(true,true);signs.length=0;courseRoot=new TransformNode('Approved golf course',scene);courseRoot.parent=root;
   const plane=(name:string,x:number,z:number,width:number,depth:number,m:StandardMaterial,y=.075)=>{const mesh=MeshBuilder.CreateBox(name,{width,height:.012,depth},scene);mesh.parent=courseRoot!;mesh.position.set(x,y,z);mesh.material=m;mesh.isPickable=false;return mesh;};
@@ -44,17 +49,21 @@ export function createPuttingStage(scene:Scene){
  return {
   ball,
   update(s:GolfSnapshot|undefined,focused:boolean,now:number){
-   const r=s?.round,visible=!!r&&['active','suspended'].includes(r.status);root.setEnabled(visible);if(!visible){aim?.setEnabled(false);return;}
+   const r=s?.round,visible=!!r&&['active','suspended'].includes(r.status);root.setEnabled(visible);if(!visible){guide.setEnabled(false);return;}
    const c=r!.course,identity=c.key+'|'+c.origin.x+'|'+c.origin.z+'|'+c.yaw;if(identity!==key){key=identity;build(c);}
    ball.setEnabled(r!.ball.state!=='holed'&&r!.ball.state!=='swallowed');ball.position.set(r!.ball.x,.091+golfRadius,r!.ball.z);ring.position.set(r!.ball.x,.1,r!.ball.z);ring.setEnabled(focused&&r!.ball.state==='resting');
    if(s!.serial!==lastSerial){if(s!.events.some(e=>e.id>lastSerial&&(e.cue==='putt-soft'||e.cue==='putt-firm')))struckAt=now;lastSerial=s!.serial;}
    putter.setEnabled(focused&&(r!.ball.state==='resting'||now-struckAt<170));const swing=now-struckAt<170?.18*(1-(now-struckAt)/170):0;putter.position.set(r!.ball.x-Math.sin(angle)*(.23-swing),.14,r!.ball.z-Math.cos(angle)*(.23-swing));putter.rotation.y=angle;
-   if(!focused||r!.ball.state!=='resting')aim?.setEnabled(false);
+   if(!focused||r!.ball.state!=='resting')guide.setEnabled(false);
   },
   aim(s:GolfSnapshot|undefined,value?:{angle:number;power:number}){
-   const next=value&&s?.round?JSON.stringify([value,s.round.ball.x,s.round.ball.z,s.round.ball.state]):'';if(next===aimKey)return;aimKey=next;aim?.dispose();aim=undefined;if(!value||!s?.round||s.round.ball.state!=='resting')return;angle=value.angle;const b=s.round.ball,path=golfAimPath(s.round.course,b,angle,value.power);
-   aim=MeshBuilder.CreateLines('Initial putting direction',{points:path.map(p=>new Vector3(p.x,.105,p.z)),colors:path.map(()=>new Color4(1,.9,.6,1))},scene);aim.isPickable=false;
+   const r=s?.round,visible=!!value&&!!r&&r.ball.state==='resting'&&['active','suspended'].includes(r.status);guide.setEnabled(visible);if(!visible)return;
+   const next=JSON.stringify([value!.angle,r!.ball.x,r!.ball.z]);if(next===aimKey&&aimCourse===r!.course)return;aimKey=next;aimCourse=r!.course;angle=value!.angle;const path=golfAimPath(r!.course,r!.ball,angle);aimPath=path;
+   for(const [i,part]of segments.entries()){const a=path[i],b=path[i+1];for(const [j,mesh]of [part.outline,part.line].entries()){mesh.setEnabled(!!b);if(!b)continue;mesh.position.set((a.x+b.x)/2,.112+j*.004,(a.z+b.z)/2);mesh.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);mesh.scaling.set(j?.034:.075,1,Math.hypot(b.x-a.x,b.z-a.z));}}
+   const end=path.at(-1)!,before=path.at(-2)!;for(const [i,mesh]of [arrowBorder,arrowHead].entries()){mesh.position.set(end.x,.12+i*.004,end.z);mesh.rotation.y=Math.atan2(end.x-before.x,end.z-before.z);mesh.scaling.setAll(i?1:1.35);}arrowHead.material=path.length===3?aimTeal:aimGold;
+   bank.setEnabled(path.length===3);bank.position.set(path[1].x,.13,path[1].z);
   },
-  dispose(){aim?.dispose();root.dispose();for(const m of signs)m.dispose(true,true);for(const m of materials)m.dispose();}
+  aimDiagnostics:()=>({visible:guide.isEnabled(),points:aimPath.map(p=>({...p})),overlay:segments.every(p=>p.line.renderingGroupId===3)}),
+  dispose(){root.dispose();for(const m of signs)m.dispose(true,true);for(const m of materials)m.dispose();}
  };
 }

@@ -150,7 +150,7 @@ Its floor ball advances on the same 25 ms authority clock, using swept contacts
 against the canonical heist and race routes. A view owns shot controls until it
 steps away, switches activities or disconnects; that ownership never holds
 production or a moving ball. Global Pause freezes the world. Roomba intake,
-round termination, equipment assessment and trophy recognition are checkpointed
+round termination, under-par bonuses and trophy recognition are checkpointed
 with the score ledger in the same coalesced IndexedDB transaction. Recovered
-rounds await an explicit Resume; finalized losses cannot be resumed or charged
-again. Cameras and two-dimensional presentation never decide collision outcomes.
+rounds await an explicit Resume; finalized losses cannot be resumed. Golf never
+deducts points; under-par bonuses belong only to an active scored 3D run. Cameras and two-dimensional presentation never decide collision outcomes.
