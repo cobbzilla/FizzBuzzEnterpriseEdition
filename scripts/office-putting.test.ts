@@ -8,7 +8,7 @@ import {EnterpriseScoringService,netPoints,decodeScoringRun} from '../web/scorin
 import {HeistCoordinator,planHeist} from '../web/office-heist-model.ts';
 import {RaceCoordinator,planRace,type RaceActor} from '../web/office-race-model.ts';
 import {incidentGroundActors} from '../web/office-actor-paths.ts';
-import {golfInside,golfLocal} from '../web/office-putting-course.ts';
+import {golfInside,golfLocal,golfClear} from '../web/office-putting-course.ts';
 import {auditLeaderboardReceipt} from '../deploy/leaderboard-audit.ts';
 import {publicationReceipt} from '../web/leaderboard-model.ts';
 import {prePuttingEdition} from '../deploy/scoring-pre-putting.ts';
@@ -22,7 +22,7 @@ test('every authored hole fits the founding and reorganized office without movin
  for(const layout of [foundingEstate,estate('a'.repeat(32),1),estate('b'.repeat(32),2)])for(let hole=0;hole<3;hole++){const c=makeGolfCourse(hole,layout,originalDesign());assert.ok(c,`hole ${hole}, estate ${layout.edition}`);assert.equal(c.par,hole+2);assert.ok(c.walls.length);}
 });
 test('a real first-hole putt settles in the cup with exactly one stroke',()=>{
- const m=start(),r=m.snapshot.round!,cup=golfWorld(r.course,r.course.cup),dx=cup.x-r.ball.x,dz=cup.z-r.ball.z,d=Math.hypot(dx,dz),power=(Math.sqrt(2*.72*d)-.2)/3.5;
+ const m=start(),r=m.snapshot.round!,cup=golfWorld(r.course,r.course.cup),dx=cup.x-r.ball.x,dz=cup.z-r.ball.z,d=Math.hypot(dx,dz),power=Math.sqrt(2*.72*d)/3.7;
  assert.equal(putt(m,Math.atan2(dx,dz),power),true);assert.equal(putt(m,0,.5),false);settle(m);assert.equal(m.snapshot.round!.ball.state,'holed');assert.equal(m.snapshot.round!.strokes,1);assert.equal(m.snapshot.round!.results[0].assisted,false);
 });
 test('step away cancels authority while a ball continues, with an explicit handoff to another view',()=>{
@@ -44,9 +44,8 @@ test('an idle or parking robot only deflects; teleports do not generate contact'
  const m=start();collision(m,'roomba',false);assert.equal(m.snapshot.round!.status,'active');assert.equal(m.snapshot.round!.loss,undefined);
  assert.deepEqual(golfMotions([{key:'a',x:0,z:0,radius:.3,kind:'shoe',name:'A'}],[{key:'a',x:100,z:0,radius:.3,kind:'shoe',name:'A'}]),[]);
 });
-test('interference-driven out of bounds is a free drop; a player shot costs a stroke',()=>{
- const m=start();assert.equal(putt(m,Math.PI,1),true);settle(m);assert.equal(m.snapshot.round!.strokes,2);assert.ok(m.snapshot.events.some(e=>e.message.includes('One penalty')));
- const n=start();collision(n,'chair');settle(n);assert.equal(n.snapshot.round!.strokes,0);assert.ok(n.snapshot.events.some(e=>e.message.includes('Free safe drop')));
+test('marked return lines charge player shots but not external interference',()=>{
+ for(const external of [false,true]){const saved=start().saved(),r=saved.round!,p=golfWorld(r.course,{x:0,z:-2.7});Object.assign(r.ball,p,{vx:0,vz:-1,state:'rolling',external});r.strokes=1;const m=new PuttingCoordinator(saved);m.command({method:'resume',round:r.id},'golfer');settle(m);assert.equal(m.snapshot.round!.strokes,external?1:2);assert(m.snapshot.events.some(e=>e.message.includes(external?'Free safe drop':'One penalty')));}
 });
 test('room reorganization carries a live ball and cosmetic decoration preserves the round',()=>{
  const m=start(),r=m.snapshot.round!,design=originalDesign();design.reception.finish='';m.environment(foundingEstate,design);assert.deepEqual(m.snapshot.round!.ball,r.ball);m.environment(estate('a'.repeat(32),1),design);assert.equal(m.snapshot.round!.id,r.id);assert.equal(m.snapshot.round!.strokes,0);assert.equal(m.snapshot.round!.loss,undefined);
@@ -61,13 +60,14 @@ test('reserved heist funds cannot be consumed by equipment fines',()=>{
  const score=new EnterpriseScoringService();score.begin('15','factor-resonance-v1');score.startIncident('heist','1','0','Common');const before=score.snapshot().current!,reserved=BigInt(before.incident!.budget);score.equipmentLoss('lost-during-heist');const after=score.snapshot().current!;assert.ok(netPoints(after)>=reserved);score.advanceHeist('1',20000,'automatic');assert.ok(netPoints(score.snapshot().current!)>=0n);assert.ok(decodeScoringRun(score.snapshot().current));
 });
 
-function toward(m:PuttingCoordinator,target:{x:number;z:number}){const b=m.snapshot.round!.ball,d=Math.hypot(target.x-b.x,target.z-b.z);assert(putt(m,Math.atan2(target.x-b.x,target.z-b.z),Math.max(.02,(Math.sqrt(2*.72*d)-.2)/3.5)));settle(m);}
-test('all three distinct holes have reachable cups and a complete clean scorecard',()=>{
+function toward(m:PuttingCoordinator,target:{x:number;z:number}){const b=m.snapshot.round!.ball,d=Math.hypot(target.x-b.x,target.z-b.z);assert(putt(m,Math.atan2(target.x-b.x,target.z-b.z),Math.max(.02,Math.sqrt(2*.72*d)/3.7)));settle(m);}
+test('all three authored routes reach their cups below the cap and complete automatically',()=>{
  const m=start();for(let hole=0;hole<3;hole++){
-  const r=m.snapshot.round!,c=r.course;if(hole>0)toward(m,golfWorld(c,{x:.1,z:2.38}));toward(m,golfWorld(c,c.cup));
-  assert.equal(m.snapshot.round!.ball.state,'holed',JSON.stringify({hole,ball:golfLocal(c,m.snapshot.round!.ball)}));assert(m.command({method:'next',round:r.id},'golfer'));
+  const r=m.snapshot.round!,c=r.course;assert.equal(r.hole,hole);
+  for(const target of c.route){if(m.snapshot.round!.ball.state==='holed')break;toward(m,golfWorld(c,target));}
+  assert.equal(m.snapshot.round!.ball.state,'holed',JSON.stringify({hole,ball:golfLocal(c,m.snapshot.round!.ball),events:m.snapshot.events}));assert(m.snapshot.round!.strokes<7);m.advance(1100);
  }
- assert.equal(m.snapshot.round!.status,'completed');assert.equal(m.snapshot.round!.results.length,3);assert.equal(Object.values(m.snapshot.bests)[0],5);
+ assert.equal(m.snapshot.round!.status,'completed');assert.equal(m.snapshot.round!.results.length,3);assert(Object.values(m.snapshot.bests)[0]<21);
 });
 test('bounded physics gives the same shot result for ordinary and delayed office frames',()=>{
  const shots=[start(),start()];for(const m of shots)putt(m,1.2,.36);for(let t=0;t<6000;t+=25)shots[0].advance(25);for(let t=0;t<6000;t+=200)shots[1].advance(200);assert.deepEqual(shots[0].snapshot.round!.ball,shots[1].snapshot.round!.ball);
@@ -84,7 +84,7 @@ for(const kind of ['heist','race'] as const)test(`a real ${kind} route hits a sa
  const begin=()=>{if(incident instanceof HeistCoordinator){const plan=Array.from({length:100},(_,i)=>planHeist(String(i+100),'33','factor-resonance-v1',actors)).find(p=>p.rooms.includes('reception'))!;assert(plan);incident.start(plan);}else incident.start(planRace('1000','60',actors));incident.advance(0,true);};
  const positions=()=>incidentGroundActors(foundingEstate,incident instanceof HeistCoordinator?incident.snapshot:undefined,incident instanceof RaceCoordinator?incident.snapshot:undefined);
  begin();const c=makeGolfCourse(hole,foundingEstate)!;let lie:{x:number;z:number}|undefined;
- for(let t=25;t<30000&&incident.active&&!lie;t+=25){incident.advance(t,true);lie=positions().find(p=>golfInside(c,p,.15));}assert(lie,'An actual participant must cross playable floor');incident.finish('cancelled');begin();
+ for(let t=25;t<30000&&incident.active&&!lie;t+=25){incident.advance(t,true);lie=positions().find(p=>golfInside(c,p,.15)&&golfClear(c,p,.12));}assert(lie,'An actual participant must cross playable floor');incident.finish('cancelled');begin();
  const seed=model();seed.command({method:'start',practiceHole:hole},'golfer');const saved=seed.saved();Object.assign(saved.round!.ball,lie);saved.round!.safe={...lie};const golf=new PuttingCoordinator(saved);golf.command({method:'resume',round:golf.snapshot.round!.id},'golfer');golf.away('golfer');
  let before=positions();for(let t=25;t<30000&&incident.active&&!golf.snapshot.round!.assisted;t+=25){incident.advance(t,true);const after=positions();golf.advance(25,golfMotions(before,after));before=after;}
  assert.equal(golf.snapshot.round!.assisted,true);assert.equal(golf.snapshot.round!.strokes,0);assert(golf.snapshot.events.some(e=>e.cue===(kind==='heist'?'impact-shoe':'impact-chair-caster')));

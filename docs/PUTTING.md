@@ -1,54 +1,64 @@
 # Bureau of Mandatory Putting
 
-Open **Live demo → Observe → Play putting**, or use **Play putting** in
-Facilities. The Executive Putting Green furnishing also offers the game.
-No unlock or cooldown is required. Three holes have par 2, 3 and 4. Approved
-furniture stays in place; the course uses a compatible departmental floor area.
+Open the flag icon beside sound, or use the Executive Putting Green furnishing.
+Golf requires no unlock or cooldown. Hold either curved arrow to aim: it starts slowly,
+accelerates over a second, and stops on release. Left/right arrows and A/D do the
+same. Hold Putt (or Space/Enter while it is focused) to charge. Its displayed meter
+rises from 0 to 100% in two seconds, wraps to zero, and repeats. Release uses the
+displayed power once. Zero cancels without a stroke. Escape, focus loss, leaving
+the activity, or an externally displaced ball cancels a held shot.
 
-Pull back from the ball and release to putt. Drag empty floor to rotate; pinch
-or use the wheel to zoom. A second touch cancels an armed putt. The short aim
-line stops at the first obstacle. **Course** frames the whole hole. With the
-**Putt** button focused, left/right arrows adjust aim, up/down adjust power,
-and Enter or Space strikes. **2D** provides the same game without 3D graphics.
-Reduced motion uses a stable course view.
+Dragging back from the ball remains available. Drag empty space to rotate, pinch
+to zoom, and use the overview or top-down icons to inspect the course. Tables and
+walls become translucent during play so the course and ball remain visible. The
+fullscreen activity bar remains accessible below the game.
 
-**Step away** preserves the round and releases its controls. The ball keeps
-rolling and the office continues. Capture a thief, direct a flight, support a
-chair racer or drive an available Roomba, then choose **Resume** deliberately.
-Another tab can take over after the original player steps away. Closing a view
-releases its controls. Global Pause freezes both the office and golf; Stop saves
-the round for later resumption. Browser recovery preserves the latest checkpoint,
-without claiming that the simulation ran while the browser was closed.
+The three courses are Reception's **Take a Number** (par 2), Procurement's
+**Three Quotes Required** (par 3), and **The Executive Shortcut** (par 4). Each
+uses an authored route, obstacles and a shortcut. The course tries a reflected
+layout or another suitable department when decorations occupy its route.
+Furniture and decorations are never moved to make space.
 
-Actual heist participants and racing chairs can knock the ball around. These
-contacts cost no stroke and mark the result **Office-assisted**, including a
-possible zero-putt hole. An externally caused exit receives a free safe drop;
-your own out-of-bounds shot adds one stroke. A retry makes the round practice.
-After eight strokes, pickup records an unfinished result with a plus sign.
-Practice and picked-up rounds do not improve personal bests. Clean and assisted
-bests remain separate for compatible course variants. Advance between holes
-explicitly; download a certificate from **Scorecard & options**.
+A cup drop records the result and advances after a brief acknowledgement. The
+seventh shot is allowed to finish; a miss records exactly seven with a cap marker.
+Penalties count toward the cap. After three results the scorecard opens with the
+total and relation to par. Replay and close are its main actions. Course edition
+`putting-v2` keeps personal bests separate from older layouts. Completed historical
+scorecards remain; an incompatible unfinished hole restarts as practice while
+preserving earlier results.
 
-Driving the Roomba's intake over a live ball ends the entire round and assesses
-one **500 Enterprise Point equipment-loss fine**. The driver retains control,
-completed holes and the partial scorecard remain recorded, and the first loss
-earns **Hole in None**. The trophy is cosmetic. A bumper graze deflects the ball;
-idle robots, repositioning and final parking cannot swallow it. A ball already
-in the cup is safe. Existing earned unlock and cooldown banking remain intact.
+Stepping away keeps the shared office clock running. A ball in motion continues;
+chair racers and thieves may still nudge it. Completed holes advance without a
+renderer acknowledgement, even with nobody watching. A finished scorecard waits
+for the player's return. Driving over the ball with the Roomba still ends the
+round, applies the existing equipment fine, and earns Hole in None.
 
-Fines use a dedicated debit ledger. They consume available active-run points,
-respect reserved heist funds, and carry any unpaid balance into later earnings
-or the next mandate. Finalized accounts remain immutable. Public score audits
-reconcile collections before and after the completion dividend. Reopening or
-observing the same loss in another tab does not duplicate its fine or trophy.
+Golf uses swept contacts against visible bumpers, room partitions and ball-height
+furniture shapes, including individual legs rather than a solid table footprint.
+The 2D view, aim previews and simulation use the same shapes, derived from the
+rendered office geometry.
+Painted return lines mark the boundary; crossing felt alone does not reset a ball.
+External interference receives a free return; a player shot crossing the return
+line receives one penalty, capped at seven.
 
-Review the fifteen new recorded effects in `sound-effects/putting/`, or run
-`pnpm sounds:preview` and select **Putting**. Source recordings and licenses are
-listed in [the sound provenance register](../sound-effects/SOURCES.md).
+Global Pause freezes the office and golf; Stop saves the round for later resumption.
+Closing a view releases its controls. Browser recovery resumes from the saved
+checkpoint; it does not claim the simulation ran while the browser was closed.
+Retries make a round practice. Clean and office-assisted bests remain separate;
+practice does not improve them. A capped round is now eligible under the new
+seven-stroke rules, separately from historical course editions.
 
-Implementation: `web/office-putting-model.ts` owns the round and physical rules;
-`office-actor-paths.ts` supplies canonical participant positions; the live worker
-owns simulation and persistence. `office-putting-stage.ts` and
-`office-putting-view.ts` provide 3D and 2D views and local camera/input controls.
-Focused checks live in `scripts/office-putting.test.ts` and `tests/putting.spec.ts`.
-Run browser checks with the repository's serial resource guard.
+Roomba loss assesses one **500 Enterprise Point equipment-loss fine** and the
+cosmetic **Hole in None** trophy. Idle robots and bumper grazes cannot swallow a
+ball; a ball already in the cup is safe. Fines consume available active-run points,
+respect reserved heist funds and carry unpaid balances into later earnings.
+Finalized accounts stay immutable, and observing a loss in another tab cannot
+duplicate its fine or trophy.
+
+The existing recorded effects remain in `sound-effects/putting/`. Run
+`pnpm sounds:preview` and select Putting to review them. Recordings and licenses
+are listed in [the sound provenance register](../sound-effects/SOURCES.md).
+
+Focused checks live in `scripts/office-putting*.test.ts`, `scripts/live-office.test.ts`,
+`tests/putting-play.spec.ts` and `tests/putting.spec.ts`. Browser checks must run
+serially through the repository guard, with memory checks and owned-process cleanup.

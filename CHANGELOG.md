@@ -5,6 +5,19 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-18 — `feat/putting-play-flow`
+
+**Continuous Recreational Throughput and Physical Contact Ratification.**
+Automated advancement across three redesigned departmental golf holes, with
+seven-stroke limits and an automatically presented final scorecard. Replaced
+manual power allocation with a repeating hold-and-release meter inside Putt;
+introduced continuous, accelerating aim controls and retained direct ball gestures.
+Expanded collision resolution to room walls, furniture legs, cabinets and pots,
+with shared contact geometry for bank previews and the 2D course view. Established
+clear course sightlines, a compact play strip, and continued office activity while
+golf is unattended. Historical scorecards remain preserved under their original
+course identities.
+
 ## 2026-12-17 — `fix/compact-demo-activity-controls`
 
 **Consolidated Recreational Access and Readiness Signalling Amendment.**

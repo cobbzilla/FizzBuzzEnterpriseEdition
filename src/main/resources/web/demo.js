@@ -915,11 +915,174 @@ var CustodialCoordinator = class {
   }
 };
 
+// web/office-partition-model.ts
+function partitionParts(style, width2) {
+  if (!Number.isFinite(width2) || width2 < 1 || width2 > 6) throw new Error("A partition requires a comprehensible width.");
+  const parts = [], add = (shape, color, size, position, angle2 = 0) => parts.push({ shape, color, size, position, angle: angle2 });
+  const box = (color, w, h, d, x, y, z = 0, angle2 = 0) => add("box", color, [w, h, d], [x, y, z], angle2);
+  const spread = (spacing, callback) => {
+    const count = Math.max(1, Math.floor(width2 / spacing));
+    for (let i = 0; i < count; i++) callback((i - (count - 1) / 2) * (width2 / count), i);
+  };
+  if (style === "hearts") {
+    spread(1.7, (x) => {
+      add("heart", "pink", [Math.min(1.65, width2 - 0.12), 1.8, 0.14], [x, 1.12, 0]);
+      box("brass", 0.07, 0.8, 0.07, x, 0.4);
+    });
+  }
+  if (style === "bars") {
+    spread(0.25, (x) => add("cylinder", "steel", [0.065, 1.85, 0.065], [x, 0.95, 0]));
+    for (const y of [0.15, 1.8]) box("black", width2, 0.09, 0.1, 0, y);
+  }
+  if (style === "picket") {
+    spread(0.26, (x) => {
+      box("white", 0.16, 1.05, 0.1, x, 0.55);
+      add("cone", "white", [0.2, 0.18, 0.14], [x, 1.165, 0]);
+    });
+    for (const y of [0.3, 0.82]) box("white", width2, 0.09, 0.08, 0, y, 0.07);
+  }
+  if (style === "cheese") {
+    const count = Math.max(1, Math.floor(width2 / 1.5));
+    for (let i = 0; i < count; i++) add("cheese", "yellow", [width2 / count - 0.035, 1.8, 0.18], [(i - (count - 1) / 2) * (width2 / count), 1, 0]);
+  }
+  if (style === "blinds") {
+    for (let i = 0; i < 9; i++) box("wood", width2, 0.13, 0.16, 0, 0.25 + i * 0.19, 0, 0.06);
+    for (const x of [-width2 * 0.3, width2 * 0.3]) box("white", 0.025, 1.9, 0.025, x, 1, 0.1);
+  }
+  if (style === "tape") {
+    for (const x of [-width2 / 2 + 0.08, width2 / 2 - 0.08]) add("cylinder", "brass", [0.07, 1.8, 0.07], [x, 0.9, 0]);
+    const length2 = Math.hypot(width2 - 0.16, 0.8), angle2 = Math.atan2(0.8, width2 - 0.16);
+    for (const y of [0.65, 1.1]) for (const sign of [-1, 1]) box("red", length2, 0.075, 0.045, 0, y, sign * 0.03, sign * angle2);
+  }
+  if (style === "hedges") {
+    box("green", width2, 1.35, 0.22, 0, 0.76);
+    spread(0.5, (x) => add("sphere", "green", [0.55, 0.6, 0.34], [x, 1.48, 0]));
+    box("wood", width2, 0.16, 0.32, 0, 0.15);
+  }
+  if (style === "cardboard") {
+    spread(0.8, (x, i) => {
+      for (let row = 0; row < 2; row++) {
+        box("cardboard", width2 / Math.max(1, Math.floor(width2 / 0.8)) - 0.04, 0.73, 0.24, x, 0.43 + row * 0.76);
+        box("white", 0.08, 0.69, 0.025, x, 0.43 + row * 0.76, -0.135);
+      }
+      box("wood", 0.35, 0.035, 0.03, x, 0.7, -0.15, i % 2 ? 0.08 : -0.08);
+    });
+  }
+  if (style === "cabinets") {
+    spread(0.85, (x) => {
+      box("steel", 0.7, 1.8, 0.25, x, 0.94);
+      for (let i = 0; i < 4; i++) {
+        box("black", 0.63, 0.025, 0.03, x, 0.35 + i * 0.4, -0.14);
+        box("brass", 0.17, 0.04, 0.065, x, 0.45 + i * 0.4, -0.18);
+      }
+    });
+  }
+  if (style === "bubbles") {
+    for (let y = 0; y < 4; y++) spread(0.38, (x) => add("sphere", "bubble", [0.33, 0.33, 0.2], [x, 0.35 + y * 0.38, 0]));
+    for (const y of [0.15, 1.7]) box("white", width2, 0.045, 0.05, 0, y, 0.06);
+  }
+  if (style === "dominoes") {
+    spread(0.9, (x, i) => {
+      box("white", 0.72, 1.8, 0.18, x, 0.95);
+      box("black", 0.63, 0.035, 0.025, x, 0.95, -0.105);
+      for (const y of [0.4, 0.65, 1.25, 1.5]) for (const dx of [-0.17, 0.17]) add("sphere", "black", [0.08, 0.08, 0.035], [x + dx, y, -0.11]);
+      if (i % 2 === 0) add("sphere", "black", [0.08, 0.08, 0.035], [x, 1.1, -0.11]);
+    });
+  }
+  if (style === "waffles") {
+    spread(0.3, (x) => box("waffle", 0.11, 1.75, 0.17, x, 0.95));
+    for (let i = 0; i < 6; i++) box("waffle", width2, 0.11, 0.17, 0, 0.2 + i * 0.3);
+  }
+  return parts;
+}
+var strategy = (style) => ({ parts: (width2) => partitionParts(style, width2) });
+var partitionStrategies = { hearts: strategy("hearts"), bars: strategy("bars"), picket: strategy("picket"), cheese: strategy("cheese"), blinds: strategy("blinds"), tape: strategy("tape"), hedges: strategy("hedges"), cardboard: strategy("cardboard"), cabinets: strategy("cabinets"), bubbles: strategy("bubbles"), dominoes: strategy("dominoes"), waffles: strategy("waffles") };
+
+// web/office-putting-geometry.ts
+var deskLegPositions = [-0.95, 0.95].flatMap((x) => [-0.38, 0.38].map((z) => ({ x: x * 0.76, z })));
+var deskLegSize = { width: 0.076, depth: 0.1 };
+function officeGolfSolids(room, partition, design) {
+  const result = [];
+  const box = (name, x, z, width2, depth2, material = "wood", yaw = 0) => result.push({ kind: "box", name, x, z, width: width2, depth: depth2, material, yaw });
+  const circle = (name, x, z, radius, material = "wood") => result.push({ kind: "circle", name, x, z, radius, material });
+  for (const p of deskLegPositions) box("desk leg", p.x, p.z, deskLegSize.width, deskLegSize.depth, "metal");
+  circle("chair stem", 0.7 * 0.76, -0.95, 0.06, "metal");
+  for (const x of [-0.25, 0.25]) for (const z of [-0.25, 0.25]) circle("chair caster", (0.7 + x) * 0.76, -0.95 + z, 0.065, "rubber");
+  circle("office plant pot", 2.7, 0.25, 0.52 * 0.72 / 2);
+  box("skirting", 0, 2.63, 6.2, 0.1);
+  const panels = [{ x: -1.925, z: 2.75, width: 2.55, yaw: 0 }, { x: 1.925, z: 2.75, width: 2.55, yaw: 0 }, { x: -3.14, z: 0, width: 5.6, yaw: -Math.PI / 2 }, ...partition === "classic" ? [] : [{ x: 3.14, z: 0, width: 5.6, yaw: Math.PI / 2 }]];
+  for (const panel of panels) {
+    if (partition === "classic") {
+      box("room wall", panel.x, panel.z, panel.width, 0.16, "wood", panel.yaw);
+      continue;
+    }
+    for (const part of partitionStrategies[partition].parts(panel.width)) {
+      const [w, h, d] = part.size, [x, y, z] = part.position;
+      if (y - h / 2 > 0.241 || y + h / 2 < 0.091) continue;
+      const c = Math.cos(panel.yaw), s = Math.sin(panel.yaw), px = panel.x + x * c + z * s, pz = panel.z - x * s + z * c;
+      const material = ["steel", "brass", "black"].includes(part.color) ? "metal" : "wood";
+      if (part.shape === "cylinder") circle("partition post", px, pz, w / 2, material);
+      else box("partition base", px, pz, w, d, material, panel.yaw);
+    }
+  }
+  const tableKinds = ["papers", "phone", "badge", "portrait", "cake", "frame", "stamp", "lens", "trophy", "confetti", "chart", "clock"];
+  for (const [i, prop2] of rooms.find((r) => r.id === room).props.entries()) {
+    const x = i % 2 === 0 ? -2.35 : 2.35, z = i < 2 ? -1.6 : 2.15, k = prop2.object;
+    if (tableKinds.includes(k)) {
+      for (const dx of [-0.6, 0.6]) box("display table leg", x + dx, z, 0.1, 0.8);
+      continue;
+    }
+    if (k === "plant") circle("plant pot", x, z, 0.52 * 1.1 / 2);
+    else if (k === "stairs" && prop2.id === "memory-ladder") {
+      for (const dx of [-0.4, 0.4]) box("ladder rail", x + dx, z + 0.1, 0.08, 0.12);
+      box("ladder rung", x, z - 0.1, 0.85, 0.09);
+    } else if (k === "stairs") for (let j = 0; j < 4; j++) box("step", x, z + 0.4 - j * 0.3, 1.25, 0.3);
+    else if (k === "shelves") {
+      box("shelf base", x, z, 1.5, 0.6);
+    } else if (k === "door") {
+      box("door", x, z + 0.05, 1.1, 0.09);
+      for (const dx of [-0.62, 0.62]) box("door post", x + dx, z, 0.12, 0.18);
+    } else if (k === "room") box("miniature room base", x, z, 1.5, 1.2);
+    else if (k === "shredder") box("filing cabinet", x, z, 1.2, 0.8, "metal");
+    else if (k === "kiosk") box("ticket pedestal", x, z, 0.6, 0.6);
+    else if (k === "crate") {
+      box("crate", x, z, 1.1, 0.9);
+      box("second crate", x + 0.55, z + 0.65, 0.65, 0.65);
+    } else if (k === "forklift") {
+      for (const dx of [-0.57, 0.57]) for (const dz of [-0.32, 0.32]) box("forklift wheel", x + dx, z + dz, 0.14, 0.35, "rubber");
+      for (const dx of [-0.3, 0.3]) box("fork", x + dx, z - 0.75, 0.12, 0.9, "metal");
+    } else if (k === "printer") box("printer cabinet", x, z, 1.55, 1.2, "metal");
+    else if (k === "conveyor") for (const dx of [-0.7, 0.7]) box("conveyor leg", x + dx, z, 0.12, 0.9);
+    else if (k === "chair") circle("chair support", x, z, 0.05, "metal");
+  }
+  for (const item2 of design?.[room].items || []) {
+    if (item2.slot === "plant") circle("decorated plant pot", item2.x, item2.z, 0.24);
+    if (item2.slot === "poster") {
+      const yaw = item2.rotation * Math.PI / 12;
+      box("poster upright", item2.x + Math.sin(yaw) * 0.06, item2.z + Math.cos(yaw) * 0.06, 0.06, 0.06, "wood", yaw);
+    }
+  }
+  return result;
+}
+function solidLocal(s, p) {
+  const yaw = s.kind === "box" ? s.yaw : 0, c = Math.cos(yaw), n = Math.sin(yaw), x = p.x - s.x, z = p.z - s.z;
+  return { x: x * c - z * n, z: x * n + z * c };
+}
+function solidClear(s, p, radius) {
+  const q = solidLocal(s, p);
+  return s.kind === "circle" ? Math.hypot(q.x, q.z) >= radius + s.radius : Math.hypot(Math.max(0, Math.abs(q.x) - s.width / 2), Math.max(0, Math.abs(q.z) - s.depth / 2)) >= radius;
+}
+function solidCorners(s) {
+  if (s.kind !== "box") return [];
+  const c = Math.cos(s.yaw), n = Math.sin(s.yaw);
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: s.x + a * s.width / 2 * c + b * s.depth / 2 * n, z: s.z - a * s.width / 2 * n + b * s.depth / 2 * c }));
+}
+
 // web/office-putting-course.ts
 var golfHoles = [
-  { room: "reception", name: "Please Play Through the Appropriate Channels", par: 2, hint: "Pull back from the ball, then release. The visitor arch stamps automatically." },
-  { room: "procurement", name: "The Second Bank Shot Is a Separate Obligation", par: 3, hint: "Bank off the wooden obligation. Pending Review sand is slow, but escapable." },
-  { room: "executive", name: "The Authorized Shortcut", par: 4, hint: "Try the narrow duck-bank shortcut, or take the Streamlined Procedure around it." }
+  { room: "reception", name: "Take a Number", par: 2, hint: "The direct-service opening is accepting applications." },
+  { room: "procurement", name: "Three Quotes Required", par: 3, hint: "Every bank shot is a separate obligation." },
+  { room: "executive", name: "The Executive Shortcut", par: 4, hint: "The shortest reporting line passes under the table." }
 ];
 var golfRadius = 0.075;
 var golfCupRadius = 0.13;
@@ -934,6 +1097,10 @@ function golfInside(c, p, margin = 0) {
   const q = golfLocal(c, p), b = c.bounds;
   return q.x >= b.minX + margin && q.x <= b.maxX - margin && q.z >= b.minZ + margin && q.z <= b.maxZ - margin;
 }
+function golfClear(c, p, radius = golfRadius) {
+  const q = golfLocal(c, p);
+  return c.solids.every((s) => solidClear(s, q, radius));
+}
 function golfMaterialAt(c, p) {
   const q = golfLocal(c, p);
   return c.patches.find((a) => Math.abs(q.x - a.x) <= a.width / 2 && Math.abs(q.z - a.z) <= a.depth / 2)?.material || "felt";
@@ -942,28 +1109,57 @@ function makeGolfCourse(hole, layout, design) {
   const spec = golfHoles[hole];
   if (!spec) return;
   for (const room of [spec.room, ...["reception", "procurement", "executive"].filter((r) => r !== spec.room)]) for (const mirror of [1, -1]) {
-    const book = addresses(layout), origin = book.local(room, { x: 0, y: 0, z: 0 }), yaw = book.placement(room).yaw;
-    const pt = (x, z) => ({ x: x * mirror, z });
-    const c = { key: `putting-v1:${hole}:${room}:${mirror}`, hole, room, name: spec.name, par: spec.par, variant: (room === spec.room ? "Departmental" : "Visiting " + room) + (mirror === 1 ? "" : " \xB7 mirrored"), origin, yaw, tee: pt(-1.15, 1.12), cup: pt(1.13, hole === 0 ? 1.4 : 2.25), bounds: { minX: -1.49, maxX: 1.49, minZ: 0.76, maxZ: 2.52 }, walls: [], patches: [], hint: spec.hint };
-    const wall = (a, b, material) => c.walls.push({ a, b, material });
-    wall(pt(-1.43, 0.82), pt(1.43, 0.82), "wood");
+    const book = addresses(layout), origin = book.local(room, { x: 0, y: 0, z: 0 }), yaw = book.placement(room).yaw, pt = (x, z) => ({ x: x * mirror, z });
+    const c = { key: `putting-v2:${hole}:${room}:${mirror}`, hole, room, name: spec.name, par: spec.par, variant: mirror === 1 ? "Original" : "Reflected", origin, yaw, tee: pt(-1.15, 1), cup: pt(-1.15, 2.2), bounds: { minX: -3.35, maxX: 3.35, minZ: -2.9, maxZ: 2.9 }, walls: [], patches: [], greens: [], solids: officeGolfSolids(room, book.placement(room).partition, design), obstacles: [], route: [], hint: spec.hint };
+    const wall = (ax, az, bx, bz, material = "wood") => c.walls.push({ a: pt(ax, az), b: pt(bx, bz), material, thickness: 0.06 });
+    const polygon = (points) => c.greens.push(points.map(([x, z]) => pt(x, z)));
+    const box = (name, x, z, width2, depth2, material) => c.obstacles.push({ kind: "box", name, ...pt(x, z), width: width2, depth: depth2, yaw: 0, material });
     if (hole === 0) {
-      c.arch = pt(0, 1.35);
-      wall(pt(1.43, 1), pt(1.43, 1.67), "rubber");
+      polygon([[-1.5, 0.72], [1.5, 0.72], [1.5, 2.48], [-1.5, 2.48], [-1.5, 1.84], [0.62, 1.84], [0.62, 1.34], [-1.5, 1.34]]);
+      polygon([[-1.34, 1.3], [-0.96, 1.3], [-0.96, 1.88], [-1.34, 1.88]]);
+      c.arch = pt(-1.15, 1.6);
+      c.obstacles.push({ kind: "circle", name: "Queue planter", ...pt(0.1, 1.58), radius: 0.23, material: "wood" });
+      wall(-0.8, 1.56, -0.25, 1.56);
+      wall(0.4, 1.56, 0.65, 1.56);
+      wall(1.45, 0.78, 1.45, 2.42, "rubber");
+      wall(-1.47, 0.78, 1.45, 0.78);
+      wall(-1.47, 2.45, 1.45, 2.45);
+      c.route = [c.cup];
+    } else if (hole === 1) {
+      c.tee = pt(-1.24, 0.92);
+      c.cup = pt(1.27, 2.35);
+      polygon([[-1.55, 0.65], [-0.92, 0.65], [-0.92, 1.7], [0.2, 1.7], [0.2, 2.05], [1.5, 2.05], [1.5, 2.55], [-0.4, 2.55], [-0.4, 2.18], [-1.55, 2.18]]);
+      polygon([[-0.9, 0.7], [1.5, 0.7], [1.5, 2.15], [0.96, 2.15], [0.96, 1.2], [-0.9, 1.2]]);
+      box("Quotation cabinet", -0.45, 1.26, 0.5, 0.7, "metal");
+      box("Counteroffer cabinet", 0.62, 1.78, 0.42, 0.72, "wood");
+      wall(-1.52, 0.68, 1.48, 0.68);
+      wall(1.48, 0.68, 1.48, 2.5, "metal");
+      wall(-0.35, 2.52, 1.48, 2.52);
+      c.patches.push({ x: 0.55 * mirror, z: 0.95, width: 0.7, depth: 0.35, material: "sand" });
+      c.route = [pt(-1.24, 2.35), c.cup];
+    } else {
+      c.tee = pt(-1.3, 1.45);
+      c.cup = pt(1.25, -0.65);
+      polygon([[-1.7, 1.8], [-1.7, -1.9], [1.7, -1.9], [1.7, -0.25], [1.05, -0.25], [1.05, -1.25], [-1.05, -1.25], [-1.05, 1.1], [0.25, 1.1], [0.25, 1.8]]);
+      polygon([[-1.45, 1.6], [-1.65, 1.15], [1.15, -0.95], [1.55, -0.4]]);
+      c.duck = pt(1.02, -0.13);
+      c.obstacles.push({ kind: "circle", name: "Rubber duck", ...c.duck, radius: 0.16, material: "rubber" });
+      wall(1.65, -1.8, 1.65, -0.28, "rubber");
+      wall(0.95, -0.98, 1.3, -0.98, "metal");
+      wall(-1.65, -1.85, 1.65, -1.85);
+      c.route = [pt(-1.35, -1.5), pt(1.53, -1.5), pt(1.53, -0.65), c.cup];
     }
-    if (hole === 1) {
-      wall(pt(0.78, 1.02), pt(0.78, 2.17), "wood");
-      wall(pt(1.43, 1.83), pt(1.43, 2.48), "metal");
-      c.patches.push({ x: -0.65 * mirror, z: 2.23, width: 0.76, depth: 0.43, material: "sand" }, { x: 1.1 * mirror, z: 1.27, width: 0.55, depth: 0.85, material: "wood" });
-    }
-    if (hole === 2) {
-      wall(pt(0.76, 1.01), pt(0.76, 2.04), "wood");
-      wall(pt(1.43, 1.82), pt(0.94, 1.49), "rubber");
-      c.duck = pt(1.29, 1.69);
-      c.patches.push({ x: -1.17 * mirror, z: 2.15, width: 0.45, depth: 0.5, material: "sand" });
-    }
+    c.solids.push(...c.obstacles);
+    if (c.arch) for (const side of [-1, 1]) c.solids.push({ kind: "box", name: "Visitor arch post", x: c.arch.x + side * 0.19, z: c.arch.z, width: 0.035, depth: 0.035, yaw: 0, material: "metal" });
+    const route = [c.tee, ...c.route];
     let valid = true;
-    for (let x = -1.4; x <= 1.4; x += 0.2) for (let z = 0.86; z <= 2.43; z += 0.15) if (!floorClear(golfWorld(c, { x, z }), golfRadius, layout, design)) valid = false;
+    for (let i = 0; i < route.length; i++) {
+      const a = route[Math.max(0, i - 1)], b = route[i], steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.06));
+      for (let n = 0; n <= steps; n++) {
+        const p = { x: a.x + (b.x - a.x) * n / steps, z: a.z + (b.z - a.z) * n / steps };
+        if (!c.solids.every((s) => solidClear(s, p, golfRadius + 0.02))) valid = false;
+      }
+    }
     if (valid) return c;
   }
 }
@@ -987,31 +1183,50 @@ function circleTime(p, v, center, radius, maxTime) {
   const t = (-b - Math.sqrt(discriminant)) / a;
   return t >= 0 && t <= maxTime ? t : void 0;
 }
-function wallHit(p, v, a, b, maxTime) {
+function wallHit(p, v, a, b, maxTime, radius = golfRadius) {
   const edge = sub(b, a), size = length(edge), u = { x: edge.x / size, z: edge.z / size }, normal = { x: -u.z, z: u.x }, dist = dot(sub(p, a), normal), speed = dot(v, normal);
   let best;
   if (Math.abs(speed) > 1e-10) for (const side of [-1, 1]) {
-    const t = (side * golfRadius - dist) / speed;
+    const t = (side * radius - dist) / speed;
     if (t < 0 || t > maxTime || speed * side >= 0) continue;
     const q = { x: p.x + v.x * t, z: p.z + v.z * t }, along = dot(sub(q, a), u);
     if (along >= 0 && along <= size) best = { t, normal: { x: normal.x * side, z: normal.z * side } };
   }
   for (const point of [a, b]) {
-    const t = circleTime(p, v, point, golfRadius, maxTime);
+    const t = circleTime(p, v, point, radius, maxTime);
     if (t === void 0 || best && t >= best.t) continue;
     const n = sub({ x: p.x + v.x * t, z: p.z + v.z * t }, point), d = length(n) || 1;
     best = { t, normal: { x: n.x / d, z: n.z / d } };
   }
   return best;
 }
-function golfAimEnd(course, ball, angle2, power) {
-  const v = { x: Math.sin(angle2), z: Math.cos(angle2) };
-  let distance4 = 0.3 + power * 0.65;
-  for (const wall of course.walls) {
-    const hit = wallHit(ball, v, golfWorld(course, wall.a), golfWorld(course, wall.b), distance4);
-    if (hit) distance4 = Math.min(distance4, hit.t);
+function golfContact(course, p, v, maxTime) {
+  let best;
+  const accept = (hit, material) => {
+    if (hit && (!best || hit.t < best.t)) best = { ...hit, material };
+  };
+  for (const wall of course.walls) accept(wallHit(p, v, golfWorld(course, wall.a), golfWorld(course, wall.b), maxTime, golfRadius + (wall.thickness || 0.045) / 2), wall.material);
+  for (const solid of course.solids) {
+    if (solid.kind === "circle") {
+      const center = golfWorld(course, solid), t = circleTime(p, v, center, golfRadius + solid.radius, maxTime);
+      if (t !== void 0) {
+        const n = sub({ x: p.x + v.x * t, z: p.z + v.z * t }, center), size = length(n) || 1;
+        accept({ t, normal: { x: n.x / size, z: n.z / size } }, solid.material);
+      }
+    } else {
+      const corners = solidCorners(solid).map((q) => golfWorld(course, q));
+      for (let i = 0; i < 4; i++) accept(wallHit(p, v, corners[i], corners[(i + 1) % 4], maxTime), solid.material);
+    }
   }
-  return { x: ball.x + v.x * distance4, z: ball.z + v.z * distance4 };
+  return best;
+}
+function golfAimPath(course, ball, angle2, power) {
+  const v = { x: Math.sin(angle2), z: Math.cos(angle2) }, distance4 = 0.55 + power * 1.3, hit = golfContact(course, ball, v, distance4), end = { x: ball.x + v.x * (hit?.t ?? distance4), z: ball.z + v.z * (hit?.t ?? distance4) }, path = [{ x: ball.x, z: ball.z }, end];
+  if (hit) {
+    const d = dot(v, hit.normal), remaining = Math.min(0.55, distance4 - hit.t);
+    path.push({ x: end.x + (v.x - 2 * d * hit.normal.x) * remaining, z: end.z + (v.z - 2 * d * hit.normal.z) * remaining });
+  }
+  return path;
 }
 function golfMotions(before, after, oldRobot, newRobot) {
   const previous = new Map(before.map((a2) => [a2.key, a2]));
@@ -1025,7 +1240,7 @@ function golfMotions(before, after, oldRobot, newRobot) {
   return result;
 }
 function geometryIdentity(layout, design) {
-  return layoutToken(layout) + "|" + JSON.stringify(layout.placements.map((p) => [p.room, p.partition, (design?.[p.room].items || []).filter((i) => i.slot !== "object").map((i) => [i.id, i.x, i.z, footprint(i)])]));
+  return layoutToken(layout) + "|" + JSON.stringify(layout.placements.map((p) => [p.room, p.partition, (design?.[p.room].items || []).filter((i) => i.slot !== "object").map((i) => [i.id, i.x, i.z, i.rotation, footprint(i)])]));
 }
 var PuttingCoordinator = class {
   round;
@@ -1065,13 +1280,18 @@ var PuttingCoordinator = class {
       if (["active", "suspended"].includes(r.status)) {
         this.round.status = "suspended";
         this.round.notice = "Saved round. Resume putting when ready.";
-        if (!golfInside(course, r.ball) || !floorClear(r.ball, golfRadius, layout, design)) {
+        if (!golfInside(course, r.ball) || !golfClear(course, r.ball)) {
           this.resetHole(true);
           this.round.status = "suspended";
         }
       }
+      if (r.course.key !== course.key && r.ball.state !== "holed" && ["active", "suspended"].includes(r.status)) {
+        this.resetHole(true);
+        this.round.status = "suspended";
+      }
       this.round.ball.revision++;
       this.round.ball.motionMs = finite2(r.ball.motionMs) ? r.ball.motionMs : 0;
+      if (this.round.ball.state === "holed" && this.round.status === "suspended") this.round.transitionMs = finite2(r.transitionMs) ? Math.max(0, Math.min(1e3, r.transitionMs)) : 1e3;
     } catch {
       this.round = void 0;
     }
@@ -1122,6 +1342,7 @@ var PuttingCoordinator = class {
     r.assisted = false;
     r.lastShot = void 0;
     r.stamp = false;
+    r.transitionMs = void 0;
     if (changed) {
       r.practice = true;
       r.notice = "The floor plan changed. This hole restarts without penalty; earlier holes remain recorded.";
@@ -1147,7 +1368,8 @@ var PuttingCoordinator = class {
       this.touching.clear();
     }
     const candidate = makeGolfCourse(r.hole, layout, design);
-    if (!candidate || candidate.key !== r.course.key || !floorClear(r.ball, golfRadius, layout, design)) this.resetHole(true);
+    if (!candidate || candidate.key !== r.course.key || !golfClear(candidate, r.ball)) this.resetHole(true);
+    else r.course = candidate;
   }
   command(action, owner) {
     if (!owner) return false;
@@ -1186,11 +1408,11 @@ var PuttingCoordinator = class {
     if (r.owner !== owner || r.status !== "active") return false;
     switch (action.method) {
       case "putt": {
-        if (r.ball.state !== "resting" || action.revision !== r.ball.revision || ![action.angle, action.power].every(finite2) || action.power < 0.02 || action.power > 1) return false;
+        if (r.ball.state !== "resting" || action.revision !== r.ball.revision || ![action.angle, action.power].every(finite2) || action.power <= 0 || action.power > 1 || r.strokes >= 7) return false;
         r.lastShot = { point: { x: r.ball.x, z: r.ball.z }, strokes: r.strokes };
         r.safe = { ...r.lastShot.point };
         r.strokes++;
-        const speed = 0.2 + action.power * 3.5;
+        const speed = action.power * 3.7;
         Object.assign(r.ball, { vx: Math.sin(action.angle) * speed, vz: Math.cos(action.angle) * speed, state: "rolling", revision: r.ball.revision + 1, motionMs: 0, external: false });
         this.emit(action.power < 0.5 ? "putt-soft" : "putt-firm", "Stroke " + r.strokes + ". Proceedings are rolling.");
         return true;
@@ -1200,31 +1422,15 @@ var PuttingCoordinator = class {
         r.practice = true;
         r.results = r.results.filter((h) => h.hole !== r.hole);
         r.strokes = r.lastShot.strokes;
+        r.transitionMs = void 0;
         Object.assign(r.ball, r.lastShot.point, { vx: 0, vz: 0, state: "resting", revision: r.ball.revision + 1, motionMs: 0, external: false });
         r.safe = { ...r.lastShot.point };
         this.emit("ball-return", "Practice retry. The original stroke remains outside personal-best eligibility.");
         return true;
       case "pickup":
-        if (r.strokes < 8 || r.ball.state === "holed") return false;
-        this.finishHole(true);
-        return true;
+        return false;
       case "next":
-        if (r.ball.state !== "holed") return false;
-        if (r.hole === 2) {
-          r.status = "completed";
-          r.owner = void 0;
-          const key2 = r.results.map((h) => h.course).join("|") + "|" + (r.results.some((h) => h.assisted) ? "assisted" : "clean"), total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0);
-          if (!r.practice && !r.results.some((h) => h.pickedUp) && r.results.length === 3) {
-            this.bests[key2] = Math.min(this.bests[key2] ?? Infinity, total);
-            this.bests = Object.fromEntries(Object.entries(this.bests).slice(-60));
-          }
-          this.archive();
-          this.emit("golf-applause", "Round complete. " + total + " strokes; recommended bureaucracy: 9.");
-        } else {
-          r.hole++;
-          this.resetHole();
-        }
-        return true;
+        return false;
       case "abandon":
         r.status = "abandoned";
         r.owner = void 0;
@@ -1245,12 +1451,32 @@ var PuttingCoordinator = class {
       this.round.notice = "Round saved. Resume putting to continue.";
     }
   }
+  nextHole() {
+    const r = this.round;
+    r.transitionMs = void 0;
+    if (r.hole < 2) {
+      r.hole++;
+      this.resetHole();
+      return;
+    }
+    r.status = "completed";
+    r.owner = void 0;
+    const key2 = r.results.map((h) => h.course).join("|") + "|" + (r.results.some((h) => h.assisted) ? "assisted" : "clean"), total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0);
+    if (!r.practice && r.results.length === 3) {
+      this.bests[key2] = Math.min(this.bests[key2] ?? Infinity, total);
+      this.bests = Object.fromEntries(Object.entries(this.bests).slice(-60));
+    }
+    this.archive();
+    this.emit("golf-applause", "Round complete. " + total + " strokes.");
+  }
   finishHole(pickedUp = false) {
     const r = this.round;
+    if (r.results.some((h) => h.hole === r.hole)) return;
+    r.strokes = Math.min(7, r.strokes);
     Object.assign(r.ball, { vx: 0, vz: 0, state: "holed", revision: r.ball.revision + 1 });
-    r.results = r.results.filter((h) => h.hole !== r.hole);
+    r.transitionMs = 1e3;
     r.results.push({ hole: r.hole, strokes: r.strokes, par: r.course.par, assisted: r.assisted, pickedUp, course: r.course.key });
-    this.emit("cup-drop", pickedUp ? "Hole picked up. Recorded as " + r.strokes + "+." : r.assisted ? "Holed with office assistance! " + r.strokes + " strokes." : r.strokes === 1 ? "Certificate of Excessive Efficiency: hole in one!" : "Holed in " + r.strokes + ". Exit acknowledgement issued.");
+    this.emit(pickedUp ? "ball-return" : "cup-drop", pickedUp ? "7 \xB7 Consultation complete." : r.assisted ? "Holed with office assistance!" : r.strokes === 1 ? "Hole in one!" : "Holed in " + r.strokes + ".");
   }
   swallow() {
     const r = this.round;
@@ -1265,11 +1491,12 @@ var PuttingCoordinator = class {
   }
   drop(technical = false) {
     const r = this.round, b = r.ball;
-    if (!technical && !b.external) r.strokes++;
+    if (!technical && !b.external) r.strokes = Math.min(7, r.strokes + 1);
     Object.assign(b, r.safe, { vx: 0, vz: 0, state: "resting", revision: b.revision + 1, motionMs: 0 });
     this.emit("ball-return", technical ? "Technical reset. No penalty." : b.external ? "External interference. Free safe drop." : "Out of bounds. One penalty stroke.");
     b.external = false;
     this.touching.clear();
+    if (r.strokes >= 7) this.finishHole(true);
   }
   /** Call with matching before/after actor poses for this interval. No renderer acknowledgement. */
   advance(ms, motions = [], allow = true) {
@@ -1279,10 +1506,21 @@ var PuttingCoordinator = class {
       this.pendingMotions = [];
       return;
     }
-    const r = this.round, ball = r.ball;
-    if (["holed", "swallowed"].includes(ball.state)) return;
     const duration2 = Math.min(ms, 6e4), count = Math.max(1, Math.ceil(duration2 / stepMs));
-    for (let i = 0; i < count && this.active && !["holed", "swallowed"].includes(ball.state); i++) this.step(duration2 / count / 1e3, motions, i / count, (i + 1) / count, duration2 / 1e3);
+    for (let i = 0; i < count && this.active; i++) {
+      const r = this.round, dt = duration2 / count;
+      if (r.ball.state === "swallowed") break;
+      if (r.ball.state === "holed") {
+        r.transitionMs = (r.transitionMs ?? 1e3) - dt;
+        if (r.transitionMs <= 0) this.nextHole();
+        continue;
+      }
+      if (r.strokes >= 7 && r.ball.state === "resting") {
+        this.finishHole(true);
+        continue;
+      }
+      this.step(dt / 1e3, motions, i / count, (i + 1) / count, duration2 / 1e3);
+    }
   }
   step(dt, motions, fromFraction, toFraction, totalSeconds) {
     if (dt <= 0) return;
@@ -1297,10 +1535,8 @@ var PuttingCoordinator = class {
       let hit;
       const v = { x: b.vx, z: b.vz }, cup = golfWorld(c, c.cup), cupTime = length(v) <= 1.15 ? circleTime(b, v, cup, golfCupRadius, remaining) : void 0;
       if (cupTime !== void 0) hit = { t: cupTime, kind: "cup" };
-      for (const wall of c.walls) {
-        const h = wallHit(b, v, golfWorld(c, wall.a), golfWorld(c, wall.b), remaining);
-        if (h && (!hit || h.t < hit.t - 1e-8)) hit = { ...h, kind: "wall", material: wall.material };
-      }
+      const contact = golfContact(c, b, v, remaining);
+      if (contact && (!hit || contact.t < hit.t - 1e-8)) hit = { ...contact, kind: "wall" };
       for (const actor of motions) {
         const velocity = totalSeconds > 0 ? { x: (actor.to.x - actor.from.x) / totalSeconds, z: (actor.to.z - actor.from.z) / totalSeconds } : { x: 0, z: 0 }, center = lerp(actor.from, actor.to, fromFraction + (toFraction - fromFraction) * (spent / dt)), relative2 = sub(v, velocity), offset = sub(b, center);
         const intake = actor.ingest && Math.abs(offset.x * Math.cos(actor.yaw || 0) - offset.z * Math.sin(actor.yaw || 0)) < 0.18;
@@ -1357,8 +1593,12 @@ var PuttingCoordinator = class {
       const a = motions.find((m) => m.key === key2);
       if (!a || length(sub(b, lerp(a.from, a.to, toFraction))) > a.radius + golfRadius + 0.04) this.touching.delete(key2);
     }
-    if (!golfInside(c, b) || !floorClear(b, golfRadius, this.layout, this.design)) {
+    if (!golfInside(c, b)) {
       this.drop();
+      return;
+    }
+    if (!golfClear(c, b, golfRadius - 2e-3)) {
+      this.drop(true);
       return;
     }
     if (c.arch && !r.stamp && length(sub(b, golfWorld(c, c.arch))) < 0.23) {
@@ -1379,6 +1619,7 @@ var PuttingCoordinator = class {
         b.revision++;
         b.motionMs = 0;
         r.safe = { x: b.x, z: b.z };
+        if (r.strokes >= 7) this.finishHole(true);
       }
     }
   }
@@ -5100,8 +5341,8 @@ var CompanionDesk = class {
     const c = last ? this.entries.get(last.companionId) : void 0;
     this.status.textContent = c ? last.ordinal + " has welcomed " + c.name + ". " + c.rarity + " companion; latest " + rows.length + " encounters shown." : this.visible.size ? "No companion-bearing proclamation disclosed yet." : "Awaiting the first disclosed Fizz, Buzz or FizzBuzz.";
   }
-  discovery(a, c, mandate = this.mandate, strategy = this.policy.value) {
-    return { companion: c, assignment: a, mandate, strategy, catalogVersion: this.version, seedPolicy, discoveredAt: (/* @__PURE__ */ new Date()).toISOString() };
+  discovery(a, c, mandate = this.mandate, strategy2 = this.policy.value) {
+    return { companion: c, assignment: a, mandate, strategy: strategy2, catalogVersion: this.version, seedPolicy, discoveredAt: (/* @__PURE__ */ new Date()).toISOString() };
   }
   inspect(a, c, invoker) {
     this.following = false;
@@ -6380,6 +6621,48 @@ function installPuttingSounds() {
   });
 }
 
+// web/office-putting-input.ts
+function puttingTurnDegrees(ms) {
+  const t = Math.max(0, ms) / 1e3, slow = Math.min(t, 0.25), ramp = Math.max(0, Math.min(1, t - 0.25));
+  return 4 * slow + 4 * ramp + 35.5 * ramp * ramp + 75 * Math.max(0, t - 1.25);
+}
+function puttingPowerPercent(ms) {
+  return Math.round(Math.max(0, ms) % 2e3 / 20);
+}
+var PuttingHold = class {
+  active;
+  degrees = 0;
+  power = 0;
+  start(kind, at, revision, input) {
+    this.active = { kind, at, revision, input };
+    this.degrees = 0;
+    this.power = 0;
+  }
+  sample(now) {
+    const a = this.active;
+    if (!a) return 0;
+    if (a.kind === "putt") {
+      this.power = puttingPowerPercent(now - a.at);
+      return 0;
+    }
+    const total = puttingTurnDegrees(now - a.at), delta = total - this.degrees;
+    this.degrees = total;
+    return delta * (a.kind === "left" ? -1 : 1);
+  }
+  release(input) {
+    const a = this.active;
+    if (!a || a.input !== input) return;
+    const shot = a.kind === "putt" && this.power > 0 ? { revision: a.revision, power: this.power / 100 } : void 0;
+    this.cancel();
+    return shot;
+  }
+  cancel() {
+    this.active = void 0;
+    this.degrees = 0;
+    this.power = 0;
+  }
+};
+
 // web/playback-controls.ts
 var paths2 = {
   pause: "M9 5v14M15 5v14",
@@ -6447,91 +6730,118 @@ var PuttingDesk = class {
       this.render();
     });
     away.id = "putting-away";
-    const overview = this.button("\u2316 Course", () => this.ports.overview());
+    const overview = this.button("\u2316", () => this.ports.overview());
     overview.setAttribute("aria-label", "Show the whole golf hole");
-    const map = this.button("\u25A6 2D", () => {
+    const map = this.button("\u25A6", () => {
       this.mapMode = !this.mapMode;
       map.setAttribute("aria-pressed", String(this.mapMode));
       this.render();
     });
     map.setAttribute("aria-pressed", "false");
+    map.setAttribute("aria-label", "Toggle top-down course");
+    away.textContent = "\u2197";
+    away.setAttribute("aria-label", "Step away from putting");
     bar.append(this.title, overview, map, away);
     this.status.id = "putting-status";
     this.status.setAttribute("role", "status");
     this.status.className = "putting-status";
     const controls = node("div");
     controls.className = "putting-shot";
-    const left = this.button("\u21B6", () => this.turn(-5)), right = this.button("\u21B7", () => this.turn(5));
-    left.setAttribute("aria-label", "Aim five degrees left");
-    right.setAttribute("aria-label", "Aim five degrees right");
-    const label = node("label", "Power ");
-    label.htmlFor = "putting-power";
-    this.power.type = "range";
-    this.power.id = "putting-power";
-    this.power.min = "2";
-    this.power.max = "100";
-    this.power.step = "1";
-    this.power.value = "45";
-    this.power.addEventListener("input", () => {
-      this.strength = Number(this.power.value) / 100;
-      this.preview();
-    });
-    label.append(this.power, this.powerValue);
+    const aim = (kind) => {
+      const b = node("button");
+      b.type = "button";
+      b.id = "putting-aim-" + kind;
+      b.className = "putting-aim";
+      b.setAttribute("aria-label", "Hold to aim " + kind);
+      b.title = "Aim " + kind;
+      const svg2 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg2.setAttribute("viewBox", "0 0 32 32");
+      svg2.setAttribute("aria-hidden", "true");
+      svg2.innerHTML = '<circle cx="16" cy="24" r="3" fill="currentColor"/><path d="M26 22a10 10 0 0 0-18-6M8 8v8h8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+      if (kind === "right") svg2.style.transform = "scaleX(-1)";
+      b.append(svg2);
+      this.bindHold(b, kind);
+      this.turnButtons.push(b);
+      return b;
+    };
     this.shoot.id = "putting-putt";
     this.shoot.type = "button";
+    this.shoot.setAttribute("aria-label", "Hold to charge, release to putt");
+    this.shoot.title = "Hold mouse, touch, Space or Enter. Release to putt; Escape cancels.";
     this.shoot.setAttribute("aria-describedby", "putting-help");
-    this.shoot.addEventListener("click", () => this.putt());
-    this.shoot.addEventListener("keydown", (e) => {
-      if (e.code === "Space" || e.code === "Enter") {
-        e.preventDefault();
-        if (!e.repeat) this.putt();
-        return;
-      }
-      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Escape"].includes(e.key)) {
-        e.preventDefault();
-        if (e.key === "Escape") {
-          this.cancel();
-          return;
-        }
-        if (e.key === "ArrowLeft" || e.key === "ArrowRight") this.turn(e.key === "ArrowLeft" ? -2 : 2);
-        else {
-          this.strength = Math.max(0.02, Math.min(1, this.strength + (e.key === "ArrowUp" ? 0.02 : -0.02)));
-          this.preview();
-        }
-      }
-    });
-    this.next.id = "putting-next";
-    this.next.type = "button";
-    this.next.addEventListener("click", () => this.action("next"));
-    controls.append(left, right, label, this.shoot, this.next);
-    const help = node("p", "Pull back from the ball and release. Empty space rotates; pinch zooms. On Putt: arrows aim / set power, Enter hits.");
+    this.powerValue.className = "putting-power-value";
+    this.powerValue.setAttribute("aria-hidden", "true");
+    this.shoot.append(this.shootLabel, this.powerValue);
+    this.bindHold(this.shoot, "putt");
+    controls.append(aim("left"), this.shoot, aim("right"));
+    const help = node("p", "Aim. Hold Putt. Release.");
     help.id = "putting-help";
     help.className = "putting-help";
     try {
       help.hidden = localStorage.getItem("slopbuzz:putting-help") === "dismissed";
     } catch {
     }
-    const hints = this.button("?", () => {
+    const summary = node("summary", "\u2022\u2022\u2022");
+    summary.setAttribute("aria-label", "Putting options");
+    summary.title = "Putting options";
+    this.details.className = "putting-menu";
+    const options = node("div");
+    options.className = "putting-options";
+    options.append(this.button("Help", () => {
       help.hidden = !help.hidden;
       try {
         localStorage.setItem("slopbuzz:putting-help", help.hidden ? "dismissed" : "open");
       } catch {
       }
-    });
-    hints.setAttribute("aria-label", "Show or hide putting instructions");
-    bar.append(hints);
-    const details = node("details"), summary = node("summary", "Scorecard & options"), options = node("div");
-    options.className = "putting-options";
-    const past = node("details");
-    past.append(node("summary", "Recent rounds"), this.history);
-    details.append(summary, this.score, this.best, options, past);
-    this.score.setAttribute("aria-label", "Golf scorecard");
-    options.append(this.button("Retry shot \xB7 practice", () => this.action("retry")), this.button("Pick up after 8", () => this.action("pickup")), this.button("Certificate", () => this.certificate()), this.button("Abandon round", () => {
+    }), this.button("Retry shot \xB7 practice", () => this.action("retry")), this.button("Abandon round", () => {
       this.action("abandon");
       this.open = false;
       this.render();
-    }), this.button("New round", () => this.restart()));
+    }));
     for (let hole = 0; hole < 3; hole++) options.append(this.button("Practice " + (hole + 1), () => this.restart(hole)));
+    const past = node("details");
+    past.append(node("summary", "Recent rounds"), this.history);
+    const menu = node("div");
+    menu.className = "putting-menu-panel";
+    menu.append(options, past);
+    this.details.append(summary, menu);
+    bar.append(this.details);
+    this.result.id = "putting-scorecard";
+    this.result.className = "putting-result";
+    this.result.hidden = true;
+    this.result.setAttribute("aria-label", "Final golf scorecard");
+    this.result.setAttribute("role", "region");
+    this.result.tabIndex = -1;
+    this.score.setAttribute("aria-label", "Golf scorecard");
+    const resultActions = node("div");
+    resultActions.className = "putting-result-actions";
+    const replay = this.button("Play again", () => this.restart());
+    replay.id = "putting-replay";
+    const close = this.button("Close", () => {
+      this.open = false;
+      this.render();
+    });
+    close.id = "putting-scorecard-close";
+    resultActions.append(replay, close, this.button("Certificate", () => this.certificate()));
+    this.result.append(this.resultTitle, this.score, this.best, resultActions);
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || !this.eligible() || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === "Escape") {
+        this.cancel();
+        return;
+      }
+      const key2 = e.code, kind = key2 === "ArrowLeft" || key2 === "KeyA" ? "left" : key2 === "ArrowRight" || key2 === "KeyD" ? "right" : (key2 === "Space" || key2 === "Enter") && (e.target === this.shoot || e.target === this.map || e.target === document.getElementById("office-canvas")) ? "putt" : void 0;
+      if (kind) {
+        e.preventDefault();
+        if (!e.repeat) this.beginHold(kind, "key:" + key2);
+      }
+    });
+    document.addEventListener("keyup", (e) => {
+      if (this.hold.active?.input === "key:" + e.code) {
+        e.preventDefault();
+        this.releaseHold("key:" + e.code);
+      }
+    });
     this.map.width = 840;
     this.map.height = 490;
     this.map.className = "putting-map";
@@ -6540,7 +6850,7 @@ var PuttingDesk = class {
     this.toast.className = "putting-toast";
     this.toast.setAttribute("role", "status");
     this.toast.hidden = true;
-    this.hud.append(bar, this.status, controls, help, details);
+    this.hud.append(bar, this.status, controls, help, this.result);
     const stage = document.getElementById("office-stage");
     stage.append(this.map, this.hud, this.toast);
     this.map.hidden = true;
@@ -6613,10 +6923,16 @@ var PuttingDesk = class {
   hud = node("section");
   title = node("strong");
   status = node("p");
-  power = node("input");
-  powerValue = node("output");
-  shoot = node("button", "Putt");
-  next = node("button", "Next hole");
+  powerValue = node("span");
+  shoot = node("button");
+  shootLabel = node("span", "Hold to putt");
+  result = node("section");
+  resultTitle = node("strong");
+  hold = new PuttingHold();
+  holdFrame = 0;
+  turnButtons = [];
+  cardKey = "";
+  details = node("details");
   map = node("canvas");
   mapMode = false;
   score = node("table");
@@ -6682,6 +6998,8 @@ var PuttingDesk = class {
     }
   }
   restart(practiceHole) {
+    this.cancel();
+    this.details.open = false;
     const r = officePutting.snapshot?.round;
     if (r && ["active", "suspended"].includes(r.status)) this.action("abandon");
     officePutting.command({ method: "start", practiceHole });
@@ -6691,10 +7009,72 @@ var PuttingDesk = class {
     this.preview();
   }
   preview() {
-    this.power.value = String(Math.round(this.strength * 100));
-    this.powerValue.textContent = Math.round(this.strength * 100) + "%";
+    const charging = this.hold.active?.kind === "putt";
+    this.powerValue.textContent = charging ? this.hold.power + "%" : "";
+    this.shootLabel.textContent = charging ? "Release" : "Hold to putt";
+    this.shoot.style.setProperty("--putt-power", charging ? this.hold.power + "%" : "0%");
+    this.shoot.dataset.charging = String(charging);
+    this.hud.dataset.power = String(Math.round(this.strength * 100));
+    this.hud.dataset.aim = String(this.angle);
     this.ports.aim(this.eligible() ? { angle: this.angle, power: this.strength } : void 0);
     this.renderMap();
+  }
+  bindHold(button2, kind) {
+    button2.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      button2.focus({ preventScroll: true });
+      if (this.beginHold(kind, "pointer:" + e.pointerId)) button2.setPointerCapture(e.pointerId);
+    });
+    button2.addEventListener("pointerup", (e) => {
+      e.preventDefault();
+      this.releaseHold("pointer:" + e.pointerId);
+    });
+    for (const name of ["pointercancel", "lostpointercapture"]) button2.addEventListener(name, () => {
+      if (this.hold.active) this.cancel();
+    });
+    button2.addEventListener("keydown", (e) => {
+      if ((e.code === "Space" || e.code === "Enter") && kind !== "putt") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) this.beginHold(kind, "key:" + e.code);
+      }
+    });
+  }
+  beginHold(kind, input) {
+    const r = officePutting.snapshot?.round;
+    if (!this.eligible() || !r || r.ball.state !== "resting" || r.strokes >= 7) return false;
+    this.cancel();
+    this.hold.start(kind, performance.now(), r.ball.revision, input);
+    if (kind === "putt") this.strength = 0;
+    const frame = () => {
+      this.holdFrame = 0;
+      const live = officePutting.snapshot?.round;
+      if (!this.hold.active || !this.eligible() || live?.ball.revision !== this.hold.active.revision || live.ball.state !== "resting") {
+        this.cancel();
+        return;
+      }
+      const delta = this.hold.sample(performance.now());
+      this.angle += delta * radians;
+      if (this.hold.active.kind === "putt") this.strength = this.hold.power / 100;
+      for (const b of this.turnButtons) b.dataset.held = String(b.id.endsWith(this.hold.active.kind));
+      this.preview();
+      this.holdFrame = requestAnimationFrame(frame);
+    };
+    frame();
+    return true;
+  }
+  releaseHold(input) {
+    if (this.hold.active?.input !== input) return;
+    const shot = this.hold.release(input);
+    cancelAnimationFrame(this.holdFrame);
+    this.holdFrame = 0;
+    for (const b of this.turnButtons) b.dataset.held = "false";
+    if (shot) {
+      this.strength = shot.power;
+      this.putt(shot.revision);
+    }
+    this.preview();
   }
   putt(revision = officePutting.snapshot?.round?.ball.revision) {
     const r = officePutting.snapshot?.round;
@@ -6706,8 +7086,8 @@ var PuttingDesk = class {
     const r = officePutting.snapshot?.round;
     if (!r) return;
     if (canvas !== this.map) return this.ports.point(e.clientX, e.clientY);
-    const box = canvas.getBoundingClientRect(), scale = Math.min(box.width / canvas.width, box.height / canvas.height), left = box.left + (box.width - canvas.width * scale) / 2, top = box.top + (box.height - canvas.height * scale) / 2, x = (e.clientX - left) / scale, z = (e.clientY - top) / scale;
-    return golfWorld(r.course, { x: (x - 420) / 230, z: (490 - z) / 230 + 0.6 });
+    const box = canvas.getBoundingClientRect(), scale = Math.min(box.width / canvas.width, box.height / canvas.height), left = box.left + (box.width - canvas.width * scale) / 2, top = box.top + (box.height - canvas.height * scale) / 2, x = (e.clientX - left) / scale, z = (e.clientY - top) / scale, b = r.course.bounds, unit = Math.min(800 / (b.maxX - b.minX), 450 / (b.maxZ - b.minZ));
+    return golfWorld(r.course, { x: (x - 420) / unit, z: (245 - z) / unit });
   }
   down(e, canvas) {
     if (!this.eligible() || e.pointerType === "mouse" && e.button !== 0) return;
@@ -6773,6 +7153,10 @@ var PuttingDesk = class {
     }
   }
   cancel() {
+    this.hold.cancel();
+    cancelAnimationFrame(this.holdFrame);
+    this.holdFrame = 0;
+    for (const b of this.turnButtons) b.dataset.held = "false";
     const held = !!this.armed || this.gesture;
     this.armed = void 0;
     this.pointers.clear();
@@ -6803,7 +7187,7 @@ var PuttingDesk = class {
     }
     const terminal = !!r && ["completed", "lost", "abandoned"].includes(r.status);
     this.hud.hidden = !this.open || !own && !terminal;
-    this.map.hidden = this.hud.hidden || terminal || !(this.mapMode || document.getElementById("office-canvas")?.dataset.renderer === "directory");
+    this.map.hidden = this.hud.hidden || !(this.mapMode || document.getElementById("office-canvas")?.dataset.renderer === "directory");
     if (!r) return;
     if (!own) this.cancel();
     const identity = r.id + ":" + r.hole + ":" + r.course.key;
@@ -6816,32 +7200,48 @@ var PuttingDesk = class {
     }
     if (this.revision !== r.ball.revision) {
       this.revision = r.ball.revision;
-      if (this.armed) this.cancel();
+      if (this.armed || this.hold.active) this.cancel();
     }
-    this.title.textContent = (r.status === "lost" ? "Round ended" : r.status === "completed" ? "Round complete" : `Hole ${r.hole + 1}/3 \xB7 Par ${r.course.par} \xB7 ${r.strokes} strokes`) + (r.assisted ? " \xB7 Office-assisted" : "") + (r.practice ? " \xB7 Practice" : "");
+    this.title.textContent = terminal ? r.status === "completed" ? "Round complete" : "Round ended" : `${r.hole + 1}/3 \xB7 Par ${r.course.par} \xB7 ${r.strokes}/7`;
+    this.title.title = r.course.name + (r.practice ? " \xB7 Practice" : "") + (r.assisted ? " \xB7 Office-assisted" : "");
     if (this.event !== s.serial || this.status.dataset.round !== identity + "|" + r.notice + "|" + s.persistent) {
       this.event = s.serial;
       this.status.dataset.round = identity + "|" + r.notice + "|" + s.persistent;
-      this.status.textContent = r.course.name + " \xB7 " + r.course.variant + " \u2014 " + r.notice + (!s.persistent ? " \xB7 Unsaved" : "");
+      this.status.textContent = r.ball.state === "holed" ? r.notice : !s.persistent ? "Progress could not be saved" : "";
     }
     this.shoot.disabled = !this.eligible() || r.ball.state !== "resting";
-    this.next.hidden = r.ball.state !== "holed" || terminal;
-    this.next.textContent = r.hole === 2 ? "Finish round" : "Next hole";
-    this.next.disabled = !this.eligible();
-    const head = node("tr");
-    for (const text2 of ["Hole", "Par", "Strokes", "Result"]) head.append(node("th", text2));
-    const rows = [0, 1, 2].map((h) => {
-      const result = r.results.find((v) => v.hole === h), row = node("tr");
-      row.append(node("th", String(h + 1)), node("td", String(h + 2)), node("td", result ? String(result.strokes) + (result.pickedUp ? "+" : "") : h === r.hole ? String(r.strokes) : "\u2014"), node("td", result ? result.pickedUp ? "Picked up" : result.assisted ? "Office-assisted" : "Holed" : terminal ? "Unfinished" : h === r.hole ? "In play" : "Awaiting tee"));
-      return row;
-    });
-    this.score.replaceChildren(head, ...rows);
-    const courseKeys = [0, 1, 2].map((h) => r.results.find((v) => v.hole === h)?.course || this.courseKeys[h]), compatible = Object.entries(s.bests).filter(([key2]) => key2.split("|").slice(0, 3).every((key3, i) => key3 === courseKeys[i])), describe2 = (kind) => {
-      const values = compatible.filter(([key2]) => key2.endsWith("|" + kind)).map(([, n]) => n);
-      return values.length ? String(Math.min(...values)) : "\u2014";
-    };
-    this.best.textContent = "Recorded total: " + (r.results.reduce((sum2, h) => sum2 + h.strokes, 0) + (r.results.some((h) => h.hole === r.hole) ? 0 : r.strokes)) + " \xB7 Personal best for this course: clean " + describe2("clean") + " / assisted " + describe2("assisted");
-    this.history.replaceChildren(...s.history.slice().reverse().map((h) => node("li", h.status + " \xB7 " + h.results.length + "/3 holes \xB7 " + (h.results.reduce((n, v) => n + v.strokes, 0) + (h.unfinished?.strokes || 0)) + " recorded strokes" + (h.practice ? " \xB7 practice" : "") + " \xB7 " + new Date(h.at).toLocaleDateString())));
+    for (const b of this.turnButtons) b.disabled = this.shoot.disabled;
+    const newCard = this.result.hidden && terminal;
+    this.result.hidden = !terminal;
+    if (newCard && this.open && document.body.dataset.desk === "facilities" && !officeCustodial.driving) requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (this.open && !this.hud.hidden) {
+        this.result.focus({ preventScroll: true });
+        this.result.scrollIntoView({ block: "nearest", behavior: "instant" });
+      }
+    }));
+    this.hud.dataset.terminal = String(terminal);
+    this.hud.dataset.hole = String(r.hole);
+    this.hud.dataset.strokes = String(r.strokes);
+    this.resultTitle.textContent = r.status === "completed" ? "Round complete" : r.notice;
+    const key2 = JSON.stringify([r.results, r.status, r.strokes, s.history, s.bests]);
+    if (key2 !== this.cardKey) {
+      this.cardKey = key2;
+      const head = node("tr");
+      for (const text2 of ["Hole", "Par", "Strokes", "Result"]) head.append(node("th", text2));
+      const rows = [0, 1, 2].map((h) => {
+        const result = r.results.find((v) => v.hole === h), row = node("tr");
+        row.append(node("th", String(h + 1)), node("td", String(h + 2)), node("td", result ? String(result.strokes) + (result.pickedUp ? " \xB7 cap" : "") : h === r.hole ? String(r.strokes) : "\u2014"), node("td", result ? result.pickedUp ? "Stroke limit" : result.assisted ? "Office-assisted" : "Holed" : terminal ? "Unfinished" : h === r.hole ? "In play" : "Awaiting tee"));
+        return row;
+      });
+      this.score.replaceChildren(head, ...rows);
+      const courseKeys = [0, 1, 2].map((h) => r.results.find((v) => v.hole === h)?.course || this.courseKeys[h]), compatible = Object.entries(s.bests).filter(([key3]) => key3.split("|").slice(0, 3).every((key4, i) => key4 === courseKeys[i])), describe2 = (kind) => {
+        const values = compatible.filter(([key3]) => key3.endsWith("|" + kind)).map(([, n]) => n);
+        return values.length ? String(Math.min(...values)) : "\u2014";
+      };
+      const total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0) + (r.results.some((h) => h.hole === r.hole) ? 0 : r.strokes), relative = total - r.results.reduce((sum2, h) => sum2 + h.par, 0);
+      this.best.textContent = "Total: " + total + (r.status === "completed" ? " \xB7 " + (relative === 0 ? "Even par" : relative > 0 ? "+" + relative + " over par" : relative + " under par") : "") + " \xB7 Best: " + describe2("clean") + " / assisted " + describe2("assisted");
+      this.history.replaceChildren(...s.history.slice().reverse().map((h) => node("li", h.status + " \xB7 " + h.results.length + "/3 holes \xB7 " + (h.results.reduce((n, v) => n + v.strokes, 0) + (h.unfinished?.strokes || 0)) + " recorded strokes" + (h.practice ? " \xB7 practice" : "") + " \xB7 " + new Date(h.at).toLocaleDateString())));
+    }
     this.hud.dataset.state = r.status;
     this.hud.dataset.ball = r.ball.state;
     this.hud.dataset.round = r.id;
@@ -6853,14 +7253,35 @@ var PuttingDesk = class {
     if (!r) return;
     const ctx = this.map.getContext("2d");
     if (!ctx) return;
-    const c = r.course, px = (x) => 420 + x * 230, pz = (z) => 490 - (z - 0.6) * 230, b = c.bounds;
+    const c = r.course, b = c.bounds, unit = Math.min(800 / (b.maxX - b.minX), 450 / (b.maxZ - b.minZ)), px = (x) => 420 + x * unit, pz = (z) => 245 - z * unit;
     ctx.fillStyle = "#efdfbf";
     ctx.fillRect(0, 0, 840, 490);
+    ctx.strokeStyle = "#cb694c";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 5]);
+    ctx.strokeRect(px(b.minX), pz(b.maxZ), (b.maxX - b.minX) * unit, (b.maxZ - b.minZ) * unit);
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#714631";
+    ctx.font = "14px sans-serif";
+    ctx.fillText("RETURN LINE", px(b.minX) + 8, pz(b.minZ) - 6);
     ctx.fillStyle = "#2b8055";
-    ctx.fillRect(px(b.minX), pz(b.maxZ), (b.maxX - b.minX) * 230, (b.maxZ - b.minZ) * 230);
+    for (const polygon of c.greens) {
+      ctx.beginPath();
+      polygon.forEach((p, i) => i ? ctx.lineTo(px(p.x), pz(p.z)) : ctx.moveTo(px(p.x), pz(p.z)));
+      ctx.closePath();
+      ctx.fill();
+    }
+    for (const solid of c.solids) {
+      ctx.fillStyle = solid.material === "metal" ? "#879e9f" : solid.material === "rubber" ? "#e9b93e" : "#876748";
+      ctx.beginPath();
+      if (solid.kind === "circle") ctx.arc(px(solid.x), pz(solid.z), solid.radius * unit, 0, Math.PI * 2);
+      else solidCorners(solid).forEach((p, i) => i ? ctx.lineTo(px(p.x), pz(p.z)) : ctx.moveTo(px(p.x), pz(p.z)));
+      ctx.closePath();
+      ctx.fill();
+    }
     for (const p of c.patches) {
       ctx.fillStyle = p.material === "sand" ? "#dfc58c" : "#ae7045";
-      ctx.fillRect(px(p.x - p.width / 2), pz(p.z + p.depth / 2), p.width * 230, p.depth * 230);
+      ctx.fillRect(px(p.x - p.width / 2), pz(p.z + p.depth / 2), p.width * unit, p.depth * unit);
       if (p.material === "sand") {
         ctx.fillStyle = "#352d1d";
         ctx.font = "bold 13px sans-serif";
@@ -6877,21 +7298,21 @@ var PuttingDesk = class {
     }
     ctx.fillStyle = "#112a22";
     ctx.beginPath();
-    ctx.arc(px(c.cup.x), pz(c.cup.z), 30, 0, Math.PI * 2);
+    ctx.arc(px(c.cup.x), pz(c.cup.z), 0.13 * unit, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = "#ff7659";
     ctx.font = "bold 24px sans-serif";
     ctx.fillText("\u2691", px(c.cup.x) + 6, pz(c.cup.z) - 10);
     if (c.arch) {
       ctx.strokeStyle = "#ff7659";
-      ctx.lineWidth = 5;
-      ctx.strokeRect(px(c.arch.x) - 5, pz(c.arch.z + 0.19), 10, 0.38 * 230);
+      ctx.lineWidth = 4;
+      ctx.strokeRect(px(c.arch.x - 0.19), pz(c.arch.z) - 3, 0.38 * unit, 6);
     }
     for (const actor of incidentGroundActors(officeEstate.current, officeHeist.snapshot, officeRace.snapshot)) {
       const p = golfLocal(c, actor);
       ctx.fillStyle = actor.kind === "chair" ? "#b64f7b" : "#425b94";
       ctx.beginPath();
-      ctx.arc(px(p.x), pz(p.z), actor.radius * 230, 0, Math.PI * 2);
+      ctx.arc(px(p.x), pz(p.z), actor.radius * unit, 0, Math.PI * 2);
       ctx.fill();
     }
     const robot = officeCustodial.snapshot?.drive;
@@ -6900,7 +7321,7 @@ var PuttingDesk = class {
       ctx.fillStyle = "#b5b8ac";
       ctx.strokeStyle = "#263c31";
       ctx.beginPath();
-      ctx.arc(px(p.x), pz(p.z), 0.28 * 230, 0, Math.PI * 2);
+      ctx.arc(px(p.x), pz(p.z), 0.28 * unit, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
@@ -6910,16 +7331,15 @@ var PuttingDesk = class {
       ctx.strokeStyle = "#152c24";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(px(ball.x), pz(ball.z), 17, 0, Math.PI * 2);
+      ctx.arc(px(ball.x), pz(ball.z), 0.075 * unit, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       if (r.ball.state === "resting") {
-        const end = golfLocal(c, golfAimEnd(c, r.ball, this.angle, this.strength));
+        const path = golfAimPath(c, r.ball, this.angle, this.strength).map((p) => golfLocal(c, p));
         ctx.strokeStyle = "#ffdf8a";
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(px(ball.x), pz(ball.z));
-        ctx.lineTo(px(end.x), pz(end.z));
+        path.forEach((p, i) => i ? ctx.lineTo(px(p.x), pz(p.z)) : ctx.moveTo(px(p.x), pz(p.z)));
         ctx.stroke();
       }
     }
@@ -6927,7 +7347,7 @@ var PuttingDesk = class {
   certificate() {
     const r = officePutting.snapshot?.round;
     if (!r) return;
-    const total = r.results.reduce((n, h) => n + h.strokes, 0), verdict = r.status === "lost" ? "Hole in None" : r.status !== "completed" ? "Partial scorecard" : r.results.some((h) => h.strokes === 1 && !h.assisted) ? "Certificate of Excessive Efficiency" : total <= 9 ? "Procedural Compliance" : "Comprehensive Stakeholder Consultation", lines2 = ["BUREAU OF MANDATORY PUTTING", verdict, "", ...r.results.map((h) => `Hole ${h.hole + 1}: ${h.strokes}${h.pickedUp ? "+" : ""} strokes / par ${h.par}${h.assisted ? " \u2014 Office-assisted" : ""}`), "Unfinished-hole strokes: " + (r.results.some((h) => h.hole === r.hole) ? 0 : r.strokes), "Status: " + r.status, r.practice ? "Practice round" : "Official recreation", r.startedAt];
+    const total = r.results.reduce((n, h) => n + h.strokes, 0), verdict = r.status === "lost" ? "Hole in None" : r.status !== "completed" ? "Partial scorecard" : r.results.some((h) => h.strokes === 1 && !h.assisted) ? "Certificate of Excessive Efficiency" : total <= 9 ? "Procedural Compliance" : "Comprehensive Stakeholder Consultation", lines2 = ["BUREAU OF MANDATORY PUTTING", verdict, "", ...r.results.map((h) => `Hole ${h.hole + 1}: ${h.strokes}${h.pickedUp ? " (cap)" : ""} strokes / par ${h.par}${h.assisted ? " \u2014 Office-assisted" : ""}`), "Unfinished-hole strokes: " + (r.results.some((h) => h.hole === r.hole) ? 0 : r.strokes), "Status: " + r.status, r.practice ? "Practice round" : "Official recreation", r.startedAt];
     const url = URL.createObjectURL(new Blob([lines2.join("\n")], { type: "text/plain" })), a = document.createElement("a");
     a.href = url;
     a.download = "mandatory-putting-certificate.txt";
@@ -10935,7 +11355,7 @@ function prepareSharedEncounter(input) {
     authority.dispatchEvent(new Event("change"));
   }
   if (!query.has("ordinal") && !query.has("companion")) return;
-  const ordinal = query.get("ordinal"), strategy = query.get("authority"), catalogVersion = query.get("catalog"), expected = query.get("companion");
+  const ordinal = query.get("ordinal"), strategy2 = query.get("authority"), catalogVersion = query.get("catalog"), expected = query.get("companion");
   const panel = node("section");
   panel.className = "shared-encounter";
   panel.setAttribute("aria-labelledby", "shared-encounter-title");
@@ -10945,7 +11365,7 @@ function prepareSharedEncounter(input) {
   status.setAttribute("role", "status");
   panel.append(title2, status);
   document.querySelector("#authorize-companion-help, #companion-help").after(panel);
-  if (!ordinal || !/^[1-9][0-9]*$/.test(ordinal) || BigInt(ordinal) > BigInt(mandate) || !strategy || !catalogVersion || !expected || query.get("seedPolicy") !== seedPolicy) {
+  if (!ordinal || !/^[1-9][0-9]*$/.test(ordinal) || BigInt(ordinal) > BigInt(mandate) || !strategy2 || !catalogVersion || !expected || query.get("seedPolicy") !== seedPolicy) {
     status.textContent = "The mandate was prefilled. This referral has incomplete or unsupported encounter evidence; select an authority and run to explore.";
     return;
   }
@@ -10961,11 +11381,11 @@ function prepareSharedEncounter(input) {
     try {
       const catalog = await companionCatalog();
       if (catalog.version !== catalogVersion) throw new Error("This referral uses a different catalog version.");
-      const response = await request("/companions/window?start=" + ordinal + "&count=1&strategy=" + encodeURIComponent(strategy) + "&seed=" + mandate);
+      const response = await request("/companions/window?start=" + ordinal + "&count=1&strategy=" + encodeURIComponent(strategy2) + "&seed=" + mandate);
       if (!response.ok) throw new Error("The referred authority could not approve this appointment.");
       const data = await response.json(), a = data.assignments?.[0], c = catalog.entries.find((c2) => c2.id === expected);
-      if (data.schema !== "slopbuzz-companion-window/v2" || data.seedPolicy !== seedPolicy || data.mandateSeed !== mandate || data.catalogVersion !== catalogVersion || data.strategy !== strategy || data.start !== ordinal || data.count !== 1 || data.assignments?.length !== 1 || a?.ordinal !== ordinal || a.companionId !== expected || !c) throw new Error("This referral does not reproduce the claimed appointment.");
-      const discovery = { companion: c, assignment: a, mandate, strategy, catalogVersion, seedPolicy, discoveredAt: (/* @__PURE__ */ new Date()).toISOString() };
+      if (data.schema !== "slopbuzz-companion-window/v2" || data.seedPolicy !== seedPolicy || data.mandateSeed !== mandate || data.catalogVersion !== catalogVersion || data.strategy !== strategy2 || data.start !== ordinal || data.count !== 1 || data.assignments?.length !== 1 || a?.ordinal !== ordinal || a.companionId !== expected || !c) throw new Error("This referral does not reproduce the claimed appointment.");
+      const discovery = { companion: c, assignment: a, mandate, strategy: strategy2, catalogVersion, seedPolicy, discoveredAt: (/* @__PURE__ */ new Date()).toISOString() };
       if (!validDiscovery(discovery)) throw new Error("The referral supplied invalid evidence.");
       status.textContent = "Appointment verified. This inspection did not print numbers or add a discovery to your register.";
       companionDialog().open(discovery, button2);
