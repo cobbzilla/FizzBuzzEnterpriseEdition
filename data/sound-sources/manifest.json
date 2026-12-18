@@ -469,6 +469,86 @@
       },
       "sha256": "d3f4b336dc4b561df21099f8360ca642f94d1062ff106ee8b59469f0a95b9991",
       "bytes": 768044
+    },
+    {
+      "id": "golf-cup",
+      "title": "golf_putting.wav",
+      "author": "inbeeld",
+      "url": "https://freesound.org/people/inbeeld/sounds/21878/",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://cdn.freesound.org/previews/21/21878_119168-hq.mp3",
+      "downloadFormat": "Public high-quality MP3 preview",
+      "downloadSha256": "494e15088d8beae9fc13111144e5dfaa6e4c9a69012894980706c58952876a58",
+      "retrieved": "2026-12-18",
+      "file": "golf-cup.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 2.0000833333333334,
+        "gain": 17.13713328649547
+      },
+      "sha256": "ce51adbc100cfef70e6fb6ecf4fe832371ad25e320ce916b029d84c76dc5eed3",
+      "bytes": 192052
+    },
+    {
+      "id": "golf-hit",
+      "title": "golf club hit series.wav",
+      "author": "Mikes-MultiMedia",
+      "url": "https://freesound.org/people/Mikes-MultiMedia/sounds/402994/",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://cdn.freesound.org/previews/402/402994_5632532-hq.mp3",
+      "downloadFormat": "Public high-quality MP3 preview",
+      "downloadSha256": "3081a284772a46d828444ac2aaaafffd0b9557d3e21d0f4d025731eb0bbccb0d",
+      "retrieved": "2026-12-18",
+      "file": "golf-hit.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 9.832104166666667,
+        "gain": 0.5738035233039057
+      },
+      "sha256": "4b7b6a88f8e24640837ee3fa3fe1e0ed0836ab982b0f4c6c2ca730dc9fceb8fe",
+      "bytes": 943926
+    },
+    {
+      "id": "golf-clap",
+      "title": "Light, slow uncomfortable clapping",
+      "author": "TurboFool",
+      "url": "https://freesound.org/people/TurboFool/sounds/561020/",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://cdn.freesound.org/previews/561/561020_9160390-hq.mp3",
+      "downloadFormat": "Public high-quality MP3 preview",
+      "downloadSha256": "110b59ef0d9143556330f222e5e474bbba4f18ad3835cb499f6d8a9fbc7eca42",
+      "retrieved": "2026-12-18",
+      "file": "golf-clap.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 6.152916666666667,
+        "gain": 1.219086483488147
+      },
+      "sha256": "39be2fcdfa13075b77eb6f730a347727d5034659eaae2098ade31533f46a47ef",
+      "bytes": 590724
+    },
+    {
+      "id": "golf-roll",
+      "title": "Marble (single) rolling on wooden floor.wav",
+      "author": "LiezelDippenaar",
+      "url": "https://freesound.org/people/LiezelDippenaar/sounds/707545/",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://cdn.freesound.org/previews/707/707545_14747739-hq.mp3",
+      "downloadFormat": "Public high-quality MP3 preview",
+      "downloadSha256": "a748e54534a3cefea4239d3699e9ee347b2f356779ff97384a6e91a2507cdb96",
+      "retrieved": "2026-12-18",
+      "file": "golf-roll.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 10.094916666666666,
+        "gain": 1.8723341142065024
+      },
+      "sha256": "6ae9679de0c82bbf434dadb1e8b259b29ea58d731ad475fd72e86fe29fbb78f0",
+      "bytes": 969156
     }
   ]
 }

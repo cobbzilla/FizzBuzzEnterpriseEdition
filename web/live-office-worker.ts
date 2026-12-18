@@ -46,19 +46,20 @@ self.onconnect=event=>{
      const storage=await LiveOfficeStorage.open('slopbuzz:live-office:'+message.scope,message.legacy);
      const scoreStorage={getItem:(key:string)=>storage.getItem(key),setItem:(key:string,value:string)=>{storage.setItem(key,value);if(!storage.persistent)throw Error('Persistent score storage is unavailable.');}};
      const scoring=new EnterpriseScoringService(scoreStorage);scoring.checkpoint();
-     let layout=foundingEstate,design:OfficeDesign|undefined,policy:unknown;
-     try{const saved=JSON.parse(storage.getItem('session')||'null');if(saved){layout=parseLayoutToken(layoutToken(saved.layout));if(saved.design)design=readDesign(saved.design);if(saved.run===scoring.snapshot().current?.id)policy=saved.policy;}}catch{}
+     let layout=foundingEstate,design:OfficeDesign|undefined,policy:unknown,puttingSaved:unknown;try{puttingSaved=JSON.parse(storage.getItem('slopbuzz:putting:v1')||'null');}catch{}
+     try{const saved=JSON.parse(storage.getItem('session')||'null');if(saved){layout=parseLayoutToken(layoutToken(saved.layout));if(saved.design)design=readDesign(saved.design);if(saved.run===scoring.snapshot().current?.id)policy=saved.policy;puttingSaved=saved.putting??puttingSaved;}}catch{}
      let custodialSaved:unknown;try{custodialSaved=JSON.parse(storage.getItem('custodial')||storage.getItem('slopbuzz:custodial:v1')||'null');}catch{}
-     engine=new LiveOfficeEngine(crypto.randomUUID(),runtime,scoring,layout,new LiveDiscoveryLedger(storage),design,policy,custodialSaved);
+     engine=new LiveOfficeEngine(crypto.randomUUID(),runtime,scoring,layout,new LiveDiscoveryLedger(storage),design,policy,custodialSaved,puttingSaved);
      checkpoint=()=>{storage.setItem('session',JSON.stringify(engine!.snapshot()));storage.setItem('custodial',JSON.stringify(engine!.custodial.saved()));};
-     let persistedAt=0;engine.subscribe(event=>{
+     let persistedAt=0,lastGolf='';engine.subscribe(event=>{
       // A run has one usage event even when several pages present it. Usage is
       // transient and is never included in an attachment or catch-up archive.
       if(event.kind==='usage'){if(publisher?.ready)post(publisher,event);return;}
       for(const c of clients)if(c.ready)post(c,event);
-      if(event.kind==='snapshot'&&Date.now()-persistedAt>1000){persistedAt=Date.now();checkpoint();}
+      const golf=engine!.putting.revision;
+      if(event.kind==='score'||event.kind==='snapshot'&&(Date.now()-persistedAt>1000||golf!==lastGolf)){persistedAt=Date.now();lastGolf=golf;engine!.putting.storageAvailable(storage.persistent);checkpoint();}
      });
-     setInterval(()=>{engine!.tick(performance.now());for(const c of clients){if(Date.now()-c.last>45000)clients.delete(c);else c.delivery.flush();}engine!.incidents.designEditing=[...clients].some(c=>c.editing);election();},50);
+     setInterval(()=>{engine!.tick(performance.now());for(const c of clients){if(Date.now()-c.last>45000){clients.delete(c);engine!.releaseView(c.id);}else c.delivery.flush();}engine!.incidents.designEditing=[...clients].some(c=>c.editing);election();},50);
     })();
     await initializing;
     if(message.config.revision!==revision)throw Error('This live office belongs to another release. Keep its existing tabs open and open the tour from that demo.');
@@ -76,7 +77,7 @@ self.onconnect=event=>{
    }
    else if(message.kind==='ack'){delivery.acknowledge(message.sequence);}
    else if(message.kind==='presence'){if(!clients.has(client)){clients.add(client);delivery.synchronize();}Object.assign(client,{visible:message.visible,eligible:message.eligible,focused:message.focused,presenting:message.presenting});engine.custodial.presence(client.id,message.visible&&message.focused&&message.eligible);delivery.visible=message.visible;delivery.flush();election();}
-   else if(message.kind==='detach'){clients.delete(client);client.port.close();engine.incidents.designEditing=[...clients].some(c=>c.editing);election();}
+   else if(message.kind==='detach'){clients.delete(client);engine.releaseView(client.id);checkpoint();client.port.close();engine.incidents.designEditing=[...clients].some(c=>c.editing);election();}
   }catch(error){if('id'in message)post(client,{kind:'reply',id:message.id,error:(error as Error).message});else post(client,{kind:'rejected',id:'',reason:(error as Error).message});}
  };
  // Some browsers recreate a shared worker while retaining a page's port.

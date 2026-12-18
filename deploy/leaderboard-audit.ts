@@ -1,5 +1,6 @@
 import {preRaceEdition} from './scoring-pre-race.ts';
 import {preCustodialEdition} from './scoring-pre-custodial.ts';
+import {prePuttingEdition} from './scoring-pre-putting.ts';
 import {racePolicy} from '../web/office-race-policy.ts';
 import {decodeScoringRun,heistFinancials,netPoints,type ScoringRun} from '../web/scoring-service.ts';
 import {evaluate,type Expression} from '../web/scoring-language.ts';
@@ -7,7 +8,7 @@ import {rulesIdentity,rulesManifest,scoringPolicy,rarityTables} from '../web/sco
 import type {LeaderboardReceipt} from '../web/leaderboard-model.ts';
 
 // Retain old entries when adding an edition. Never reinterpret a receipt under new prices.
-export const acceptedEditions=new Map<string,Pick<typeof rulesManifest,'version'|'tables'|'rules'|'badges'>>([[preRaceEdition.identity,preRaceEdition.manifest],[preCustodialEdition.identity,preCustodialEdition.manifest],[rulesIdentity,rulesManifest]]);
+export const acceptedEditions=new Map<string,Pick<typeof rulesManifest,'version'|'tables'|'rules'|'badges'>>([[preRaceEdition.identity,preRaceEdition.manifest],[preCustodialEdition.identity,preCustodialEdition.manifest],[prePuttingEdition.identity,prePuttingEdition.manifest],[rulesIdentity,rulesManifest]]);
 export class ReceiptError extends Error {}
 const requireFact=(truth:unknown,message:string):void=>{if(!truth)throw new ReceiptError(message);};
 const boundedDecimal=(v:unknown):v is string=>typeof v==='string'&&v.length<=4096&&/^(0|[1-9][0-9]*)$/.test(v);
@@ -77,7 +78,12 @@ export function auditLeaderboardReceipt(value:unknown,previous?:LeaderboardRecei
  }
  let magnitude=0n,milestones=0n;for(let n=10n;n<=through;n*=10n){magnitude+=1000n*n;milestones++;}
  requireFact(BigInt(r.buckets['magnitude|1']?.points||'0')===magnitude&&qty('magnitude')===milestones,'Magnitude awards do not match disclosure.');
- const dividend=r.status==='completed'?5000n+100n*through+(BigInt(r.gross)-BigInt(r.stolen)+BigInt(r.recovered))/10n:0n;
+ const equipment=BigInt(r.equipmentDebits||'0'),beforeDividend=BigInt(r.equipmentBeforeDividend||'0');
+ requireFact(equipment===0n||edition!.badges.some(b=>b.id==='holeInNone'),'This scoring edition has no equipment fines.');
+ requireFact(equipment<=BigInt(r.gross)-BigInt(r.stolen)+BigInt(r.recovered)+BigInt(r.dividend),'Equipment fines exceed available earnings.');
+ requireFact(beforeDividend<=equipment&&beforeDividend<=BigInt(r.gross)-BigInt(r.stolen)+BigInt(r.recovered),'Invalid pre-dividend equipment collection.');
+ if(r.status==='completed')requireFact(equipment-beforeDividend<=BigInt(r.dividend),'Final equipment collection exceeds the completion dividend.');
+ const dividend=r.status==='completed'?5000n+100n*through+(BigInt(r.gross)-BigInt(r.stolen)+BigInt(r.recovered)-beforeDividend)/10n:0n;
  requireFact(BigInt(r.dividend)===dividend,'Completion dividend is invalid.');
  requireFact(r.status!=='completed'||r.verification.through===r.verification.mandate&&!r.incident,'Completed run has unfinished work.');
  const heists=[...(r.closedHeists||[]),...(r.incident?.kind==='heist'?[r.incident]:[])];
@@ -109,6 +115,7 @@ export function auditLeaderboardReceipt(value:unknown,previous?:LeaderboardRecei
   requireFact(p.status==='active'||p.status!=='completed'&&p.status===r.status,'This run has already been finalized.');
   requireFact(through>=BigInt(p.verification.through),'Disclosure cannot move backward.');
   for(const k of ['gross','stolen','recovered','dividend'] as const)requireFact(BigInt(r[k])>=BigInt(p[k]),'Cumulative accounting cannot move backward.');
+  requireFact(equipment>=BigInt(p.equipmentDebits||'0'),'Equipment collections cannot move backward.');
   for(const [key,b]of Object.entries(p.buckets))requireFact(BigInt(r.buckets[key]?.points||'0')>=BigInt(b.points)&&BigInt(r.buckets[key]?.quantity||'0')>=BigInt(b.quantity),'Earned awards cannot disappear.');
  }
  return structuredClone(receipt);

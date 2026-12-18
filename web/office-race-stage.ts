@@ -1,3 +1,4 @@
+import {raceGround} from './office-actor-paths.ts';
 import {Scene} from '@babylonjs/core/scene';
 import {Mesh} from '@babylonjs/core/Meshes/mesh';
 import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder';
@@ -5,10 +6,9 @@ import {TransformNode} from '@babylonjs/core/Meshes/transformNode';
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial';
 import {Color3} from '@babylonjs/core/Maths/math.color';
 import {Vector3} from '@babylonjs/core/Maths/math.vector';
-import {routes,pointAlong,addresses,layoutToken,type EstateLayout} from './office-layout';
+import {addresses,type EstateLayout} from './office-layout';
 import {racePolicy,type RaceSnapshot} from './office-race-model';
 import {raceStyle as style} from './office-race-config';
-import type {RoomId} from './office-content';
 
 /** Fixed inventory: three chairs and riders, two signs and one prize. No physics world. */
 export function createRaceStage(scene:Scene,emojiMaterial:(glyph:string)=>StandardMaterial,textMaterial:(name:string,lines:string[])=>StandardMaterial){
@@ -34,14 +34,13 @@ export function createRaceStage(scene:Scene,emojiMaterial:(glyph:string)=>Standa
  const banner=MeshBuilder.CreatePlane('Regrettable racing approval',{width:3.2,height:.6,sideOrientation:Mesh.DOUBLESIDE},scene);banner.parent=root;banner.billboardMode=Mesh.BILLBOARDMODE_ALL;banner.material=textMaterial('Race permit',['SEATED MOBILITY','REGRETTABLY APPROVED']);banner.isPickable=false;
  // Incident actors stay readable through the estate's tall decorative partitions.
  for(const mesh of root.getChildMeshes())mesh.renderingGroupId=2;
- let identity='',pathKey='';let paths:ReturnType<ReturnType<typeof routes>['route']>[][]=[];
+ let identity='';
  return {sprites,signs,hide(){root.setEnabled(false);},update(s:RaceSnapshot,layout:EstateLayout,reduced:boolean){
-  root.setEnabled(true);const book=addresses(layout),planner=routes(layout),key=layoutToken(layout)+'|'+s.route+'|'+s.supported;
-  if(key!==pathKey){pathKey=key;const rooms:RoomId[]=['personnel','procurement','notary','publication'];paths=s.plan.actors.map((_,i)=>rooms.slice(1).map((to,leg)=>{const from=rooms[leg];if(leg===1&&i===s.supported&&s.route==='smooth')return [...planner.route({room:from,station:'entrance'},{room:'premises',station:'entrance'}),...planner.route({room:'premises',station:'entrance'},{room:to,station:'entrance'})];return planner.route({room:from,station:'entrance'},{room:to,station:'entrance'});}));}
+  root.setEnabled(true);const book=addresses(layout);
   if(identity!==s.plan.key){identity=s.plan.key;for(const [i,c]of chairs.entries()){c.sprite.material?.dispose(true,true);c.sprite.material=emojiMaterial(s.plan.actors[i]?.emoji||'');}}
-  const positions:Vector3[]=[];
-  for(const [i,c]of chairs.entries()){const r=s.racers[i];c.group.setEnabled(!!r);c.sprite.setEnabled(!!r);c.props.setEnabled(!!r);if(!r)continue;const path=paths[i][r.leg],progress=reduced?(r.stage==='handoff'||r.finished?1:0):r.progress,p=pointAlong(path,progress),ahead=pointAlong(path,Math.min(1,progress+.01));
-   const offset=(i-(s.racers.length-1)/2)*style.laneOffset;c.group.position.set(p.x+offset*.82,0,p.z+offset*.57);c.group.rotation.y=Math.atan2(ahead.x-p.x,ahead.z-p.z)+(r.personality==='crab'?Math.PI/2:0);const motion=reduced?0:s.elapsed/1000;
+  const positions:Vector3[]=[],ground=raceGround(s,layout);
+  for(const [i,c]of chairs.entries()){const r=s.racers[i];c.group.setEnabled(!!r);c.sprite.setEnabled(!!r);c.props.setEnabled(!!r);if(!r)continue;
+   c.group.position.set(ground[i].x,0,ground[i].z);c.group.rotation.y=ground[i].yaw;const motion=reduced?0:s.elapsed/1000;
    c.group.rotation.z=r.stage==='rolling'?Math.sin(motion*(r.personality==='octopus'?7:3))*style.lean:0;
    c.sprite.position.copyFrom(c.group.position);c.sprite.position.y=style.actorHeight+(r.personality==='penguin'?-.35:Math.sin(motion*4)*style.bob);c.sprite.rotation.z=reduced?0:r.personality==='penguin'?.6:r.personality==='bee'?Math.sin(motion*6)*.15:0;
    c.sprite.scaling.setAll(r.personality==='snail'?.8:1);c.sprite.metadata={raceRacer:i,raceId:s.id};c.paper.rotation.z=r.stage==='handoff'&&!reduced?Math.sin(motion*8)*.3:0;positions.push(c.sprite.position.clone());

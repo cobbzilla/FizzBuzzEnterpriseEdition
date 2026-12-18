@@ -1,10 +1,12 @@
+import {puttingRecordingSources} from './sound-putting-sources.ts';
+import {puttingRecordedEdits} from './sound-putting-edits.ts';
 import type {SoundId} from './sound-catalog.ts';
 import {custodialRecordingSources} from './sound-custodial-sources.ts';
 import {custodialRecordedEdits} from './sound-custodial-edits.ts';
 
 /** Real recordings, dedicated to the public domain by their creators. */
 export const recordingSources = {
- ...custodialRecordingSources,
+ ...custodialRecordingSources,...puttingRecordingSources,
  'rolling-chair': {title:'ROLLING CHAIR.wav',author:'slugore',url:'https://freesound.org/people/slugore/sounds/94640/'},
  'airliner-approach': {title:'airliner_approach_1.aif',author:'Heigh-hoo',url:'https://freesound.org/people/Heigh-hoo/sounds/51490/'},
  'airliner-takeoff': {title:'Embraer 175: Take off and climb (more engine)',author:'flood-mix',url:'https://freesound.org/people/flood-mix/sounds/504723/'},
@@ -27,7 +29,7 @@ export interface RecordedEdit {layers:readonly RecordedLayer[];note:string}
 
 /** Edits preserve the recorded motion and timbre. No generated noise or oscillators. */
 export const recordedEdits:Partial<Record<SoundId,RecordedEdit>>={
- ...custodialRecordedEdits,
+ ...custodialRecordedEdits,...puttingRecordedEdits,
  'flight-launch':{layers:[{source:'airliner-takeoff',start:1.1,length:2.8}],note:'Actual Embraer engine accelerating; natural pitch and speed.'},
  'flight-glide-loop':{layers:[{source:'airliner-approach',start:4,length:4}],note:'Exterior airliner engine; crossfaded loop at natural speed.'},
  'flight-holding-loop':{layers:[{source:'airliner-takeoff',start:7.5,length:4.8}],note:'Steady cabin engine from the climb; crossfaded loop at natural speed.'},

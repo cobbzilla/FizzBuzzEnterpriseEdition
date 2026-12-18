@@ -14,6 +14,7 @@ import type {Discovery} from './discovery-model.ts';
 import type {PresentationPolicy} from './demo-workspace-model.ts';
 import type {Usage} from './telemetry.ts';
 import type {CustodialSnapshot} from './office-custodial-model.ts';
+import type {GolfAction,GolfSnapshot} from './office-putting-model.ts';
 
 export const liveOfficeProtocol=1;
 export interface LiveOfficePolicy extends PresentationPolicy {runtime:string;engine:string}
@@ -21,11 +22,12 @@ export interface LiveOfficeSnapshot {
  protocol:1;session:string;sequence:number;run?:string;mandate:string;through:string;
  status:'idle'|'requesting'|'running'|'completed'|'stopped'|'interrupted';paused:boolean;policy:LiveOfficePolicy;
  cue?:OfficeCue;stepIndex:number;stepCount:number;observed:number;error?:string;
- heist?:HeistSnapshot;flight?:FlightSnapshot;race?:RaceSnapshot;custodial?:CustodialSnapshot;
+ heist?:HeistSnapshot;flight?:FlightSnapshot;race?:RaceSnapshot;custodial?:CustodialSnapshot;putting?:GolfSnapshot;
  heistRecords:readonly HeistRecord[];flightRecords:readonly FlightRecord[];raceRecords:readonly RaceRecord[];
  layout:EstateLayout;relocation?:RelocationSnapshot;design?:OfficeDesign;
 }
 export type LiveOfficeAction=
+ |{kind:'putting';action:GolfAction}
  |{kind:'start';mandate:string;policy:LiveOfficePolicy;layout:EstateLayout;design:OfficeDesign}
  |{kind:'pause';value:boolean}|{kind:'stop'}|{kind:'reveal'}|{kind:'step'}
  |{kind:'custodial-start'}|{kind:'custodial-end';drive:number}

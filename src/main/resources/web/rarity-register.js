@@ -1,5 +1,24 @@
 // Generated from web/*.ts by scripts/build.ts. Do not edit.
 
+// web/sound-putting-catalog.ts
+var puttingSoundDefinitions = [
+  ["golf-putt-soft", "putting", "Light contact from an actual golf-club recording", "wood", 0.24],
+  ["golf-putt-firm", "putting", "Firm recorded golf-club contact", "wood", 0.32],
+  ["golf-roll-felt-loop", "putting", "A real rolling ball, filtered and quieted for felt Foley", "wheels", 1.2],
+  ["golf-roll-wood-loop", "putting", "A single marble rolling on a wooden floor", "wheels", 1.4],
+  ["golf-impact-wood", "putting", "Hard ball contact and a wooden end-stop", "wood", 0.24],
+  ["golf-impact-metal", "putting", "Hard contact with a short glass resonance as metal Foley", "wood", 0.34],
+  ["golf-impact-rubber", "putting", "Softened golf contact and a cork tock", "wood", 0.25],
+  ["golf-sand-settle", "putting", "A short recorded cloth contact used as sand Foley", "paper", 0.32],
+  ["golf-cup-drop", "putting", "An actual golf ball dropping into the cup", "wood", 0.85],
+  ["golf-ball-return", "putting", "A wooden mechanism and returned ball clunk", "wood", 0.48],
+  ["golf-applause", "putting", "A small group of deliberately uncomfortable claps", "wood", 1.8],
+  ["golf-impact-chair-caster", "putting", "Recorded chair caster and ball contact", "wood", 0.35],
+  ["golf-impact-shoe", "putting", "Cloth scuff and a soft ball tap", "wood", 0.3],
+  ["golf-roomba-ball-ingestion", "putting", "Hard ball clatter, toy-bin rattle and real Roomba motor", "wood", 0.95],
+  ["golf-hole-in-none", "putting", "A recorded spring twang and two sheepish claps", "wood", 1.25]
+];
+
 // web/office-content.ts
 var prop = (id, name, object, story, a, aa, b, bb) => ({ id, name, object, story, actions: [{ label: a, answer: aa }, { label: b, answer: bb }] });
 var rooms = [
@@ -209,6 +228,7 @@ var custodialSoundFile = (id) => id.startsWith("robot-") ? `custodial/robot/${id
 // web/sound-catalog.ts
 var soundDefinitions = [
   ...custodialSoundDefinitions,
+  ...puttingSoundDefinitions,
   ["ui-button-click", "controls", "Accepted action: recorded typewriter key click", "key", 0.12],
   ["ui-toggle-on", "controls", "Enable an option: upward switch", "switch-up", 0.16],
   ["ui-toggle-off", "controls", "Disable an option: downward switch", "switch-down", 0.16],
@@ -317,14 +337,15 @@ var soundEffects = soundDefinitions.map(([id, group, description, recipe, durati
   description,
   recipe,
   duration,
-  file: group === "custodial" ? custodialSoundFile(id) : `${group}/${id}.wav`,
-  gain: id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group) ? 0.38 : group === "controls" ? 0.4 : 0.65,
+  file: group === "putting" ? `putting/${id.replace(/^golf-/, "")}.wav` : group === "custodial" ? custodialSoundFile(id) : `${group}/${id}.wav`,
+  gain: group === "putting" ? id.endsWith("-loop") ? 0.08 : 0.5 : id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group) ? 0.38 : group === "controls" ? 0.4 : 0.65,
   loop: id.endsWith("-loop")
 }));
 var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
 var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
 var audioPolicy = { maxVoices: 24, maxLoops: 3, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 12 * 1024 * 1024, defaultVolume: 0.35 };
 var soundSequences = {
+  "Mandatory Putting": puttingSoundDefinitions.map((s) => s[0]),
   "Roomba drive": ["robot-start", "robot-idle-loop", "robot-hardfloor-loop", "robot-turn", "robot-carpet-loop", "robot-bumper", "robot-debris-pickup", "robot-wind-down", "robot-dock", "robot-stop"],
   ...Object.fromEntries(pestCatalog.map((p) => [p.name + " chase", [`pest-${p.id}-spawn`, `pest-${p.id}-move-loop`, `pest-${p.id}-capture`]])),
   "Recorded wheels & aircraft": ["race-grid-assembly", "race-casters-loop", "race-corner-squeak", "race-handoff-rolling", "flight-launch", "flight-glide-loop", "flight-holding-loop", "flight-land"],
@@ -689,6 +710,7 @@ var meritRules = [
 ];
 var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
 var badgeRules = [
+  { id: "holeInNone", title: "Hole in None", counter: "golfBallsCollected", target: "1", repeat: false, description: "Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Recognition only; equipment-loss fine: 500 points." },
   { id: "raceLicense", title: "Licensed to Sit", counter: "races", target: "1", repeat: false, description: "Complete a natural Grand Prix heat." },
   { id: "raceLaurel", title: "No Standing Ovation", counter: "races", target: "5", repeat: false, description: "Complete five natural Grand Prix heats." },
   { id: "raceUnderdog", title: "Against Bureaucratic Odds", counter: "raceUnderdogs", target: "1", repeat: false, description: "Support a Common winner against a Legendary or Mythic entrant." },
@@ -710,7 +732,7 @@ var badgeRules = [
   { id: "legendary", title: "Legendary Appointment", counter: "legendary", target: "1", repeat: false, description: "Receive a Legendary appointment. Recognition only." },
   { id: "mythic", title: "Mythic Appointment", counter: "mythic", target: "1", repeat: false, description: "Receive a Mythic appointment. Recognition only." }
 ];
-var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, financial: financialRules, rules: meritRules, badges: badgeRules };
+var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, equipment: { golfBallLoss: "500", collection: "Available active-run points excluding reserved heist funds; unpaid fines carry forward without changing finalized accounts." }, financial: financialRules, rules: meritRules, badges: badgeRules };
 function validateRules() {
   if (ruleById.size !== meritRules.length || new Set(badgeRules.map((b) => b.id)).size !== badgeRules.length) throw Error("Duplicate rule or badge");
   for (const rule of meritRules) {
@@ -741,7 +763,7 @@ var cabinetStorageKey = "slopbuzz:badge-cabinet:v2";
 var scoreCategories = [...new Set(meritRules.map((r) => r.category))];
 
 // web/live-office-storage.ts
-var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1"];
+var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1", "slopbuzz:putting:v1"];
 
 // web/live-office-connection.ts
 var LiveOfficeConnection = class {

@@ -126,3 +126,14 @@ or stop production. Unlock, remaining cooldown and a banked following cooldown
 are checkpointed separately from presentation. Active drives are not replayed
 after owner recovery. The score service admits capped auxiliary receipts alongside
 an active incident, and rejects them once the numerical account has completed.
+
+
+The [Bureau of Mandatory Putting](PUTTING.md) is another auxiliary simulation.
+Its floor ball advances on the same 25 ms authority clock, using swept contacts
+against the canonical heist and race routes. A view owns shot controls until it
+steps away, switches activities or disconnects; that ownership never holds
+production or a moving ball. Global Pause freezes the world. Roomba intake,
+round termination, equipment assessment and trophy recognition are checkpointed
+with the score ledger in the same coalesced IndexedDB transaction. Recovered
+rounds await an explicit Resume; finalized losses cannot be resumed or charged
+again. Cameras and two-dimensional presentation never decide collision outcomes.

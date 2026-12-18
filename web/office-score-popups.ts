@@ -6,8 +6,8 @@ import {pointsAnimationsEnabled,onPointsPreference} from './points-preference';
 
 export interface ScoreAnchor {x:number;y:number}
 interface Popup {node:HTMLSpanElement;born:number;text:string;kind:PointsKind;lane:number}
-const captions:Partial<Record<PointsKind,string>>={banked:'Banked',stolen:'Stolen',recovered:'Recovered'};
-const palette=(kind:PointsKind)=>kind==='banked'?[style.bankedColor,style.bankedGlowColor]:kind==='stolen'?[style.stolenColor,style.stolenGlowColor]:kind==='recovered'?[style.recoveredColor,style.recoveredGlowColor]:[style.color,style.glowColor];
+const captions:Partial<Record<PointsKind,string>>={banked:'Banked',stolen:'Stolen',recovered:'Recovered',penalty:'Equipment fine'};
+const palette=(kind:PointsKind)=>kind==='banked'?[style.bankedColor,style.bankedGlowColor]:(kind==='stolen'||kind==='penalty')?[style.stolenColor,style.stolenGlowColor]:kind==='recovered'?[style.recoveredColor,style.recoveredGlowColor]:[style.color,style.glowColor];
 
 /** A small recycled DOM layer, driven by the existing office render loop. */
 export class OfficeScorePopups {
@@ -43,8 +43,8 @@ export class OfficeScorePopups {
   Object.assign(this.layer.style,{left:this.canvas.offsetLeft+'px',top:this.canvas.offsetTop+'px',width:width+'px',height:height+'px'});
   const capacity=Math.max(1,Math.min(style.maxVisible,Math.floor((anchor.y-style.headroomPx)/(style.fontSizePx*style.entryScale+style.captionSizePx+style.stackGapPx))));
   if(this.pending.size&&now-this.lastSpawn>=style.spawnIntervalMs&&this.active.length<capacity){
-   const kind=(['stolen','recovered','banked','pending','earned'] as const).find(k=>this.pending.has(k))!;
-   const pending=this.pending.get(kind)!,node=this.spare.pop()||this.newLabel(),text=(kind==='stolen'?'−':'+')+this.formatter.format(pending.points);
+   const kind=(['penalty','stolen','recovered','banked','pending','earned'] as const).find(k=>this.pending.has(k))!;
+   const pending=this.pending.get(kind)!,node=this.spare.pop()||this.newLabel(),text=(kind==='stolen'||kind==='penalty'?'−':'+')+this.formatter.format(pending.points);
    const [color,glow]=palette(kind);
    node.firstElementChild!.textContent=text;node.dataset.points=String(pending.points);node.dataset.kind=kind;node.hidden=false;
    const caption=node.children[1] as HTMLElement;caption.textContent=captions[kind]||'';caption.hidden=!captions[kind];
