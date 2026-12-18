@@ -176,7 +176,7 @@ export class DemoSound {
  private controls(){
   const createButton=(host:Element)=>{const button=document.createElement('button');button.type='button';button.className='sound-toggle';button.dataset.soundToggle='';button.addEventListener('click',()=>this.setEnabled(!this.preference.enabled));host.append(button);};
   const nav=document.querySelector('.demo-departments')||document.querySelector('[aria-label="Demo departments"]')||document.querySelector('.demo-workspace');if(nav)createButton(nav);
-  for(const host of [document.querySelector('.watch-transport'),document.querySelector('.office-toolbar')])if(host)createButton(host);
+  for(const host of [document.querySelector('.watch-transport'),document.querySelector('.office-toolbar')])if(host){const group=document.createElement('span');group.className='demo-activity-controls';group.setAttribute('role','group');group.setAttribute('aria-label','Sound and office activities');host.append(group);createButton(group);}
   const settings=document.getElementById('watch-settings');if(settings){const label=document.createElement('label');label.className='sound-volume';label.textContent='Sound volume ';const input=document.createElement('input');input.type='range';input.min='0';input.max='100';input.value=String(this.preference.volume*100);input.dataset.soundVolume='';input.addEventListener('input',()=>{this.preference.volume=Number(input.value)/100;this.applyPreference();});label.append(input);settings.append(label);}
   const old=document.getElementById('office-sound') as HTMLInputElement|null;if(old)old.addEventListener('change',()=>this.setEnabled(old.checked));
  }

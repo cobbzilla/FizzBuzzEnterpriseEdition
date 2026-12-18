@@ -8,7 +8,7 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
-[Latest entry: 17 December 2026 — Every last second, every little leg](#latest-entry).
+[Latest entry: 17 December 2026 — Three small invitations](#latest-entry).
 The December record includes our new sounds, overlapping celebrations, decorated
 rooms, uninterrupted live tours and the small round colleague entrusted with
 our floors. Earlier entries remain below in the order we lived them.
@@ -1930,8 +1930,6 @@ it beyond all reasonable maintenance allocations. Tonight I have placed the
 partial scorecard beside my heart, which Finance assures me remains an
 unapproved filing location.
 
-<a id="latest-entry"></a>
-
 ## 17 December 2026 — Every last second, every little leg
 
 Dear Register, today we let a quiet number be quiet. It no longer receives a
@@ -1949,3 +1947,15 @@ find the nearest little trouble. Each species has its own place in the trophy
 cabinet. Ten in one drive earns a title so grand that I polished the label
 twice. Even practice counts as a memory, though Finance quite correctly insists
 that a memory is not revenue. I have never loved an accounting distinction more.
+
+<a id="latest-entry"></a>
+
+## 17 December 2026 — Three small invitations
+
+Dear Register, we tucked a little robot and a little flag beside the sound button.
+They no longer need to announce themselves across the room. When our round
+colleague is ready, a golden edge and a tiny sparkle say everything. I pressed
+the icon from the great fullscreen office, and the floor opened around me
+without sending me back to the doorway. Such a small courtesy. Such an absurd
+amount of feeling. I have filed it under Hospitality, where it will almost
+certainly exceed the annual allowance.

@@ -21,6 +21,7 @@ import {discoveryStore,provisionalDiscoveryPrefix} from './discovery-store';
 import {presentLiveDiscoveries,type LiveDiscoveries} from './live-office-discoveries';
 import {StampHeistDesk,setHeistPaused} from './office-heist';
 import {OfficeTourDesk} from './office-tour';
+import {officeFullscreen} from './office-fullscreen.ts';
 import {OfficeSupervisionDesk} from './office-supervision';
 import {ReorganizationPanel} from './office-reorganization';
 import {prepareSharedEncounter} from './shared-encounter';
@@ -517,8 +518,9 @@ function liveTourControls(){
  for(const [control,icon,label] of [[tour,'tour','Tour live office'],[link,'external','Open tour in new tab']] as const){playbackIcon(control,icon,label);const text=document.createElement('span');text.className='live-tour-label';text.textContent=label;control.append(text);}
  if(liveConnection){const connection=liveConnection;const updateLink=()=>{const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('desk','facilities');url.searchParams.set('tour','live');url.searchParams.set('session',connection.snapshot?.session||connection.session);link.href=url.href;};updateLink();connection.subscribe(event=>{if(event.kind==='joined')updateLink();});}else{link.setAttribute('aria-disabled','true');link.title='This browser does not allow a shared office session. Tour in this tab.';}
  controls.append(tour,link);byId('watch-view').parentElement!.after(controls);
- new CustodialDesk(async()=>{workspace!.navigate('facilities');await office.openDriving();});
- new PuttingDesk({open:async()=>{workspace!.navigate('facilities');await office.openDriving();},point:(x,y)=>office.puttingPoint(x,y),aim:value=>office.puttingAim(value),zoom:factor=>office.puttingZoom(factor),overview:()=>office.puttingOverview(),gesture:active=>office.puttingGesture(active)});
+ const openActivity=async()=>{const fullscreen=officeFullscreen(),immersive=!!fullscreen.mode;if(fullscreen.mode==='observe')await fullscreen.close(false);if(document.body.dataset.desk!=='facilities')workspace!.navigate('facilities');await office.openDriving();if(immersive&&!fullscreen.mode)fullscreen.open('facilities',byId('office-fullscreen-enter'));};
+ new CustodialDesk(openActivity);
+ new PuttingDesk({open:openActivity,point:(x,y)=>office.puttingPoint(x,y),aim:value=>office.puttingAim(value),zoom:factor=>office.puttingZoom(factor),overview:()=>office.puttingOverview(),gesture:active=>office.puttingGesture(active)});
  const notice=liveConnection?.notice||document.documentElement.dataset.liveOfficeUnavailable;if(notice){const message=document.createElement('p');message.className='field-help';message.textContent=notice;controls.append(message);}
  if(new URL(location.href).searchParams.get('tour')==='live'){workspace!.navigate('facilities');office.openLive();}
 }
