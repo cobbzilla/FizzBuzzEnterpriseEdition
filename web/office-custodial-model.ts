@@ -1,5 +1,6 @@
 import {addresses,foundingEstate,type EstateLayout} from './office-layout.ts';
-import {footprint,type OfficeDesign} from './office-design-model.ts';
+import type {OfficeDesign} from './office-design-model.ts';
+import {officeGolfSolids,solidClear,type FloorSolid} from './office-putting-geometry.ts';
 import type {RoomId} from './office-content.ts';
 
 export const custodialPolicy={driveMs:60000,parkingMs:0,cooldownMs:20000,inputLeaseMs:350,disconnectMs:5000,radius:.28,speed:1.9,turn:2.5,maxPests:12,maxActivePests:3,spawnCutoffMs:5000} as const;
@@ -20,7 +21,7 @@ export const pestCatalog=[
 export type PestId=typeof pestCatalog[number]['id'];
 export type CustodialRule='custodialClean'|'custodialComplete'|'custodialStandard'|'custodialAgile'|'custodialExpert'|'custodialEscape';
 export interface FloorPose {x:number;z:number;yaw:number}
-export interface CustodialPest extends FloorPose {id:number;species:PestId;age:number;state:'chasing'|'captured'|'escaped';rare:boolean;hop:number;moving:boolean;decisionAt:number;pauseUntil:number;escapeAt:number}
+export interface CustodialPest extends FloorPose {id:number;species:PestId;age:number;state:'chasing'|'captured'|'escaped'|'claimed'|'eaten';rare:boolean;hop:number;moving:boolean;decisionAt:number;pauseUntil:number;escapeAt:number}
 export interface CustodialScrap {id:number;x:number;z:number;cleaned:boolean}
 export interface CustodialDrive {id:number;owner:string;run?:string;elapsed:number;phase:'driving'|'parking';pose:FloorPose;moving:boolean;carpet:boolean;nextCooldownMs:number;pests:CustodialPest[];scraps:CustodialScrap[];captures:number;points:number;nextSpawn:number;drivenMs:number;bump:number;pestBudget:number;speciesOrder:PestId[]}
 export interface CustodialSnapshot {unlocked:boolean;cooldownMs:number;bankMs?:number;serial:number;pose:FloorPose;drive?:CustodialDrive;notice:string;event:number}
@@ -32,16 +33,15 @@ const positive=(n:unknown)=>finite(n)&&n>0&&n<=custodialPolicy.cooldownMs;
 const distance=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 export function floorLocal(p:{x:number;z:number},room:EstateLayout['placements'][number]){const c=Math.cos(room.yaw),s=Math.sin(room.yaw),x=p.x-room.position.x,z=p.z-room.position.z;return {x:x*c-z*s,z:x*s+z*c};}
 export function floorRoom(p:{x:number;z:number},layout:EstateLayout):RoomId|undefined{return layout.placements.find(room=>{const a=floorLocal(p,room);return Math.abs(a.x)<3.2&&Math.abs(a.z)<2.8;})?.room;}
-/** Ground footprints agree with the room partitions and accepted decoration poses. */
+const floorGeometry=new WeakMap<EstateLayout,{design?:OfficeDesign;solids:Map<RoomId,FloorSolid[]>}>();
+/** Raised seats and tabletops admit the robot; their supports and low furniture do not. */
 export function floorClear(p:{x:number;z:number},radius:number,layout:EstateLayout,design?:OfficeDesign):boolean {
  if(!finite(p.x)||!finite(p.z)||p.x<layout.bounds.minX+radius||p.x>layout.bounds.maxX-radius||p.z<layout.bounds.minZ+radius||p.z>layout.bounds.maxZ-radius)return false;
+ let geometry=floorGeometry.get(layout);if(!geometry||geometry.design!==design){geometry={design,solids:new Map(layout.placements.map(r=>[r.room,officeGolfSolids(r.room,r.partition,design).filter(s=>s.name!=='skirting')]))};floorGeometry.set(layout,geometry);}
  for(const room of layout.placements){
-  const q=floorLocal(p,room),box=(x:number,z:number,w:number,d:number)=>Math.abs(q.x-x)<w+radius&&Math.abs(q.z-z)<d+radius;
+  const q=floorLocal(p,room);
   if(Math.abs(q.x)>3.5+radius||Math.abs(q.z)>3+radius)continue;
-  if(box(-1.925,2.75,1.275,.08)||box(1.925,2.75,1.275,.08)||box(-3.14,0,.08,2.8)||room.partition!=='classic'&&box(3.14,0,.08,2.8))return false;
-  if(box(0,0,.874,.525)||box(.53,-.95,.35,.42)||box(2.7,.25,.3,.3))return false;
-  for(const x of [-2.35,2.35])for(const z of [-1.6,2.15])if(box(x,z,.72,.48))return false;
-  for(const item of design?.[room.room].items||[])if(item.slot!=='object'){const f=footprint(item);if(box(item.x,item.z,f.x,f.z))return false;}
+  if(geometry.solids.get(room.room)!.some(s=>!solidClear(s,q,radius)))return false;
  }
  const a=layout.amenity;if(a&&Math.abs(p.x-a.position.x)<(a.kind==='atrium'?.4:.85)+radius&&Math.abs(p.z-a.position.z)<(a.kind==='atrium'?.4:.85)+radius)return false;
  return true;
@@ -69,6 +69,9 @@ export class CustodialCoordinator {
  private announce(message:string){this.notice=message;this.event++;}
  get snapshot():CustodialSnapshot{return structuredClone({unlocked:this.unlocked,cooldownMs:this.cooldownMs,bankMs:this.bankMs,serial:this.serial,pose:this.pose,drive:this.drive,notice:this.notice,event:this.event});}
  get active(){return !!this.drive||this.cooldownMs>0;}
+ /** Shared authority decides the first claimant. A claimed pest still occupies its spawn slot. */
+ claimPest(drive:number,pest:number){const d=this.drive,p=d?.pests.find(p=>p.id===pest);if(!d||d.id!==drive||p?.state!=='chasing')return false;p.state='claimed';p.moving=false;return true;}
+ releasePest(drive:number,pest:number,eaten:boolean){const d=this.drive,p=d?.pests.find(p=>p.id===pest);if(!d||d.id!==drive||p?.state!=='claimed')return false;p.state=eaten?'eaten':'escaped';p.moving=false;return true;}
  saved():CustodialSaved{return {version:1,unlocked:this.unlocked,cooldownMs:this.drive?.nextCooldownMs??this.cooldownMs,bankMs:this.drive?undefined:this.bankMs,serial:this.serial,pose:{...this.pose}};}
  unlock(){if(this.unlocked)return;this.unlocked=true;this.announce('Thief captured. Roomba driving privileges approved!');this.changed();}
  incidentStarted(kind:'heist'|'flight',id:number){const key=kind+':'+id;if(this.candidates.has(key)||this.resolved.has(key))return;this.candidates.set(key,{generation:this.generation,remaining:this.cooldownMs});while(this.candidates.size>16)this.candidates.delete(this.candidates.keys().next().value!);}
@@ -138,7 +141,7 @@ export class CustodialCoordinator {
   const room=floorRoom(d.pose,this.layout);d.carpet=!!room&&!!this.design?.[room].carpet&&this.design[room].carpet!=='marble';
   if(d.moving)for(const scrap of d.scraps)if(!scrap.cleaned&&sweptDistance(scrap,before,front(d.pose))<.35){scrap.cleaned=true;this.pay('custodialClean',scrap.id,50);}
   if(!moving)for(const pest of d.pests)if(pest.state==='chasing')this.movePest(pest,ms,before);
-  if(!moving&&d.elapsed>=d.nextSpawn&&d.pests.length<d.pestBudget&&d.pests.filter(p=>p.state==='chasing').length<custodialPolicy.maxActivePests&&custodialPolicy.driveMs-d.elapsed>custodialPolicy.spawnCutoffMs)this.spawn();
+  if(!moving&&d.elapsed>=d.nextSpawn&&d.pests.length<d.pestBudget&&d.pests.filter(p=>p.state==='chasing'||p.state==='claimed').length<custodialPolicy.maxActivePests&&custodialPolicy.driveMs-d.elapsed>custodialPolicy.spawnCutoffMs)this.spawn();
  }
  private spawn(){
   const d=this.drive!,type=pestCatalog.find(p=>p.id===d.speciesOrder[d.pests.length])!;

@@ -10,7 +10,7 @@
     if (!x || !decimal(x.mandate) || !text(x.strategy) || !text(x.catalogVersion) || x.seedPolicy !== seedPolicy || typeof x.discoveredAt !== "string" || !Number.isFinite(Date.parse(x.discoveredAt))) return false;
     const c = x.companion, a = x.assignment, f = a?.factors;
     if (!c || !["single", "pair"].includes(c.kind) || !Array.isArray(c.components) || !c.components.every(text) || !["Common", "Uncommon", "Rare", "Legendary", "Mythic"].includes(c.rarity) || !Number.isSafeInteger(c.weight) || c.weight < 1 || c.weight > 1e9) return false;
-    if (!["id", "emoji", "name", "category", "personality", "backstory", "energy", "goal"].every((key2) => text(c[key2]))) return false;
+    if (!["id", "emoji", "name", "category", "personality", "backstory", "energy", "goal"].every((key3) => text(c[key3]))) return false;
     if (!a || !decimal(a.ordinal) || a.ordinal === "0" || BigInt(a.ordinal) > BigInt(x.mandate) || !["Fizz", "Buzz", "FizzBuzz"].includes(a.flavor) || a.companionId !== c.id || !Number.isSafeInteger(a.ticket) || a.ticket < 0 || a.ticket >= 1e9) return false;
     const n = BigInt(a.ordinal), flavor = n % 15n === 0n ? "FizzBuzz" : n % 3n === 0n ? "Fizz" : n % 5n === 0n ? "Buzz" : "";
     return flavor === a.flavor && !!f && text(f.factors) && decimal(f.cofactor) && typeof f.complete === "boolean" && Number.isInteger(f.divisions) && f.divisions >= 0 && Number.isInteger(f.divisionBudget) && f.divisionBudget >= f.divisions && Number.isInteger(f.trialPrimeCeiling);
@@ -127,9 +127,9 @@
         case "cache-put": {
           if (!db) throw new Error("Transient proceedings cannot populate the retained cache");
           const separator = value.indexOf("|");
-          const key2 = value.slice(0, separator);
-          if (!/^\d{1,4}$/.test(key2) || Number(key2) > 1e3) throw new Error("Unratified cache key");
-          await transaction(db, "cache", "readwrite", (s) => s.put({ expires: Date.now() + 864e5, body: value.slice(separator + 1) }, key2));
+          const key3 = value.slice(0, separator);
+          if (!/^\d{1,4}$/.test(key3) || Number(key3) > 1e3) throw new Error("Unratified cache key");
+          await transaction(db, "cache", "readwrite", (s) => s.put({ expires: Date.now() + 864e5, body: value.slice(separator + 1) }, key3));
           return "STORED";
         }
         default:
@@ -704,7 +704,7 @@
   }
   function annotate(response, info) {
     const headers = new Headers(response.headers);
-    const safe = Object.fromEntries(["mode", "engine", "storage", "cache", "revision", "protocol", "narrative"].filter((key2) => info[key2] !== void 0).map((key2) => [key2, info[key2]]));
+    const safe = Object.fromEntries(["mode", "engine", "storage", "cache", "revision", "protocol", "narrative"].filter((key3) => info[key3] !== void 0).map((key3) => [key3, info[key3]]));
     headers.set("X-SlopBuzz-Execution-Runtime", JSON.stringify(safe).replace(/[^\x20-\x7e]/g, (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0")));
     return new Response(response.body, { status: response.status, headers });
   }
@@ -712,7 +712,7 @@
   // web/onboarding-model.ts
   function parseDossier(value) {
     const data = value;
-    if (!data || data.schema !== "slopbuzz-onboarding/v1" || typeof data.caseId !== "string" || !["MANDATE", "REHEARSAL"].includes(data.purpose) || !Number.isInteger(data.candidate) || !["APPROVED", "REJECTED"].includes(data.status) || !Array.isArray(data.steps) || data.steps.length !== 7 || data.steps.some((step) => !step || !["APPROVED", "REJECTED", "NOT_REACHED"].includes(step.state) || ["office", "rule", "received", "finding", "document"].some((key2) => typeof step[key2] !== "string"))) throw new Error("The personnel record has an unsupported format.");
+    if (!data || data.schema !== "slopbuzz-onboarding/v1" || typeof data.caseId !== "string" || !["MANDATE", "REHEARSAL"].includes(data.purpose) || !Number.isInteger(data.candidate) || !["APPROVED", "REJECTED"].includes(data.status) || !Array.isArray(data.steps) || data.steps.length !== 7 || data.steps.some((step) => !step || !["APPROVED", "REJECTED", "NOT_REACHED"].includes(step.state) || ["office", "rule", "received", "finding", "document"].some((key3) => typeof step[key3] !== "string"))) throw new Error("The personnel record has an unsupported format.");
     if (data.status === "APPROVED" && (data.candidate !== 1 || data.startingOrdinal !== 1 || data.steps.some((step) => step.state !== "APPROVED")) || data.status === "REJECTED" && (data.startingOrdinal !== null || !data.steps.some((step) => step.state === "REJECTED"))) throw new Error("The personnel verdict contradicts its recorded decisions.");
     return data;
   }
@@ -730,7 +730,7 @@
   var integer = (value) => ({ constant: String(value) });
   var field = (variable) => ({ variable });
   var operation = (op, ...args) => ({ op, args });
-  var lookup = (table, key2) => ({ lookup: table, key: key2 });
+  var lookup = (table, key3) => ({ lookup: table, key: key3 });
   var sum = (...args) => operation("add", ...args);
   var product = (...args) => operation("multiply", ...args);
   var clamp = (value, low, high) => operation("min", high, operation("max", low, value));
@@ -814,6 +814,169 @@
     return BigInt(racePolicy.appointmentIntervals[raceHash(`${racePolicy.version}|${mandate}|${sequence}`) % racePolicy.appointmentIntervals.length]);
   }
 
+  // web/office-partition-model.ts
+  function partitionParts(style, width2) {
+    if (!Number.isFinite(width2) || width2 < 1 || width2 > 6) throw new Error("A partition requires a comprehensible width.");
+    const parts = [], add = (shape, color, size, position, angle2 = 0) => parts.push({ shape, color, size, position, angle: angle2 });
+    const box = (color, w, h, d, x, y, z = 0, angle2 = 0) => add("box", color, [w, h, d], [x, y, z], angle2);
+    const spread = (spacing, callback) => {
+      const count = Math.max(1, Math.floor(width2 / spacing));
+      for (let i = 0; i < count; i++) callback((i - (count - 1) / 2) * (width2 / count), i);
+    };
+    if (style === "hearts") {
+      spread(1.7, (x) => {
+        add("heart", "pink", [Math.min(1.65, width2 - 0.12), 1.8, 0.14], [x, 1.12, 0]);
+        box("brass", 0.07, 0.8, 0.07, x, 0.4);
+      });
+    }
+    if (style === "bars") {
+      spread(0.25, (x) => add("cylinder", "steel", [0.065, 1.85, 0.065], [x, 0.95, 0]));
+      for (const y of [0.15, 1.8]) box("black", width2, 0.09, 0.1, 0, y);
+    }
+    if (style === "picket") {
+      spread(0.26, (x) => {
+        box("white", 0.16, 1.05, 0.1, x, 0.55);
+        add("cone", "white", [0.2, 0.18, 0.14], [x, 1.165, 0]);
+      });
+      for (const y of [0.3, 0.82]) box("white", width2, 0.09, 0.08, 0, y, 0.07);
+    }
+    if (style === "cheese") {
+      const count = Math.max(1, Math.floor(width2 / 1.5));
+      for (let i = 0; i < count; i++) add("cheese", "yellow", [width2 / count - 0.035, 1.8, 0.18], [(i - (count - 1) / 2) * (width2 / count), 1, 0]);
+    }
+    if (style === "blinds") {
+      for (let i = 0; i < 9; i++) box("wood", width2, 0.13, 0.16, 0, 0.25 + i * 0.19, 0, 0.06);
+      for (const x of [-width2 * 0.3, width2 * 0.3]) box("white", 0.025, 1.9, 0.025, x, 1, 0.1);
+    }
+    if (style === "tape") {
+      for (const x of [-width2 / 2 + 0.08, width2 / 2 - 0.08]) add("cylinder", "brass", [0.07, 1.8, 0.07], [x, 0.9, 0]);
+      const length2 = Math.hypot(width2 - 0.16, 0.8), angle2 = Math.atan2(0.8, width2 - 0.16);
+      for (const y of [0.65, 1.1]) for (const sign of [-1, 1]) box("red", length2, 0.075, 0.045, 0, y, sign * 0.03, sign * angle2);
+    }
+    if (style === "hedges") {
+      box("green", width2, 1.35, 0.22, 0, 0.76);
+      spread(0.5, (x) => add("sphere", "green", [0.55, 0.6, 0.34], [x, 1.48, 0]));
+      box("wood", width2, 0.16, 0.32, 0, 0.15);
+    }
+    if (style === "cardboard") {
+      spread(0.8, (x, i) => {
+        for (let row = 0; row < 2; row++) {
+          box("cardboard", width2 / Math.max(1, Math.floor(width2 / 0.8)) - 0.04, 0.73, 0.24, x, 0.43 + row * 0.76);
+          box("white", 0.08, 0.69, 0.025, x, 0.43 + row * 0.76, -0.135);
+        }
+        box("wood", 0.35, 0.035, 0.03, x, 0.7, -0.15, i % 2 ? 0.08 : -0.08);
+      });
+    }
+    if (style === "cabinets") {
+      spread(0.85, (x) => {
+        box("steel", 0.7, 1.8, 0.25, x, 0.94);
+        for (let i = 0; i < 4; i++) {
+          box("black", 0.63, 0.025, 0.03, x, 0.35 + i * 0.4, -0.14);
+          box("brass", 0.17, 0.04, 0.065, x, 0.45 + i * 0.4, -0.18);
+        }
+      });
+    }
+    if (style === "bubbles") {
+      for (let y = 0; y < 4; y++) spread(0.38, (x) => add("sphere", "bubble", [0.33, 0.33, 0.2], [x, 0.35 + y * 0.38, 0]));
+      for (const y of [0.15, 1.7]) box("white", width2, 0.045, 0.05, 0, y, 0.06);
+    }
+    if (style === "dominoes") {
+      spread(0.9, (x, i) => {
+        box("white", 0.72, 1.8, 0.18, x, 0.95);
+        box("black", 0.63, 0.035, 0.025, x, 0.95, -0.105);
+        for (const y of [0.4, 0.65, 1.25, 1.5]) for (const dx of [-0.17, 0.17]) add("sphere", "black", [0.08, 0.08, 0.035], [x + dx, y, -0.11]);
+        if (i % 2 === 0) add("sphere", "black", [0.08, 0.08, 0.035], [x, 1.1, -0.11]);
+      });
+    }
+    if (style === "waffles") {
+      spread(0.3, (x) => box("waffle", 0.11, 1.75, 0.17, x, 0.95));
+      for (let i = 0; i < 6; i++) box("waffle", width2, 0.11, 0.17, 0, 0.2 + i * 0.3);
+    }
+    return parts;
+  }
+  var strategy = (style) => ({ parts: (width2) => partitionParts(style, width2) });
+  var partitionStrategies = { hearts: strategy("hearts"), bars: strategy("bars"), picket: strategy("picket"), cheese: strategy("cheese"), blinds: strategy("blinds"), tape: strategy("tape"), hedges: strategy("hedges"), cardboard: strategy("cardboard"), cabinets: strategy("cabinets"), bubbles: strategy("bubbles"), dominoes: strategy("dominoes"), waffles: strategy("waffles") };
+
+  // web/office-putting-geometry.ts
+  var deskLegPositions = [-0.95, 0.95].flatMap((x) => [-0.38, 0.38].map((z) => ({ x: x * 0.76, z })));
+  var deskLegSize = { width: 0.076, depth: 0.1 };
+  function officeGolfSolids(room, partition, design) {
+    const result = [];
+    const box = (name, x, z, width2, depth2, material = "wood", yaw = 0) => result.push({ kind: "box", name, x, z, width: width2, depth: depth2, material, yaw });
+    const circle = (name, x, z, radius, material = "wood") => result.push({ kind: "circle", name, x, z, radius, material });
+    for (const p of deskLegPositions) box("desk leg", p.x, p.z, deskLegSize.width, deskLegSize.depth, "metal");
+    circle("chair stem", 0.7 * 0.76, -0.95, 0.06, "metal");
+    for (const x of [-0.25, 0.25]) for (const z of [-0.25, 0.25]) circle("chair caster", (0.7 + x) * 0.76, -0.95 + z, 0.065, "rubber");
+    circle("office plant pot", 2.7, 0.25, 0.52 * 0.72 / 2);
+    box("skirting", 0, 2.63, 6.2, 0.1);
+    const panels = [{ x: -1.925, z: 2.75, width: 2.55, yaw: 0 }, { x: 1.925, z: 2.75, width: 2.55, yaw: 0 }, { x: -3.14, z: 0, width: 5.6, yaw: -Math.PI / 2 }, ...partition === "classic" ? [] : [{ x: 3.14, z: 0, width: 5.6, yaw: Math.PI / 2 }]];
+    for (const panel of panels) {
+      if (partition === "classic") {
+        box("room wall", panel.x, panel.z, panel.width, 0.16, "wood", panel.yaw);
+        continue;
+      }
+      for (const part of partitionStrategies[partition].parts(panel.width)) {
+        const [w, h, d] = part.size, [x, y, z] = part.position;
+        if (y - h / 2 > 0.241 || y + h / 2 < 0.091) continue;
+        const c = Math.cos(panel.yaw), s = Math.sin(panel.yaw), px = panel.x + x * c + z * s, pz = panel.z - x * s + z * c;
+        const material = ["steel", "brass", "black"].includes(part.color) ? "metal" : "wood";
+        if (part.shape === "cylinder") circle("partition post", px, pz, w / 2, material);
+        else box("partition base", px, pz, w, d, material, panel.yaw);
+      }
+    }
+    const tableKinds = ["papers", "phone", "badge", "portrait", "cake", "frame", "stamp", "lens", "trophy", "confetti", "chart", "clock"];
+    for (const [i, prop2] of rooms.find((r) => r.id === room).props.entries()) {
+      const x = i % 2 === 0 ? -2.35 : 2.35, z = i < 2 ? -1.6 : 2.15, k = prop2.object;
+      if (tableKinds.includes(k)) {
+        for (const dx of [-0.6, 0.6]) box("display table leg", x + dx, z, 0.1, 0.8);
+        continue;
+      }
+      if (k === "plant") circle("plant pot", x, z, 0.52 * 1.1 / 2);
+      else if (k === "stairs" && prop2.id === "memory-ladder") {
+        for (const dx of [-0.4, 0.4]) box("ladder rail", x + dx, z + 0.1, 0.08, 0.12);
+        box("ladder rung", x, z - 0.1, 0.85, 0.09);
+      } else if (k === "stairs") for (let j = 0; j < 4; j++) box("step", x, z + 0.4 - j * 0.3, 1.25, 0.3);
+      else if (k === "shelves") {
+        box("shelf base", x, z, 1.5, 0.6);
+      } else if (k === "door") {
+        box("door", x, z + 0.05, 1.1, 0.09);
+        for (const dx of [-0.62, 0.62]) box("door post", x + dx, z, 0.12, 0.18);
+      } else if (k === "room") box("miniature room base", x, z, 1.5, 1.2);
+      else if (k === "shredder") box("filing cabinet", x, z, 1.2, 0.8, "metal");
+      else if (k === "kiosk") box("ticket pedestal", x, z, 0.6, 0.6);
+      else if (k === "crate") {
+        box("crate", x, z, 1.1, 0.9);
+        box("second crate", x + 0.55, z + 0.65, 0.65, 0.65);
+      } else if (k === "forklift") {
+        for (const dx of [-0.57, 0.57]) for (const dz of [-0.32, 0.32]) box("forklift wheel", x + dx, z + dz, 0.14, 0.35, "rubber");
+        for (const dx of [-0.3, 0.3]) box("fork", x + dx, z - 0.75, 0.12, 0.9, "metal");
+      } else if (k === "printer") box("printer cabinet", x, z, 1.55, 1.2, "metal");
+      else if (k === "conveyor") for (const dx of [-0.7, 0.7]) box("conveyor leg", x + dx, z, 0.12, 0.9);
+      else if (k === "chair") circle("chair support", x, z, 0.05, "metal");
+    }
+    for (const item2 of design?.[room].items || []) {
+      if (item2.slot === "plant") circle("decorated plant pot", item2.x, item2.z, 0.24);
+      if (item2.slot === "poster") {
+        const yaw = item2.rotation * Math.PI / 12;
+        box("poster upright", item2.x + Math.sin(yaw) * 0.06, item2.z + Math.cos(yaw) * 0.06, 0.06, 0.06, "wood", yaw);
+      }
+    }
+    return result;
+  }
+  function solidLocal(s, p) {
+    const yaw = s.kind === "box" ? s.yaw : 0, c = Math.cos(yaw), n = Math.sin(yaw), x = p.x - s.x, z = p.z - s.z;
+    return { x: x * c - z * n, z: x * n + z * c };
+  }
+  function solidClear(s, p, radius) {
+    const q = solidLocal(s, p);
+    return s.kind === "circle" ? Math.hypot(q.x, q.z) >= radius + s.radius : Math.hypot(Math.max(0, Math.abs(q.x) - s.width / 2), Math.max(0, Math.abs(q.z) - s.depth / 2)) >= radius;
+  }
+  function solidCorners(s) {
+    if (s.kind !== "box") return [];
+    const c = Math.cos(s.yaw), n = Math.sin(s.yaw);
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: s.x + a * s.width / 2 * c + b * s.depth / 2 * n, z: s.z - a * s.width / 2 * n + b * s.depth / 2 * c }));
+  }
+
   // web/office-custodial-model.ts
   var custodialPolicy = { driveMs: 6e4, parkingMs: 0, cooldownMs: 2e4, inputLeaseMs: 350, disconnectMs: 5e3, radius: 0.28, speed: 1.9, turn: 2.5, maxPests: 12, maxActivePests: 3, spawnCutoffMs: 5e3 };
   var pestCatalog = [
@@ -844,18 +1007,18 @@
       return Math.abs(a.x) < 3.2 && Math.abs(a.z) < 2.8;
     })?.room;
   }
+  var floorGeometry = /* @__PURE__ */ new WeakMap();
   function floorClear(p, radius, layout, design) {
     if (!finite(p.x) || !finite(p.z) || p.x < layout.bounds.minX + radius || p.x > layout.bounds.maxX - radius || p.z < layout.bounds.minZ + radius || p.z > layout.bounds.maxZ - radius) return false;
+    let geometry = floorGeometry.get(layout);
+    if (!geometry || geometry.design !== design) {
+      geometry = { design, solids: new Map(layout.placements.map((r) => [r.room, officeGolfSolids(r.room, r.partition, design).filter((s) => s.name !== "skirting")])) };
+      floorGeometry.set(layout, geometry);
+    }
     for (const room of layout.placements) {
-      const q = floorLocal(p, room), box = (x, z, w, d) => Math.abs(q.x - x) < w + radius && Math.abs(q.z - z) < d + radius;
+      const q = floorLocal(p, room);
       if (Math.abs(q.x) > 3.5 + radius || Math.abs(q.z) > 3 + radius) continue;
-      if (box(-1.925, 2.75, 1.275, 0.08) || box(1.925, 2.75, 1.275, 0.08) || box(-3.14, 0, 0.08, 2.8) || room.partition !== "classic" && box(3.14, 0, 0.08, 2.8)) return false;
-      if (box(0, 0, 0.874, 0.525) || box(0.53, -0.95, 0.35, 0.42) || box(2.7, 0.25, 0.3, 0.3)) return false;
-      for (const x of [-2.35, 2.35]) for (const z of [-1.6, 2.15]) if (box(x, z, 0.72, 0.48)) return false;
-      for (const item2 of design?.[room.room].items || []) if (item2.slot !== "object") {
-        const f = footprint(item2);
-        if (box(item2.x, item2.z, f.x, f.z)) return false;
-      }
+      if (geometry.solids.get(room.room).some((s) => !solidClear(s, q, radius))) return false;
     }
     const a = layout.amenity;
     if (a && Math.abs(p.x - a.position.x) < (a.kind === "atrium" ? 0.4 : 0.85) + radius && Math.abs(p.z - a.position.z) < (a.kind === "atrium" ? 0.4 : 0.85) + radius) return false;
@@ -926,6 +1089,21 @@
     get active() {
       return !!this.drive || this.cooldownMs > 0;
     }
+    /** Shared authority decides the first claimant. A claimed pest still occupies its spawn slot. */
+    claimPest(drive, pest) {
+      const d = this.drive, p = d?.pests.find((p2) => p2.id === pest);
+      if (!d || d.id !== drive || p?.state !== "chasing") return false;
+      p.state = "claimed";
+      p.moving = false;
+      return true;
+    }
+    releasePest(drive, pest, eaten) {
+      const d = this.drive, p = d?.pests.find((p2) => p2.id === pest);
+      if (!d || d.id !== drive || p?.state !== "claimed") return false;
+      p.state = eaten ? "eaten" : "escaped";
+      p.moving = false;
+      return true;
+    }
     saved() {
       return { version: 1, unlocked: this.unlocked, cooldownMs: this.drive?.nextCooldownMs ?? this.cooldownMs, bankMs: this.drive ? void 0 : this.bankMs, serial: this.serial, pose: { ...this.pose } };
     }
@@ -936,18 +1114,18 @@
       this.changed();
     }
     incidentStarted(kind, id) {
-      const key2 = kind + ":" + id;
-      if (this.candidates.has(key2) || this.resolved.has(key2)) return;
-      this.candidates.set(key2, { generation: this.generation, remaining: this.cooldownMs });
+      const key3 = kind + ":" + id;
+      if (this.candidates.has(key3) || this.resolved.has(key3)) return;
+      this.candidates.set(key3, { generation: this.generation, remaining: this.cooldownMs });
       while (this.candidates.size > 16) this.candidates.delete(this.candidates.keys().next().value);
     }
     incidentFinished(kind, id, success) {
-      const key2 = kind + ":" + id;
-      if (this.resolved.has(key2)) return;
-      this.resolved.add(key2);
+      const key3 = kind + ":" + id;
+      if (this.resolved.has(key3)) return;
+      this.resolved.add(key3);
       while (this.resolved.size > 128) this.resolved.delete(this.resolved.values().next().value);
-      const candidate = this.candidates.get(key2);
-      this.candidates.delete(key2);
+      const candidate = this.candidates.get(key3);
+      this.candidates.delete(key3);
       if (!success) return;
       if (kind === "heist") this.unlock();
       if (!this.unlocked || this.drive) return;
@@ -1135,7 +1313,7 @@
       if (!moving) {
         for (const pest of d.pests) if (pest.state === "chasing") this.movePest(pest, ms, before);
       }
-      if (!moving && d.elapsed >= d.nextSpawn && d.pests.length < d.pestBudget && d.pests.filter((p) => p.state === "chasing").length < custodialPolicy.maxActivePests && custodialPolicy.driveMs - d.elapsed > custodialPolicy.spawnCutoffMs) this.spawn();
+      if (!moving && d.elapsed >= d.nextSpawn && d.pests.length < d.pestBudget && d.pests.filter((p) => p.state === "chasing" || p.state === "claimed").length < custodialPolicy.maxActivePests && custodialPolicy.driveMs - d.elapsed > custodialPolicy.spawnCutoffMs) this.spawn();
     }
     spawn() {
       const d = this.drive, type = pestCatalog.find((p) => p.id === d.speciesOrder[d.pests.length]);
@@ -1172,7 +1350,7 @@
       if (["curves", "winding", "arcs"].includes(type.motion)) p.yaw += wave * ms / 900;
       if (type.motion === "reverse" && p.age % 2100 < ms) p.yaw += Math.PI;
       if (type.motion === "stutter" && p.age % 500 < 180 || type.motion === "curl" && p.age % 2400 < 500) speed = 0;
-      const angle = p.yaw + (type.motion === "sideways" ? 0.6 : 0), next = { x: p.x + Math.sin(angle) * speed * ms / 1e3, z: p.z + Math.cos(angle) * speed * ms / 1e3 };
+      const angle2 = p.yaw + (type.motion === "sideways" ? 0.6 : 0), next = { x: p.x + Math.sin(angle2) * speed * ms / 1e3, z: p.z + Math.cos(angle2) * speed * ms / 1e3 };
       p.moving = speed > 0;
       if (floorClear(next, p.rare ? type.size : custodialPolicy.radius, this.layout, this.design)) {
         p.x = next.x;
@@ -1342,6 +1520,8 @@
       ["heistResume", "Heist continued after reorganization", 500, "Once per case, after actual progress resumes."]
     ]),
     ...rates("Extraordinary operations", "flat", [
+      ["felineClean", "Feline mess cleaned", 5e3, "One physical defecation or hairball removed by a manually driven Roomba during an active scored 3D run. No multiplier; practice earns trophies only."],
+      ["felineDelivery", "Executive passenger delivered", 2500, "One voluntary cat delivery per visit, completed during an active scored 3D run. Boarding alone awards nothing."],
       ["golfUnderPar", "Golf strokes under par", 1e4, "Each completed non-practice hole: max(0, par \u2212 strokes) \xD7 10,000 during its active scored 3D run. No multiplier or deductions."],
       ["custodialClean", "Paper scrap swept up", 50, "One actual scrap, at most ten per earned drive.", 10],
       ["custodialComplete", "Cleanliness certificate", 500, "Once after an earned drive with at least five seconds of actual movement.", 1],
@@ -1382,6 +1562,13 @@
   ];
   var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
   var badgeRules = [
+    ...[
+      ["felineCleanup", "Call of Duty", "Clean your first feline mess."],
+      ["felineCleanupTen", "Senior Sanitation Officer", "Clean ten feline messes across visits and practice drives."],
+      ["felineDismissal", "Motion to Dismiss", "Spray an approaching cat to protect the entire golf round."],
+      ["felineChauffeur", "Executive Chauffeur", "Deliver a voluntary feline passenger to a sunny resting spot."],
+      ["felineCaddie", "Unauthorized Caddie", "Finish a cat-assisted hole after at least one player stroke."]
+    ].map(([id, title, description]) => ({ id, title, counter: id, target: "1", repeat: false, description: description + " Cosmetic trophy; practice is eligible." })),
     ...pestBadgeRules,
     { id: "holeInNone", title: "Hole in None", counter: "golfBallsCollected", target: "1", repeat: false, description: "Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Roomba equipment-loss fine: 500 points. The trophy itself awards no points." },
     { id: "raceLicense", title: "Licensed to Sit", counter: "races", target: "1", repeat: false, description: "Complete a natural Grand Prix heat." },
@@ -1521,9 +1708,9 @@
     if (mandate.trim() !== mandate || !/^[1-9][0-9]*$/.test(mandate) || !authority || !text2 || !cast.length) throw new Error("A flight needs an exact mandate, supplied text, authority and pilot.");
     const actors = [...new Map(cast.map((a) => [a.id, a])).values()].slice(0, 3);
     if (actors.some((a) => !a.id || !a.name || !a.emoji)) throw new Error("Anonymous pilots must first report to Personnel.");
-    const loops = holdingLoops(ordinal), key2 = ["paper-aviation-v1", source, mandate, ordinal, text2, authority, ...actors.map((a) => a.id)].join("|");
-    const alternatives = rooms.map((r) => r.id).filter((id) => id !== "publication").sort((a, b) => hash2(key2 + a) - hash2(key2 + b) || a.localeCompare(b));
-    return Object.freeze({ key: key2, ordinal, mandate, text: text2, loops, overflow: /0000$/.test(ordinal), tactic: personalityFor(actors[0].emoji).id, actors: Object.freeze(actors.map((a) => Object.freeze({ ...a }))), source, alternatives: Object.freeze(alternatives) });
+    const loops = holdingLoops(ordinal), key3 = ["paper-aviation-v1", source, mandate, ordinal, text2, authority, ...actors.map((a) => a.id)].join("|");
+    const alternatives = rooms.map((r) => r.id).filter((id) => id !== "publication").sort((a, b) => hash2(key3 + a) - hash2(key3 + b) || a.localeCompare(b));
+    return Object.freeze({ key: key3, ordinal, mandate, text: text2, loops, overflow: /0000$/.test(ordinal), tactic: personalityFor(actors[0].emoji).id, actors: Object.freeze(actors.map((a) => Object.freeze({ ...a }))), source, alternatives: Object.freeze(alternatives) });
   }
   function flightFinding(resolution, arrival) {
     return {
@@ -1668,8 +1855,8 @@
   }
   function planRace(mandate, ordinal, actors) {
     if (!/^[1-9][0-9]*$/.test(mandate) || !/^[1-9][0-9]*$/.test(ordinal) || BigInt(ordinal) > BigInt(mandate) || actors.length < 2 || actors.length > 3 || new Set(actors.map((a) => a.id)).size !== actors.length || actors.some((a) => !a.id || !a.name || !a.emoji || !["Common", "Uncommon", "Rare", "Legendary", "Mythic"].includes(a.rarity))) throw Error("A heat requires two or three distinct, actually appointed companions and a disclosed ordinal.");
-    const sealed = Object.freeze(actors.map((a) => Object.freeze({ ...a }))), key2 = [racePolicy.version, mandate, ordinal, ...actors.map((a) => a.id)].join("|");
-    return Object.freeze({ key: key2, mandate, ordinal, actors: sealed, host: sealed[0] });
+    const sealed = Object.freeze(actors.map((a) => Object.freeze({ ...a }))), key3 = [racePolicy.version, mandate, ordinal, ...actors.map((a) => a.id)].join("|");
+    return Object.freeze({ key: key3, mandate, ordinal, actors: sealed, host: sealed[0] });
   }
   function raceDurations(plan, index, route, handoff) {
     const actor = plan.actors[index], p = racePersonality(actor), variation = raceHash(plan.key + "|" + actor.id) % 451;
@@ -1838,9 +2025,9 @@
       const r = value;
       if (!r || r.rules !== portfolioRules || r.seedPolicy !== seedPolicy || typeof r.id !== "string" || !r.id || !decimal2(r.mandate) || !decimal2(r.through) || BigInt(r.through) > BigInt(r.mandate)) return;
       if (!["active", "completed", "stopped", "replaced", "interrupted"].includes(r.status) || ![r.startedAt, r.updatedAt].every((d) => typeof d === "string" && Number.isFinite(Date.parse(d)))) return;
-      if (typeof r.catalogVersion !== "string" || !scoreRarities.every((tier) => decimal2(r.counts?.[tier])) || !["disabled", "unscored", "authorityChanges"].every((key2) => decimal2(r[key2]))) return;
+      if (typeof r.catalogVersion !== "string" || !scoreRarities.every((tier) => decimal2(r.counts?.[tier])) || !["disabled", "unscored", "authorityChanges"].every((key3) => decimal2(r[key3]))) return;
       if (![r.initialAuthority, r.lastAuthority].every((p) => scorePolicies.includes(p))) return;
-      if (!r.authorities || Object.entries(r.authorities).some(([key2, count2]) => !scorePolicies.includes(key2) || !decimal2(count2))) return;
+      if (!r.authorities || Object.entries(r.authorities).some(([key3, count2]) => !scorePolicies.includes(key3) || !decimal2(count2))) return;
       if (!Array.isArray(r.seen) || r.seen.length > 3200 || r.seen.some((id) => typeof id !== "string" || !id) || new Set(r.seen).size !== r.seen.length) return;
       const count = appointmentCount(r), through = BigInt(r.through), eligible = through / 3n + through / 5n - through / 15n;
       if (count + BigInt(r.disabled) + BigInt(r.unscored) !== eligible || BigInt(r.seen.length) > count || Object.values(r.authorities).reduce((n, c) => n + BigInt(c), 0n) !== count) return;
@@ -1883,8 +2070,8 @@
         next.lastAuthority = authority;
       }
       if (!authority || unavailable) {
-        const key2 = authority ? "unscored" : "disabled";
-        next[key2] = String(BigInt(next[key2]) + BigInt(expected.size));
+        const key3 = authority ? "unscored" : "disabled";
+        next[key3] = String(BigInt(next[key3]) + BigInt(expected.size));
       } else {
         const seen = new Set(next.seen), ordinals = /* @__PURE__ */ new Set();
         if (finds.length !== expected.size) throw Error("Incomplete companion scoring evidence");
@@ -2001,7 +2188,7 @@
   var cabinetStorageKey = "slopbuzz:badge-cabinet:v2";
   var heistDebitIntervalMs = 500;
   var emptyFines = () => ({ pending: "0", assessed: "0", rounds: [], recent: [] });
-  var increment = (object, key2, amount) => object[key2] = String(BigInt(object[key2] || "0") + amount);
+  var increment = (object, key3, amount) => object[key3] = String(BigInt(object[key3] || "0") + amount);
   var netPoints = (r) => BigInt(r.gross) - BigInt(r.stolen) + BigInt(r.recovered) + BigInt(r.dividend) - BigInt(r.equipmentDebits || "0");
   function cycleAuthority(cycle) {
     const value = BigInt(cycle);
@@ -2086,6 +2273,7 @@
     pointQueue = [];
     custodial;
     equipment = emptyFines();
+    felineClaims = /* @__PURE__ */ new Set();
     constructor(storage, clock = () => (/* @__PURE__ */ new Date()).toISOString(), id = () => crypto.randomUUID(), recover = true) {
       this.storage = storage;
       this.clock = clock;
@@ -2224,6 +2412,7 @@
       this.evidence = void 0;
       this.evidenceThrough = "0";
       this.lastEvidenceStart = "0";
+      this.felineClaims.clear();
       this.pendingWork.clear();
       this.emitPoints({ runId: this.current.id, kind: "reset", points: 0n });
       this.award("mandate");
@@ -2388,11 +2577,11 @@
       if (rule.category === "Completion dividend") r.dividend = String(BigInt(r.dividend) + points);
       else r.gross = String(BigInt(r.gross) + points);
       increment(r.categories, rule.category, points);
-      const key2 = id + "|" + multiplier, bucket = r.buckets[key2] ??= { quantity: "0", points: "0", awards: "0" };
+      const key3 = id + "|" + multiplier, bucket = r.buckets[key3] ??= { quantity: "0", points: "0", awards: "0" };
       increment(bucket, "quantity", quantity);
       increment(bucket, "points", points);
       increment(bucket, "awards", 1n);
-      r.recent.push({ rule: id, quantity: String(quantity), factor: String(multiplier), points: String(points), at: this.clock(), detail: Object.entries(facts).filter(([key3]) => key3 !== "quantity").map(([key3, value]) => key3 + "=" + value).join("; ") });
+      r.recent.push({ rule: id, quantity: String(quantity), factor: String(multiplier), points: String(points), at: this.clock(), detail: Object.entries(facts).filter(([key4]) => key4 !== "quantity").map(([key4, value]) => key4 + "=" + value).join("; ") });
       if (r.recent.length > scoringPolicy.recentReceipts) r.recent.splice(0, r.recent.length - scoringPolicy.recentReceipts);
     }
     count(counter, amount = 1n) {
@@ -2413,6 +2602,30 @@
       r.lastIncidents.custodial = String(id);
       this.custodial = { id, run: r.id, receipts: /* @__PURE__ */ new Set(), pests: /* @__PURE__ */ new Set(), counts: {} };
       this.count("custodialDrives");
+      this.publish();
+      return true;
+    }
+    /** Physical identities are consumed by the world before this accounting callback. */
+    felineAward(kind, id, runId) {
+      if (this.presenting || !id || id.length > 150) return false;
+      const badge = { cleanup: "felineCleanup", cleanupTen: "felineCleanupTen", dismissal: "felineDismissal", chauffeur: "felineChauffeur", caddie: "felineCaddie" }[kind];
+      if (!badge) return false;
+      const r = this.active, key3 = (r?.id || "practice") + ":" + kind + ":" + id;
+      if (this.felineClaims.has(key3)) return false;
+      if (r && r.id === runId) {
+        this.felineClaims.add(key3);
+        if (kind === "cleanup") {
+          this.count("felineCleanups");
+          this.award("felineClean");
+        }
+        if (kind === "chauffeur") {
+          this.count("felineDeliveries");
+          this.award("felineDelivery");
+        }
+        r.badges[badge] = "1";
+        r.counters[badge] = "1";
+      }
+      if (!this.cabinet[badge]) this.cabinet[badge] = { firstEarned: this.clock(), tier: "1" };
       this.publish();
       return true;
     }
@@ -2438,11 +2651,11 @@
     custodialAward(rule, drive, receipt, runId) {
       const r = this.active, c = this.custodial;
       if (!r || r.id !== runId || !c || c.id !== drive || c.run !== r.id || !Number.isSafeInteger(receipt) || receipt < 0 || receipt > 12) return false;
-      const key2 = rule + ":" + receipt;
-      if (c.receipts.has(key2) || (c.counts[rule] || 0) >= (ruleById.get(rule)?.cap || 0)) return false;
+      const key3 = rule + ":" + receipt;
+      if (c.receipts.has(key3) || (c.counts[rule] || 0) >= (ruleById.get(rule)?.cap || 0)) return false;
       const capture = ["custodialStandard", "custodialAgile", "custodialExpert"].includes(rule);
       if (capture && (c.pests.has(receipt) || c.pests.size >= 12) || rule === "custodialEscape" && !c.pests.has(receipt)) return false;
-      c.receipts.add(key2);
+      c.receipts.add(key3);
       c.counts[rule] = (c.counts[rule] || 0) + 1;
       if (capture) c.pests.add(receipt);
       this.award(rule);
@@ -2466,9 +2679,9 @@
       for (const [ruleId, quantity] of Object.entries(work)) {
         const rule = ruleById.get(ruleId);
         if (!rule || !ruleId.startsWith(i.kind) || !Number.isSafeInteger(quantity) || quantity < 0) continue;
-        const key2 = actorIndex === void 0 ? ruleId : ruleId + "_" + actorIndex, total = BigInt(i.counts[ruleId] || "0"), before = BigInt(i.counts[key2] || "0"), count = BigInt(Math.min(quantity, rule.cap ?? 1)), remaining = BigInt(rule.cap ?? 1) - total, delta = count - before < remaining ? count - before : remaining;
+        const key3 = actorIndex === void 0 ? ruleId : ruleId + "_" + actorIndex, total = BigInt(i.counts[ruleId] || "0"), before = BigInt(i.counts[key3] || "0"), count = BigInt(Math.min(quantity, rule.cap ?? 1)), remaining = BigInt(rule.cap ?? 1) - total, delta = count - before < remaining ? count - before : remaining;
         if (delta > 0n) {
-          i.counts[key2] = String(before + delta);
+          i.counts[key3] = String(before + delta);
           i.counts[ruleId] = String(total + delta);
           this.pointActor = actorIndex;
           try {
@@ -2559,9 +2772,9 @@
       }
       const r = this.active;
       if (!r || !identity || identity.length > 200 || kind === "biography" && !r.identities[identity]) return;
-      const key2 = kind + "|" + identity;
-      if (r.inspections.includes(key2) || r.inspections.length >= 1e4) return;
-      r.inspections.push(key2);
+      const key3 = kind + "|" + identity;
+      if (r.inspections.includes(key3) || r.inspections.length >= 1e4) return;
+      r.inspections.push(key3);
       this.award(kind);
       if (kind === "department" && !r.departments.includes(identity)) {
         r.departments.push(identity);
@@ -2862,15 +3075,15 @@
     const unique = [...new Map(companions.map((c) => [c.id, c])).values()].slice(0, 3);
     if (unique.some((c) => !c.id || !c.name || !c.emoji)) throw new Error("Anonymous suspects must first report to Personnel.");
     const actors = Object.freeze(unique.map((c) => Object.freeze({ ...c, tactic: heistTactic(c.emoji) })));
-    const key2 = ["stamp-heist-v1", source, mandate, ordinal, authority, ...actors.map((a) => a.id)].join("|");
-    let random2 = seed(key2);
+    const key3 = ["stamp-heist-v1", source, mandate, ordinal, authority, ...actors.map((a) => a.id)].join("|");
+    let random2 = seed(key3);
     const pool = [...destinations];
     for (let i = pool.length - 1; i > 0; i--) {
       random2 = Math.imul(random2, 1664525) + 1013904223 >>> 0;
       const j = random2 % (i + 1);
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    return Object.freeze({ key: key2, ordinal, mandate, source, actors, rooms: Object.freeze(["notary", ...pool.slice(0, 3)]) });
+    return Object.freeze({ key: key3, ordinal, mandate, source, actors, rooms: Object.freeze(["notary", ...pool.slice(0, 3)]) });
   }
   function heistFinding(resolution) {
     return {
@@ -3172,8 +3385,8 @@
       if (event.kind.startsWith("HR_") && hrIndex >= 0 && ["APPROVED", "REJECTED", "NOT_REACHED"].includes(status)) hrStates[hrIndex] = status;
       if (event.kind === "PREMISES_DISCOVERY") tenantCode = event.finding.match(/U\+[A-Fa-f0-9]{4,6}/)?.[0];
       const same = previous?.shot.room === room && previous.shot.anchor === anchor && (action !== "recruit" || previous.hrIndex === hrIndex);
-      const distance3 = previous ? Math.hypot(previous.shot.target.x - shot.target.x, previous.shot.target.z - shot.target.z) : 0;
-      const arriveMs = same ? 0 : previous?.shot.room === room ? 620 : 1350 + Math.round(distance3 * 15);
+      const distance5 = previous ? Math.hypot(previous.shot.target.x - shot.target.x, previous.shot.target.z - shot.target.z) : 0;
+      const arriveMs = same ? 0 : previous?.shot.room === room ? 620 : 1350 + Math.round(distance5 * 15);
       const [workMs, holdMs] = duration(action, event.kind);
       const step = { id: context.id + ":" + index, event, source: context.source || "recorded", ordinal: context.ordinal || event.ordinal || "", text: context.text || "", action, shot, hasFile: context.hasFile ?? !!context.ordinal, publication: event.kind === "PUBLICATION" || event.kind === "DISCLOSE_OBSERVED", arriveMs, workMs, holdMs, glyphs: [...glyphs], hrIndex, hrStates: [...hrStates], tenantCode };
       if (previous) step.origin = { room: previous.shot.room, station: previous.shot.anchor, hrIndex: previous.hrIndex };
@@ -3235,17 +3448,17 @@
       const starts = new Set([...visible].filter(([, line]) => /^(Fizz|Buzz|FizzBuzz)$/.test(line)).map(([n]) => String((BigInt(n) - 1n) / 100n * 100n + 1n)));
       const result = [];
       for (const offset of starts) {
-        const key2 = [mandate, strategy2, offset].join("|");
-        if (!this.windows.has(key2)) this.windows.set(key2, this.runtime.request(`/companions/window?start=${offset}&count=100&strategy=${encodeURIComponent(strategy2)}&seed=${mandate}`).then(async (r) => {
+        const key3 = [mandate, strategy2, offset].join("|");
+        if (!this.windows.has(key3)) this.windows.set(key3, this.runtime.request(`/companions/window?start=${offset}&count=100&strategy=${encodeURIComponent(strategy2)}&seed=${mandate}`).then(async (r) => {
           if (!r.ok) throw Error("Companion appointments unavailable.");
           const d = await r.json();
           if (d.schema !== "slopbuzz-companion-window/v2" || d.seedPolicy !== seedPolicy || d.mandateSeed !== mandate || d.catalogVersion !== catalog.version || d.strategy !== strategy2 || d.start !== offset || d.count !== 100 || !Array.isArray(d.assignments)) throw Error("Companion evidence belongs to a different charter.");
           return d.assignments;
         }).catch((error) => {
-          this.windows.delete(key2);
+          this.windows.delete(key3);
           throw error;
         }));
-        for (const assignment of await this.windows.get(key2)) {
+        for (const assignment of await this.windows.get(key3)) {
           const companion = entries.get(assignment.companionId);
           if (companion && visible.get(assignment.ordinal) === assignment.flavor) result.push({ companion, assignment, mandate, strategy: strategy2, catalogVersion: catalog.version, seedPolicy, discoveredAt: (/* @__PURE__ */ new Date()).toISOString() });
         }
@@ -3254,169 +3467,6 @@
       return result;
     }
   };
-
-  // web/office-partition-model.ts
-  function partitionParts(style, width2) {
-    if (!Number.isFinite(width2) || width2 < 1 || width2 > 6) throw new Error("A partition requires a comprehensible width.");
-    const parts = [], add = (shape, color, size, position, angle = 0) => parts.push({ shape, color, size, position, angle });
-    const box = (color, w, h, d, x, y, z = 0, angle = 0) => add("box", color, [w, h, d], [x, y, z], angle);
-    const spread = (spacing, callback) => {
-      const count = Math.max(1, Math.floor(width2 / spacing));
-      for (let i = 0; i < count; i++) callback((i - (count - 1) / 2) * (width2 / count), i);
-    };
-    if (style === "hearts") {
-      spread(1.7, (x) => {
-        add("heart", "pink", [Math.min(1.65, width2 - 0.12), 1.8, 0.14], [x, 1.12, 0]);
-        box("brass", 0.07, 0.8, 0.07, x, 0.4);
-      });
-    }
-    if (style === "bars") {
-      spread(0.25, (x) => add("cylinder", "steel", [0.065, 1.85, 0.065], [x, 0.95, 0]));
-      for (const y of [0.15, 1.8]) box("black", width2, 0.09, 0.1, 0, y);
-    }
-    if (style === "picket") {
-      spread(0.26, (x) => {
-        box("white", 0.16, 1.05, 0.1, x, 0.55);
-        add("cone", "white", [0.2, 0.18, 0.14], [x, 1.165, 0]);
-      });
-      for (const y of [0.3, 0.82]) box("white", width2, 0.09, 0.08, 0, y, 0.07);
-    }
-    if (style === "cheese") {
-      const count = Math.max(1, Math.floor(width2 / 1.5));
-      for (let i = 0; i < count; i++) add("cheese", "yellow", [width2 / count - 0.035, 1.8, 0.18], [(i - (count - 1) / 2) * (width2 / count), 1, 0]);
-    }
-    if (style === "blinds") {
-      for (let i = 0; i < 9; i++) box("wood", width2, 0.13, 0.16, 0, 0.25 + i * 0.19, 0, 0.06);
-      for (const x of [-width2 * 0.3, width2 * 0.3]) box("white", 0.025, 1.9, 0.025, x, 1, 0.1);
-    }
-    if (style === "tape") {
-      for (const x of [-width2 / 2 + 0.08, width2 / 2 - 0.08]) add("cylinder", "brass", [0.07, 1.8, 0.07], [x, 0.9, 0]);
-      const length2 = Math.hypot(width2 - 0.16, 0.8), angle = Math.atan2(0.8, width2 - 0.16);
-      for (const y of [0.65, 1.1]) for (const sign of [-1, 1]) box("red", length2, 0.075, 0.045, 0, y, sign * 0.03, sign * angle);
-    }
-    if (style === "hedges") {
-      box("green", width2, 1.35, 0.22, 0, 0.76);
-      spread(0.5, (x) => add("sphere", "green", [0.55, 0.6, 0.34], [x, 1.48, 0]));
-      box("wood", width2, 0.16, 0.32, 0, 0.15);
-    }
-    if (style === "cardboard") {
-      spread(0.8, (x, i) => {
-        for (let row = 0; row < 2; row++) {
-          box("cardboard", width2 / Math.max(1, Math.floor(width2 / 0.8)) - 0.04, 0.73, 0.24, x, 0.43 + row * 0.76);
-          box("white", 0.08, 0.69, 0.025, x, 0.43 + row * 0.76, -0.135);
-        }
-        box("wood", 0.35, 0.035, 0.03, x, 0.7, -0.15, i % 2 ? 0.08 : -0.08);
-      });
-    }
-    if (style === "cabinets") {
-      spread(0.85, (x) => {
-        box("steel", 0.7, 1.8, 0.25, x, 0.94);
-        for (let i = 0; i < 4; i++) {
-          box("black", 0.63, 0.025, 0.03, x, 0.35 + i * 0.4, -0.14);
-          box("brass", 0.17, 0.04, 0.065, x, 0.45 + i * 0.4, -0.18);
-        }
-      });
-    }
-    if (style === "bubbles") {
-      for (let y = 0; y < 4; y++) spread(0.38, (x) => add("sphere", "bubble", [0.33, 0.33, 0.2], [x, 0.35 + y * 0.38, 0]));
-      for (const y of [0.15, 1.7]) box("white", width2, 0.045, 0.05, 0, y, 0.06);
-    }
-    if (style === "dominoes") {
-      spread(0.9, (x, i) => {
-        box("white", 0.72, 1.8, 0.18, x, 0.95);
-        box("black", 0.63, 0.035, 0.025, x, 0.95, -0.105);
-        for (const y of [0.4, 0.65, 1.25, 1.5]) for (const dx of [-0.17, 0.17]) add("sphere", "black", [0.08, 0.08, 0.035], [x + dx, y, -0.11]);
-        if (i % 2 === 0) add("sphere", "black", [0.08, 0.08, 0.035], [x, 1.1, -0.11]);
-      });
-    }
-    if (style === "waffles") {
-      spread(0.3, (x) => box("waffle", 0.11, 1.75, 0.17, x, 0.95));
-      for (let i = 0; i < 6; i++) box("waffle", width2, 0.11, 0.17, 0, 0.2 + i * 0.3);
-    }
-    return parts;
-  }
-  var strategy = (style) => ({ parts: (width2) => partitionParts(style, width2) });
-  var partitionStrategies = { hearts: strategy("hearts"), bars: strategy("bars"), picket: strategy("picket"), cheese: strategy("cheese"), blinds: strategy("blinds"), tape: strategy("tape"), hedges: strategy("hedges"), cardboard: strategy("cardboard"), cabinets: strategy("cabinets"), bubbles: strategy("bubbles"), dominoes: strategy("dominoes"), waffles: strategy("waffles") };
-
-  // web/office-putting-geometry.ts
-  var deskLegPositions = [-0.95, 0.95].flatMap((x) => [-0.38, 0.38].map((z) => ({ x: x * 0.76, z })));
-  var deskLegSize = { width: 0.076, depth: 0.1 };
-  function officeGolfSolids(room, partition, design) {
-    const result = [];
-    const box = (name, x, z, width2, depth2, material = "wood", yaw = 0) => result.push({ kind: "box", name, x, z, width: width2, depth: depth2, material, yaw });
-    const circle = (name, x, z, radius, material = "wood") => result.push({ kind: "circle", name, x, z, radius, material });
-    for (const p of deskLegPositions) box("desk leg", p.x, p.z, deskLegSize.width, deskLegSize.depth, "metal");
-    circle("chair stem", 0.7 * 0.76, -0.95, 0.06, "metal");
-    for (const x of [-0.25, 0.25]) for (const z of [-0.25, 0.25]) circle("chair caster", (0.7 + x) * 0.76, -0.95 + z, 0.065, "rubber");
-    circle("office plant pot", 2.7, 0.25, 0.52 * 0.72 / 2);
-    box("skirting", 0, 2.63, 6.2, 0.1);
-    const panels = [{ x: -1.925, z: 2.75, width: 2.55, yaw: 0 }, { x: 1.925, z: 2.75, width: 2.55, yaw: 0 }, { x: -3.14, z: 0, width: 5.6, yaw: -Math.PI / 2 }, ...partition === "classic" ? [] : [{ x: 3.14, z: 0, width: 5.6, yaw: Math.PI / 2 }]];
-    for (const panel of panels) {
-      if (partition === "classic") {
-        box("room wall", panel.x, panel.z, panel.width, 0.16, "wood", panel.yaw);
-        continue;
-      }
-      for (const part of partitionStrategies[partition].parts(panel.width)) {
-        const [w, h, d] = part.size, [x, y, z] = part.position;
-        if (y - h / 2 > 0.241 || y + h / 2 < 0.091) continue;
-        const c = Math.cos(panel.yaw), s = Math.sin(panel.yaw), px = panel.x + x * c + z * s, pz = panel.z - x * s + z * c;
-        const material = ["steel", "brass", "black"].includes(part.color) ? "metal" : "wood";
-        if (part.shape === "cylinder") circle("partition post", px, pz, w / 2, material);
-        else box("partition base", px, pz, w, d, material, panel.yaw);
-      }
-    }
-    const tableKinds = ["papers", "phone", "badge", "portrait", "cake", "frame", "stamp", "lens", "trophy", "confetti", "chart", "clock"];
-    for (const [i, prop2] of rooms.find((r) => r.id === room).props.entries()) {
-      const x = i % 2 === 0 ? -2.35 : 2.35, z = i < 2 ? -1.6 : 2.15, k = prop2.object;
-      if (tableKinds.includes(k)) {
-        for (const dx of [-0.6, 0.6]) box("display table leg", x + dx, z, 0.1, 0.8);
-        continue;
-      }
-      if (k === "plant") circle("plant pot", x, z, 0.52 * 1.1 / 2);
-      else if (k === "stairs" && prop2.id === "memory-ladder") {
-        for (const dx of [-0.4, 0.4]) box("ladder rail", x + dx, z + 0.1, 0.08, 0.12);
-        box("ladder rung", x, z - 0.1, 0.85, 0.09);
-      } else if (k === "stairs") for (let j = 0; j < 4; j++) box("step", x, z + 0.4 - j * 0.3, 1.25, 0.3);
-      else if (k === "shelves") {
-        box("shelf base", x, z, 1.5, 0.6);
-      } else if (k === "door") {
-        box("door", x, z + 0.05, 1.1, 0.09);
-        for (const dx of [-0.62, 0.62]) box("door post", x + dx, z, 0.12, 0.18);
-      } else if (k === "room") box("miniature room base", x, z, 1.5, 1.2);
-      else if (k === "shredder") box("filing cabinet", x, z, 1.2, 0.8, "metal");
-      else if (k === "kiosk") box("ticket pedestal", x, z, 0.6, 0.6);
-      else if (k === "crate") {
-        box("crate", x, z, 1.1, 0.9);
-        box("second crate", x + 0.55, z + 0.65, 0.65, 0.65);
-      } else if (k === "forklift") {
-        for (const dx of [-0.57, 0.57]) for (const dz of [-0.32, 0.32]) box("forklift wheel", x + dx, z + dz, 0.14, 0.35, "rubber");
-        for (const dx of [-0.3, 0.3]) box("fork", x + dx, z - 0.75, 0.12, 0.9, "metal");
-      } else if (k === "printer") box("printer cabinet", x, z, 1.55, 1.2, "metal");
-      else if (k === "conveyor") for (const dx of [-0.7, 0.7]) box("conveyor leg", x + dx, z, 0.12, 0.9);
-      else if (k === "chair") circle("chair support", x, z, 0.05, "metal");
-    }
-    for (const item2 of design?.[room].items || []) {
-      if (item2.slot === "plant") circle("decorated plant pot", item2.x, item2.z, 0.24);
-      if (item2.slot === "poster") {
-        const yaw = item2.rotation * Math.PI / 12;
-        box("poster upright", item2.x + Math.sin(yaw) * 0.06, item2.z + Math.cos(yaw) * 0.06, 0.06, 0.06, "wood", yaw);
-      }
-    }
-    return result;
-  }
-  function solidLocal(s, p) {
-    const yaw = s.kind === "box" ? s.yaw : 0, c = Math.cos(yaw), n = Math.sin(yaw), x = p.x - s.x, z = p.z - s.z;
-    return { x: x * c - z * n, z: x * n + z * c };
-  }
-  function solidClear(s, p, radius) {
-    const q = solidLocal(s, p);
-    return s.kind === "circle" ? Math.hypot(q.x, q.z) >= radius + s.radius : Math.hypot(Math.max(0, Math.abs(q.x) - s.width / 2), Math.max(0, Math.abs(q.z) - s.depth / 2)) >= radius;
-  }
-  function solidCorners(s) {
-    if (s.kind !== "box") return [];
-    const c = Math.cos(s.yaw), n = Math.sin(s.yaw);
-    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: s.x + a * s.width / 2 * c + b * s.depth / 2 * n, z: s.z - a * s.width / 2 * n + b * s.depth / 2 * c }));
-  }
 
   // web/office-putting-course.ts
   var golfHoles = [
@@ -3646,6 +3696,9 @@
     bindScoring(port) {
       this.scoring = port;
     }
+    cancelCharge() {
+      if (this.round) this.round.ball.revision++;
+    }
     storageAvailable(value) {
       this.persistent = value;
     }
@@ -3679,6 +3732,7 @@
       r.strokes = 0;
       r.scoreRun = r.practice ? void 0 : this.scoring?.runId();
       r.assisted = false;
+      r.catAssisted = false;
       r.lastShot = void 0;
       r.stamp = false;
       r.transitionMs = void 0;
@@ -3801,9 +3855,9 @@
       }
       r.status = "completed";
       r.owner = void 0;
-      const key2 = r.results.map((h) => h.course).join("|") + "|" + (r.results.some((h) => h.assisted) ? "assisted" : "clean"), total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0);
+      const key3 = r.results.map((h) => h.course).join("|") + "|" + (r.results.some((h) => h.assisted) ? "assisted" : "clean"), total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0);
       if (!r.practice && r.results.length === 3) {
-        this.bests[key2] = Math.min(this.bests[key2] ?? Infinity, total);
+        this.bests[key3] = Math.min(this.bests[key3] ?? Infinity, total);
         this.bests = Object.fromEntries(Object.entries(this.bests).slice(-60));
       }
       this.archive();
@@ -3812,6 +3866,12 @@
     finishHole(pickedUp = false) {
       const r = this.round;
       if (r.results.some((h) => h.hole === r.hole)) return;
+      if (r.catAssisted && r.strokes === 0) {
+        this.resetHole();
+        r.catAssisted = false;
+        r.notice = "The cat holed an untouched ball. Free tee reset; your first stroke is still yours.";
+        return;
+      }
       r.strokes = Math.min(7, r.strokes);
       Object.assign(r.ball, { vx: 0, vz: 0, state: "holed", revision: r.ball.revision + 1 });
       r.transitionMs = 1e3;
@@ -3820,6 +3880,8 @@
       const points = !r.practice && r.scoreRun ? this.scoring?.award(this.serial, r.hole, r.strokes, r.scoreRun) || 0 : 0;
       r.results.at(-1).points = points;
       if (points) r.notice += " +" + points.toLocaleString("en-US") + " Enterprise Points.";
+      if (r.catAssisted && r.strokes > 0) this.scoring?.catHole?.(r.id + ":" + r.hole, r.practice ? void 0 : r.scoreRun);
+      r.catAssisted = false;
     }
     swallow() {
       const r = this.round;
@@ -3921,6 +3983,7 @@
             b.revision++;
             b.external = true;
             r.assisted = true;
+            if (a.kind === "cat") r.catAssisted = true;
             b.motionMs = 0;
             this.emit(a.kind === "chair" ? "impact-chair-caster" : a.kind === "shoe" ? "impact-shoe" : "impact-rubber", "Nudged by " + a.name + ". Office-assisted.");
           }
@@ -3932,9 +3995,9 @@
           spent += 1e-5;
         }
       }
-      for (const key2 of this.touching) {
-        const a = motions.find((m) => m.key === key2);
-        if (!a || length(sub(b, lerp(a.from, a.to, toFraction))) > a.radius + golfRadius + 0.04) this.touching.delete(key2);
+      for (const key3 of this.touching) {
+        const a = motions.find((m) => m.key === key3);
+        if (!a || length(sub(b, lerp(a.from, a.to, toFraction))) > a.radius + golfRadius + 0.04) this.touching.delete(key3);
       }
       if (!golfInside(c, b)) {
         this.drop();
@@ -3973,18 +4036,18 @@
 
   // web/office-actor-paths.ts
   var cache = /* @__PURE__ */ new Map();
-  function paths(key2, build) {
-    let value = cache.get(key2);
+  function paths(key3, build) {
+    let value = cache.get(key3);
     if (!value) {
       value = build();
-      cache.set(key2, value);
+      cache.set(key3, value);
       while (cache.size > 12) cache.delete(cache.keys().next().value);
     }
     return value;
   }
   function heistGround(s, layout) {
-    const book = addresses(layout), key2 = layoutToken(layout) + "|heist|" + s.plan.key;
-    const path = paths(key2, () => {
+    const book = addresses(layout), key3 = layoutToken(layout) + "|heist|" + s.plan.key;
+    const path = paths(key3, () => {
       const planner = routes(layout);
       return s.plan.rooms.slice(0, 3).map((room, i) => planner.route({ room, station: "desk" }, { room: s.plan.rooms[i + 1], station: "desk" }));
     })[s.leg];
@@ -3994,8 +4057,8 @@
     return { carrier, path, progress: t, positions: s.plan.actors.map((_, i) => i === s.holder ? carrier : book.local(s.plan.rooms[Math.min(3, s.leg + 1)], { x: i === 0 ? -1.5 : 1.5, y: 0, z: -1.6 })) };
   }
   function raceGround(s, layout) {
-    const key2 = layoutToken(layout) + "|race|" + s.route + "|" + s.supported;
-    const all = paths(key2, () => {
+    const key3 = layoutToken(layout) + "|race|" + s.route + "|" + s.supported;
+    const all = paths(key3, () => {
       const planner = routes(layout), rooms2 = ["personnel", "procurement", "notary", "publication"];
       return Array.from({ length: 3 }, (_, i) => rooms2.slice(1).map((to, leg) => leg === 1 && i === s.supported && s.route === "smooth" ? [...planner.route({ room: rooms2[leg], station: "entrance" }, { room: "premises", station: "entrance" }), ...planner.route({ room: "premises", station: "entrance" }, { room: to, station: "entrance" })] : planner.route({ room: rooms2[leg], station: "entrance" }, { room: to, station: "entrance" }))).flat();
     });
@@ -4044,13 +4107,761 @@
     };
   }
 
+  // web/office-feline-floor.ts
+  var messRadius = 0.16;
+  var cellSize = 0.6;
+  var cell = (v) => Math.floor(v / cellSize);
+  var distance3 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  var key2 = (x, z) => x + ":" + z;
+  var FelineFloor = class {
+    records = /* @__PURE__ */ new Map();
+    worlds = /* @__PURE__ */ new Map();
+    cells = /* @__PURE__ */ new Map();
+    layout;
+    design;
+    geometry = "";
+    nodes = /* @__PURE__ */ new Map();
+    reachable;
+    changes = { revision: 0, added: [], removed: [] };
+    revision = 0;
+    constructor(saved = void 0, layout = foundingEstate, design) {
+      this.layout = layout;
+      this.design = design;
+      if (Array.isArray(saved)) for (const v of saved) {
+        if (!v || !Number.isSafeInteger(v.id) || v.id < 1 || !Number.isSafeInteger(v.visit) || !["defecation", "hairball"].includes(v.kind) || ![v.x, v.z].every(Number.isFinite) || Math.abs(v.x) > 50 || Math.abs(v.z) > 50 || !layout.placements.some((p) => p.room === v.room) || this.records.has(v.id)) continue;
+        const record2 = { id: v.id, visit: v.visit, kind: v.kind, room: v.room, x: v.x, z: v.z };
+        this.records.set(record2.id, Object.freeze(record2));
+      }
+      this.environment(layout, design, true);
+    }
+    get size() {
+      return this.records.size;
+    }
+    has(id) {
+      return this.records.has(id);
+    }
+    values() {
+      return this.records.values();
+    }
+    all() {
+      return [...this.records.values()];
+    }
+    worldValues() {
+      return this.worlds.values();
+    }
+    get(id) {
+      return this.worlds.get(id);
+    }
+    index(record2) {
+      const world = addresses(this.layout).local(record2.room, { x: record2.x, y: 0, z: record2.z }), entry = { ...record2, world: { x: world.x, z: world.z } };
+      this.worlds.set(record2.id, entry);
+      const k = key2(cell(world.x), cell(world.z));
+      let set = this.cells.get(k);
+      if (!set) this.cells.set(k, set = /* @__PURE__ */ new Set());
+      set.add(record2.id);
+    }
+    environment(layout, design, force = false) {
+      const identity = layoutToken(layout);
+      if (force || identity !== this.geometry) {
+        this.layout = layout;
+        this.worlds.clear();
+        this.cells.clear();
+        for (const r of this.records.values()) this.index(r);
+        this.revision++;
+      }
+      if (force || identity !== this.geometry || this.design !== design) {
+        this.reachable = void 0;
+        this.nodes.clear();
+      }
+      this.geometry = identity;
+      this.design = design;
+    }
+    query(a, b = a, radius = messRadius) {
+      const result = [];
+      for (let x = cell(Math.min(a.x, b.x) - radius); x <= cell(Math.max(a.x, b.x) + radius); x++) for (let z = cell(Math.min(a.z, b.z) - radius); z <= cell(Math.max(a.z, b.z) + radius); z++) for (const id of this.cells.get(key2(x, z)) || []) {
+        const m = this.worlds.get(id);
+        if (sweptDistance(m.world, a, b) <= radius) result.push(m);
+      }
+      return result;
+    }
+    add(record2) {
+      if (this.records.has(record2.id)) return false;
+      const world = addresses(this.layout).local(record2.room, { ...record2, y: 0 });
+      if (this.query(world, world, messRadius * 2 + 0.02).length) return false;
+      const r = Object.freeze({ ...record2 });
+      this.records.set(r.id, r);
+      this.index(r);
+      this.changes.added.push(r);
+      this.revision++;
+      return true;
+    }
+    remove(id) {
+      const entry = this.worlds.get(id);
+      if (!entry) return false;
+      this.records.delete(id);
+      this.worlds.delete(id);
+      const k = key2(cell(entry.world.x), cell(entry.world.z)), set = this.cells.get(k);
+      set?.delete(id);
+      if (!set?.size) this.cells.delete(k);
+      this.changes.removed.push(id);
+      this.revision++;
+      return true;
+    }
+    drain() {
+      const delta = { ...this.changes, revision: this.revision };
+      this.changes = { revision: this.revision, added: [], removed: [] };
+      return delta;
+    }
+    /** Flood-fill once per floor plan. Every candidate admits the whole Roomba, including its approach. */
+    navigable() {
+      if (this.reachable) return this.reachable;
+      const spacing = 0.32, { bounds } = this.layout, valid = /* @__PURE__ */ new Map();
+      for (let ix = Math.ceil(bounds.minX / spacing); ix <= Math.floor(bounds.maxX / spacing); ix++) for (let iz = Math.ceil(bounds.minZ / spacing); iz <= Math.floor(bounds.maxZ / spacing); iz++) {
+        const p = { x: ix * spacing, z: iz * spacing };
+        if (floorClear(p, custodialPolicy.radius, this.layout, this.design)) valid.set(key2(ix, iz), p);
+      }
+      const start = addresses(this.layout).local("reception", { x: 0, y: 0, z: 1.6 }), nearest = [...valid.entries()].sort((a, b) => distance3(a[1], start) - distance3(b[1], start))[0];
+      const queue = nearest ? [nearest[0]] : [], seen = new Set(queue);
+      for (let i = 0; i < queue.length; i++) {
+        const k = queue[i], p = valid.get(k), [x, z] = k.split(":").map(Number);
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const n = key2(x + dx, z + dz), next = valid.get(n);
+          if (!next || seen.has(n) || !floorClear({ x: (p.x + next.x) / 2, z: (p.z + next.z) / 2 }, custodialPolicy.radius, this.layout, this.design)) continue;
+          seen.add(n);
+          queue.push(n);
+        }
+      }
+      this.nodes = new Map(queue.map((k) => [k, valid.get(k)]));
+      this.reachable = [...this.nodes.values()];
+      return this.reachable;
+    }
+    nearestOpen(preferred) {
+      const options = this.navigable().slice().sort((a, b) => distance3(a, preferred) - distance3(b, preferred));
+      for (const p of options) {
+        const room = floorRoom(p, this.layout);
+        if (room && !this.query(p, p, messRadius * 2 + 0.02).length) return { room, ...floorLocal(p, addresses(this.layout).placement(room)), world: p };
+      }
+      return void 0;
+    }
+    preferred(room, choice) {
+      const sites = [{ x: 2.2, z: 0.25 }, { x: -2.6, z: 2.05 }, { x: 2.6, z: 2.05 }, { x: 0, z: 0 }, { x: 0.53, z: -0.95 }, { x: -2.35, z: -1.6 }, { x: 2.35, z: -1.6 }, { x: 0, z: 1.35 }], plants = (this.design?.[room].items || []).filter((i) => i.slot === "plant").map((p2) => ({ x: p2.x - 0.55, z: p2.z }));
+      const options = [...sites, ...plants], p = options[Math.floor(choice * options.length) % options.length];
+      return addresses(this.layout).local(room, { ...p, y: 0 });
+    }
+    /** A short grid path also supplies a real reachability/duration estimate for passenger trips. */
+    path(from, to) {
+      const points = this.navigable();
+      if (!points.length) return [];
+      const nearest = (p) => points.reduce((a2, b2) => distance3(a2, p) < distance3(b2, p) ? a2 : b2), a = nearest(from), b = nearest(to), k = (p) => key2(Math.round(p.x / 0.32), Math.round(p.z / 0.32)), start = k(a), end = k(b), queue = [start], parent = /* @__PURE__ */ new Map([[start, void 0]]);
+      for (let i = 0; i < queue.length && !parent.has(end); i++) {
+        const current = queue[i], [x, z] = current.split(":").map(Number);
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const next = key2(x + dx, z + dz);
+          if (this.nodes.has(next) && !parent.has(next)) {
+            parent.set(next, current);
+            queue.push(next);
+          }
+        }
+      }
+      if (!parent.has(end)) return [];
+      const result = [];
+      for (let p = end; p !== void 0; p = parent.get(p)) result.push(this.nodes.get(p));
+      return result.reverse();
+    }
+  };
+  var TabletMessTravel = class {
+    elapsed = 0;
+    version = -1;
+    crossings = [];
+    seen = /* @__PURE__ */ new Set();
+    debt;
+    floor;
+    path;
+    arrival;
+    duration;
+    constructor(floor, path, arrival, duration2) {
+      this.floor = floor;
+      this.path = path;
+      this.arrival = arrival;
+      this.duration = duration2;
+    }
+    route(path, arrival = this.arrival, duration2 = this.duration) {
+      if (path !== this.path || arrival !== this.arrival) {
+        this.path = path;
+        this.arrival = arrival;
+        this.duration = duration2;
+        this.version = -1;
+      }
+    }
+    refresh() {
+      if (this.version === this.floor.revision) return;
+      this.version = this.floor.revision;
+      this.crossings = [];
+      let length2 = 0;
+      for (let i = 1; i < this.path.length; i++) length2 += distance3(this.path[i - 1], this.path[i]);
+      if (!length2 || !this.arrival) return;
+      let offset = 0;
+      const exits = /* @__PURE__ */ new Map();
+      for (let i = 1; i < this.path.length; i++) {
+        const a = this.path[i - 1], b = this.path[i], segment = distance3(a, b);
+        if (!segment) continue;
+        const vx = (b.x - a.x) / segment, vz = (b.z - a.z) / segment;
+        for (const m of this.floor.query(a, b, messRadius)) {
+          const dx = m.world.x - a.x, dz = m.world.z - a.z, projection = dx * vx + dz * vz, perp = dx * dx + dz * dz - projection * projection, half = Math.sqrt(Math.max(0, messRadius * messRadius - perp)), entry = offset + Math.max(0, projection - half), exit = offset + Math.min(segment, projection + half), prior = exits.get(m.id);
+          exits.set(m.id, exit);
+          if (prior !== void 0 && entry <= prior + 1e-5) continue;
+          const at = entry / length2 * this.arrival, key3 = m.id + ":" + Math.round(entry * 1e4);
+          if (at + 1e-7 < this.elapsed || this.seen.has(key3)) continue;
+          this.crossings.push({ id: m.id, at, delay: m.kind === "defecation" ? 150 : 75, key: key3 });
+        }
+        offset += segment;
+      }
+      this.crossings.sort((a, b) => a.at - b.at);
+    }
+    advance(ms, rate) {
+      this.refresh();
+      if (rate <= 0) return this.elapsed;
+      let time = Math.max(0, ms);
+      if (!Number.isFinite(rate)) rate = 12;
+      while (time > 1e-8 && this.elapsed < this.duration) {
+        if (this.debt) {
+          if (!this.floor.has(this.debt.id)) this.debt = void 0;
+          else {
+            const spent = Math.min(time, this.debt.ms);
+            time -= spent;
+            this.debt.ms -= spent;
+            if (this.debt.ms > 1e-8) break;
+            this.debt = void 0;
+          }
+        }
+        const next = this.crossings.find((c) => !this.seen.has(c.key) && c.at >= this.elapsed - 1e-7);
+        const target = next?.at ?? this.duration, needed = Math.max(0, target - this.elapsed) / rate;
+        if (needed > time) {
+          this.elapsed = Math.min(this.duration, this.elapsed + time * rate);
+          break;
+        }
+        this.elapsed = target;
+        time -= needed;
+        if (next) {
+          this.seen.add(next.key);
+          this.debt = { id: next.id, ms: next.delay };
+        } else break;
+      }
+      return this.elapsed;
+    }
+    get remainingDelay() {
+      return this.debt && this.floor.has(this.debt.id) ? this.debt.ms : 0;
+    }
+  };
+
+  // web/office-feline-model.ts
+  var distance4 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  var finite3 = (n) => typeof n === "number" && Number.isFinite(n);
+  var integer2 = (n) => Number.isSafeInteger(n) && Number(n) >= 0;
+  var front2 = (p) => ({ x: p.x + Math.sin(p.yaw) * 0.19, z: p.z + Math.cos(p.yaw) * 0.19 });
+  var pathLength = (path) => path.reduce((n, p, i) => i ? n + distance4(path[i - 1], p) : 0, 0);
+  var FelineCoordinator = class {
+    floor;
+    layout;
+    design;
+    enabled = true;
+    cat;
+    serial = 0;
+    messSerial = 0;
+    eventSerial = 0;
+    events = [];
+    randomState = 4453137;
+    variants = {};
+    nextVisitMs = 45e3;
+    protectedRound;
+    golfEpisodes = /* @__PURE__ */ new Set();
+    cleaned = 0;
+    notice = "Chief Feline Officer: attendance optional.";
+    persistent = true;
+    targetMode = "pest";
+    contact = /* @__PURE__ */ new Set();
+    previousRobot;
+    reward;
+    randomOverride;
+    constructor(saved, messes, layout = foundingEstate, design, reward = () => {
+    }, randomOverride) {
+      this.reward = reward;
+      this.randomOverride = randomOverride;
+      this.layout = layout;
+      this.design = design;
+      this.floor = new FelineFloor(messes, layout, design);
+      this.nextVisitMs = this.range(3e4, 6e4);
+      const s = saved;
+      if (s?.version === 1) {
+        this.enabled = s.enabled !== false;
+        for (const field2 of ["serial", "messSerial", "eventSerial", "cleaned", "randomState"]) if (integer2(s[field2])) this[field2] = s[field2];
+        if (finite3(s.nextVisitMs)) this.nextVisitMs = Math.max(0, Math.min(3e5, s.nextVisitMs));
+        if (typeof s.protectedRound === "string" && s.protectedRound.length <= 100) this.protectedRound = s.protectedRound;
+        if (Array.isArray(s.golfEpisodes)) this.golfEpisodes = new Set(s.golfEpisodes.filter((v) => typeof v === "string" && v.length < 120).slice(-3));
+        if (s.variants && typeof s.variants === "object") this.variants = { ...s.variants };
+        if (["pest", "mess", "passenger"].includes(s.targetMode)) this.targetMode = s.targetMode;
+        const c = s.cat;
+        if (c && integer2(c.visit) && [c.x, c.z, c.yaw, c.elapsed, c.duration, c.meowAt, c.decisionAt, c.messAt].every(finite3) && c.duration <= 9e4 && c.elapsed <= c.duration && c.elapsed >= 0) {
+          this.cat = structuredClone(c);
+          this.cat.path = [];
+          this.cat.claim = void 0;
+          this.cat.ride = void 0;
+          this.cat.offer = void 0;
+          this.cat.warning = void 0;
+          this.cat.paw = void 0;
+          this.cat.mode = "walk";
+          this.cat.modeMs = 0;
+          this.cat.target = void 0;
+        }
+      }
+      for (const m of this.floor.values()) this.messSerial = Math.max(this.messSerial, m.id);
+    }
+    random() {
+      if (this.randomOverride) return Math.max(0, Math.min(0.999999999, this.randomOverride()));
+      let t = this.randomState = this.randomState + 1831565813 >>> 0;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    }
+    range(min, max) {
+      return min + (max - min) * this.random();
+    }
+    get snapshot() {
+      return { version: 1, enabled: this.enabled, cat: this.cat ? structuredClone(this.cat) : void 0, serial: this.serial, eventSerial: this.eventSerial, events: this.events, nextVisitMs: this.nextVisitMs, messRevision: this.floor.revision, messCount: this.floor.size, protectedRound: this.protectedRound, notice: this.notice, cleaned: this.cleaned, targetMode: this.targetMode, persistent: this.persistent };
+    }
+    saved() {
+      return { version: 1, enabled: this.enabled, cat: this.cat ? structuredClone(this.cat) : void 0, serial: this.serial, messSerial: this.messSerial, eventSerial: this.eventSerial, nextVisitMs: this.nextVisitMs, protectedRound: this.protectedRound, golfEpisodes: [...this.golfEpisodes], cleaned: this.cleaned, randomState: this.randomState, variants: { ...this.variants }, targetMode: this.targetMode };
+    }
+    get active() {
+      return !!this.cat;
+    }
+    storageAvailable(value) {
+      this.persistent = value;
+    }
+    configure(enabled, robot) {
+      this.enabled = enabled;
+      if (!enabled) this.depart(robot);
+    }
+    cycleTarget() {
+      const modes = ["pest", ...this.floor.size ? ["mess"] : [], ...this.cat?.ride ? ["passenger"] : []];
+      this.targetMode = modes[(modes.indexOf(this.targetMode) + 1) % modes.length];
+    }
+    sound(sound, message, p = this.cat || { x: 0, z: 0 }) {
+      const count = sound === "gentle" ? 4 : sound === "aggressive" ? 5 : sound === "defecate" || sound === "hairball" ? 4 : 1, previous = this.variants[sound];
+      let variant = 1 + Math.floor(this.random() * (previous && count > 1 ? count - 1 : count));
+      if (previous && count > 1 && variant >= previous) variant++;
+      this.variants[sound] = variant;
+      this.notice = message;
+      this.events = [...this.events, { id: ++this.eventSerial, sound, variant, x: p.x, z: p.z, message }].slice(-24);
+    }
+    environment(layout, design) {
+      if (layoutToken(layout) !== layoutToken(this.layout) && this.cat) {
+        const c = this.cat, room = floorRoom(c, this.layout) || "reception", old = addresses(this.layout).placement(room), next = addresses(layout).placement(room), p = addresses(layout).local(room, { ...floorLocal(c, old), y: 0 });
+        c.x = p.x;
+        c.z = p.z;
+        c.yaw += next.yaw - old.yaw;
+        c.path = [];
+        c.target = void 0;
+        c.offer = void 0;
+        if (c.ride) {
+          c.ride = void 0;
+          c.mode = "walk";
+        }
+        c.warning = void 0;
+        c.paw = void 0;
+      }
+      this.layout = layout;
+      this.design = design;
+      this.floor.environment(layout, design);
+    }
+    go(target, mode = "walk") {
+      const c = this.cat;
+      c.path = this.floor.path(c, target);
+      c.target = target;
+      c.mode = mode;
+    }
+    arrive(unlocked) {
+      const point = addresses(this.layout).local("reception", { x: 0, y: 0, z: 1.6 }), mess = unlocked && this.random() < 0.6 ? this.random() < 0.66 ? "defecation" : "hairball" : void 0;
+      this.cat = { x: point.x, z: point.z, yaw: 0, visit: ++this.serial, elapsed: 0, duration: this.range(45e3, 9e4), mode: "walk", modeMs: 0, path: [], mess, messDone: !mess, messAt: this.range(9e3, 18e3), meowAt: this.range(15e3, 3e4), decisionAt: 0, delivered: false, boardingOffered: false };
+      this.sound("gentle", "The Chief Feline Officer has arrived.");
+    }
+    depart(robot) {
+      const c = this.cat;
+      if (c?.claim) robot?.releasePest(c.claim.drive, c.claim.pest, false);
+      this.cat = void 0;
+      this.nextVisitMs = this.range(18e4, 3e5);
+      this.contact.clear();
+      if (this.targetMode === "passenger") this.targetMode = "pest";
+    }
+    spray(round, owner, putting, run) {
+      const c = this.cat, r = putting.snapshot.round;
+      if (!c || !r || r.id !== round || r.owner !== owner || r.status !== "active" || this.protectedRound === round || !c.warning && c.mode !== "paw") return false;
+      this.protectedRound = round;
+      c.warning = void 0;
+      c.paw = void 0;
+      c.mode = "flee";
+      c.fleeMs = 1500;
+      c.path = [];
+      putting.cancelCharge();
+      this.sound("spray-trigger", "Motion to dismiss: approved.");
+      this.sound("spray-water", "This golf round is protected from feline interference.");
+      this.sound("aggressive", "The Chief Feline Officer objects.");
+      this.sound("scamper", "Feline management has left the meeting.");
+      this.reward("dismissal", r.id, run);
+      return true;
+    }
+    move(ms, speed = 1.15) {
+      const c = this.cat;
+      let remaining = ms / 1e3 * speed;
+      while (remaining > 0 && c.path.length) {
+        const target = c.path[0], d = distance4(c, target);
+        if (d < 1e-3) {
+          c.path.shift();
+          continue;
+        }
+        c.yaw = Math.atan2(target.x - c.x, target.z - c.z);
+        const amount = Math.min(remaining, d);
+        c.x += (target.x - c.x) / d * amount;
+        c.z += (target.z - c.z) / d * amount;
+        remaining -= amount;
+        if (amount >= d - 1e-5) c.path.shift();
+      }
+      return !c.path.length;
+    }
+    bump(key3, touching, message) {
+      if (touching) {
+        if (!this.contact.has(key3)) this.sound("aggressive", message);
+        this.contact.add(key3);
+      } else this.contact.delete(key3);
+    }
+    /** Return body/paw motion for the same physical slice used by golf. */
+    advance(ms, context) {
+      if (!finite3(ms) || ms < 0) return [];
+      const dt = Math.min(250, ms), robot = context.robot.snapshot, r = context.putting.snapshot.round;
+      const passenger = this.cat;
+      if (passenger?.ride && robot.drive?.id !== passenger.ride.drive) {
+        const landing = this.floor.nearestOpen({ x: passenger.x + Math.cos(passenger.yaw) * 0.65, z: passenger.z - Math.sin(passenger.yaw) * 0.65 });
+        if (landing) {
+          passenger.x = landing.world.x;
+          passenger.z = landing.world.z;
+        }
+        passenger.ride = void 0;
+        passenger.mode = "sit";
+        passenger.path = [];
+        passenger.target = void 0;
+        this.targetMode = "pest";
+      }
+      if (passenger?.claim && robot.drive?.id !== passenger.claim.drive) {
+        passenger.claim = void 0;
+        passenger.mode = "groom";
+      }
+      if (passenger?.offer && robot.drive?.id !== passenger.offer.drive) {
+        passenger.offer = void 0;
+        passenger.mode = "sit";
+      }
+      if (this.protectedRound && (!r || r.id !== this.protectedRound || !["active", "suspended"].includes(r.status))) this.protectedRound = void 0;
+      if (!context.allow) {
+        this.previousRobot = robot;
+        return [];
+      }
+      const a = this.previousRobot?.drive, b = robot.drive;
+      this.previousRobot = robot;
+      if (a && b && a.id === b.id && b.moving) {
+        for (const m of this.floor.query(front2(a.pose), front2(b.pose), 0.35 + messRadius)) {
+          if (this.floor.remove(m.id)) {
+            this.cleaned++;
+            this.sound(m.kind === "defecation" ? "defecation-clean" : "hairball-clean", "Mess removed. " + (context.run ? "+5,000 points." : "Practice cleanup."), m.world);
+            this.reward("cleanup", String(m.id), context.run);
+            if (this.cleaned === 10) this.reward("cleanupTen", "10", context.run);
+          }
+        }
+      }
+      if (!context.active) return [];
+      if (!this.enabled) return [];
+      if (!this.cat) {
+        this.nextVisitMs -= dt;
+        if (this.nextVisitMs <= 0) this.arrive(context.unlocked);
+        return [];
+      }
+      const c = this.cat, before = { x: c.x, z: c.z };
+      c.elapsed += dt;
+      c.modeMs += dt;
+      if (c.elapsed >= c.duration) {
+        this.depart(context.robot);
+        return [];
+      }
+      if (c.mode === "flee") {
+        c.fleeMs = (c.fleeMs ?? 1500) - dt;
+        if (!c.path.length) this.go(addresses(this.layout).local("reception", { x: 0, y: 0, z: 1.6 }), "flee");
+        this.move(dt, 2.4);
+        if (c.fleeMs <= 0) this.depart(context.robot);
+        return [];
+      }
+      if (c.ride) {
+        if (!b || b.id !== c.ride.drive) {
+          c.ride = void 0;
+          c.mode = "walk";
+          c.path = [];
+          this.targetMode = "pest";
+        } else {
+          c.x = b.pose.x - Math.sin(b.pose.yaw) * 0.09;
+          c.z = b.pose.z - Math.cos(b.pose.yaw) * 0.09;
+          c.yaw = b.pose.yaw;
+          if (distance4(c, c.ride.destination) < 0.6) {
+            c.delivered = true;
+            c.ride = void 0;
+            const landing = this.floor.nearestOpen({ x: c.x + Math.cos(c.yaw) * 0.65, z: c.z - Math.sin(c.yaw) * 0.65 });
+            if (landing) {
+              c.x = landing.world.x;
+              c.z = landing.world.z;
+            }
+            c.mode = "sit";
+            c.modeMs = 0;
+            this.sound("hop", "Executive passenger delivered. " + (context.run ? "+2,500 points." : "Practice delivery."));
+            this.reward("chauffeur", String(c.visit), context.run);
+            this.targetMode = "pest";
+          }
+          return [];
+        }
+      }
+      if (b && !c.offer) {
+        const touch = b.moving && distance4(c, b.pose) < 0.46;
+        this.bump("roomba", touch, "The Chief Feline Officer objects to being rear-ended.");
+        if (touch) {
+          c.path = [];
+          c.x += Math.sin(b.pose.yaw) * 0.06;
+          c.z += Math.cos(b.pose.yaw) * 0.06;
+        }
+      }
+      if (r && c.mode !== "paw") this.bump("ball", r.ball.state === "rolling" && distance4(c, r.ball) < 0.26, "The Chief Feline Officer objects to golf-ball contact.");
+      if (r && distance4(c, golfWorld(r.course, r.course.cup)) < 0.4 && r.ball.state === "rolling" && distance4(c, r.ball) < 1) {
+        const point = this.floor.nearestOpen({ x: c.x + 0.8, z: c.z });
+        if (point) {
+          c.x = point.world.x;
+          c.z = point.world.z;
+          c.path = [];
+          c.target = void 0;
+          c.mode = "walk";
+          this.sound("hop", "The cup has been vacated.");
+          return [];
+        }
+      }
+      if (c.claim) {
+        const p = b?.id === c.claim.drive ? b.pests.find((p2) => p2.id === c.claim.pest) : void 0;
+        if (!p || p.state !== "claimed") {
+          c.claim = void 0;
+          c.mode = "walk";
+        } else {
+          c.claim.remaining -= dt;
+          c.mode = "play";
+          c.yaw = Math.atan2(p.x - c.x, p.z - c.z);
+          if (c.claim.remaining <= 0) {
+            const eat = c.claim.eat;
+            context.robot.releasePest(c.claim.drive, c.claim.pest, eat);
+            this.sound(eat ? "pest-eat" : "pest-play", eat ? "Feline catering collected a pest. No Roomba credit." : "The pest escaped the meeting. No Roomba credit.");
+            c.claim = void 0;
+            c.mode = "groom";
+            c.modeMs = 0;
+            c.decisionAt = c.elapsed + 2500;
+          }
+          return [];
+        }
+      }
+      if (c.offer) {
+        if (!b || b.id !== c.offer.drive || custodialPolicy.driveMs - b.elapsed < 2e4) {
+          c.offer = void 0;
+          c.mode = "walk";
+        } else {
+          c.offer.still = !b.moving && distance4(c, b.pose) < 0.85 ? c.offer.still + dt : 0;
+          c.mode = "board";
+          if (c.offer.still >= 1e3) {
+            c.ride = { drive: b.id, destination: c.offer.destination };
+            c.offer = void 0;
+            c.mode = "ride";
+            this.targetMode = "passenger";
+            this.sound("hop", "Executive passenger aboard. Follow the sun.");
+            return [];
+          }
+        }
+      }
+      if (c.elapsed >= c.meowAt) {
+        this.sound("gentle", "A routine feline status report.");
+        c.meowAt = c.elapsed + this.range(15e3, 3e4);
+      }
+      if (c.paw) {
+        const p = c.paw, start = p.elapsed;
+        p.elapsed += dt;
+        const at = (t) => ({ x: p.from.x + (p.to.x - p.from.x) * Math.min(1, t / 250), z: p.from.z + (p.to.z - p.from.z) * Math.min(1, t / 250) }), motion = { key: "cat-paw:" + c.visit, kind: "cat", name: "the Chief Feline Officer", radius: 0.08, from: at(start), to: at(p.elapsed) };
+        if (p.elapsed >= 250) {
+          if (p.taps > 1) {
+            p.elapsed = 0;
+            p.taps--;
+            this.sound("paw-ball", "Supplemental feline golf advice.");
+          } else {
+            c.paw = void 0;
+            c.warning = void 0;
+            c.mode = "groom";
+            c.modeMs = 0;
+            c.decisionAt = c.elapsed + 3e3;
+          }
+        }
+        return [motion];
+      }
+      if (c.warning) {
+        if (!r || r.id !== c.warning.round || r.hole !== c.warning.hole || r.ball.state !== "resting" || this.protectedRound === r.id) {
+          c.warning = void 0;
+          c.path = [];
+          c.mode = "walk";
+        } else {
+          c.warning.remaining -= dt;
+          c.mode = "crouch";
+          if (distance4(c, r.ball) > 0.48) {
+            if (!c.path.length) this.go(r.ball, "crouch");
+            this.move(dt, 0.9);
+          }
+          if (c.warning.remaining <= 0 && distance4(c, r.ball) < 0.5) {
+            const angle2 = Math.atan2(r.ball.x - c.x, r.ball.z - c.z);
+            c.yaw = angle2;
+            c.paw = { from: { x: r.ball.x - Math.sin(angle2) * 0.16, z: r.ball.z - Math.cos(angle2) * 0.16 }, to: { x: r.ball.x + Math.sin(angle2) * 0.16, z: r.ball.z + Math.cos(angle2) * 0.16 }, elapsed: 0, taps: this.random() < 0.5 ? 1 : 2 };
+            c.mode = "paw";
+            this.sound("aggressive", "The Chief Feline Officer attacks the ball.");
+            this.sound("paw-ball", "Unauthorized caddie intervention.");
+          }
+          return [];
+        }
+      }
+      if (c.mode === "mess") {
+        if (c.modeMs >= 1800 && c.target) {
+          const spot = this.floor.nearestOpen(c.target);
+          if (spot && distance4(spot.world, c) < 0.5 && this.floor.add({ id: ++this.messSerial, visit: c.visit, kind: c.mess, room: spot.room, x: spot.x, z: spot.z })) {
+            c.messDone = true;
+            c.mode = "groom";
+            c.modeMs = 0;
+            c.decisionAt = c.elapsed + 2e3;
+          } else {
+            c.mode = "walk";
+            c.path = [];
+            c.target = void 0;
+          }
+        }
+        return [];
+      }
+      if (!c.messDone && c.elapsed >= c.messAt) {
+        if (!c.target || c.mode !== "walk" || !c.path.length) {
+          const room = this.layout.placements[Math.floor(this.random() * this.layout.placements.length)].room, spot = this.floor.nearestOpen(c.target || this.floor.preferred(room, this.random()));
+          if (spot) this.go(spot.world);
+          else {
+            c.messAt = c.elapsed + 1e3;
+            return [];
+          }
+        }
+        if (this.move(dt) && c.target && distance4(c, c.target) < 0.4) {
+          c.mode = "mess";
+          c.modeMs = 0;
+          this.sound(c.mess === "defecation" ? "defecate" : "hairball", c.mess === "defecation" ? "An unscheduled deposit is being processed." : "A hairball has failed its exit interview.");
+        }
+        return [{ key: "cat-body", kind: "cat", name: "the Chief Feline Officer", radius: 0.18, from: before, to: c }];
+      }
+      const episode = r ? r.id + ":" + r.hole : "";
+      if (r && r.status === "active" && r.ball.state === "resting" && this.protectedRound !== r.id && !this.golfEpisodes.has(episode) && c.elapsed > 5e3 && distance4(c, r.ball) < 4) {
+        this.golfEpisodes = new Set([...this.golfEpisodes].filter((k) => k.startsWith(r.id + ":")));
+        this.golfEpisodes.add(episode);
+        c.warning = { round: r.id, hole: r.hole, remaining: 3e3 };
+        this.go(r.ball, "crouch");
+        this.notice = "Feline golf inspection approaching. Spray to protect this round.";
+        return [];
+      }
+      if (b && c.elapsed >= c.decisionAt && !c.offer) {
+        const pest = b.pests.filter((p) => p.state === "chasing").sort((a2, b2) => distance4(a2, c) - distance4(b2, c))[0];
+        if (pest && distance4(pest, c) < 1.5) {
+          if (distance4(pest, c) < 0.42 && context.robot.claimPest(b.id, pest.id)) {
+            c.claim = { drive: b.id, pest: pest.id, remaining: this.range(1500, 3500), eat: this.random() < 0.7 };
+            c.mode = "play";
+            this.sound("pest-play", "Feline management has claimed " + pest.species + ".");
+            return [];
+          }
+          this.go(pest);
+          c.decisionAt = c.elapsed + 500;
+        }
+        if (!c.boardingOffered && !c.delivered && custodialPolicy.driveMs - b.elapsed >= 2e4 && distance4(c, b.pose) < 1.3 && this.random() < 0.02) {
+          c.boardingOffered = true;
+          const room = floorRoom(c, this.layout) || "reception", spot = this.floor.nearestOpen(addresses(this.layout).local(room, { x: 2.3, y: 0, z: 1.4 }));
+          if (spot) {
+            const path = this.floor.path(b.pose, spot.world);
+            if (path.length && pathLength(path) / custodialPolicy.speed * 1e3 + 7e3 < custodialPolicy.driveMs - b.elapsed) {
+              c.offer = { drive: b.id, destination: spot.world, still: 0 };
+              c.mode = "board";
+              c.path = [];
+              this.notice = "Executive passenger request. Stop beside the cat to accept.";
+            }
+          }
+        }
+      }
+      if (context.actors?.some((a2) => distance4(a2, c) < 0.8) || context.plane && c.mode !== "board") {
+        if (c.elapsed >= c.decisionAt) {
+          const away = this.floor.nearestOpen({ x: c.x + 1, z: c.z + 1 });
+          if (away) this.go(away.world);
+          c.decisionAt = c.elapsed + 1500;
+        }
+      }
+      if (!c.offer && c.elapsed >= c.decisionAt && !c.path.length) {
+        const room = this.layout.placements[Math.floor(this.random() * this.layout.placements.length)].room, target = this.floor.nearestOpen(this.floor.preferred(room, this.random()));
+        if (target) this.go(target.world);
+        c.decisionAt = c.elapsed + this.range(3e3, 7e3);
+      }
+      if (c.path.length && !c.offer) {
+        this.move(dt);
+        if (!c.path.length) {
+          c.mode = this.random() < 0.5 ? "sniff" : "sit";
+          c.modeMs = 0;
+        }
+      }
+      return [{ key: "cat-body", kind: "cat", name: "the Chief Feline Officer", radius: 0.18, from: before, to: { x: c.x, z: c.z } }];
+    }
+  };
+
+  // web/office-direction.ts
+  var lerp2 = (a, b, t) => a + (b - a) * t;
+  var angle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
+  var OfficeShotDirector = class {
+    key = "";
+    path = [];
+    route(step, layout) {
+      const key3 = layoutToken(layout) + "|" + step.origin?.room + "|" + step.origin?.station + "|" + step.shot.room + "|" + step.shot.anchor;
+      if (key3 !== this.key) {
+        this.key = key3;
+        this.path = step.origin ? routes(layout).route(step.origin, { room: step.shot.room, station: step.shot.anchor }) : [addresses(layout).resolve({ room: step.shot.room, station: step.shot.anchor })];
+      }
+      return this.path;
+    }
+    duration(step, layout) {
+      if (!step.origin) return step.arriveMs;
+      const same = step.origin.room === step.shot.room;
+      if (same && step.origin.station === step.shot.anchor) return step.origin.hrIndex === step.hrIndex ? 0 : 620;
+      return Math.round((same ? 650 : 1150) + routeLength(this.route(step, layout)) / 6 * 1e3);
+    }
+    minimumFrames(step, layout) {
+      if (!step.arriveMs) return 0;
+      const to = shotFor(step.shot.room, step.shot.anchor, step.hrIndex, layout), from = step.origin ? shotFor(step.origin.room, step.origin.station, step.origin.hrIndex, layout) : { alpha: -Math.PI / 2.6, beta: 0.88, radius: 33 };
+      const rotation = Math.abs(Math.atan2(Math.sin(to.alpha - from.alpha), Math.cos(to.alpha - from.alpha)));
+      return Math.ceil(Math.max(18, routeLength(this.route(step, layout)) / 0.4, rotation / 0.045, Math.abs(to.beta - from.beta) / 0.025, Math.abs(to.radius - from.radius) / 0.65));
+    }
+    pose(cue, layout) {
+      const step = cue.step, to = shotFor(step.shot.room, step.shot.anchor, step.hrIndex, layout), t = cue.travel;
+      const from = step.origin ? shotFor(step.origin.room, step.origin.station, step.origin.hrIndex, layout) : { ...to, target: { x: 0, y: 0.2, z: 0 }, alpha: -Math.PI / 2.6, beta: 0.88, radius: 33 };
+      const p = pointAlong(this.route(step, layout), t), cross = !!step.origin && step.origin.room !== step.shot.room;
+      const target = step.origin ? { x: p.x, y: lerp2(from.target.y, to.target.y, t) + Math.sin(t * Math.PI) * 0.3, z: p.z } : { x: lerp2(0, to.target.x, t), y: lerp2(0.2, to.target.y, t), z: lerp2(0, to.target.z, t) };
+      return { target, file: { x: p.x, y: 0, z: p.z }, alpha: angle(from.alpha, to.alpha, t), beta: lerp2(from.beta, to.beta, t) - (cross ? Math.sin(t * Math.PI) * 0.12 : 0), radius: lerp2(from.radius, to.radius, t) + (cross ? Math.sin(t * Math.PI) * 5 : 0) };
+    }
+  };
+
   // web/live-office-engine.ts
-  var defaultLivePolicy = { cadence: "800", companions: true, authority: "factor-resonance-v1", roll: false, hovering: true, heists: true, flights: true, races: true, runtime: "browser", engine: "auto" };
+  var defaultLivePolicy = { cadence: "800", companions: true, authority: "factor-resonance-v1", roll: false, hovering: true, heists: true, flights: true, races: true, cat: true, runtime: "browser", engine: "auto" };
   function readLivePolicy(value) {
     const policy = { ...defaultLivePolicy };
     if (!value || typeof value !== "object") return policy;
     const saved = value;
-    for (const key2 of ["companions", "roll", "hovering", "heists", "flights", "races", "pointsAnimations"]) if (typeof saved[key2] === "boolean") policy[key2] = saved[key2];
+    for (const key3 of ["companions", "roll", "hovering", "heists", "flights", "races", "cat", "pointsAnimations"]) if (typeof saved[key3] === "boolean") policy[key3] = saved[key3];
     if (typeof saved.cadence === "string" && ["1800", "800", "225", "0"].includes(saved.cadence)) policy.cadence = saved.cadence;
     if (typeof saved.authority === "string" && /^[a-z][a-z0-9-]{0,99}$/.test(saved.authority)) policy.authority = saved.authority;
     if (saved.runtime === "browser" || saved.runtime === "server") policy.runtime = saved.runtime;
@@ -4065,6 +4876,8 @@
     estate;
     custodial;
     putting;
+    feline;
+    director = new OfficeShotDirector();
     simulationRemainder = 0;
     evidence;
     sequence = 0;
@@ -4103,7 +4916,7 @@
     runtime;
     scoring;
     discoveries;
-    constructor(session, runtime2, scoring, layout = foundingEstate, discoveries = new LiveDiscoveryLedger(), design, policy, custodialSaved, puttingSaved, savedRun) {
+    constructor(session, runtime2, scoring, layout = foundingEstate, discoveries = new LiveDiscoveryLedger(), design, policy, custodialSaved, puttingSaved, savedRun, felineSaved, felineMesses) {
       this.discoveries = discoveries;
       this.session = session;
       this.runtime = runtime2;
@@ -4132,7 +4945,10 @@
       this.evidence = new LiveCompanionEvidence(runtime2);
       this.custodial = new CustodialCoordinator(custodialSaved, earnedCustodialUnlock(initial), layout, (rule, drive, receipt, run) => scoring.custodialAward(rule, drive, receipt, run), (...args) => scoring.custodialCapture(...args));
       this.putting = new PuttingCoordinator(puttingSaved, layout, design);
-      this.putting.bindScoring({ runId: () => this.policy.hovering ? scoring.runId : void 0, award: (...args) => scoring.golfHole(...args) });
+      this.feline = new FelineCoordinator(felineSaved, felineMesses, layout, design, (...args) => scoring.felineAward(...args));
+      if (felineSaved?.version === 1) this.policy.cat = this.feline.snapshot.enabled;
+      else if (this.policy.cat === false) this.feline.configure(false, this.custodial);
+      this.putting.bindScoring({ catHole: (id, run) => scoring.felineAward("caddie", id, run), runId: () => this.policy.hovering ? scoring.runId : void 0, award: (...args) => scoring.golfHole(...args) });
       const loss = this.putting.snapshot.round?.loss;
       if (loss) scoring.equipmentLoss(loss.id, loss.fine);
       bindCustodialRewards(this.custodial, this.heist, this.flight);
@@ -4172,12 +4988,14 @@
       }
     }
     snapshot() {
-      return { protocol: 1, session: this.session, sequence: this.sequence, run: this.runId, mandate: this.mandate, through: this.through, status: this.status, paused: this.paused, policy: this.policy, cue: this.cue, stepIndex: this.stepIndex, stepCount: this.stepCount, observed: this.observed, error: this.error, heist: this.heist.snapshot, flight: this.flight.snapshot, race: this.race.snapshot, custodial: this.custodial.snapshot, putting: this.putting.snapshot, heistRecords: this.heist.records, flightRecords: this.flight.records, raceRecords: this.race.records, layout: this.estate.current, relocation: this.estate.relocation, design: this.design };
+      return { protocol: 1, session: this.session, sequence: this.sequence, run: this.runId, mandate: this.mandate, through: this.through, status: this.status, paused: this.paused, policy: this.policy, cue: this.cue, stepIndex: this.stepIndex, stepCount: this.stepCount, observed: this.observed, error: this.error, heist: this.heist.snapshot, flight: this.flight.snapshot, race: this.race.snapshot, custodial: this.custodial.snapshot, putting: this.putting.snapshot, feline: this.feline.snapshot, heistRecords: this.heist.records, flightRecords: this.flight.records, raceRecords: this.race.records, layout: this.estate.current, relocation: this.estate.relocation, design: this.design };
     }
     joined() {
-      return { kind: "joined", snapshot: this.snapshot(), score: this.scoring.snapshot(), pending: String(this.scoring.pendingPoints), discoveries: this.discoveries.snapshot(), folios: this.folios, finds: this.finds, packet: this.packet, headers: this.headers };
+      return { kind: "joined", messes: this.feline.floor.all(), snapshot: this.snapshot(), score: this.scoring.snapshot(), pending: String(this.scoring.pendingPoints), discoveries: this.discoveries.snapshot(), folios: this.folios, finds: this.finds, packet: this.packet, headers: this.headers };
     }
     publish() {
+      const delta = this.feline.floor.drain();
+      if (delta.added.length || delta.removed.length) this.emit({ kind: "feline-messes", delta });
       this.sequence++;
       this.emit({ kind: "snapshot", snapshot: this.snapshot() });
     }
@@ -4189,6 +5007,8 @@
       const allow = !this.paused;
       const custodialWasActive = this.custodial.active;
       const puttingWasActive = this.putting.active;
+      const catWasActive = this.feline.active;
+      const catActive = this.policy.hovering && ["running", "requesting"].includes(this.status) || !!this.custodial.snapshot.drive || this.putting.active;
       this.simulationRemainder += Math.min(this.advanceMs, 65e3);
       const slices = Math.floor(this.simulationRemainder / 25);
       this.simulationRemainder -= slices * 25;
@@ -4203,13 +5023,15 @@
         this.race.advance(at, allow && !this.estate.moving);
         this.putting.environment(this.estate.current, this.design);
         const sameFloor = oldLayout === layoutToken(this.estate.current) && !moving && !this.estate.moving;
-        this.putting.advance(slices ? 25 : 0, sameFloor ? golfMotions(before, incidentGroundActors(this.estate.current, this.heist.snapshot, this.race.snapshot), robot, this.custodial.snapshot) : [], allow && sameFloor && !this.incidents.designEditing);
+        this.feline.environment(this.estate.current, this.design);
+        const catMotions = this.feline.advance(slices ? 25 : 0, { active: catActive, allow: allow && sameFloor && !this.incidents.designEditing, unlocked: this.custodial.snapshot.unlocked, run: this.policy.hovering ? this.scoring.runId : void 0, robot: this.custodial, putting: this.putting, actors: before, plane: !!this.flight.snapshot });
+        this.putting.advance(slices ? 25 : 0, sameFloor ? [...golfMotions(before, incidentGroundActors(this.estate.current, this.heist.snapshot, this.race.snapshot), robot, this.custodial.snapshot), ...catMotions] : [], allow && sameFloor && !this.incidents.designEditing);
       }
       const loss = this.putting.snapshot.round?.loss;
       if (loss && this.scoring.equipmentLoss(loss.id, loss.fine)) this.putting.trophy();
       for (const resolve of this.waiters) resolve();
       this.waiters.clear();
-      if (this.status === "running" || this.status === "requesting" || this.incidents.active || this.estate.moving || this.custodial.active || custodialWasActive || this.putting.active || puttingWasActive) this.publish();
+      if (this.status === "running" || this.status === "requesting" || this.incidents.active || this.estate.moving || this.custodial.active || custodialWasActive || this.putting.active || puttingWasActive || catWasActive || this.feline.active) this.publish();
     }
     wait() {
       return new Promise((resolve) => this.waiters.add(resolve));
@@ -4232,6 +5054,13 @@
       while (this.commands.size > 2048) this.commands.delete(this.commands.keys().next().value);
       try {
         switch (action.kind) {
+          case "feline-spray":
+            if (this.paused || !this.feline.spray(action.round, view, this.putting, this.policy.hovering ? this.scoring.runId : void 0)) throw Error("No feline golf approach is available to dismiss.");
+            break;
+          case "feline-target":
+            if (this.custodial.snapshot.drive?.owner !== view) throw Error("Only the driver may choose the guide target.");
+            this.feline.cycleTarget();
+            break;
           case "putting":
             if (action.action.method !== "away" && (this.paused || this.incidents.designEditing || this.estate.moving || this.custodial.snapshot.drive)) throw Error("Finish driving or editing, or resume the office before putting.");
             if (!this.putting.command(action.action, view)) throw Error(this.putting.snapshot.notice || "That golf turn is no longer available.");
@@ -4276,6 +5105,7 @@
           case "policy":
             if (action.policy.hovering !== void 0 && action.policy.hovering !== this.policy.hovering) throw Error("Choose 3D or text-only on Authorize for the next run. This run\u2019s mode is fixed.");
             this.policy = { ...this.policy, ...action.policy };
+            if (action.policy.cat !== void 0) this.feline.configure(action.policy.cat, this.custodial);
             if (!this.policy.flights) this.flight.finish("disabled");
             if (!this.policy.heists) this.heist.finish("disabled");
             if (!this.policy.races) this.race.finish("disabled");
@@ -4345,6 +5175,7 @@
       const generation = ++this.generation;
       this.mandate = mandate;
       this.policy = { ...policy };
+      if (this.feline.snapshot.enabled !== (policy.cat !== false)) this.feline.configure(policy.cat !== false, this.custodial);
       this.design = design;
       this.paused = false;
       this.stepCredit = false;
@@ -4502,6 +5333,7 @@
         if (!await this.unheld(generation)) return false;
         this.stepIndex = index;
         let elapsed = 0, manual = false;
+        const travel = new TabletMessTravel(this.feline.floor, this.director.route(step, this.estate.current), step.arriveMs, stepDuration(step));
         this.cue = cueAt(step, 0);
         this.publish();
         while (elapsed < stepDuration(step)) {
@@ -4510,7 +5342,8 @@
           if (this.incidents.active || this.estate.moving || this.paused && !this.stepCredit) continue;
           const rate = officeCadenceRate(this.policy.cadence);
           manual ||= this.stepCredit;
-          elapsed = this.stepCredit ? stepDuration(step) : Math.min(stepDuration(step), elapsed + this.advanceMs * (rate === Infinity ? 12 : rate));
+          travel.route(this.director.route(step, this.estate.current));
+          elapsed = travel.advance(this.advanceMs, this.stepCredit ? 1e6 : rate === Infinity ? 12 : rate);
           this.cue = cueAt(step, elapsed);
         }
         this.stepCredit = false;
@@ -4549,10 +5382,11 @@
   };
 
   // web/live-office-storage.ts
-  var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1", "slopbuzz:putting:v1"];
+  var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1", "slopbuzz:putting:v1", "slopbuzz:feline:v1"];
   var LiveOfficeStorage = class _LiveOfficeStorage {
     values = /* @__PURE__ */ new Map();
     dirty = false;
+    changedKeys = /* @__PURE__ */ new Set();
     flushing;
     pending = false;
     db;
@@ -4575,10 +5409,10 @@
         await new Promise((resolve, reject) => {
           const tx = db.transaction("state", "readonly"), r = tx.objectStore("state").getAllKeys();
           r.onsuccess = () => {
-            for (const key2 of r.result) {
-              const read = tx.objectStore("state").get(key2);
+            for (const key3 of r.result) {
+              const read = tx.objectStore("state").get(key3);
               read.onsuccess = () => {
-                if (typeof read.result === "string") store.values.set(String(key2), read.result);
+                if (typeof read.result === "string") store.values.set(String(key3), read.result);
               };
             }
           };
@@ -4588,14 +5422,32 @@
       } catch {
         store.db = void 0;
       }
-      for (const key2 of liveLegacyKeys) if (!store.values.has(key2) && typeof legacy[key2] === "string") store.values.set(key2, legacy[key2]);
+      for (const key3 of liveLegacyKeys) if (!store.values.has(key3) && typeof legacy[key3] === "string") {
+        store.values.set(key3, legacy[key3]);
+        store.mark(key3);
+      }
+      if (!store.getItem("feline-imported")) {
+        for (const [key3, value] of Object.entries(legacy)) if (/^slopbuzz:feline:v1:mess:[1-9][0-9]*$/.test(key3)) store.setItem("feline-mess:" + key3.split(":").at(-1), value);
+        store.setItem("feline-imported", "true");
+      }
       return store;
     }
-    getItem(key2) {
-      return this.values.get(key2) || null;
+    getItem(key3) {
+      return this.values.get(key3) || null;
     }
-    setItem(key2, value) {
-      this.values.set(key2, value);
+    entries(prefix) {
+      return [...this.values].filter(([key3]) => key3.startsWith(prefix));
+    }
+    setItem(key3, value) {
+      if (this.values.get(key3) === value) return;
+      this.values.set(key3, value);
+      this.mark(key3);
+    }
+    removeItem(key3) {
+      if (this.values.delete(key3)) this.mark(key3);
+    }
+    mark(key3) {
+      this.changedKeys.add(key3);
       this.dirty = true;
       if (!this.pending) {
         this.pending = true;
@@ -4611,11 +5463,13 @@
       this.flushing = (async () => {
         while (this.dirty && this.db) {
           this.dirty = false;
-          const values = [...this.values], db = this.db;
+          const values = [...this.changedKeys].map((key3) => [key3, this.values.get(key3)]), db = this.db;
+          this.changedKeys.clear();
           try {
             await new Promise((resolve, reject) => {
               const tx = db.transaction("state", "readwrite");
-              for (const [key2, value] of values) tx.objectStore("state").put(value, key2);
+              for (const [key3, value] of values) if (value === void 0) tx.objectStore("state").delete(key3);
+              else tx.objectStore("state").put(value, key3);
               tx.oncomplete = () => resolve();
               tx.onerror = () => reject(tx.error);
               tx.onabort = () => reject(tx.error);
@@ -4653,6 +5507,10 @@
       this.now = now;
     }
     post(message) {
+      if (message.kind === "feline-messes" && (!this.visible || this.dirty || this.awaiting && this.now() - this.sentAt > 250)) {
+        this.dirty = true;
+        return;
+      }
       if (message.kind === "score" || message.kind === "packet" || message.kind === "disclosed" || message.kind === "discoveries") {
         const run = message.kind === "score" ? message.state.current?.id : message.kind === "discoveries" ? message.state.run ?? this.run : message.run;
         if (this.dirty || run !== this.run || !this.visible || this.awaiting && this.now() - this.sentAt > 250) {
@@ -4754,8 +5612,8 @@
               }
             }
             const storage = await LiveOfficeStorage.open("slopbuzz:live-office:" + message.scope, message.legacy);
-            const scoreStorage = { getItem: (key2) => storage.getItem(key2), setItem: (key2, value) => {
-              storage.setItem(key2, value);
+            const scoreStorage = { getItem: (key3) => storage.getItem(key3), setItem: (key3, value) => {
+              storage.setItem(key3, value);
               if (!storage.persistent) throw Error("Persistent score storage is unavailable.");
             } };
             const scoring = new EnterpriseScoringService(scoreStorage);
@@ -4781,13 +5639,32 @@
               custodialSaved = JSON.parse(storage.getItem("custodial") || storage.getItem("slopbuzz:custodial:v1") || "null");
             } catch {
             }
-            engine = new LiveOfficeEngine(crypto.randomUUID(), runtime, scoring, layout, new LiveDiscoveryLedger(storage), design, policy, custodialSaved, puttingSaved, savedRun);
+            let felineSaved;
+            try {
+              felineSaved = JSON.parse(storage.getItem("feline") || storage.getItem("slopbuzz:feline:v1") || "null");
+            } catch {
+            }
+            const felineMesses = storage.entries("feline-mess:").flatMap(([, value]) => {
+              try {
+                return [JSON.parse(value)];
+              } catch {
+                return [];
+              }
+            });
+            engine = new LiveOfficeEngine(crypto.randomUUID(), runtime, scoring, layout, new LiveDiscoveryLedger(storage), design, policy, custodialSaved, puttingSaved, savedRun, felineSaved, felineMesses);
             checkpoint = () => {
+              engine.feline.storageAvailable(storage.persistent);
+              storage.setItem("feline", JSON.stringify(engine.feline.saved()));
               storage.setItem("session", JSON.stringify(engine.snapshot()));
               storage.setItem("custodial", JSON.stringify(engine.custodial.saved()));
             };
             let persistedAt = 0, lastGolf = "";
             engine.subscribe((event3) => {
+              if (event3.kind === "feline-messes") {
+                for (const m of event3.delta.added) storage.setItem("feline-mess:" + m.id, JSON.stringify(m));
+                for (const id of event3.delta.removed) storage.removeItem("feline-mess:" + id);
+                checkpoint();
+              }
               if (event3.kind === "usage") {
                 if (publisher?.ready) post(publisher, event3);
                 return;

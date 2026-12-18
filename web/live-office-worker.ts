@@ -49,9 +49,12 @@ self.onconnect=event=>{
      let layout=foundingEstate,design:OfficeDesign|undefined,policy:unknown,puttingSaved:unknown,savedRun:unknown;try{puttingSaved=JSON.parse(storage.getItem('slopbuzz:putting:v1')||'null');}catch{}
      try{const saved=JSON.parse(storage.getItem('session')||'null');if(saved){savedRun=saved;layout=parseLayoutToken(layoutToken(saved.layout));if(saved.design)design=readDesign(saved.design);if(saved.run===scoring.snapshot().current?.id)policy=saved.policy;puttingSaved=saved.putting??puttingSaved;}}catch{}
      let custodialSaved:unknown;try{custodialSaved=JSON.parse(storage.getItem('custodial')||storage.getItem('slopbuzz:custodial:v1')||'null');}catch{}
-     engine=new LiveOfficeEngine(crypto.randomUUID(),runtime,scoring,layout,new LiveDiscoveryLedger(storage),design,policy,custodialSaved,puttingSaved,savedRun);
-     checkpoint=()=>{storage.setItem('session',JSON.stringify(engine!.snapshot()));storage.setItem('custodial',JSON.stringify(engine!.custodial.saved()));};
+     let felineSaved:unknown;try{felineSaved=JSON.parse(storage.getItem('feline')||storage.getItem('slopbuzz:feline:v1')||'null');}catch{}
+     const felineMesses=storage.entries('feline-mess:').flatMap(([,value])=>{try{return[JSON.parse(value)];}catch{return[];}});
+     engine=new LiveOfficeEngine(crypto.randomUUID(),runtime,scoring,layout,new LiveDiscoveryLedger(storage),design,policy,custodialSaved,puttingSaved,savedRun,felineSaved,felineMesses);
+     checkpoint=()=>{engine!.feline.storageAvailable(storage.persistent);storage.setItem('feline',JSON.stringify(engine!.feline.saved()));storage.setItem('session',JSON.stringify(engine!.snapshot()));storage.setItem('custodial',JSON.stringify(engine!.custodial.saved()));};
      let persistedAt=0,lastGolf='';engine.subscribe(event=>{
+      if(event.kind==='feline-messes'){for(const m of event.delta.added)storage.setItem('feline-mess:'+m.id,JSON.stringify(m));for(const id of event.delta.removed)storage.removeItem('feline-mess:'+id);checkpoint();}
       // A run has one usage event even when several pages present it. Usage is
       // transient and is never included in an attachment or catch-up archive.
       if(event.kind==='usage'){if(publisher?.ready)post(publisher,event);return;}

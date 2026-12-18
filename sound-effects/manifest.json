@@ -1,11 +1,11 @@
 {
   "schema": "slopbuzz-sound-library/v1",
-  "designRevision": 6,
+  "designRevision": 7,
   "sampleRate": 48000,
   "channels": 1,
   "bits": 16,
-  "provenance": "87 effects edited from 27 CC0 recordings; 74 original synthesized effects. See sources.json and SOURCES.md for creators, licenses, source downloads and edits.",
-  "totalBytes": 11801644,
+  "provenance": "114 effects edited from 36 CC0 recordings; 74 original synthesized effects. See sources.json and SOURCES.md for creators, licenses, source downloads and edits.",
+  "totalBytes": 15048592,
   "effects": [
     {
       "id": "robot-start",
@@ -1926,6 +1926,715 @@
       },
       "bytes": 120044,
       "sha256": "57f7745ee41ac029677b731fbfb5381cb8f872b6914ea14cf13b3dde45d79e2b"
+    },
+    {
+      "id": "cat-gentle-01",
+      "group": "feline",
+      "description": "Cat greeting: short natural meow",
+      "recipe": "wood",
+      "duration": 1.35,
+      "file": "feline/cat-gentle-01.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "cat-meow-short",
+            "start": 0.01,
+            "length": 1.35
+          }
+        ],
+        "note": "A real short cat meow, natural speed."
+      },
+      "bytes": 129644,
+      "sha256": "9bfd1ff01982f4f75e6e2abaf572e2820c60fee6c43e5389be49d6f3bc674415"
+    },
+    {
+      "id": "cat-gentle-02",
+      "group": "feline",
+      "description": "Azul the orange cat says hello",
+      "recipe": "wood",
+      "duration": 0.99,
+      "file": "feline/cat-gentle-02.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "cat-azul",
+            "start": 0.005,
+            "length": 0.99
+          }
+        ],
+        "note": "Azul, an orange cat, in a separate natural recording."
+      },
+      "bytes": 95084,
+      "sha256": "07dd2a5c431c70f357a28b177fc6821cb6b408f51cbe1a1acc84f11ece9108e3"
+    },
+    {
+      "id": "cat-gentle-03",
+      "group": "feline",
+      "description": "A curious, chirping cat call",
+      "recipe": "wood",
+      "duration": 1.1,
+      "file": "feline/cat-gentle-03.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "cat-various",
+            "start": 1.95,
+            "length": 1.1
+          }
+        ],
+        "note": "A distinct chirping performance from the cat-meow series, natural speed."
+      },
+      "bytes": 105644,
+      "sha256": "59fb4edaf35231785e2e1b8e11996c40d201d1a3c94b889c87d909089c7c1ed1"
+    },
+    {
+      "id": "cat-gentle-04",
+      "group": "feline",
+      "description": "A second playful cat greeting",
+      "recipe": "wood",
+      "duration": 1.1,
+      "file": "feline/cat-gentle-04.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "cat-various",
+            "start": 18.6,
+            "length": 1.1
+          }
+        ],
+        "note": "Another separate cat call, not a pitch-shifted duplicate."
+      },
+      "bytes": 105644,
+      "sha256": "122914dc9432eaf1acd7150f950eae9a084c785e3f861d56b7e8fc19404a3ec9"
+    },
+    {
+      "id": "cat-aggressive-01",
+      "group": "feline",
+      "description": "First recorded growling meow",
+      "recipe": "wood",
+      "duration": 2.1,
+      "file": "feline/cat-aggressive-01.wav",
+      "gain": 0.36,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "cat-angry",
+            "start": 0.3,
+            "length": 2.1
+          }
+        ],
+        "note": "First growling meow from the actual angry-cat recording, natural speed."
+      },
+      "bytes": 201644,
+      "sha256": "727b508794ee315cdd02ce1444d0ffdf28615ea73cbc0f07f2f77484136204e6"
+    },
+    {
+      "id": "cat-aggressive-02",
+      "group": "feline",
+      "description": "Second recorded feline complaint",
+      "recipe": "wood",
+      "duration": 1.9,
+      "file": "feline/cat-aggressive-02.wav",
+      "gain": 0.36,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "cat-angry",
+            "start": 2.9,
+            "length": 1.9
+          }
+        ],
+        "note": "Second independent growling cat performance, natural speed."
+      },
+      "bytes": 182444,
+      "sha256": "8b010fee521b32385651aa521dd5d3cda65ce623e76cc17574bb415135bc136a"
+    },
+    {
+      "id": "cat-aggressive-03",
+      "group": "feline",
+      "description": "Third recorded indignant cat call",
+      "recipe": "wood",
+      "duration": 1.5,
+      "file": "feline/cat-aggressive-03.wav",
+      "gain": 0.36,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "cat-angry",
+            "start": 7.05,
+            "length": 1.5
+          }
+        ],
+        "note": "Third independent cat complaint, natural speed."
+      },
+      "bytes": 144044,
+      "sha256": "1b9b3ae38d3a82804dd951018dc83b37a832497f80c7c5dd508d3d2ca40ae6c7"
+    },
+    {
+      "id": "cat-aggressive-04",
+      "group": "feline",
+      "description": "Fourth recorded growling objection",
+      "recipe": "wood",
+      "duration": 2.1,
+      "file": "feline/cat-aggressive-04.wav",
+      "gain": 0.36,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "cat-angry",
+            "start": 9.4,
+            "length": 2.1
+          }
+        ],
+        "note": "Fourth independent growling meow, natural speed."
+      },
+      "bytes": 201644,
+      "sha256": "831c91fa965e27e3febdd427ffe7075f8ca886a4b8aea33448bd29c3d6b4af47"
+    },
+    {
+      "id": "cat-aggressive-05",
+      "group": "feline",
+      "description": "Comic feline protest, performed by a human",
+      "recipe": "wood",
+      "duration": 1.49,
+      "file": "feline/cat-aggressive-05.wav",
+      "gain": 0.36,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "cat-protest",
+            "start": 0.005,
+            "length": 1.49
+          }
+        ],
+        "note": "The source author performed and pitch-bent a human cat impression. Used as a comic fifth protest, not represented as an animal recording."
+      },
+      "bytes": 143084,
+      "sha256": "6d55496911d8fe0f4f2ddd7649ab8d1c645b7332fb3d03aa3a8b3582331aa880"
+    },
+    {
+      "id": "cat-defecate-01",
+      "group": "feline",
+      "description": "Unscheduled deposit: soft muddy plop and paw shuffle",
+      "recipe": "wood",
+      "duration": 1.6,
+      "file": "feline/cat-defecate-01.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "feline-mud",
+            "start": 2.6,
+            "length": 0.7
+          },
+          {
+            "source": "pest-cloth",
+            "start": 0.72,
+            "length": 0.25,
+            "at": 0.8,
+            "gain": 0.2
+          }
+        ],
+        "note": "Wet muddy boot plop and a paw-like cloth shuffle, used as defecation Foley."
+      },
+      "bytes": 153644,
+      "sha256": "2b6a174084eedc677aa2623c396c9bbafafe9ba46708512f421840243a0e4833"
+    },
+    {
+      "id": "cat-defecate-02",
+      "group": "feline",
+      "description": "Unscheduled deposit: two wet mud contacts",
+      "recipe": "wood",
+      "duration": 1.6,
+      "file": "feline/cat-defecate-02.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "feline-mud",
+            "start": 7.2,
+            "length": 1.2
+          }
+        ],
+        "note": "Two separate boot contacts in a muddy puddle; natural-speed deposit Foley."
+      },
+      "bytes": 153644,
+      "sha256": "0914d1271b05eb7443b00069a6f87898de27001e0eeefba5e33e8a96912657aa"
+    },
+    {
+      "id": "cat-defecate-03",
+      "group": "feline",
+      "description": "Unscheduled deposit: short squelch and low thump",
+      "recipe": "wood",
+      "duration": 1.6,
+      "file": "feline/cat-defecate-03.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "feline-mud",
+            "start": 8.6,
+            "length": 0.9
+          },
+          {
+            "source": "drawer-close",
+            "start": 0.7,
+            "length": 0.18,
+            "at": 0.9,
+            "gain": 0.2,
+            "lowpassHz": 800
+          }
+        ],
+        "note": "A third muddy squelch and softened wooden thump, used as deposit Foley."
+      },
+      "bytes": 153644,
+      "sha256": "61de93744b225d8bd80698378b25143f0f8736e0b2b0e679df3cf14f6a40b91a"
+    },
+    {
+      "id": "cat-defecate-04",
+      "group": "feline",
+      "description": "Unscheduled deposit: longer wet plop",
+      "recipe": "wood",
+      "duration": 1.6,
+      "file": "feline/cat-defecate-04.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "feline-mud",
+            "start": 10.4,
+            "length": 1.5
+          }
+        ],
+        "note": "A different, longer muddy contact; no synthesized noise or pitched duplicates."
+      },
+      "bytes": 153644,
+      "sha256": "09d4a9dd74cac6b6f13ee3bb537b0971f2f9e797a7ec3cea3b2f37dd8b05a33e"
+    },
+    {
+      "id": "cat-hairball-01",
+      "group": "feline",
+      "description": "Hairball Foley: first performed cough and soft landing",
+      "recipe": "wood",
+      "duration": 1.8,
+      "file": "feline/cat-hairball-01.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "feline-cough",
+            "start": 1.95,
+            "length": 1.1,
+            "rate": 1.2
+          },
+          {
+            "source": "feline-mud",
+            "start": 2.8,
+            "length": 0.4,
+            "at": 1.05,
+            "gain": 0.3
+          }
+        ],
+        "note": "A performed human cough sped up 20% and a soft muddy landing, explicitly hairball Foley."
+      },
+      "bytes": 172844,
+      "sha256": "be8b2739c38d40ce6781eed1934e68c3bb3481f1e40f6392daaf6f2ed4e69048"
+    },
+    {
+      "id": "cat-hairball-02",
+      "group": "feline",
+      "description": "Hairball Foley: two small hacks and a flop",
+      "recipe": "wood",
+      "duration": 1.8,
+      "file": "feline/cat-hairball-02.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "feline-cough",
+            "start": 4.8,
+            "length": 1.45,
+            "rate": 1.2
+          },
+          {
+            "source": "pest-cloth",
+            "start": 4.7,
+            "length": 0.25,
+            "at": 1.3,
+            "gain": 0.3
+          }
+        ],
+        "note": "A separate double-cough performance and soft cloth flop; human Foley, not a distressed animal."
+      },
+      "bytes": 172844,
+      "sha256": "32adc1829bad43cd1e72c20c53640f396db48d49e7f5a01bb4fd6dab5ab7c0d2"
+    },
+    {
+      "id": "cat-hairball-03",
+      "group": "feline",
+      "description": "Hairball Foley: a rougher cough and landing",
+      "recipe": "wood",
+      "duration": 1.8,
+      "file": "feline/cat-hairball-03.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "feline-cough",
+            "start": 8.1,
+            "length": 1.3,
+            "rate": 1.2
+          },
+          {
+            "source": "feline-mud",
+            "start": 7.9,
+            "length": 0.35,
+            "at": 1.2,
+            "gain": 0.25
+          }
+        ],
+        "note": "A third performed cough sequence with a distinct landing."
+      },
+      "bytes": 172844,
+      "sha256": "49d4817d0bb57f10e360c8ef41fdef107ce41c125ef05a7d187f4edba493f164"
+    },
+    {
+      "id": "cat-hairball-04",
+      "group": "feline",
+      "description": "Hairball Foley: rapid coughs and a soft drop",
+      "recipe": "wood",
+      "duration": 1.8,
+      "file": "feline/cat-hairball-04.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "feline-cough",
+            "start": 16.15,
+            "length": 1.4,
+            "rate": 1.2
+          },
+          {
+            "source": "pest-cloth",
+            "start": 0.72,
+            "length": 0.25,
+            "at": 1.25,
+            "gain": 0.35
+          }
+        ],
+        "note": "A fourth separate cough performance and dry cloth drop."
+      },
+      "bytes": 172844,
+      "sha256": "9032bb4ea2a529a3a0759943a11b3e304bf8bffe3cc784021c2689e2cebd4b9c"
+    },
+    {
+      "id": "cat-purr-loop",
+      "group": "feline",
+      "description": "Quiet, naturally recorded cat purring",
+      "recipe": "wood",
+      "duration": 2,
+      "file": "feline/cat-purr-loop.wav",
+      "gain": 0.08,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "cat-purr",
+            "start": 2,
+            "length": 2
+          }
+        ],
+        "note": "Actual close-recorded purring, natural speed, quiet crossfaded loop."
+      },
+      "bytes": 192044,
+      "sha256": "726f7f378f2afbfe59137304c3276bd0fb437c30bca4cc2e2b73430dd0d6844a"
+    },
+    {
+      "id": "cat-paw-ball",
+      "group": "feline",
+      "description": "Soft physical ball tap under a paw",
+      "recipe": "wood",
+      "duration": 0.3,
+      "file": "feline/cat-paw-ball.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "golf-hit",
+            "start": 2.28,
+            "length": 0.23,
+            "lowpassHz": 1800
+          }
+        ],
+        "note": "The existing recorded golf contact, softened for a small paw tap."
+      },
+      "bytes": 28844,
+      "sha256": "5304b3869d3e13395418d2da112679d639e2ae53b15f46a1297d3b77ce104b62"
+    },
+    {
+      "id": "cat-hop",
+      "group": "feline",
+      "description": "Light soft landing",
+      "recipe": "wood",
+      "duration": 0.32,
+      "file": "feline/cat-hop.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-cloth",
+            "start": 4.7,
+            "length": 0.3,
+            "lowpassHz": 1500
+          }
+        ],
+        "note": "A short cloth landing used as soft-paw Foley."
+      },
+      "bytes": 30764,
+      "sha256": "ebe5fc3034d716ca9ec5bb589480e0a827e097155b78c8511344f793002b25a7"
+    },
+    {
+      "id": "cat-scamper",
+      "group": "feline",
+      "description": "Quick recorded cloth footfalls",
+      "recipe": "wood",
+      "duration": 0.85,
+      "file": "feline/cat-scamper.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-cloth",
+            "start": 0.72,
+            "length": 0.2
+          },
+          {
+            "source": "pest-cloth",
+            "start": 4.7,
+            "length": 0.22,
+            "at": 0.24
+          },
+          {
+            "source": "pest-cloth",
+            "start": 0.72,
+            "length": 0.2,
+            "at": 0.52,
+            "gain": 0.6
+          }
+        ],
+        "note": "Alternating recorded cloth footfalls; a short, dry scamper."
+      },
+      "bytes": 81644,
+      "sha256": "777e52b7be10b14119241b3ad127b695c6e1eda943184329ed447390c53010d4"
+    },
+    {
+      "id": "cat-pest-play",
+      "group": "feline",
+      "description": "Small taps and dry paper flicks",
+      "recipe": "wood",
+      "duration": 0.45,
+      "file": "feline/cat-pest-play.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-paper",
+            "start": 0,
+            "length": 0.2
+          },
+          {
+            "source": "golf-hit",
+            "start": 2.28,
+            "length": 0.14,
+            "at": 0.24,
+            "gain": 0.25
+          }
+        ],
+        "note": "Tiny paper flick and soft physical tap used for pawing a pest."
+      },
+      "bytes": 43244,
+      "sha256": "32cfe6b9a231b88cf88f8822c86a592503f98367b5bb4ee3642ce83c9fcbb823"
+    },
+    {
+      "id": "cat-pest-eat",
+      "group": "feline",
+      "description": "Recorded mouth click and a tiny paper crunch",
+      "recipe": "wood",
+      "duration": 0.6,
+      "file": "feline/cat-pest-eat.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-mouth",
+            "start": 0.45,
+            "length": 0.3
+          },
+          {
+            "source": "pest-paper",
+            "start": 0.2,
+            "length": 0.2,
+            "at": 0.28,
+            "gain": 0.2
+          }
+        ],
+        "note": "Recorded mouth contact and tiny dry crunch, deliberately understated eating Foley."
+      },
+      "bytes": 57644,
+      "sha256": "6877014f7176e5394ff54980b544d5e29556ff5f74b2b39a711b1ddcbdc45017"
+    },
+    {
+      "id": "spray-trigger",
+      "group": "feline",
+      "description": "Actual spray bottle trigger click",
+      "recipe": "wood",
+      "duration": 0.16,
+      "file": "feline/spray-trigger.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "feline-spray",
+            "start": 0.56,
+            "length": 0.16
+          }
+        ],
+        "note": "Mechanical onset from a real hand-pumped spray bottle."
+      },
+      "bytes": 15404,
+      "sha256": "e02ff6a402a1c94b2c2e337def8c45b7867859fae2142912390a2b8f8355e8c3"
+    },
+    {
+      "id": "spray-water",
+      "group": "feline",
+      "description": "Actual water mist from a spray bottle",
+      "recipe": "wood",
+      "duration": 0.55,
+      "file": "feline/spray-water.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "feline-spray",
+            "start": 1.55,
+            "length": 0.55
+          }
+        ],
+        "note": "One actual water-mist spray, natural speed."
+      },
+      "bytes": 52844,
+      "sha256": "75f09225639f3b3ee5454727c0624deaf800ac5051a7626abcfcd66c7c4aebc7"
+    },
+    {
+      "id": "roomba-defecation-clean",
+      "group": "feline",
+      "description": "Wet pickup with a real vacuum motor underneath",
+      "recipe": "wood",
+      "duration": 0.7,
+      "file": "feline/roomba-defecation-clean.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "feline-mud",
+            "start": 7.7,
+            "length": 0.55
+          },
+          {
+            "source": "robot-vacuum",
+            "start": 40,
+            "length": 0.68,
+            "gain": 0.08
+          }
+        ],
+        "note": "Physical wet pickup Foley over a recorded Roomba motor."
+      },
+      "bytes": 67244,
+      "sha256": "c06cf72cb1e1ee2cc962d93bbf4cf5833ed1b2f67f2bd8f9f8a6f264f64e1000"
+    },
+    {
+      "id": "roomba-hairball-clean",
+      "group": "feline",
+      "description": "Dry fiber pickup and vacuum motor",
+      "recipe": "wood",
+      "duration": 0.65,
+      "file": "feline/roomba-hairball-clean.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-paper",
+            "start": 0,
+            "length": 0.55
+          },
+          {
+            "source": "robot-vacuum",
+            "start": 40,
+            "length": 0.63,
+            "gain": 0.1
+          }
+        ],
+        "note": "Dry paper-fiber pickup Foley over a recorded Roomba motor."
+      },
+      "bytes": 62444,
+      "sha256": "a6c388edb39dd4edc2dd8d55b20b340cf2dd035dc0d33116687c6470620ec900"
     },
     {
       "id": "ui-button-click",

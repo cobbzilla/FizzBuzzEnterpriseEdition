@@ -37,6 +37,14 @@ Numerical identity, progress and recovery are independent of the scoring ledger.
 Previous earnings remain banked when a text run starts. Explicit practice games
 remain available independently of production.
 
+The [Chief Feline Officer](CHIEF_FELINE_OFFICER.md) uses that same shared clock
+for visits, golf interference, pest claims and voluntary Roomba rides. Switching
+desks does not pause the cat. Each uncleared mess has its own persistent record;
+ordinary snapshots carry only its revision and count. Views receive additions
+and removals, and an attaching or suspended view reconciles the complete floor
+once. Cleaning a pile removes the same authoritative record for every view and
+releases any remaining tablet delay at that location.
+
 Completed and stopped runs close live controls and remove Return to current run,
 including in newly attached tabs. Output and recorded Evidence remain available.
 Stop cancels queued and playing run audio and rejects late score/audio work;

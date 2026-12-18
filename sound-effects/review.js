@@ -1,5 +1,36 @@
 // Generated from TypeScript by pnpm sounds:generate.
 
+// web/sound-feline-catalog.ts
+var felineSoundDefinitions = [
+  ["cat-gentle-01", "feline", "Cat greeting: short natural meow", "wood", 1.35],
+  ["cat-gentle-02", "feline", "Azul the orange cat says hello", "wood", 0.99],
+  ["cat-gentle-03", "feline", "A curious, chirping cat call", "wood", 1.1],
+  ["cat-gentle-04", "feline", "A second playful cat greeting", "wood", 1.1],
+  ["cat-aggressive-01", "feline", "First recorded growling meow", "wood", 2.1],
+  ["cat-aggressive-02", "feline", "Second recorded feline complaint", "wood", 1.9],
+  ["cat-aggressive-03", "feline", "Third recorded indignant cat call", "wood", 1.5],
+  ["cat-aggressive-04", "feline", "Fourth recorded growling objection", "wood", 2.1],
+  ["cat-aggressive-05", "feline", "Comic feline protest, performed by a human", "wood", 1.49],
+  ["cat-defecate-01", "feline", "Unscheduled deposit: soft muddy plop and paw shuffle", "wood", 1.6],
+  ["cat-defecate-02", "feline", "Unscheduled deposit: two wet mud contacts", "wood", 1.6],
+  ["cat-defecate-03", "feline", "Unscheduled deposit: short squelch and low thump", "wood", 1.6],
+  ["cat-defecate-04", "feline", "Unscheduled deposit: longer wet plop", "wood", 1.6],
+  ["cat-hairball-01", "feline", "Hairball Foley: first performed cough and soft landing", "wood", 1.8],
+  ["cat-hairball-02", "feline", "Hairball Foley: two small hacks and a flop", "wood", 1.8],
+  ["cat-hairball-03", "feline", "Hairball Foley: a rougher cough and landing", "wood", 1.8],
+  ["cat-hairball-04", "feline", "Hairball Foley: rapid coughs and a soft drop", "wood", 1.8],
+  ["cat-purr-loop", "feline", "Quiet, naturally recorded cat purring", "wood", 2],
+  ["cat-paw-ball", "feline", "Soft physical ball tap under a paw", "wood", 0.3],
+  ["cat-hop", "feline", "Light soft landing", "wood", 0.32],
+  ["cat-scamper", "feline", "Quick recorded cloth footfalls", "wood", 0.85],
+  ["cat-pest-play", "feline", "Small taps and dry paper flicks", "wood", 0.45],
+  ["cat-pest-eat", "feline", "Recorded mouth click and a tiny paper crunch", "wood", 0.6],
+  ["spray-trigger", "feline", "Actual spray bottle trigger click", "wood", 0.16],
+  ["spray-water", "feline", "Actual water mist from a spray bottle", "wood", 0.55],
+  ["roomba-defecation-clean", "feline", "Wet pickup with a real vacuum motor underneath", "wood", 0.7],
+  ["roomba-hairball-clean", "feline", "Dry fiber pickup and vacuum motor", "wood", 0.65]
+];
+
 // web/sound-putting-catalog.ts
 var puttingSoundDefinitions = [
   ["golf-putt-soft", "putting", "Light contact from an actual golf-club recording", "wood", 0.24],
@@ -140,54 +171,91 @@ function estate(seed, edition) {
 }
 var foundingEstate = estate("00000000000000000000000000000000", 0);
 
-// web/office-design-catalog.ts
-var item = (category, id, name, description, colors, motif = id, action, answer, sound) => ({ category, id, name, description, colors, motif, action, answer, sound });
-var designCatalog = [
-  item("finish", "peach", "Procurement Peach", "A warm welcome for a second, separately requisitioned z.", ["#c5795d", "#f2d4bb", "#534034"]),
-  item("finish", "sage", "Institutional Sage", "Calm has been adopted as a mandatory operating principle.", ["#55745b", "#d5dfc5", "#354638"]),
-  item("finish", "burgundy", "Executive Burgundy", "The furniture has acquired signing authority.", ["#753c52", "#dfc19d", "#bd9445"]),
-  item("finish", "yellow", "Motivational Yellow", "Every surface is very pleased about your deadline.", ["#be8429", "#f5df8f", "#564327"]),
-  item("finish", "blue", "Archive Blue", "The future is filed beside the former future.", ["#42677d", "#c3dce1", "#354752"]),
-  item("finish", "grey", "Budget Freeze", "Management has deferred the remaining wavelengths.", ["#686d70", "#d3d3ce", "#45494a"]),
-  item("finish", "mint", "Compulsory Freshness", "A refreshing change from the last refreshing change.", ["#338878", "#c4eadb", "#315e55"]),
-  item("finish", "violet", "Visionary Violet", "An expensive-looking commitment to an unspecified future.", ["#77578c", "#e2cfe8", "#4f3b58"]),
-  item("carpet", "swirl", "Conference Hotel Swirl", "An original looping pattern designed to conceal strategic uncertainty.", ["#863f51", "#ebc986", "#324f69"]),
-  item("carpet", "grid", "Quarterly Grid", "Every square has a measurable target.", ["#415865", "#d2bc87", "#71918c"]),
-  item("carpet", "green", "Executive Putting Green", "A hole in the strategy has become an amenity.", ["#427b4c", "#95b269", "#eee2bb"]),
-  item("carpet", "runner", "Permanent Temporary Runner", "Temporary boundaries renewed until further permanence.", ["#b29067", "#653e36", "#e7d5b2"]),
-  item("carpet", "beige", "Accountancy Beige", "A subtle herringbone tribute to the approved minimum.", ["#b8a88e", "#ddcfb7", "#8e806b"]),
-  item("carpet", "marble", "Marble of Questionable Provenance", "Printed stone. Authentic confidence.", ["#e4ded1", "#a49686", "#706d69"]),
-  ...[
-    ["milestone", "EVERY LINE A MILESTONE", "mountain"],
-    ["alignment", "ALIGNMENT IS A DIRECTION", "arrows"],
-    ["template", "PLEASE INNOVATE WITHIN THE TEMPLATE", "grid"],
-    ["meeting", "THIS MEETING HAS BEEN A ROOM", "circles"],
-    ["growth", "GROWTH IS A DESK PLANT", "leaf"],
-    ["urgent", "URGENT IS A COLOUR", "sun"],
-    ["synergy", "TOGETHER WE CAN SCHEDULE MORE", "circles"],
-    ["nothing", "CERTIFIED TO CONTAIN NOTHING", "frame"],
-    ["temporary", "PERMANENTLY READY FOR TEMPORARY CHANGE", "arrows"],
-    ["potential", "YOUR POTENTIAL REQUIRES A FORM", "mountain"],
-    ["wellness", "RELAX WITH GREATER URGENCY", "sun"],
-    ["archive", "REMEMBER TO FILE THIS MEMORY", "grid"]
-  ].map(([id, name, motif], index) => item("poster", id, name, "An original departmental composition. The slogan has passed its own approval process.", [["#f4dcaf", "#683d47"], ["#dce7d1", "#315447"], ["#e8d4e9", "#553c65"]][index % 3], motif, "Read the fine print", "Facilities confirms that this message applies even when its meaning does not.", "ui-paper-inspect")),
-  item("plant", "fern", "Director of Photosynthesis", "Six fronds, six direct reports.", ["#426c48", "#8bab63", "#e2d6b9"], "fern", "Request a growth forecast", "The fern produces a new leaf. Management schedules a meeting to establish how it happened.", "prop-whiteboard-scribble"),
-  item("plant", "cactus", "Boundary-Setting Cactus", "Maintains a clear stakeholder engagement perimeter.", ["#59866a", "#b9ce86", "#c47a56"], "cactus", "Offer constructive feedback", "The cactus maintains its position. Human Resources records exemplary consistency.", "ui-button-click"),
-  item("plant", "bonsai", "Strategic Downsizing Bonsai", "A deliberately small tree with an exceptionally large remit.", ["#476941", "#83674b", "#445d6e"], "bonsai", "Approve the next branch", "The tree gains one branch. Two committees immediately claim oversight.", "approval-stamp"),
-  item("plant", "plastic", "Artificial Growth Initiative", "Guaranteed evergreen projections.", ["#4e9781", "#b0dfac", "#797979"], "plastic", "Inspect its performance", "The plant has achieved another quarter of exactly zero organic growth. Its forecast remains excellent.", "prop-gavel-tap"),
-  item("plant", "vine", "Scope Creep", "It began as a modest request for one leaf.", ["#4f774b", "#9db75d", "#b18e65"], "vine", "Clarify the remit", "A tendril reaches beyond the agreed scope. The amended scope now includes the tendril.", "prop-drawer-open"),
-  item("plant", "flowers", "Executive Bouquet", "A cross-functional arrangement of individually accountable petals.", ["#bd637e", "#f3c763", "#ece2c5"], "flowers", "Convene the petals", "The petals open in different directions. Leadership celebrates a diversity of alignment.", "ui-panel-open"),
-  item("object", "duck", "Executive Rubber Duck", "An advisor with a documented listening strategy.", ["#e4b43f", "#d87939", "#273e43"], "duck", "Squeeze the executive duck", "The duck nods. Its advisory opinion is to consider the implications of considering the implications.", "heist-stamp-snatch"),
-  item("object", "stapler", "Golden Stapler", "A capital asset capable of joining two opinions.", ["#bc9448", "#e6cf83", "#37464b"], "stapler", "Staple an approval", "An approval is attached to an otherwise empty sheet. The sheet is now substantially more accountable.", "approval-stamp"),
-  item("object", "boardroom", "Miniature Boardroom", "A meeting small enough to fit inside the meeting about it.", ["#896d50", "#4a736b", "#e6d8b8"], "boardroom", "Rearrange the tiny chairs", "The chairs convene another meeting to discuss the disruption caused by their previous meeting.", "prop-chair-squeak"),
-  item("object", "button", "Emergency Approval Button", "For urgent authorizations of the authorization process.", ["#ae4845", "#e1c079", "#465357"], "button", "Press the emergency button", "A request for permission to press this button has been printed. Please attach evidence that it was necessary.", "prop-ticket-dispenser"),
-  item("object", "garden", "Desk Sand Garden", "Small grains working toward a larger absence of deliverables.", ["#d8c196", "#6e5943", "#898c7d"], "garden", "Rake the strategic sand", "The sand is aligned. A single pebble has requested an exception.", "prop-whiteboard-scribble"),
-  item("object", "trophy", "Trophy for Modesty", "A disproportionately large recognition of understated achievement.", ["#c19b45", "#f1d68d", "#4d4139"], "trophy", "Accept the modest distinction", "The trophy rises slightly to ensure nobody overlooks your humility.", "prop-gavel-tap"),
-  item("object", "cradle", "Executive Consequence Machine", "A pendulum-powered illustration of forwarding responsibility.", ["#657580", "#d6dfe1", "#754f3d"], "cradle", "Forward responsibility", "Responsibility reaches the final sphere and is immediately returned to the originating department.", "ui-toggle-on"),
-  item("object", "inbox", "Bottomless In-Tray", "A finite model of an infinite expectation.", ["#4c756e", "#e7dfc7", "#b76850"], "inbox", "Process one item", "One memo has been processed. A second memo certifies that processing took place.", "glyph-delivery"),
-  item("object", "globe", "Global Alignment Globe", "A world of opportunities to rearrange the same desk.", ["#507e98", "#b5c87e", "#c49d59"], "globe", "Rotate the global strategy", "The strategy has changed direction. The planet remains approximately where it was.", "prop-clock-wind"),
-  item("object", "hourglass", "Deadline Extension Hourglass", "Time divided into upper management and lower management.", ["#d2ae6e", "#89705c", "#cfdfde"], "hourglass", "Extend the deadline", "The hourglass turns over. The deadline is now equally urgent from the opposite direction.", "relocation-wall-click")
-];
+// web/office-partition-model.ts
+function partitionParts(style, width2) {
+  if (!Number.isFinite(width2) || width2 < 1 || width2 > 6) throw new Error("A partition requires a comprehensible width.");
+  const parts = [], add = (shape, color, size, position, angle = 0) => parts.push({ shape, color, size, position, angle });
+  const box = (color, w, h, d, x, y, z = 0, angle = 0) => add("box", color, [w, h, d], [x, y, z], angle);
+  const spread = (spacing, callback) => {
+    const count = Math.max(1, Math.floor(width2 / spacing));
+    for (let i = 0; i < count; i++) callback((i - (count - 1) / 2) * (width2 / count), i);
+  };
+  if (style === "hearts") {
+    spread(1.7, (x) => {
+      add("heart", "pink", [Math.min(1.65, width2 - 0.12), 1.8, 0.14], [x, 1.12, 0]);
+      box("brass", 0.07, 0.8, 0.07, x, 0.4);
+    });
+  }
+  if (style === "bars") {
+    spread(0.25, (x) => add("cylinder", "steel", [0.065, 1.85, 0.065], [x, 0.95, 0]));
+    for (const y of [0.15, 1.8]) box("black", width2, 0.09, 0.1, 0, y);
+  }
+  if (style === "picket") {
+    spread(0.26, (x) => {
+      box("white", 0.16, 1.05, 0.1, x, 0.55);
+      add("cone", "white", [0.2, 0.18, 0.14], [x, 1.165, 0]);
+    });
+    for (const y of [0.3, 0.82]) box("white", width2, 0.09, 0.08, 0, y, 0.07);
+  }
+  if (style === "cheese") {
+    const count = Math.max(1, Math.floor(width2 / 1.5));
+    for (let i = 0; i < count; i++) add("cheese", "yellow", [width2 / count - 0.035, 1.8, 0.18], [(i - (count - 1) / 2) * (width2 / count), 1, 0]);
+  }
+  if (style === "blinds") {
+    for (let i = 0; i < 9; i++) box("wood", width2, 0.13, 0.16, 0, 0.25 + i * 0.19, 0, 0.06);
+    for (const x of [-width2 * 0.3, width2 * 0.3]) box("white", 0.025, 1.9, 0.025, x, 1, 0.1);
+  }
+  if (style === "tape") {
+    for (const x of [-width2 / 2 + 0.08, width2 / 2 - 0.08]) add("cylinder", "brass", [0.07, 1.8, 0.07], [x, 0.9, 0]);
+    const length = Math.hypot(width2 - 0.16, 0.8), angle = Math.atan2(0.8, width2 - 0.16);
+    for (const y of [0.65, 1.1]) for (const sign of [-1, 1]) box("red", length, 0.075, 0.045, 0, y, sign * 0.03, sign * angle);
+  }
+  if (style === "hedges") {
+    box("green", width2, 1.35, 0.22, 0, 0.76);
+    spread(0.5, (x) => add("sphere", "green", [0.55, 0.6, 0.34], [x, 1.48, 0]));
+    box("wood", width2, 0.16, 0.32, 0, 0.15);
+  }
+  if (style === "cardboard") {
+    spread(0.8, (x, i) => {
+      for (let row = 0; row < 2; row++) {
+        box("cardboard", width2 / Math.max(1, Math.floor(width2 / 0.8)) - 0.04, 0.73, 0.24, x, 0.43 + row * 0.76);
+        box("white", 0.08, 0.69, 0.025, x, 0.43 + row * 0.76, -0.135);
+      }
+      box("wood", 0.35, 0.035, 0.03, x, 0.7, -0.15, i % 2 ? 0.08 : -0.08);
+    });
+  }
+  if (style === "cabinets") {
+    spread(0.85, (x) => {
+      box("steel", 0.7, 1.8, 0.25, x, 0.94);
+      for (let i = 0; i < 4; i++) {
+        box("black", 0.63, 0.025, 0.03, x, 0.35 + i * 0.4, -0.14);
+        box("brass", 0.17, 0.04, 0.065, x, 0.45 + i * 0.4, -0.18);
+      }
+    });
+  }
+  if (style === "bubbles") {
+    for (let y = 0; y < 4; y++) spread(0.38, (x) => add("sphere", "bubble", [0.33, 0.33, 0.2], [x, 0.35 + y * 0.38, 0]));
+    for (const y of [0.15, 1.7]) box("white", width2, 0.045, 0.05, 0, y, 0.06);
+  }
+  if (style === "dominoes") {
+    spread(0.9, (x, i) => {
+      box("white", 0.72, 1.8, 0.18, x, 0.95);
+      box("black", 0.63, 0.035, 0.025, x, 0.95, -0.105);
+      for (const y of [0.4, 0.65, 1.25, 1.5]) for (const dx of [-0.17, 0.17]) add("sphere", "black", [0.08, 0.08, 0.035], [x + dx, y, -0.11]);
+      if (i % 2 === 0) add("sphere", "black", [0.08, 0.08, 0.035], [x, 1.1, -0.11]);
+    });
+  }
+  if (style === "waffles") {
+    spread(0.3, (x) => box("waffle", 0.11, 1.75, 0.17, x, 0.95));
+    for (let i = 0; i < 6; i++) box("waffle", width2, 0.11, 0.17, 0, 0.2 + i * 0.3);
+  }
+  return parts;
+}
+var strategy = (style) => ({ parts: (width2) => partitionParts(style, width2) });
+var partitionStrategies = { hearts: strategy("hearts"), bars: strategy("bars"), picket: strategy("picket"), cheese: strategy("cheese"), blinds: strategy("blinds"), tape: strategy("tape"), hedges: strategy("hedges"), cardboard: strategy("cardboard"), cabinets: strategy("cabinets"), bubbles: strategy("bubbles"), dominoes: strategy("dominoes"), waffles: strategy("waffles") };
+
+// web/office-putting-geometry.ts
+var deskLegPositions = [-0.95, 0.95].flatMap((x) => [-0.38, 0.38].map((z) => ({ x: x * 0.76, z })));
 
 // web/office-custodial-model.ts
 var pestCatalog = [
@@ -229,6 +297,7 @@ var custodialSoundFile = (id) => id.startsWith("robot-") ? `custodial/robot/${id
 var soundDefinitions = [
   ...custodialSoundDefinitions,
   ...puttingSoundDefinitions,
+  ...felineSoundDefinitions,
   ["ui-button-click", "controls", "Accepted action: recorded typewriter key click", "key", 0.12],
   ["ui-toggle-on", "controls", "Enable an option: upward switch", "switch-up", 0.16],
   ["ui-toggle-off", "controls", "Disable an option: downward switch", "switch-down", 0.16],
@@ -337,14 +406,15 @@ var soundEffects = soundDefinitions.map(([id, group2, description, recipe, durat
   description,
   recipe,
   duration,
-  file: group2 === "putting" ? `putting/${id.replace(/^golf-/, "")}.wav` : group2 === "custodial" ? custodialSoundFile(id) : `${group2}/${id}.wav`,
-  gain: group2 === "putting" ? id.endsWith("-loop") ? 0.08 : 0.5 : id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group2) ? 0.38 : group2 === "controls" ? 0.4 : 0.65,
+  file: group2 === "feline" ? `feline/${id}.wav` : group2 === "putting" ? `putting/${id.replace(/^golf-/, "")}.wav` : group2 === "custodial" ? custodialSoundFile(id) : `${group2}/${id}.wav`,
+  gain: group2 === "feline" ? id === "cat-purr-loop" ? 0.08 : id.includes("aggressive") ? 0.36 : 0.5 : group2 === "putting" ? id.endsWith("-loop") ? 0.08 : 0.5 : id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group2) ? 0.38 : group2 === "controls" ? 0.4 : 0.65,
   loop: id.endsWith("-loop")
 }));
 var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
 var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
-var audioPolicy = { maxVoices: 24, maxLoops: 5, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 12 * 1024 * 1024, defaultVolume: 0.35 };
+var audioPolicy = { maxVoices: 24, maxLoops: 5, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 16 * 1024 * 1024, defaultVolume: 0.35 };
 var soundSequences = {
+  "Chief Feline Officer": felineSoundDefinitions.map((s) => s[0]),
   "Mandatory Putting": puttingSoundDefinitions.map((s) => s[0]),
   "Roomba drive": ["robot-start", "robot-idle-loop", "robot-hardfloor-loop", "robot-turn", "robot-carpet-loop", "robot-bumper", "robot-debris-pickup", "robot-wind-down", "robot-dock", "robot-stop"],
   ...Object.fromEntries(pestCatalog.map((p) => [p.name + " chase", [`pest-${p.id}-spawn`, `pest-${p.id}-move-loop`, `pest-${p.id}-capture`]])),
@@ -356,6 +426,86 @@ var soundSequences = {
   "Stamp heist": ["heist-stamp-snatch", "heist-sneak-loop", "heist-stamp-handoff", "heist-trail-revealed", "heist-wrong-suspect", "heist-caught", "heist-stamp-returned", "points-recovered"],
   "Paper flight": ["flight-paper-fold", "flight-launch", "flight-glide-loop", "flight-fan-turn", "flight-gust", "flight-rerouted", "flight-holding-loop", "flight-land"],
   "Chair race": ["race-grid-assembly", "race-countdown-tick", "race-countdown-tick", "race-start", "race-casters-loop", "race-corner-squeak", "race-handoff-stamp", "race-handoff-rolling", "race-finish", "race-golden-caster"]
+};
+
+// web/sound-feline-sources.ts
+var felineRecordingSources = {
+  "cat-protest": {
+    "title": "Angry Cat Meow",
+    "author": "bevibeldesign",
+    "url": "https://freesound.org/people/bevibeldesign/sounds/350411/"
+  },
+  "cat-meow-short": {
+    "title": "Cat Meowing",
+    "author": "lextrack",
+    "url": "https://freesound.org/people/lextrack/sounds/333916/"
+  },
+  "cat-azul": {
+    "title": "Cat (Gato) Meowing",
+    "author": "bagenzo",
+    "url": "https://freesound.org/people/bagenzo/sounds/714179/"
+  },
+  "cat-various": {
+    "title": "Cat meowing cute various.wav",
+    "author": "felipeborges",
+    "url": "https://freesound.org/people/felipeborges/sounds/559362/"
+  },
+  "cat-angry": {
+    "title": "Angry Cat",
+    "author": "Kinoton",
+    "url": "https://freesound.org/people/Kinoton/sounds/656619/"
+  },
+  "cat-purr": {
+    "title": "Cat Purring",
+    "author": "aunrea",
+    "url": "https://freesound.org/people/aunrea/sounds/485373/"
+  },
+  "feline-mud": {
+    "title": "Squelch.flac",
+    "author": "billox30",
+    "url": "https://freesound.org/people/billox30/sounds/167927/"
+  },
+  "feline-cough": {
+    "title": "Person coughing",
+    "author": "Sadiquecat",
+    "url": "https://freesound.org/people/Sadiquecat/sounds/806703/"
+  },
+  "feline-spray": {
+    "title": "Spray Bottle",
+    "author": "OwlStorm",
+    "url": "https://freesound.org/people/OwlStorm/sounds/212178/"
+  }
+};
+
+// web/sound-feline-edits.ts
+var felineRecordedEdits = {
+  "cat-gentle-01": { layers: [{ source: "cat-meow-short", start: 0.01, length: 1.35 }], note: "A real short cat meow, natural speed." },
+  "cat-gentle-02": { layers: [{ source: "cat-azul", start: 5e-3, length: 0.99 }], note: "Azul, an orange cat, in a separate natural recording." },
+  "cat-gentle-03": { layers: [{ source: "cat-various", start: 1.95, length: 1.1 }], note: "A distinct chirping performance from the cat-meow series, natural speed." },
+  "cat-gentle-04": { layers: [{ source: "cat-various", start: 18.6, length: 1.1 }], note: "Another separate cat call, not a pitch-shifted duplicate." },
+  "cat-aggressive-01": { layers: [{ source: "cat-angry", start: 0.3, length: 2.1 }], note: "First growling meow from the actual angry-cat recording, natural speed." },
+  "cat-aggressive-02": { layers: [{ source: "cat-angry", start: 2.9, length: 1.9 }], note: "Second independent growling cat performance, natural speed." },
+  "cat-aggressive-03": { layers: [{ source: "cat-angry", start: 7.05, length: 1.5 }], note: "Third independent cat complaint, natural speed." },
+  "cat-aggressive-04": { layers: [{ source: "cat-angry", start: 9.4, length: 2.1 }], note: "Fourth independent growling meow, natural speed." },
+  "cat-aggressive-05": { layers: [{ source: "cat-protest", start: 5e-3, length: 1.49 }], note: "The source author performed and pitch-bent a human cat impression. Used as a comic fifth protest, not represented as an animal recording." },
+  "cat-defecate-01": { layers: [{ source: "feline-mud", start: 2.6, length: 0.7 }, { source: "pest-cloth", start: 0.72, length: 0.25, at: 0.8, gain: 0.2 }], note: "Wet muddy boot plop and a paw-like cloth shuffle, used as defecation Foley." },
+  "cat-defecate-02": { layers: [{ source: "feline-mud", start: 7.2, length: 1.2 }], note: "Two separate boot contacts in a muddy puddle; natural-speed deposit Foley." },
+  "cat-defecate-03": { layers: [{ source: "feline-mud", start: 8.6, length: 0.9 }, { source: "drawer-close", start: 0.7, length: 0.18, at: 0.9, gain: 0.2, lowpassHz: 800 }], note: "A third muddy squelch and softened wooden thump, used as deposit Foley." },
+  "cat-defecate-04": { layers: [{ source: "feline-mud", start: 10.4, length: 1.5 }], note: "A different, longer muddy contact; no synthesized noise or pitched duplicates." },
+  "cat-hairball-01": { layers: [{ source: "feline-cough", start: 1.95, length: 1.1, rate: 1.2 }, { source: "feline-mud", start: 2.8, length: 0.4, at: 1.05, gain: 0.3 }], note: "A performed human cough sped up 20% and a soft muddy landing, explicitly hairball Foley." },
+  "cat-hairball-02": { layers: [{ source: "feline-cough", start: 4.8, length: 1.45, rate: 1.2 }, { source: "pest-cloth", start: 4.7, length: 0.25, at: 1.3, gain: 0.3 }], note: "A separate double-cough performance and soft cloth flop; human Foley, not a distressed animal." },
+  "cat-hairball-03": { layers: [{ source: "feline-cough", start: 8.1, length: 1.3, rate: 1.2 }, { source: "feline-mud", start: 7.9, length: 0.35, at: 1.2, gain: 0.25 }], note: "A third performed cough sequence with a distinct landing." },
+  "cat-hairball-04": { layers: [{ source: "feline-cough", start: 16.15, length: 1.4, rate: 1.2 }, { source: "pest-cloth", start: 0.72, length: 0.25, at: 1.25, gain: 0.35 }], note: "A fourth separate cough performance and dry cloth drop." },
+  "cat-purr-loop": { layers: [{ source: "cat-purr", start: 2, length: 2 }], note: "Actual close-recorded purring, natural speed, quiet crossfaded loop." },
+  "cat-paw-ball": { layers: [{ source: "golf-hit", start: 2.28, length: 0.23, lowpassHz: 1800 }], note: "The existing recorded golf contact, softened for a small paw tap." },
+  "cat-hop": { layers: [{ source: "pest-cloth", start: 4.7, length: 0.3, lowpassHz: 1500 }], note: "A short cloth landing used as soft-paw Foley." },
+  "cat-scamper": { layers: [{ source: "pest-cloth", start: 0.72, length: 0.2 }, { source: "pest-cloth", start: 4.7, length: 0.22, at: 0.24 }, { source: "pest-cloth", start: 0.72, length: 0.2, at: 0.52, gain: 0.6 }], note: "Alternating recorded cloth footfalls; a short, dry scamper." },
+  "cat-pest-play": { layers: [{ source: "pest-paper", start: 0, length: 0.2 }, { source: "golf-hit", start: 2.28, length: 0.14, at: 0.24, gain: 0.25 }], note: "Tiny paper flick and soft physical tap used for pawing a pest." },
+  "cat-pest-eat": { layers: [{ source: "pest-mouth", start: 0.45, length: 0.3 }, { source: "pest-paper", start: 0.2, length: 0.2, at: 0.28, gain: 0.2 }], note: "Recorded mouth contact and tiny dry crunch, deliberately understated eating Foley." },
+  "spray-trigger": { layers: [{ source: "feline-spray", start: 0.56, length: 0.16 }], note: "Mechanical onset from a real hand-pumped spray bottle." },
+  "spray-water": { layers: [{ source: "feline-spray", start: 1.55, length: 0.55 }], note: "One actual water-mist spray, natural speed." },
+  "roomba-defecation-clean": { layers: [{ source: "feline-mud", start: 7.7, length: 0.55 }, { source: "robot-vacuum", start: 40, length: 0.68, gain: 0.08 }], note: "Physical wet pickup Foley over a recorded Roomba motor." },
+  "roomba-hairball-clean": { layers: [{ source: "pest-paper", start: 0, length: 0.55 }, { source: "robot-vacuum", start: 40, length: 0.63, gain: 0.1 }], note: "Dry paper-fiber pickup Foley over a recorded Roomba motor." }
 };
 
 // web/sound-putting-sources.ts
@@ -509,6 +659,7 @@ for (const [id, spawn, move, capture, note] of designs) {
 var recordingSources = {
   ...custodialRecordingSources,
   ...puttingRecordingSources,
+  ...felineRecordingSources,
   "rolling-chair": { title: "ROLLING CHAIR.wav", author: "slugore", url: "https://freesound.org/people/slugore/sounds/94640/" },
   "airliner-approach": { title: "airliner_approach_1.aif", author: "Heigh-hoo", url: "https://freesound.org/people/Heigh-hoo/sounds/51490/" },
   "airliner-takeoff": { title: "Embraer 175: Take off and climb (more engine)", author: "flood-mix", url: "https://freesound.org/people/flood-mix/sounds/504723/" },
@@ -524,6 +675,7 @@ var recordingLicense = { name: "CC0 1.0", url: "https://creativecommons.org/publ
 var recordedEdits = {
   ...custodialRecordedEdits,
   ...puttingRecordedEdits,
+  ...felineRecordedEdits,
   "flight-launch": { layers: [{ source: "airliner-takeoff", start: 1.1, length: 2.8 }], note: "Actual Embraer engine accelerating; natural pitch and speed." },
   "flight-glide-loop": { layers: [{ source: "airliner-approach", start: 4, length: 4 }], note: "Exterior airliner engine; crossfaded loop at natural speed." },
   "flight-holding-loop": { layers: [{ source: "airliner-takeoff", start: 7.5, length: 4.8 }], note: "Steady cabin engine from the climb; crossfaded loop at natural speed." },
@@ -746,6 +898,8 @@ chase.addEventListener("click", () => void (async () => {
   }
 })());
 query("source-credits").href = asset("SOURCES.md");
+var requestedGroup = new URL(location.href).searchParams.get("group");
+if (requestedGroup && [...group.options].some((o) => o.value === requestedGroup)) group.value = requestedGroup;
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     stop();

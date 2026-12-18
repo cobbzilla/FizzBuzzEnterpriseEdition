@@ -79,7 +79,7 @@ view cancel both voices and pending cues; unmuting cannot replay that backlog.
 Volume adjustments and fullscreen changes preserve playing clips. A successful
 download may still serve its queued event after 350 ms; activity cancellation
 continues to invalidate that event. Failing downloads and decode failures remain
-silent. The entire PCM library is below 12 MiB and enters the existing offline
+silent. The entire PCM library is below 16 MiB and enters the existing offline
 release cache. The JVM adapter serves the same files with audio/wav MIME.
 
 Logical coordinators supply flight, heist, race and relocation transitions.

@@ -124,11 +124,12 @@ export function cueAt(step:ObservedOfficeStep,elapsed:number):OfficeCue {
 export class ObservationClock {
  elapsed=0;private last?:number;private allowed=false;
  readonly step:ObservedOfficeStep;
- constructor(step:ObservedOfficeStep){this.step=step;}
+ private travel?: (elapsed:number,requested:number,wallMs:number)=>number;
+ constructor(step:ObservedOfficeStep,travel?:(elapsed:number,requested:number,wallMs:number)=>number){this.step=step;this.travel=travel;}
  tick(now:number,allow:boolean,manual=false,budget:{rate:number;maxAdvanceMs:number}={rate:1,maxAdvanceMs:Infinity}):OfficeCue {
   const delta=this.last===undefined||!this.allowed?0:Math.max(0,now-this.last);this.last=now;this.allowed=allow;
   const advance=budget.rate===Infinity?(delta>0?budget.maxAdvanceMs:0):delta*budget.rate;
-  if(allow)this.elapsed=manual?stepDuration(this.step):Math.min(stepDuration(this.step),this.elapsed+Math.min(advance,budget.maxAdvanceMs));
+  if(allow){const next=manual?stepDuration(this.step):Math.min(stepDuration(this.step),this.elapsed+Math.min(advance,budget.maxAdvanceMs));this.elapsed=this.travel?this.travel(this.elapsed,next-this.elapsed,delta):next;}
   return cueAt(this.step,this.elapsed);
  }
 }

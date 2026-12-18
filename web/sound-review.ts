@@ -59,4 +59,5 @@ chase.addEventListener('click',()=>void (async()=>{
  }catch(error){if(ticket===serial){stop();status.textContent='Chase preview failed: '+(error as Error).message;}}
 })());
 query<HTMLAnchorElement>('source-credits').href=asset('SOURCES.md');
+const requestedGroup=new URL(location.href).searchParams.get('group');if(requestedGroup&&[...group.options].some(o=>o.value===requestedGroup))group.value=requestedGroup;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();status.textContent='Listening stopped while the gallery is hidden.';}});addEventListener('pagehide',stop);filter();

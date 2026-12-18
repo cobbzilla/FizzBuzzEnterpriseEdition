@@ -1,6 +1,8 @@
 import type {LiveOfficeConnection} from './live-office-connection';
 import type {LiveOfficeSnapshot} from './live-office-protocol';
 import type {EstateEvent} from './office-relocation-model';
+import type {FelineMess} from './office-feline-floor.ts';
+export const liveFelineMesses=new Map<number,FelineMess>();
 
 export const liveOffice:{connection?:LiveOfficeConnection;snapshot?:LiveOfficeSnapshot;synchronizing:boolean;listeners:Set<()=>void>}={listeners:new Set(),synchronizing:false};
 const cancelLocalIncidents=new Set<()=>void>();
@@ -8,6 +10,7 @@ export const liveRunning=()=>!!liveOffice.snapshot&&['requesting','running'].inc
 export function observeLiveOffice(listener:()=>void){liveOffice.listeners.add(listener);return()=>liveOffice.listeners.delete(listener);}
 export function attachLiveOffice(connection:LiveOfficeConnection){
  liveOffice.connection=connection;
+ connection.subscribe(event=>{if(event.kind==='joined'){liveFelineMesses.clear();for(const m of event.messes||[])liveFelineMesses.set(m.id,m);}if(event.kind==='feline-messes'){for(const m of event.delta.added)liveFelineMesses.set(m.id,m);for(const id of event.delta.removed)liveFelineMesses.delete(id);}});
  connection.subscribe(event=>{if(event.kind!=='snapshot'&&event.kind!=='joined')return;liveOffice.synchronizing=event.kind==='joined';try{if(event.snapshot.run!==liveOffice.snapshot?.run)for(const cancel of cancelLocalIncidents)cancel();liveOffice.snapshot=event.snapshot;for(const listener of liveOffice.listeners)listener();}finally{liveOffice.synchronizing=false;}});
 }
 /** Keep existing accessible controls; only the session owner mutates live models. */

@@ -1,6 +1,6 @@
-# Recording sources — revision 6
+# Recording sources — revision 7
 
-These 27 recordings were published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They supply 87 effects. The other 74 effects remain original synthesized designs. Source excerpts are pinned in `data/sound-sources/`; ordinary builds need no network or audio converter.
+These 36 recordings were published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They supply 114 effects. The other 74 effects remain original synthesized designs. Source excerpts are pinned in `data/sound-sources/`; ordinary builds need no network or audio converter.
 
 All edits use trimming, mono conversion, gain and short boundary fades. Loops use a 60 ms tail/head crossfade. Any speed changes, filtering and Foley substitutions are documented below. Source excerpt times are relative to the original downloads; effect edit times in `sources.json` are relative to those excerpts.
 
@@ -104,6 +104,7 @@ Download SHA-256: `dd13396875e76471ada2b4f5ac124646ab9bb85cd2c592b0eedc54942e4d3
 - `custodial/pests/earwig/capture.wav`: Paired comb snaps, ratchet feet with cloth contact, and a double click-clunk.
 - `custodial/pests/woodlouse/capture.wav`: Wooden contact, a soft rolling rattle, and a rounded glass tock.
 - `custodial/pests/weevil/spawn.wav`: A wooden knock, five stuttering clops, and a real cork plop with mouth resonance.
+- `feline/cat-defecate-03.wav`: A third muddy squelch and softened wooden thump, used as deposit Foley.
 - `mandates/mandate-stopped.wav`: Actual wooden drawer closing, including the final thud.
 - `production/approval-stamp.wav`: Recorded wooden closure thud, slowed and darkened for stamp Foley.
 - `production/rejection-stamp.wav`: Two edits of a recorded wooden impact, used as impatient stamp Foley.
@@ -145,6 +146,8 @@ Download SHA-256: `6183fbdf5ab6bff3296a6f2b8b9b1907325b65bfbbd5e5ee895c6fc5be3e4
 - `custodial/robot/robot-wind-down.wav`: The actual end of the vacuum run and motor spin-down.
 - `custodial/robot/robot-stop.wav`: The final recorded release of the Roomba motor.
 - `putting/roomba-ball-ingestion.wav`: Golf-ball clatter, toy-bin rattle and an actual Roomba motor. A comic composite, not a real golf-ball vacuum experiment.
+- `feline/roomba-defecation-clean.wav`: Physical wet pickup Foley over a recorded Roomba motor.
+- `feline/roomba-hairball-clean.wav`: Dry paper-fiber pickup Foley over a recorded Roomba motor.
 
 ## Zipper #3
 
@@ -168,6 +171,9 @@ Download SHA-256: `d88d1ba35257a2ecd279e95401b11252952daea484a9d211b5c90b769a109
 - `custodial/pests/carpet-beetle/capture.wav`: A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop.
 - `custodial/pests/stink-bug/spawn.wav`: Dry paper-and-rattle wings, papery shuffle, and a comic recorded mouth gulp.
 - `custodial/pests/stink-bug/move.wav`: Dry paper-and-rattle wings, papery shuffle, and a comic recorded mouth gulp.
+- `feline/cat-pest-play.wav`: Tiny paper flick and soft physical tap used for pawing a pest.
+- `feline/cat-pest-eat.wav`: Recorded mouth contact and tiny dry crunch, deliberately understated eating Foley.
+- `feline/roomba-hairball-clean.wav`: Dry paper-fiber pickup Foley over a recorded Roomba motor.
 
 ## Field cricket
 
@@ -240,6 +246,11 @@ Download SHA-256: `93ce221ab889ca535e21b948efe1646a58ef0e9d28ae2974a418cd455f647
 - `custodial/pests/carpet-beetle/move.wav`: A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop.
 - `putting/sand-settle.wav`: A short physical cloth scrape used as sand-settling Foley.
 - `putting/impact-shoe.wav`: Recorded cloth scuff and light golf contact used as shoe/ball Foley.
+- `feline/cat-defecate-01.wav`: Wet muddy boot plop and a paw-like cloth shuffle, used as defecation Foley.
+- `feline/cat-hairball-02.wav`: A separate double-cough performance and soft cloth flop; human Foley, not a distressed animal.
+- `feline/cat-hairball-04.wav`: A fourth separate cough performance and dry cloth drop.
+- `feline/cat-hop.wav`: A short cloth landing used as soft-paw Foley.
+- `feline/cat-scamper.wav`: Alternating recorded cloth footfalls; a short, dry scamper.
 
 ## Large spring
 
@@ -266,6 +277,7 @@ Download SHA-256: `cdb86a3e026b4fc3516cc57c5ad0fdb1b2c08f54f3c4d045f447a8a6f8802
 - `custodial/pests/carpet-beetle/capture.wav`: A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop.
 - `custodial/pests/weevil/capture.wav`: A wooden knock, five stuttering clops, and a real cork plop with mouth resonance.
 - `custodial/pests/stink-bug/capture.wav`: Dry paper-and-rattle wings, papery shuffle, and a comic recorded mouth gulp.
+- `feline/cat-pest-eat.wav`: Recorded mouth contact and tiny dry crunch, deliberately understated eating Foley.
 
 ## Rattle (toy)
 
@@ -316,6 +328,8 @@ Download SHA-256: `3081a284772a46d828444ac2aaaafffd0b9557d3e21d0f4d025731eb0bbcc
 - `putting/impact-rubber.wav`: Softened real ball strike and cork pop for rubber contact.
 - `putting/impact-chair-caster.wav`: Actual caster rattle plus golf-ball contact, layered for the collision.
 - `putting/impact-shoe.wav`: Recorded cloth scuff and light golf contact used as shoe/ball Foley.
+- `feline/cat-paw-ball.wav`: The existing recorded golf contact, softened for a small paw tap.
+- `feline/cat-pest-play.wav`: Tiny paper flick and soft physical tap used for pawing a pest.
 
 ## Light, slow uncomfortable clapping
 
@@ -336,3 +350,98 @@ Download SHA-256: `a748e54534a3cefea4239d3699e9ee347b2f356779ff97384a6e91a2507cd
 
 - `putting/roll-felt-loop.wav`: A single rolling marble, softened for felt Foley. The source surface is wood, not felt.
 - `putting/roll-wood-loop.wav`: Actual hard ball rolling on a wooden floor; crossfaded loop, natural speed.
+
+## Cat Meowing
+
+lextrack · [Original source](https://freesound.org/people/lextrack/sounds/333916/) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-18.
+Public high-quality MP3 preview. Retained excerpt: 0s–1.3725s.
+
+Download SHA-256: `989a24e97b73c2b1fe0a08c86b3bbebb4cb7ff525d45f110e1601c238fd55fd6`. Pinned WAV SHA-256: `f82f5aab4c5515d9bbebf7da2df38fb659be52db89b35cdbfc7f36a772ea2532`.
+
+- `feline/cat-gentle-01.wav`: A real short cat meow, natural speed.
+
+## Cat (Gato) Meowing
+
+bagenzo · [Original source](https://freesound.org/people/bagenzo/sounds/714179/) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-18.
+Public high-quality MP3 preview. Retained excerpt: 0s–1.0046666666666666s.
+
+Download SHA-256: `c55aa05fea756cef557fd5b0fe9eee3fc7ac2bfcae27d80f4cf1b7752613972e`. Pinned WAV SHA-256: `f56478cf6704922fe0d351b51b548569f759042a44457e1fe345a00160ce66f9`.
+
+- `feline/cat-gentle-02.wav`: Azul, an orange cat, in a separate natural recording.
+
+## Cat meowing cute various.wav
+
+felipeborges · [Original source](https://freesound.org/people/felipeborges/sounds/559362/) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-18.
+Public high-quality MP3 preview. Retained excerpt: 0s–36.08022916666667s.
+
+Download SHA-256: `2871056e1f4cee19d4c6046513c3a2fd0d1d1e2bb33b635ad2a772a095f2aee8`. Pinned WAV SHA-256: `6e953746d6f909b9cf88f7aa4f31c820207af2f58511d36944affdbb808fa85f`.
+
+- `feline/cat-gentle-03.wav`: A distinct chirping performance from the cat-meow series, natural speed.
+- `feline/cat-gentle-04.wav`: Another separate cat call, not a pitch-shifted duplicate.
+
+## Angry Cat
+
+Kinoton · [Original source](https://freesound.org/people/Kinoton/sounds/656619/) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-18.
+Public high-quality MP3 preview. Retained excerpt: 0s–12.9235625s.
+
+Download SHA-256: `6d4dadeff35c0d66e63ed1b4de34fdcd6d84e1edffc81c721b4eb9b9046b76a5`. Pinned WAV SHA-256: `b6f552dce552c3ad12ffab18337252fe91ff2554e2983d4d34111c190911653a`.
+
+- `feline/cat-aggressive-01.wav`: First growling meow from the actual angry-cat recording, natural speed.
+- `feline/cat-aggressive-02.wav`: Second independent growling cat performance, natural speed.
+- `feline/cat-aggressive-03.wav`: Third independent cat complaint, natural speed.
+- `feline/cat-aggressive-04.wav`: Fourth independent growling meow, natural speed.
+
+## Cat Purring
+
+aunrea · [Original source](https://freesound.org/people/aunrea/sounds/485373/) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-18.
+Public high-quality MP3 preview. Retained excerpt: 0s–8.490458333333333s.
+
+Download SHA-256: `9e8305dd8a0fd4e13e530d4639c1f0cd27ac8425781f9873ec5cbc256b662ba8`. Pinned WAV SHA-256: `cfe8f51bf1a61db69dbe2eb0e1a6651106322d0bd9501cb9177492dd42f28b9c`.
+
+- `feline/cat-purr-loop.wav`: Actual close-recorded purring, natural speed, quiet crossfaded loop.
+
+## Squelch.flac
+
+billox30 · [Original source](https://freesound.org/people/billox30/sounds/167927/) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-18.
+Public high-quality MP3 preview. Retained excerpt: 0s–13.196s.
+
+Download SHA-256: `b224f7701712b6f154fdab8bba5717c8a2384254160ae3fd2fab195b21757b45`. Pinned WAV SHA-256: `9c15aad7bfd926749e125b14aed5044e37f1ca6f8dc6fc359e98d144433caccb`.
+
+- `feline/cat-defecate-01.wav`: Wet muddy boot plop and a paw-like cloth shuffle, used as defecation Foley.
+- `feline/cat-defecate-02.wav`: Two separate boot contacts in a muddy puddle; natural-speed deposit Foley.
+- `feline/cat-defecate-03.wav`: A third muddy squelch and softened wooden thump, used as deposit Foley.
+- `feline/cat-defecate-04.wav`: A different, longer muddy contact; no synthesized noise or pitched duplicates.
+- `feline/cat-hairball-01.wav`: A performed human cough sped up 20% and a soft muddy landing, explicitly hairball Foley.
+- `feline/cat-hairball-03.wav`: A third performed cough sequence with a distinct landing.
+- `feline/roomba-defecation-clean.wav`: Physical wet pickup Foley over a recorded Roomba motor.
+
+## Person coughing
+
+Sadiquecat · [Original source](https://freesound.org/people/Sadiquecat/sounds/806703/) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-18.
+Public high-quality MP3 preview. Retained excerpt: 0s–20.567666666666668s.
+
+Download SHA-256: `9bfe4eb1b3385810e738275c8f5ea460bad1c644870f1077c21ae0f1822e1151`. Pinned WAV SHA-256: `18bd02c9d8a0b26392f724a40dfcaf1702703fe4de365ffa2cc1f5e760359642`.
+
+- `feline/cat-hairball-01.wav`: A performed human cough sped up 20% and a soft muddy landing, explicitly hairball Foley.
+- `feline/cat-hairball-02.wav`: A separate double-cough performance and soft cloth flop; human Foley, not a distressed animal.
+- `feline/cat-hairball-03.wav`: A third performed cough sequence with a distinct landing.
+- `feline/cat-hairball-04.wav`: A fourth separate cough performance and dry cloth drop.
+
+## Spray Bottle
+
+OwlStorm · [Original source](https://freesound.org/people/OwlStorm/sounds/212178/) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-18.
+Public high-quality MP3 preview. Retained excerpt: 0s–7.541604166666667s.
+
+Download SHA-256: `338cb47d02951aa78e7dbf08e56704f942233eb8181712c99f647f329a938455`. Pinned WAV SHA-256: `95b33b6fdae7e901457d1b4eb7a6a9e1bd0212b7acb8c096314c9df04b851a2c`.
+
+- `feline/spray-trigger.wav`: Mechanical onset from a real hand-pumped spray bottle.
+- `feline/spray-water.wav`: One actual water-mist spray, natural speed.
+
+## Angry Cat Meow
+
+bevibeldesign · [Original source](https://freesound.org/people/bevibeldesign/sounds/350411/) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-18.
+Public high-quality MP3 preview. Retained excerpt: 0s–1.5083125s.
+
+Download SHA-256: `1e5b460804ce05e45196d8c0900479b6c4ae153e6781b410e55c28cc42d2c29b`. Pinned WAV SHA-256: `11416045e5ddc4b0d049f7850c0e9f3e926cb85e37deab1c6be99c527d8738c5`.
+
+- `feline/cat-aggressive-05.wav`: The source author performed and pitch-bent a human cat impression. Used as a comic fifth protest, not represented as an animal recording.

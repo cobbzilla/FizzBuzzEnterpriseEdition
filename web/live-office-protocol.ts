@@ -16,18 +16,22 @@ import type {Usage} from './telemetry.ts';
 import type {CustodialSnapshot} from './office-custodial-model.ts';
 import type {GolfAction,GolfSnapshot} from './office-putting-model.ts';
 
+import type {FelineSnapshot} from './office-feline-model.ts';
+import type {FelineMess,MessDelta} from './office-feline-floor.ts';
+
 export const liveOfficeProtocol=1;
 export interface LiveOfficePolicy extends PresentationPolicy {runtime:string;engine:string}
 export interface LiveOfficeSnapshot {
  protocol:1;session:string;sequence:number;run?:string;mandate:string;through:string;
  status:'idle'|'requesting'|'running'|'completed'|'stopped'|'interrupted';paused:boolean;policy:LiveOfficePolicy;
  cue?:OfficeCue;stepIndex:number;stepCount:number;observed:number;error?:string;
- heist?:HeistSnapshot;flight?:FlightSnapshot;race?:RaceSnapshot;custodial?:CustodialSnapshot;putting?:GolfSnapshot;
+ heist?:HeistSnapshot;flight?:FlightSnapshot;race?:RaceSnapshot;custodial?:CustodialSnapshot;putting?:GolfSnapshot;feline?:FelineSnapshot;
  heistRecords:readonly HeistRecord[];flightRecords:readonly FlightRecord[];raceRecords:readonly RaceRecord[];
  layout:EstateLayout;relocation?:RelocationSnapshot;design?:OfficeDesign;
 }
 export type LiveOfficeAction=
  |{kind:'putting';action:GolfAction}
+ |{kind:'feline-spray';round:string}|{kind:'feline-target'}
  |{kind:'start';mandate:string;policy:LiveOfficePolicy;layout:EstateLayout;design:OfficeDesign}
  |{kind:'pause';value:boolean}|{kind:'stop'}|{kind:'reveal'}|{kind:'step'}
  |{kind:'custodial-start'}|{kind:'custodial-end';drive:number}
@@ -40,13 +44,14 @@ export type LiveOfficeAction=
  |{kind:'inspect';category:'biography'|'evidence'|'department'|'curiosity';identity:string};
 export interface LiveOfficeCommand {id:string;session:string;run?:string;action:LiveOfficeAction}
 export type LiveOfficeEvent=
+ |{kind:'feline-messes';delta:MessDelta}
  |{kind:'usage';detail:Usage}
  |{kind:'discoveries';state:LiveDiscoveries}
  |{kind:'snapshot';snapshot:LiveOfficeSnapshot}
  |{kind:'score';state:ScoringState;points:PointsEvent[];pending:string}
  |{kind:'packet';run:string;packet:ExecutionPacket;headers:Record<string,string>;latency:number}
  |{kind:'disclosed';run:string;folios:Folio[];finds:Discovery[]}
- |{kind:'joined';snapshot:LiveOfficeSnapshot;score:ScoringState;pending:string;discoveries:LiveDiscoveries;folios:Folio[];finds:Discovery[];packet?:ExecutionPacket;headers:Record<string,string>}
+ |{kind:'joined';messes?:FelineMess[];snapshot:LiveOfficeSnapshot;score:ScoringState;pending:string;discoveries:LiveDiscoveries;folios:Folio[];finds:Discovery[];packet?:ExecutionPacket;headers:Record<string,string>}
  |{kind:'presenter';audio:boolean;publisher:boolean}
  |{kind:'rejected';id:string;reason:string};
 export type LiveOfficeMessage=

@@ -13,6 +13,7 @@ const listeners=new Set<()=>void>(),emit=()=>{for(const listener of listeners)li
 observeLiveOffice(emit);
 export const officeCustodial={
  get snapshot():CustodialSnapshot|undefined{return liveOffice.connection?liveOffice.snapshot?.custodial:local?.snapshot;},
+ get coordinator(){return local;},
  get owner(){return liveOffice.connection?.view||'local';},
  get driving(){return this.snapshot?.drive?.owner===this.owner;},
  subscribe(listener:()=>void){listeners.add(listener);return()=>listeners.delete(listener);},
