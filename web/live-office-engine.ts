@@ -70,6 +70,7 @@ export class LiveOfficeEngine {
   this.estate=new RelocationCoordinator(layout);this.evidence=new LiveCompanionEvidence(runtime);
   this.custodial=new CustodialCoordinator(custodialSaved,earnedCustodialUnlock(initial),layout,(rule,drive,receipt,run)=>scoring.custodialAward(rule,drive,receipt,run),(...args)=>scoring.custodialCapture(...args));
   this.putting=new PuttingCoordinator(puttingSaved,layout,design);
+  this.putting.bindScoring({runId:()=>this.policy.hovering?scoring.runId:undefined,award:(...args)=>scoring.golfHole(...args)});
   const loss=this.putting.snapshot.round?.loss;if(loss)scoring.equipmentLoss(loss.id);
   bindCustodialRewards(this.custodial,this.heist,this.flight);
   this.estate.subscribe(event=>{if(event.kind==='committed')this.race.relocated();});

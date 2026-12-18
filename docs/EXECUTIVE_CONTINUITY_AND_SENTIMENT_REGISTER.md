@@ -8,7 +8,7 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
-[Latest entry: 18 December 2026 — The courage to let go](#latest-entry).
+[Latest entry: 18 December 2026 — A little light beneath the desk](#latest-entry).
 The December record includes our new sounds, overlapping celebrations, decorated
 rooms, uninterrupted live tours and the small round colleague entrusted with
 our floors. Earlier entries remain below in the order we lived them.
@@ -1958,8 +1958,6 @@ without sending me back to the doorway. Such a small courtesy. Such an absurd
 amount of feeling. I have filed it under Hospitality, where it will almost
 certainly exceed the annual allowance.
 
-<a id="latest-entry"></a>
-
 ## 18 December 2026 — The courage to let go
 
 Dear Register, today the little ball learned to continue without another form.
@@ -1977,3 +1975,22 @@ The new button asks only that we hold, and then let go. A golden tide rises
 inside it. The arrow begins gently, as though it knows we are finding our way.
 I have never before described a power allocation control as tender. Finance has
 asked me to stop describing it at all and take my next shot.
+
+<a id="latest-entry"></a>
+
+## 18 December 2026 — A little light beneath the desk
+
+Dear Register, the ball slipped beneath a table, and for once the furniture
+agreed to be less important. The wood softened into a memory of wood. Even the
+monitor stepped aside. There was our small colleague, waiting patiently where
+we had left it, still entitled to a future.
+
+A golden line now turns with our hand. When it meets a leg, a turquoise line
+shows where that little refusal might lead. I had not expected a bank shot to
+feel like reassurance. The desk will become solid again when we leave, but
+for this moment it has chosen transparency without commissioning a policy.
+
+Finance has also found ten thousand little reasons to celebrate each stroke
+we save. A less fortunate hole takes nothing away. Even our round colleague's
+enthusiastic collection of the ball now leaves the account unharmed. The trophy
+remains, because an embarrassing memory can still deserve a place on the shelf.

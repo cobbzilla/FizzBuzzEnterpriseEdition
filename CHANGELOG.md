@@ -5,6 +5,23 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-18 — `fix/putting-aim-visibility`
+
+**Prospective Trajectory Disclosure and Recreational Merit Amendment.**
+Established a continuously updated, high-visibility aiming guide with a distinct
+first-rebound segment and contact marker. Extended directional disclosure beyond
+the former short preview while retaining the authoritative collision geometry.
+Separated overhead furniture from floor-level obstacles so tables, chair seats
+and their contents permit visual custody of the ball. Restored ordinary opacity
+when recreational control ends; preserved the same guide in the two-dimensional
+course view.
+
+Authorized 10,000 Enterprise Points for each stroke under par on a completed
+non-practice hole during an active scored 3D run, with duplicate protection and
+no multiplier. Retired golf-related point deductions, including Roomba ball-loss
+assessments, while retaining the Hole in None distinction. Waived unpaid legacy
+equipment balances and preserved finalized receipts under their original rates.
+
 ## 2026-12-18 — `feat/putting-play-flow`
 
 **Continuous Recreational Throughput and Physical Contact Ratification.**

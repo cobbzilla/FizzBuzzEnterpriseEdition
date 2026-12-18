@@ -8,6 +8,13 @@ rises from 0 to 100% in two seconds, wraps to zero, and repeats. Release uses th
 displayed power once. Zero cancels without a stroke. Escape, focus loss, leaving
 the activity, or an externally displaced ball cancels a held shot.
 
+The gold aim guide follows every turn and shows the first rebound in turquoise,
+using the same contact geometry as the ball. It shows direction, not the eventual
+rolling distance; the held Putt button still determines stroke power. Overhead
+tables, chair seats and desk contents become mostly transparent during play,
+while legs and low collision obstacles remain visible. The guide stays readable
+over furniture and also appears in the top-down view.
+
 Dragging back from the ball remains available. Drag empty space to rotate, pinch
 to zoom, and use the overview or top-down icons to inspect the course. Tables and
 walls become translucent during play so the course and ball remain visible. The
@@ -31,7 +38,7 @@ Stepping away keeps the shared office clock running. A ball in motion continues;
 chair racers and thieves may still nudge it. Completed holes advance without a
 renderer acknowledgement, even with nobody watching. A finished scorecard waits
 for the player's return. Driving over the ball with the Roomba still ends the
-round, applies the existing equipment fine, and earns Hole in None.
+round without deducting points, and earns Hole in None.
 
 Golf uses swept contacts against visible bumpers, room partitions and ball-height
 furniture shapes, including individual legs rather than a solid table footprint.
@@ -48,12 +55,16 @@ Retries make a round practice. Clean and office-assisted bests remain separate;
 practice does not improve them. A capped round is now eligible under the new
 seven-stroke rules, separately from historical course editions.
 
-Roomba loss assesses one **500 Enterprise Point equipment-loss fine** and the
+Each completed non-practice hole earns **10,000 Enterprise Points per stroke
+under par**, with no multiplier. Par and over-par results award zero. The hole
+belongs to the scored 3D run in which play began; practice, text-only play and
+closed accounts cannot receive bonuses. The scorecard records points actually
+awarded. Repaints, reattachment and retries cannot pay a completed hole again.
+
+Golf never deducts points. Roomba ingestion still ends the round and earns the
 cosmetic **Hole in None** trophy. Idle robots and bumper grazes cannot swallow a
-ball; a ball already in the cup is safe. Fines consume available active-run points,
-respect reserved heist funds and carry unpaid balances into later earnings.
-Finalized accounts stay immutable, and observing a loss in another tab cannot
-duplicate its fine or trophy.
+ball; a ball already in the cup is safe. Unpaid historical golf fines are waived,
+while finalized historical accounts retain their original scoring edition.
 
 The existing recorded effects remain in `sound-effects/putting/`. Run
 `pnpm sounds:preview` and select Putting to review them. Recordings and licenses
