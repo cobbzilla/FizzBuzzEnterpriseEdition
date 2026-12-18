@@ -5,6 +5,15 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-17 — `fix/compact-demo-activity-controls`
+
+**Consolidated Recreational Access and Readiness Signalling Amendment.**
+Relocated Roomba and putting access beside the demo's sound control as compact
+icon buttons. Applied the same controls to fullscreen observation and Facilities,
+including fullscreen handover when an activity begins. An unlocked, available
+Roomba receives a gold readiness highlight and enhanced icon; locked, occupied,
+paused and cooling-down states retain explanatory names and tooltips.
+
 ## 2026-12-17 — `fix/demo-run-lifecycle-and-pest-patrol`
 
 **Production Mode Integrity and Expanded Custodial Recognition Initiative.**

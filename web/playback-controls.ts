@@ -1,4 +1,4 @@
-export type PlaybackIcon = 'pause' | 'play' | 'stop' | 'next' | 'options' | 'evidence' | 'waive' | 'fullscreen' | 'restore' | 'tour' | 'external' | 'roomba';
+export type PlaybackIcon = 'pause' | 'play' | 'stop' | 'next' | 'options' | 'evidence' | 'waive' | 'fullscreen' | 'restore' | 'tour' | 'external' | 'roomba' | 'roomba-ready' | 'putting';
 const paths: Record<PlaybackIcon, string> = {
  pause: 'M9 5v14M15 5v14',
  play: 'M8 5l11 7-11 7V5Z',
@@ -11,7 +11,9 @@ const paths: Record<PlaybackIcon, string> = {
  restore: 'M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5',
  tour: 'm3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15',
  external: 'M14 3h7v7m0-7L10 14M10 3H3v18h18v-7',
- roomba: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM8 7h8M5 16a8 8 0 0 0 14 0'
+ roomba: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM8 7h8M5 16a8 8 0 0 0 14 0',
+ 'roomba-ready': 'M18 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12.5 13a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM6 9h8M4 17a7 7 0 0 0 12 0M19 2l1.2 2.8L23 6l-2.8 1.2L19 10l-1.2-2.8L15 6l2.8-1.2L19 2Z',
+ putting: 'M13 3v13m0-13 7 3-7 3M13 14c-8 0-8 6 0 6s8-6 0-6M6 20a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z'
 };
 
 /** SVGs carry no competing text; the button keeps its live accessible name and tooltip. */

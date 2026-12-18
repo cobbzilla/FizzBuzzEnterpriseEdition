@@ -144,6 +144,7 @@ class OfficeFullscreen {
         window.scrollTo({left: position.x, top: position.y, behavior: 'instant'});
       }));
     }
+    return nativeExit;
   }
 
   inspection(open: boolean, focus = false) {

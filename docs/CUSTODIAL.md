@@ -5,7 +5,11 @@ this browser. Interception and biscuit amnesty both count; rehearsals and
 automatic returns do not. Existing captured-thief badges and receipts migrate.
 An airplane landing cannot grant the initial unlock.
 
-Press Drive in Observe or Facilities whenever ready. Driving always starts with
+Press the Roomba icon beside sound in Observe or Facilities whenever ready.
+Its gold highlight and sparkle indicate an earned drive is available. Hover or
+focus for its name; the tooltip explains locked and cooldown states. The same
+icons remain available in fullscreen, and launching an activity keeps that view.
+Driving always starts with
 you in control, from a camera on the lid behind the front bumper. WASD and arrows
 move forward/reverse and turn. Hold the onscreen arrows on touch devices. Overhead
 opens a nearby map and also supplies the driving view when WebGL is unavailable.
