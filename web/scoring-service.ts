@@ -15,9 +15,11 @@ export interface ScoringEvidence {start:string;end:string;global:WorkReceipt;cyc
 export interface AwardReceipt {rule:string;quantity:string;factor:string;points:string;at:string;detail:string}
 export interface AwardBucket {quantity:string;points:string;awards:string}
 export interface BadgeUnlock {firstEarned:string;tier:string}
+export interface EquipmentFines {pending:string;assessed:string;rounds:string[];recent:{round:string;points:string;at:string;run?:string}[]}
+const emptyFines=():EquipmentFines=>({pending:'0',assessed:'0',rounds:[],recent:[]});
 export interface IncidentAccount {id:string;kind:'flight'|'heist'|'race';ordinal:string;rarity:Rarity;boost:number;counts:Record<string,string>;opening:string;budget:string;stolen:string;recovered:string;elapsed:number;settled:boolean;recoveryBasisPoints:string;resumed:boolean}
 export interface ScoringRun {
- publicationProtocol?:1;revision?:number;closedHeists?:IncidentAccount[];
+ publicationProtocol?:1;revision?:number;closedHeists?:IncidentAccount[];equipmentDebits?:string;equipmentBeforeDividend?:string;
  publicationInterrupted?:{revision:number;updatedAt:string;incident?:IncidentAccount;closedHeists?:IncidentAccount[]};
  rules:typeof scoringVersion;identity:string;id:string;status:PortfolioStatus;startedAt:string;updatedAt:string;
  verification:PortfolioReceipt;conditions:Record<string,string>;gross:string;stolen:string;recovered:string;dividend:string;
@@ -25,9 +27,9 @@ export interface ScoringRun {
  counters:Record<string,string>;badges:Record<string,string>;identities:Record<string,string>;rarities:Rarity[];pilots:string[];partitions:string[];departments:string[];inspections:string[];bingo:string[];
  warrants:string;pendingResume:string;incident?:IncidentAccount;lastIncidents:Record<string,string>;partial:boolean;
 }
-export interface ScoringState {current?:ScoringRun;saved?:ScoringRun;legacy?:PortfolioReceipt;cabinet:Record<string,BadgeUnlock>;persistent:boolean}
+export interface ScoringState {current?:ScoringRun;saved?:ScoringRun;legacy?:PortfolioReceipt;cabinet:Record<string,BadgeUnlock>;persistent:boolean;equipment?:EquipmentFines}
 const increment=(object:Record<string,string>,key:string,amount:bigint)=>object[key]=String(BigInt(object[key]||'0')+amount);
-export const netPoints=(r:ScoringRun)=>BigInt(r.gross)-BigInt(r.stolen)+BigInt(r.recovered)+BigInt(r.dividend);
+export const netPoints=(r:ScoringRun)=>BigInt(r.gross)-BigInt(r.stolen)+BigInt(r.recovered)+BigInt(r.dividend)-BigInt(r.equipmentDebits||'0');
 export function cycleAuthority(cycle:string|bigint):{factor:number;remaining:number;milestone:string}{
  const value=BigInt(cycle);if(value<=1n)return {factor:1,remaining:0,milestone:'0'};
  // Windows do not overlap. A milestone grants only its strongest authority, beginning next cycle.
@@ -45,6 +47,8 @@ const decimal=(s:unknown):s is string=>typeof s==='string'&&/^(0|[1-9][0-9]*)$/.
 export function decodeScoringRun(value:unknown):ScoringRun|undefined {
  try{
   const r=value as ScoringRun;if(!r||r.rules!==scoringVersion||!/^[a-f0-9]{8}$/.test(r.identity)||!r.id||!decodePortfolio(r.verification)||r.verification.id!==r.id||r.verification.status!==r.status||![r.startedAt,r.updatedAt].every(d=>Number.isFinite(Date.parse(d))))return;
+  if(r.equipmentDebits!==undefined&&!decimal(r.equipmentDebits))return;
+  if(r.equipmentBeforeDividend!==undefined&&(!decimal(r.equipmentBeforeDividend)||BigInt(r.equipmentBeforeDividend)>BigInt(r.equipmentDebits||'0')))return;
   if(!['gross','stolen','recovered','dividend','warrants','pendingResume'].every(k=>decimal(r[k as keyof ScoringRun]))||BigInt(r.recovered)>BigInt(r.stolen)||netPoints(r)<0n)return;
   if(!Array.isArray(r.recent)||r.recent.length>scoringPolicy.recentReceipts||!Array.isArray(r.inspections)||r.inspections.length>10000||Object.keys(r.identities).length>scoringPolicy.companionIdentities)return;
   for(const map of [r.counters,r.badges,r.identities,r.categories])if(!map||Object.values(map).some(v=>!decimal(v)))return;
@@ -64,7 +68,7 @@ export class EnterpriseScoringService {
  presenter(forward:(kind:'biography'|'evidence'|'department'|'curiosity',identity:string)=>void){this.presenting=true;this.forwardInspection=forward;this.active=undefined;}
  present(state:ScoringState,points:readonly PointsEvent[]=[],pending=0n){
   if(!this.presenting)throw Error('Only a presenter may accept session receipts.');
-  this.current=structuredClone(state.current);this.saved=structuredClone(state.saved);this.legacy=structuredClone(state.legacy);this.cabinet=structuredClone(state.cabinet);this.persistent=state.persistent;this.presentedPending=pending;
+  this.current=structuredClone(state.current);this.saved=structuredClone(state.saved);this.legacy=structuredClone(state.legacy);this.cabinet=structuredClone(state.cabinet);this.equipment=structuredClone(state.equipment||emptyFines());this.persistent=state.persistent;this.presentedPending=pending;
   for(const event of points)for(const listener of this.pointListeners)listener(event);
   for(const listener of this.listeners)listener();
  }
@@ -75,10 +79,12 @@ export class EnterpriseScoringService {
  private pendingWork=new PendingWorkPoints();private pointListeners=new Set<(event:PointsEvent)=>void>();
  private pointActor?:number;private pointSequence=0;private pointQueue:Omit<PointsEvent,'id'>[]=[];
  private custodial?:{id:number;run:string;receipts:Set<string>;pests:Set<number>;counts:Partial<Record<CustodialRule,number>>};
+ private equipment=emptyFines();
  constructor(storage?:Pick<Storage,'getItem'|'setItem'>,clock=()=>new Date().toISOString(),id=()=>crypto.randomUUID(),recover=true){
   this.storage=storage;this.clock=clock;this.id=id;this.persistent=!!storage;
   try{
    const data=JSON.parse(storage?.getItem(scoringStorageKey)||'null');this.current=decodeScoringRun(data?.current);this.saved=decodeScoringRun(data?.saved);
+   const fines=data?.equipment;if(fines&&decimal(fines.pending)&&decimal(fines.assessed)&&BigInt(fines.pending)<=BigInt(fines.assessed)&&Array.isArray(fines.rounds)&&fines.rounds.length<=256&&fines.rounds.every((id:unknown)=>typeof id==='string'&&id.length<=100)&&Array.isArray(fines.recent)&&fines.recent.length<=24&&fines.recent.every((r:EquipmentFines['recent'][number])=>r&&typeof r.round==='string'&&decimal(r.points)&&Number.isFinite(Date.parse(r.at))))this.equipment=structuredClone(fines);
    const old=JSON.parse(storage?.getItem(portfolioStorageKey)||'null');this.legacy=decodePortfolio(old?.current)||decodePortfolio(old?.saved);
    this.mergeCabinet(JSON.parse(storage?.getItem(cabinetStorageKey)||'{}'),false);
    if(recover&&this.current?.status==='active'){
@@ -90,7 +96,7 @@ export class EnterpriseScoringService {
   }catch{this.persistent=false;}
   for(const run of [this.current,this.saved])if(run?.publicationProtocol===1)this.publicationStates.set(run.id,JSON.stringify({...run,revision:undefined}));
  }
- snapshot():ScoringState{return structuredClone({current:this.current,saved:this.saved,legacy:this.legacy,cabinet:this.cabinet,persistent:this.persistent});}
+ snapshot():ScoringState{return structuredClone({current:this.current,saved:this.saved,legacy:this.legacy,cabinet:this.cabinet,persistent:this.persistent,equipment:this.equipment});}
  /** Persist a recovered owner receipt once; presenters never call this. */
  checkpoint(){if(!this.presenting)this.publish();}
  get runId(){return (this.presenting&&this.current?.status==='active'?this.current:this.active)?.id;}
@@ -124,10 +130,11 @@ export class EnterpriseScoringService {
   }
  }
  private publish(){
+  this.collectEquipmentFine();
   if(this.active)this.active.updatedAt=this.clock();
   for(const run of [this.current,this.saved])if(run?.publicationProtocol===1){const serialized=JSON.stringify({...run,revision:undefined});if(this.publicationStates.get(run.id)!==serialized){run.revision=(run.revision||0)+1;this.publicationStates.set(run.id,serialized);}}
   for(const id of this.publicationStates.keys())if(id!==this.current?.id&&id!==this.saved?.id)this.publicationStates.delete(id);
-  try{if(!this.storage)throw Error('Storage unavailable');this.mergeCabinet(JSON.parse(this.storage.getItem(cabinetStorageKey)||'{}'),false);this.storage.setItem(scoringStorageKey,JSON.stringify({current:this.current,saved:this.saved}));this.storage.setItem(cabinetStorageKey,JSON.stringify(this.cabinet));this.persistent=true;}catch{this.persistent=false;}
+  try{if(!this.storage)throw Error('Storage unavailable');this.mergeCabinet(JSON.parse(this.storage.getItem(cabinetStorageKey)||'{}'),false);this.storage.setItem(scoringStorageKey,JSON.stringify({current:this.current,saved:this.saved,equipment:this.equipment}));this.storage.setItem(cabinetStorageKey,JSON.stringify(this.cabinet));this.persistent=true;}catch{this.persistent=false;}
   const points=this.pointQueue;this.pointQueue=[];for(const event of points)this.emitPoints(event);
   for(const listener of this.listeners)listener();
  }
@@ -138,6 +145,22 @@ export class EnterpriseScoringService {
   this.evidence=undefined;this.evidenceThrough='0';this.lastEvidenceStart='0';
   this.pendingWork.clear();this.emitPoints({runId:this.current.id,kind:'reset',points:0n});
   this.award('mandate');this.award('bounds');this.award('boundDigit',{quantity:mandate.length});this.publish();
+ }
+ /** A loss receipt is idempotent; the cabinet can be earned outside a numerical run. */
+ equipmentLoss(round:string){
+  if(this.presenting||!round||round.length>100||this.equipment.rounds.includes(round))return false;
+  this.equipment.rounds.push(round);this.equipment.rounds=this.equipment.rounds.slice(-256);
+  this.equipment.pending=String(BigInt(this.equipment.pending)+500n);this.equipment.assessed=String(BigInt(this.equipment.assessed)+500n);
+  this.equipment.recent.push({round,points:'500',at:this.clock(),run:this.active?.id});this.equipment.recent=this.equipment.recent.slice(-24);
+  const fresh=!this.cabinet.holeInNone;this.cabinet.holeInNone??={firstEarned:this.clock(),tier:'1'};
+  if(this.active){this.active.badges.holeInNone='1';increment(this.active.counters,'golfBallsCollected',1n);}
+  this.publish();return fresh;
+ }
+ private collectEquipmentFine(){
+  const r=this.active;if(!r||r.status!=='active'||BigInt(this.equipment.pending)===0n)return;
+  const i=r.incident,reserved=i?.kind==='heist'&&!i.settled?BigInt(i.budget)-BigInt(i.stolen):0n,available=netPoints(r)-reserved;
+  if(available<=0n)return;const amount=available<BigInt(this.equipment.pending)?available:BigInt(this.equipment.pending);
+  r.equipmentDebits=String(BigInt(r.equipmentDebits||'0')+amount);this.equipment.pending=String(BigInt(this.equipment.pending)-amount);this.queuePoints('penalty',amount,r.id);
  }
  markPartial(){if(this.active){this.active.partial=true;this.publish();}}
  /** Receipts are request-local, uncapped by the narrative trace, and released with their output. */
@@ -255,7 +278,9 @@ export class EnterpriseScoringService {
   const r=this.active;if(!r)return;
   if(status==='completed'&&(r.incident||r.verification.through!==r.verification.mandate))throw Error('Cannot bank unfinished proceedings');
   if(r.incident?.kind==='heist')(r.closedHeists??=[]).push(structuredClone(r.incident));
-  if(status==='completed'&&BigInt(r.verification.through)>0n){this.award('dividend',{completed:r.verification.through,netScore:netPoints(r)});this.count('completed');}
+  this.collectEquipmentFine();
+  if(status==='completed'&&BigInt(r.verification.through)>0n){r.equipmentBeforeDividend=r.equipmentDebits||'0';this.award('dividend',{completed:r.verification.through,netScore:netPoints(r)});this.count('completed');}
+  r.incident=undefined;this.collectEquipmentFine();
   r.status=status;r.updatedAt=this.clock();this.verification?.close(status,this.clock());r.verification=this.verification!.snapshot();r.incident=undefined;this.active=undefined;this.verification=undefined;this.evidence=undefined;this.publish();
   this.pendingWork.clear();this.emitPoints({runId:r.id,kind:'pending',points:0n});
  }

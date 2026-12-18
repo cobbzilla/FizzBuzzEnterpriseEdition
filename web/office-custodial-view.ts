@@ -1,3 +1,4 @@
+import {officePutting} from './office-putting.ts';
 import {officeCustodial} from './office-custodial.ts';
 import {pestCatalog} from './office-custodial-model.ts';
 import {officeEstate} from './office-estate.ts';
@@ -54,6 +55,7 @@ export class CustodialDesk {
   const bounds=officeEstate.current.bounds;ctx.strokeStyle='#213d37';ctx.lineWidth=3;ctx.strokeRect(px(bounds.minX),pz(bounds.minZ),(bounds.maxX-bounds.minX)*scale,(bounds.maxZ-bounds.minZ)*scale);
   for(const p of d.pests)if(p.state==='chasing'){const type=pestCatalog.find(t=>t.id===p.species)!;ctx.fillStyle=type.color;ctx.beginPath();ctx.arc(px(p.x),pz(p.z),8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#182d28';ctx.font='bold 13px sans-serif';ctx.fillText(type.name,px(p.x)+12,pz(p.z));}
   for(const scrap of d.scraps)if(!scrap.cleaned){ctx.fillStyle='#b29b68';ctx.fillRect(px(scrap.x)-3,pz(scrap.z)-2,6,4);}
+  const golf=officePutting.snapshot?.round;if(golf&&['active','suspended'].includes(golf.status)&&['resting','rolling'].includes(golf.ball.state)){ctx.fillStyle='#fffde5';ctx.strokeStyle='#243a30';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px(golf.ball.x),pz(golf.ball.z),6,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#243a30';ctx.font='bold 12px sans-serif';ctx.fillText('Golf ball',px(golf.ball.x)+9,pz(golf.ball.z)-5);}
   ctx.save();ctx.translate(360,180);ctx.rotate(-d.pose.yaw);ctx.fillStyle='#e7e7de';ctx.strokeStyle='#213d37';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#2a7957';ctx.beginPath();ctx.moveTo(0,24);ctx.lineTo(-7,10);ctx.lineTo(7,10);ctx.fill();ctx.restore();
  }
 }

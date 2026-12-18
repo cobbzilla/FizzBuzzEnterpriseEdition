@@ -54,6 +54,7 @@ export const meritRules:readonly MeritRule[]=[
 export const ruleById=new Map(meritRules.map(rule=>[rule.id,rule]));
 export interface BadgeRule {id:string;title:string;counter:string;target:string;repeat:boolean;award?:string;description:string}
 export const badgeRules:readonly BadgeRule[]=[
+ {id:'holeInNone',title:'Hole in None',counter:'golfBallsCollected',target:'1',repeat:false,description:'Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Recognition only; equipment-loss fine: 500 points.'},
  {id:'raceLicense',title:'Licensed to Sit',counter:'races',target:'1',repeat:false,description:'Complete a natural Grand Prix heat.'},
  {id:'raceLaurel',title:'No Standing Ovation',counter:'races',target:'5',repeat:false,description:'Complete five natural Grand Prix heats.'},
  {id:'raceUnderdog',title:'Against Bureaucratic Odds',counter:'raceUnderdogs',target:'1',repeat:false,description:'Support a Common winner against a Legendary or Mythic entrant.'},
@@ -75,7 +76,7 @@ export const badgeRules:readonly BadgeRule[]=[
  {id:'legendary',title:'Legendary Appointment',counter:'legendary',target:'1',repeat:false,description:'Receive a Legendary appointment. Recognition only.'},
  {id:'mythic',title:'Mythic Appointment',counter:'mythic',target:'1',repeat:false,description:'Receive a Mythic appointment. Recognition only.'}
 ];
-export const rulesManifest={version:scoringVersion,tables:rarityTables,boosts:boostSchedule,policy:scoringPolicy,racing:racePolicy,financial:financialRules,rules:meritRules,badges:badgeRules};
+export const rulesManifest={version:scoringVersion,tables:rarityTables,boosts:boostSchedule,policy:scoringPolicy,racing:racePolicy,equipment:{golfBallLoss:'500',collection:'Available active-run points excluding reserved heist funds; unpaid fines carry forward without changing finalized accounts.'},financial:financialRules,rules:meritRules,badges:badgeRules};
 export function validateRules(){
  if(ruleById.size!==meritRules.length||new Set(badgeRules.map(b=>b.id)).size!==badgeRules.length)throw Error('Duplicate rule or badge');
  for(const rule of meritRules){validateExpression(rule.formula,rarityTables);if(!rule.eligibility||!rule.title||rule.cap!==undefined&&rule.cap<1)throw Error('Incomplete rule');}

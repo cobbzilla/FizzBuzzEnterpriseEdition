@@ -95,6 +95,11 @@ export class CustodialCoordinator {
   for(let i=0;i<10;i++){const yaw=this.random()*Math.PI*2,r=.7+this.random()*2.5,p={x:this.pose.x+Math.sin(yaw)*r,z:this.pose.z+Math.cos(yaw)*r};if(floorClear(p,.08,this.layout,this.design))this.drive.scraps.push({id:i,...p,cleaned:false});}
   this.announce('Floor-level authority granted. WASD or arrows to drive.');this.changed();return true;
  }
+ /** A newly activated robot must not materialize over a live golf ball. */
+ avoidFloorBall(ball:{x:number;z:number}){
+  if(this.drive||distance(this.pose,ball)>.4)return;
+  for(const radius of [.5,.8,1.2])for(let i=0;i<12;i++){const yaw=i*Math.PI/6,p={x:this.pose.x+Math.sin(yaw)*radius,z:this.pose.z+Math.cos(yaw)*radius};if(distance(p,ball)>.4&&floorClear(p,custodialPolicy.radius,this.layout,this.design)){this.pose={...p,yaw:this.pose.yaw};return;}}
+ }
  steer(owner:string,id:number,forward:number,turn:number,active:boolean){
   const d=this.drive;if(!d||d.id!==id||d.owner!==owner||d.phase!=='driving'||![forward,turn].every(finite))return false;
   this.input={forward:clamp(forward,-1,1),turn:clamp(turn,-1,1),active:active===true,at:this.clock};this.driverLastSeen=this.clock;return true;

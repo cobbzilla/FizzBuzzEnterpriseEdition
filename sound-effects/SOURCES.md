@@ -1,6 +1,6 @@
-# Recording sources — revision 5
+# Recording sources — revision 6
 
-These 23 recordings were published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They supply 72 effects. The other 74 effects remain original synthesized designs. Source excerpts are pinned in `data/sound-sources/`; ordinary builds need no network or audio converter.
+These 27 recordings were published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They supply 87 effects. The other 74 effects remain original synthesized designs. Source excerpts are pinned in `data/sound-sources/`; ordinary builds need no network or audio converter.
 
 All edits use trimming, mono conversion, gain and short boundary fades. Loops use a 60 ms tail/head crossfade. Any speed changes, filtering and Foley substitutions are documented below. Source excerpt times are relative to the original downloads; effect edit times in `sources.json` are relative to those excerpts.
 
@@ -11,6 +11,7 @@ Public high-quality MP3 preview. Retained excerpt: 0s–15s.
 
 Download SHA-256: `327a2a340d9e5582fe222f7d270543f9d93c9cb5ecd3c3a49590ba47f46dafa0`. Pinned WAV SHA-256: `536d30d6ba84bf70be56c881b1df0b918afcdb99127784603beac636ae854c42`.
 
+- `putting/impact-chair-caster.wav`: Actual caster rattle plus golf-ball contact, layered for the collision.
 - `racing/race-grid-assembly.wav`: Caster movement and floor knocks from the rolling-chair recording.
 - `racing/race-casters-loop.wav`: Actual plastic casters over concrete grit; crossfaded loop, natural speed.
 - `racing/race-handoff-stamp.wav`: Recorded wheel stop and a wooden closure impact used as stamp Foley.
@@ -86,6 +87,8 @@ Download SHA-256: `773b4f1bbc16abf5e1cec240ee69ecc87d35ea54e7d17cebc68a33ce2e8a5
 - `custodial/robot/robot-dock.wav`: Gentle mechanical seating Foley assembled from two recorded contacts.
 - `custodial/pests/woodlouse/spawn.wav`: Wooden contact, a soft rolling rattle, and a rounded glass tock.
 - `custodial/pests/weevil/move.wav`: A wooden knock, five stuttering clops, and a real cork plop with mouth resonance.
+- `putting/impact-wood.wav`: Recorded golf contact plus a wooden drawer stop, used as ball/wood Foley.
+- `putting/ball-return.wav`: Recorded wood mechanism followed by the golf ball settling in a return tray.
 - `props/prop-drawer-open.wav`: Actual wooden drawer opening, including its end-stop clunk.
 
 ## Wooden drawer, closing
@@ -141,6 +144,7 @@ Download SHA-256: `6183fbdf5ab6bff3296a6f2b8b9b1907325b65bfbbd5e5ee895c6fc5be3e4
 - `custodial/robot/robot-turn.wav`: Recorded short mechanism adjustment layered with real Roomba motor.
 - `custodial/robot/robot-wind-down.wav`: The actual end of the vacuum run and motor spin-down.
 - `custodial/robot/robot-stop.wav`: The final recorded release of the Roomba motor.
+- `putting/roomba-ball-ingestion.wav`: Golf-ball clatter, toy-bin rattle and an actual Roomba motor. A comic composite, not a real golf-ball vacuum experiment.
 
 ## Zipper #3
 
@@ -186,6 +190,7 @@ Download SHA-256: `7d6fcad294bdffe666e0ded49e3d27d9df95aafbfc15deee601e6e88a2f44
 - `custodial/pests/ant/capture.wav`: Tiny mechanical ticks in an eight-footfall rhythm, ending with recorded mouth Foley.
 - `custodial/pests/carpet-beetle/spawn.wav`: A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop.
 - `custodial/pests/weevil/capture.wav`: A wooden knock, five stuttering clops, and a real cork plop with mouth resonance.
+- `putting/impact-rubber.wav`: Softened real ball strike and cork pop for rubber contact.
 
 ## Aluminium foil #3
 
@@ -233,6 +238,8 @@ Download SHA-256: `93ce221ab889ca535e21b948efe1646a58ef0e9d28ae2974a418cd455f647
 - `custodial/pests/house-spider/move.wav`: Real spring twang, uneven mouth/cloth taps and a springy suction-like mouth sound.
 - `custodial/pests/earwig/move.wav`: Paired comb snaps, ratchet feet with cloth contact, and a double click-clunk.
 - `custodial/pests/carpet-beetle/move.wav`: A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop.
+- `putting/sand-settle.wav`: A short physical cloth scrape used as sand-settling Foley.
+- `putting/impact-shoe.wav`: Recorded cloth scuff and light golf contact used as shoe/ball Foley.
 
 ## Large spring
 
@@ -243,6 +250,7 @@ Download SHA-256: `c112879211050a26ec8365996866f212d282dd2f90061b71ab54b409e3cfd
 
 - `custodial/pests/house-spider/spawn.wav`: Real spring twang, uneven mouth/cloth taps and a springy suction-like mouth sound.
 - `custodial/pests/house-spider/capture.wav`: Real spring twang, uneven mouth/cloth taps and a springy suction-like mouth sound.
+- `putting/hole-in-none.wav`: A real spring twang followed by sheepish claps; first-time trophy only.
 
 ## Mouth Noises #1
 
@@ -270,6 +278,7 @@ Download SHA-256: `a84bd65f7c8614347ecb39729ad84fada610b6a90462a6c8f7abbe7c6c9de
 - `custodial/pests/woodlouse/move.wav`: Wooden contact, a soft rolling rattle, and a rounded glass tock.
 - `custodial/pests/millipede/capture.wav`: A real comb flutter and rolling teeth, followed by a tumbling toy rattle.
 - `custodial/pests/stink-bug/spawn.wav`: Dry paper-and-rattle wings, papery shuffle, and a comic recorded mouth gulp.
+- `putting/roomba-ball-ingestion.wav`: Golf-ball clatter, toy-bin rattle and an actual Roomba motor. A comic composite, not a real golf-ball vacuum experiment.
 
 ## Glass, Placed on Table
 
@@ -280,3 +289,50 @@ Download SHA-256: `2c051003d9587280cf9881a996d26d787febe6f263d7397f437d6db002130
 
 - `custodial/pests/woodlouse/capture.wav`: Wooden contact, a soft rolling rattle, and a rounded glass tock.
 - `custodial/pests/weevil/spawn.wav`: A wooden knock, five stuttering clops, and a real cork plop with mouth resonance.
+- `putting/impact-metal.wav`: Golf contact and glass resonance used as a small metal-obstacle Foley; not a field recording of metal.
+
+## golf_putting.wav
+
+inbeeld · [Original source](https://freesound.org/people/inbeeld/sounds/21878/) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-18.
+Public high-quality MP3 preview. Retained excerpt: 0s–2.0000833333333334s.
+
+Download SHA-256: `494e15088d8beae9fc13111144e5dfaa6e4c9a69012894980706c58952876a58`. Pinned WAV SHA-256: `ce51adbc100cfef70e6fb6ecf4fe832371ad25e320ce916b029d84c76dc5eed3`.
+
+- `putting/cup-drop.wav`: Actual golf ball dropping into a hole, recorded from one metre away.
+- `putting/ball-return.wav`: Recorded wood mechanism followed by the golf ball settling in a return tray.
+- `putting/roomba-ball-ingestion.wav`: Golf-ball clatter, toy-bin rattle and an actual Roomba motor. A comic composite, not a real golf-ball vacuum experiment.
+
+## golf club hit series.wav
+
+Mikes-MultiMedia · [Original source](https://freesound.org/people/Mikes-MultiMedia/sounds/402994/) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-18.
+Public high-quality MP3 preview. Retained excerpt: 0s–9.832104166666667s.
+
+Download SHA-256: `3081a284772a46d828444ac2aaaafffd0b9557d3e21d0f4d025731eb0bbccb0d`. Pinned WAV SHA-256: `4b7b6a88f8e24640837ee3fa3fe1e0ed0836ab982b0f4c6c2ca730dc9fceb8fe`.
+
+- `putting/putt-soft.wav`: A lighter strike from the actual golf club / ball series at natural speed.
+- `putting/putt-firm.wav`: A stronger golf contact from a different strike, natural speed.
+- `putting/impact-wood.wav`: Recorded golf contact plus a wooden drawer stop, used as ball/wood Foley.
+- `putting/impact-metal.wav`: Golf contact and glass resonance used as a small metal-obstacle Foley; not a field recording of metal.
+- `putting/impact-rubber.wav`: Softened real ball strike and cork pop for rubber contact.
+- `putting/impact-chair-caster.wav`: Actual caster rattle plus golf-ball contact, layered for the collision.
+- `putting/impact-shoe.wav`: Recorded cloth scuff and light golf contact used as shoe/ball Foley.
+
+## Light, slow uncomfortable clapping
+
+TurboFool · [Original source](https://freesound.org/people/TurboFool/sounds/561020/) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-18.
+Public high-quality MP3 preview. Retained excerpt: 0s–6.152916666666667s.
+
+Download SHA-256: `110b59ef0d9143556330f222e5e474bbba4f18ad3835cb499f6d8a9fbc7eca42`. Pinned WAV SHA-256: `39be2fcdfa13075b77eb6f730a347727d5034659eaae2098ade31533f46a47ef`.
+
+- `putting/applause.wav`: A short excerpt of a real small, awkwardly polite audience; no crowd synthesis.
+- `putting/hole-in-none.wav`: A real spring twang followed by sheepish claps; first-time trophy only.
+
+## Marble (single) rolling on wooden floor.wav
+
+LiezelDippenaar · [Original source](https://freesound.org/people/LiezelDippenaar/sounds/707545/) · [CC0 license](https://creativecommons.org/publicdomain/zero/1.0/) · retrieved 2026-12-18.
+Public high-quality MP3 preview. Retained excerpt: 0s–10.094916666666666s.
+
+Download SHA-256: `a748e54534a3cefea4239d3699e9ee347b2f356779ff97384a6e91a2507cdb96`. Pinned WAV SHA-256: `6ae9679de0c82bbf434dadb1e8b259b29ea58d731ad475fd72e86fe29fbb78f0`.
+
+- `putting/roll-felt-loop.wav`: A single rolling marble, softened for felt Foley. The source surface is wood, not felt.
+- `putting/roll-wood-loop.wav`: Actual hard ball rolling on a wooden floor; crossfaded loop, natural speed.

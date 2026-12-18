@@ -1,5 +1,24 @@
 // Generated from TypeScript by pnpm sounds:generate.
 
+// web/sound-putting-catalog.ts
+var puttingSoundDefinitions = [
+  ["golf-putt-soft", "putting", "Light contact from an actual golf-club recording", "wood", 0.24],
+  ["golf-putt-firm", "putting", "Firm recorded golf-club contact", "wood", 0.32],
+  ["golf-roll-felt-loop", "putting", "A real rolling ball, filtered and quieted for felt Foley", "wheels", 1.2],
+  ["golf-roll-wood-loop", "putting", "A single marble rolling on a wooden floor", "wheels", 1.4],
+  ["golf-impact-wood", "putting", "Hard ball contact and a wooden end-stop", "wood", 0.24],
+  ["golf-impact-metal", "putting", "Hard contact with a short glass resonance as metal Foley", "wood", 0.34],
+  ["golf-impact-rubber", "putting", "Softened golf contact and a cork tock", "wood", 0.25],
+  ["golf-sand-settle", "putting", "A short recorded cloth contact used as sand Foley", "paper", 0.32],
+  ["golf-cup-drop", "putting", "An actual golf ball dropping into the cup", "wood", 0.85],
+  ["golf-ball-return", "putting", "A wooden mechanism and returned ball clunk", "wood", 0.48],
+  ["golf-applause", "putting", "A small group of deliberately uncomfortable claps", "wood", 1.8],
+  ["golf-impact-chair-caster", "putting", "Recorded chair caster and ball contact", "wood", 0.35],
+  ["golf-impact-shoe", "putting", "Cloth scuff and a soft ball tap", "wood", 0.3],
+  ["golf-roomba-ball-ingestion", "putting", "Hard ball clatter, toy-bin rattle and real Roomba motor", "wood", 0.95],
+  ["golf-hole-in-none", "putting", "A recorded spring twang and two sheepish claps", "wood", 1.25]
+];
+
 // web/office-content.ts
 var prop = (id, name, object, story, a, aa, b, bb) => ({ id, name, object, story, actions: [{ label: a, answer: aa }, { label: b, answer: bb }] });
 var rooms = [
@@ -209,6 +228,7 @@ var custodialSoundFile = (id) => id.startsWith("robot-") ? `custodial/robot/${id
 // web/sound-catalog.ts
 var soundDefinitions = [
   ...custodialSoundDefinitions,
+  ...puttingSoundDefinitions,
   ["ui-button-click", "controls", "Accepted action: recorded typewriter key click", "key", 0.12],
   ["ui-toggle-on", "controls", "Enable an option: upward switch", "switch-up", 0.16],
   ["ui-toggle-off", "controls", "Disable an option: downward switch", "switch-down", 0.16],
@@ -317,14 +337,15 @@ var soundEffects = soundDefinitions.map(([id, group2, description, recipe, durat
   description,
   recipe,
   duration,
-  file: group2 === "custodial" ? custodialSoundFile(id) : `${group2}/${id}.wav`,
-  gain: id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group2) ? 0.38 : group2 === "controls" ? 0.4 : 0.65,
+  file: group2 === "putting" ? `putting/${id.replace(/^golf-/, "")}.wav` : group2 === "custodial" ? custodialSoundFile(id) : `${group2}/${id}.wav`,
+  gain: group2 === "putting" ? id.endsWith("-loop") ? 0.08 : 0.5 : id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group2) ? 0.38 : group2 === "controls" ? 0.4 : 0.65,
   loop: id.endsWith("-loop")
 }));
 var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
 var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
 var audioPolicy = { maxVoices: 24, maxLoops: 3, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 12 * 1024 * 1024, defaultVolume: 0.35 };
 var soundSequences = {
+  "Mandatory Putting": puttingSoundDefinitions.map((s) => s[0]),
   "Roomba drive": ["robot-start", "robot-idle-loop", "robot-hardfloor-loop", "robot-turn", "robot-carpet-loop", "robot-bumper", "robot-debris-pickup", "robot-wind-down", "robot-dock", "robot-stop"],
   ...Object.fromEntries(pestCatalog.map((p) => [p.name + " chase", [`pest-${p.id}-spawn`, `pest-${p.id}-move-loop`, `pest-${p.id}-capture`]])),
   "Recorded wheels & aircraft": ["race-grid-assembly", "race-casters-loop", "race-corner-squeak", "race-handoff-rolling", "flight-launch", "flight-glide-loop", "flight-holding-loop", "flight-land"],
@@ -335,6 +356,49 @@ var soundSequences = {
   "Stamp heist": ["heist-stamp-snatch", "heist-sneak-loop", "heist-stamp-handoff", "heist-trail-revealed", "heist-wrong-suspect", "heist-caught", "heist-stamp-returned", "points-recovered"],
   "Paper flight": ["flight-paper-fold", "flight-launch", "flight-glide-loop", "flight-fan-turn", "flight-gust", "flight-rerouted", "flight-holding-loop", "flight-land"],
   "Chair race": ["race-grid-assembly", "race-countdown-tick", "race-countdown-tick", "race-start", "race-casters-loop", "race-corner-squeak", "race-handoff-stamp", "race-handoff-rolling", "race-finish", "race-golden-caster"]
+};
+
+// web/sound-putting-sources.ts
+var puttingRecordingSources = {
+  "golf-cup": {
+    "title": "golf_putting.wav",
+    "author": "inbeeld",
+    "url": "https://freesound.org/people/inbeeld/sounds/21878/"
+  },
+  "golf-hit": {
+    "title": "golf club hit series.wav",
+    "author": "Mikes-MultiMedia",
+    "url": "https://freesound.org/people/Mikes-MultiMedia/sounds/402994/"
+  },
+  "golf-clap": {
+    "title": "Light, slow uncomfortable clapping",
+    "author": "TurboFool",
+    "url": "https://freesound.org/people/TurboFool/sounds/561020/"
+  },
+  "golf-roll": {
+    "title": "Marble (single) rolling on wooden floor.wav",
+    "author": "LiezelDippenaar",
+    "url": "https://freesound.org/people/LiezelDippenaar/sounds/707545/"
+  }
+};
+
+// web/sound-putting-edits.ts
+var puttingRecordedEdits = {
+  "golf-putt-soft": { layers: [{ source: "golf-hit", start: 2.28, length: 0.23 }], note: "A lighter strike from the actual golf club / ball series at natural speed." },
+  "golf-putt-firm": { layers: [{ source: "golf-hit", start: 0.89, length: 0.31 }], note: "A stronger golf contact from a different strike, natural speed." },
+  "golf-roll-felt-loop": { layers: [{ source: "golf-roll", start: 3, length: 1.2, lowpassHz: 650 }], note: "A single rolling marble, softened for felt Foley. The source surface is wood, not felt." },
+  "golf-roll-wood-loop": { layers: [{ source: "golf-roll", start: 5.1, length: 1.4 }], note: "Actual hard ball rolling on a wooden floor; crossfaded loop, natural speed." },
+  "golf-impact-wood": { layers: [{ source: "golf-hit", start: 7.4, length: 0.2, gain: 0.6 }, { source: "drawer-open", start: 0.9, length: 0.17, at: 0.02, gain: 0.4 }], note: "Recorded golf contact plus a wooden drawer stop, used as ball/wood Foley." },
+  "golf-impact-metal": { layers: [{ source: "golf-hit", start: 9.2, length: 0.14 }, { source: "pest-glass", start: 0.15, length: 0.3, at: 0.025, gain: 0.3 }], note: "Golf contact and glass resonance used as a small metal-obstacle Foley; not a field recording of metal." },
+  "golf-impact-rubber": { layers: [{ source: "golf-hit", start: 2.28, length: 0.16, lowpassHz: 1300 }, { source: "pest-cork", start: 1.405, length: 0.19, at: 0.04, gain: 0.4 }], note: "Softened real ball strike and cork pop for rubber contact." },
+  "golf-sand-settle": { layers: [{ source: "pest-cloth", start: 0.72, length: 0.3, lowpassHz: 2400 }], note: "A short physical cloth scrape used as sand-settling Foley." },
+  "golf-cup-drop": { layers: [{ source: "golf-cup", start: 0.36, length: 0.84 }], note: "Actual golf ball dropping into a hole, recorded from one metre away." },
+  "golf-ball-return": { layers: [{ source: "drawer-open", start: 0.8, length: 0.22 }, { source: "golf-cup", start: 0.48, length: 0.23, at: 0.24 }], note: "Recorded wood mechanism followed by the golf ball settling in a return tray." },
+  "golf-applause": { layers: [{ source: "golf-clap", start: 2.3, length: 1.79 }], note: "A short excerpt of a real small, awkwardly polite audience; no crowd synthesis." },
+  "golf-impact-chair-caster": { layers: [{ source: "rolling-chair", start: 9.7, length: 0.28 }, { source: "golf-hit", start: 2.28, length: 0.15, at: 0.12, gain: 0.7 }], note: "Actual caster rattle plus golf-ball contact, layered for the collision." },
+  "golf-impact-shoe": { layers: [{ source: "pest-cloth", start: 4.7, length: 0.17, gain: 0.5 }, { source: "golf-hit", start: 2.28, length: 0.19, at: 0.08 }], note: "Recorded cloth scuff and light golf contact used as shoe/ball Foley." },
+  "golf-roomba-ball-ingestion": { layers: [{ source: "golf-cup", start: 0.4, length: 0.62 }, { source: "pest-rattle", start: 4.22, length: 0.47, at: 0.32, gain: 0.6 }, { source: "robot-vacuum", start: 40, length: 0.45, at: 0.15, gain: 0.08 }], note: "Golf-ball clatter, toy-bin rattle and an actual Roomba motor. A comic composite, not a real golf-ball vacuum experiment." },
+  "golf-hole-in-none": { layers: [{ source: "pest-spring", start: 0.25, length: 0.42, gain: 0.6 }, { source: "golf-clap", start: 4.15, length: 0.95, at: 0.28 }], note: "A real spring twang followed by sheepish claps; first-time trophy only." }
 };
 
 // web/sound-custodial-sources.ts
@@ -444,6 +508,7 @@ for (const [id, spawn, move, capture, note] of designs) {
 // web/sound-recordings.ts
 var recordingSources = {
   ...custodialRecordingSources,
+  ...puttingRecordingSources,
   "rolling-chair": { title: "ROLLING CHAIR.wav", author: "slugore", url: "https://freesound.org/people/slugore/sounds/94640/" },
   "airliner-approach": { title: "airliner_approach_1.aif", author: "Heigh-hoo", url: "https://freesound.org/people/Heigh-hoo/sounds/51490/" },
   "airliner-takeoff": { title: "Embraer 175: Take off and climb (more engine)", author: "flood-mix", url: "https://freesound.org/people/flood-mix/sounds/504723/" },
@@ -458,6 +523,7 @@ var recordingSources = {
 var recordingLicense = { name: "CC0 1.0", url: "https://creativecommons.org/publicdomain/zero/1.0/" };
 var recordedEdits = {
   ...custodialRecordedEdits,
+  ...puttingRecordedEdits,
   "flight-launch": { layers: [{ source: "airliner-takeoff", start: 1.1, length: 2.8 }], note: "Actual Embraer engine accelerating; natural pitch and speed." },
   "flight-glide-loop": { layers: [{ source: "airliner-approach", start: 4, length: 4 }], note: "Exterior airliner engine; crossfaded loop at natural speed." },
   "flight-holding-loop": { layers: [{ source: "airliner-takeoff", start: 7.5, length: 4.8 }], note: "Steady cabin engine from the climb; crossfaded loop at natural speed." },

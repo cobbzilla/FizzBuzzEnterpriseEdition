@@ -5,6 +5,27 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-17 — `feature/mandatory-putting`
+
+**Bureau of Mandatory Putting and Cross-Departmental Ball Custody Programme.**
+Commissioned three floor-based recreational proceedings, with material-specific
+bank shots, recorded golf sounds, scorecards, practice retries, certificates and
+separate clean and office-assisted personal bests. Authorized mouse, touch,
+keyboard and two-dimensional operation within the existing Facilities estate.
+
+Separated recreational control from office execution. Visitors may step away,
+attend to a heist, flight, chair race or earned Roomba drive, and deliberately
+resume the same round. Actual heist participants and racing chairs can alter
+the ball's position without manufacturing extra strokes. Shared views retain
+one authoritative ball and independently controlled cameras.
+
+Established the 500-point Equipment Loss Assessment for a manually driven
+Roomba collecting a live ball. The entire golf round ends, driving continues,
+and the first occurrence earns the recognition-only **Hole in None** trophy.
+Deferred unpaid assessments without consuming reserved heist funds or changing
+finalized accounts; retained prior scoring editions for public reconciliation.
+Added fifteen individually reviewable, openly licensed recording-based effects.
+
 ## 2026-12-17 — `slopbuzz-tracking-camera`
 
 **Visitor-Directed Observation Geometry and Register Currency Programme.**

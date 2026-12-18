@@ -1,3 +1,4 @@
+import {officePutting} from './office-putting.ts';
 import {CustodialCoordinator,type CustodialSnapshot} from './office-custodial-model.ts';
 import {bindCustodialRewards,earnedCustodialUnlock} from './office-custodial-rewards.ts';
 import {liveOffice,observeLiveOffice} from './office-live-state.ts';
@@ -15,7 +16,7 @@ export const officeCustodial={
  get owner(){return liveOffice.connection?.view||'local';},
  get driving(){return this.snapshot?.drive?.owner===this.owner;},
  subscribe(listener:()=>void){listeners.add(listener);return()=>listeners.delete(listener);},
- start(){if(liveOffice.connection)liveOffice.connection.command({kind:'custodial-start'});else if(!paused&&!officeEstate.moving&&!officeDesign.editing&&local?.start('local',score?.runId))score?.startCustodial(local.snapshot.serial);},
+ start(){if(liveOffice.connection)liveOffice.connection.command({kind:'custodial-start'});else if(!paused&&!officeEstate.moving&&!officeDesign.editing){const ball=officePutting.snapshot?.round?.ball;if(ball&&['resting','rolling'].includes(ball.state))local?.avoidFloorBall(ball);if(local?.start('local',score?.runId)){officePutting.away();score?.startCustodial(local.snapshot.serial);}}},
  steer(forward:number,turn:number,active:boolean){const d=this.snapshot?.drive;if(!d||d.owner!==this.owner||d.phase!=='driving')return;if(liveOffice.connection)liveOffice.connection.command({kind:'custodial-input',drive:d.id,forward,turn,active});else local?.steer('local',d.id,forward,turn,active);},
  end(){const d=this.snapshot?.drive;if(!d||d.owner!==this.owner)return;if(liveOffice.connection)liveOffice.connection.command({kind:'custodial-end',drive:d.id});else local?.end('local',d.id);},
  pause(value:boolean){paused=value;},stop(){if(!liveOffice.connection)local?.stop();},

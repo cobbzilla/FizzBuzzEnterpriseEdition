@@ -41,6 +41,7 @@ export class DemoSound {
  private eligible(){return document.body.dataset.liveAudio!=='false'&&!this.disposed&&!this.leaving&&this.visible()&&this.preference.enabled&&this.preference.volume>0;}
  private sceneEligible(scope:string){
   if(scope==='ui')return true;
+  if(scope.startsWith('putting')&&!['observe','facilities'].includes(document.body.dataset.desk||''))return false;
   if(scope.startsWith('custodial')&&!['observe','facilities'].includes(document.body.dataset.desk||''))return false;
   if([...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].some(dialog=>!['office-fullscreen','office-modal'].includes(dialog.id)))return false;
   if(['production','output','companions'].includes(scope)&&document.body.dataset.desk!=='observe'&&!(document.body.dataset.desk==='facilities'&&document.querySelector('#office-experience[data-tour-mode="live"]:not([hidden])')))return false;

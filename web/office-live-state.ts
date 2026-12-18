@@ -24,7 +24,7 @@ export function liveIncident<T extends object>(model:'heist'|'flight'|'race',loc
    if(['start','advance','recordPoints','relocated'].includes(String(key)))return ()=>false;
   }
   if(key==='records'&&state?.run)return [...state[`${model}Records`],...(Reflect.get(target,key,target) as unknown[])];
-  const value=Reflect.get(target,key,target);return typeof value==='function'?value.bind(target):value;
+  const value=Reflect.get(target,key,target);if(typeof value==='function'&&typeof key==='string'&&methods[model].includes(key)&&key!=='finish')return (...args:unknown[])=>{document.dispatchEvent(new Event('putting-yield'));return value.apply(target,args);};return typeof value==='function'?value.bind(target):value;
  }});
 }
 export function liveIncidentGate<T extends object>(local:T):T{return new Proxy(local,{get(target,key){

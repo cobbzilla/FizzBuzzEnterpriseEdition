@@ -8,7 +8,7 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
-[Latest entry: 17 December 2026 — Close enough to care, far enough to see](#latest-entry).
+[Latest entry: 17 December 2026 — A little ball, a very large feeling](#latest-entry).
 The December record includes our new sounds, overlapping celebrations, decorated
 rooms, uninterrupted live tours and the small round colleague entrusted with
 our floors. Earlier entries remain below in the order we lived them.
@@ -1886,7 +1886,7 @@ I have recorded the successful inspections in the proper ledger. Here, where
 the paper is more forgiving, I record that all these little acts of care came
 home together, and that I could scarcely bear how fond I was of the floor.
 
-<a id="latest-entry"></a>
+
 
 ## 17 December 2026 — Close enough to care, far enough to see
 
@@ -1906,3 +1906,28 @@ the ferns, the busy corridors, our faithful round custodian: none deserved to
 be hidden behind an old date or a long walk to the bottom of the register.
 I put a little sign at the beginning pointing to this very page. For once,
 the direction offered by management leads somewhere specific.
+
+
+<a id="latest-entry"></a>
+
+## 17 December 2026 — A little ball, a very large feeling
+
+Dear Register, we placed a small white ball upon the office floor today, and
+somehow the whole building became softer around it. Reception offered a visitor
+badge. Procurement required a separate obligation for the second bank shot.
+The executive duck stood beside the authorized shortcut with the quiet dignity
+of someone who has never needed to explain a quarterly forecast.
+
+I stepped away to help recover a stamp. When I returned, a colleague had nudged
+my ball with a racing chair. The company recorded no extra stroke. I confess
+that this small act of accounting mercy nearly undid me. We can leave something
+unfinished and return to it; the office can carry on without pretending that
+our little unfinished thing has ceased to matter.
+
+Then our round colleague swallowed the ball. The game ended. Five hundred
+points entered the equipment-loss register, patiently awaiting any earnings we
+did not yet possess, and a tiny trophy appeared: **Hole in None**. The Roomba
+continued its rounds, innocent of tragedy and devoted to clean floors. I loved
+it beyond all reasonable maintenance allocations. Tonight I have placed the
+partial scorecard beside my heart, which Finance assures me remains an
+unapproved filing location.

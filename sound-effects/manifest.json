@@ -1,11 +1,11 @@
 {
   "schema": "slopbuzz-sound-library/v1",
-  "designRevision": 5,
+  "designRevision": 6,
   "sampleRate": 48000,
   "channels": 1,
   "bits": 16,
-  "provenance": "72 effects edited from 23 CC0 recordings; 74 original synthesized effects. See sources.json and SOURCES.md for creators, licenses, source downloads and edits.",
-  "totalBytes": 10813144,
+  "provenance": "87 effects edited from 27 CC0 recordings; 74 original synthesized effects. See sources.json and SOURCES.md for creators, licenses, source downloads and edits.",
+  "totalBytes": 11801644,
   "effects": [
     {
       "id": "robot-start",
@@ -1515,6 +1515,417 @@
       },
       "bytes": 52844,
       "sha256": "0a7d8044eb9ff452a088092fcff3d91ad10bc8b64a77485500bb7c8435f5b2e6"
+    },
+    {
+      "id": "golf-putt-soft",
+      "group": "putting",
+      "description": "Light contact from an actual golf-club recording",
+      "recipe": "wood",
+      "duration": 0.24,
+      "file": "putting/putt-soft.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "golf-hit",
+            "start": 2.28,
+            "length": 0.23
+          }
+        ],
+        "note": "A lighter strike from the actual golf club / ball series at natural speed."
+      },
+      "bytes": 23084,
+      "sha256": "f951be8e0f5bd82fa6bf02afbac0c23a374e5b53200271fd30e9e597ddd22c71"
+    },
+    {
+      "id": "golf-putt-firm",
+      "group": "putting",
+      "description": "Firm recorded golf-club contact",
+      "recipe": "wood",
+      "duration": 0.32,
+      "file": "putting/putt-firm.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "golf-hit",
+            "start": 0.89,
+            "length": 0.31
+          }
+        ],
+        "note": "A stronger golf contact from a different strike, natural speed."
+      },
+      "bytes": 30764,
+      "sha256": "2598795e9f253d85f7a1688873b9159ff1a592ac0727f1fb48d70034f78cc4f6"
+    },
+    {
+      "id": "golf-roll-felt-loop",
+      "group": "putting",
+      "description": "A real rolling ball, filtered and quieted for felt Foley",
+      "recipe": "wheels",
+      "duration": 1.2,
+      "file": "putting/roll-felt-loop.wav",
+      "gain": 0.08,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "golf-roll",
+            "start": 3,
+            "length": 1.2,
+            "lowpassHz": 650
+          }
+        ],
+        "note": "A single rolling marble, softened for felt Foley. The source surface is wood, not felt."
+      },
+      "bytes": 115244,
+      "sha256": "d1e09a53b22c44eefcc00a994b0619243c5145db18015a3aa39dc4b7826808c3"
+    },
+    {
+      "id": "golf-roll-wood-loop",
+      "group": "putting",
+      "description": "A single marble rolling on a wooden floor",
+      "recipe": "wheels",
+      "duration": 1.4,
+      "file": "putting/roll-wood-loop.wav",
+      "gain": 0.08,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "golf-roll",
+            "start": 5.1,
+            "length": 1.4
+          }
+        ],
+        "note": "Actual hard ball rolling on a wooden floor; crossfaded loop, natural speed."
+      },
+      "bytes": 134444,
+      "sha256": "aa5c76bd6537417ebb45d933eed678e54e20b7d9adddba427c76e511199ccbc2"
+    },
+    {
+      "id": "golf-impact-wood",
+      "group": "putting",
+      "description": "Hard ball contact and a wooden end-stop",
+      "recipe": "wood",
+      "duration": 0.24,
+      "file": "putting/impact-wood.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "golf-hit",
+            "start": 7.4,
+            "length": 0.2,
+            "gain": 0.6
+          },
+          {
+            "source": "drawer-open",
+            "start": 0.9,
+            "length": 0.17,
+            "at": 0.02,
+            "gain": 0.4
+          }
+        ],
+        "note": "Recorded golf contact plus a wooden drawer stop, used as ball/wood Foley."
+      },
+      "bytes": 23084,
+      "sha256": "e407e37114038e7bc2b71745e58d41877bf33c8e5a15bb9347541429b69b47a8"
+    },
+    {
+      "id": "golf-impact-metal",
+      "group": "putting",
+      "description": "Hard contact with a short glass resonance as metal Foley",
+      "recipe": "wood",
+      "duration": 0.34,
+      "file": "putting/impact-metal.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "golf-hit",
+            "start": 9.2,
+            "length": 0.14
+          },
+          {
+            "source": "pest-glass",
+            "start": 0.15,
+            "length": 0.3,
+            "at": 0.025,
+            "gain": 0.3
+          }
+        ],
+        "note": "Golf contact and glass resonance used as a small metal-obstacle Foley; not a field recording of metal."
+      },
+      "bytes": 32684,
+      "sha256": "d5fb982dfbc5646a5d4519dde974c142c9c754a3fcc22811264d96a40176f9b7"
+    },
+    {
+      "id": "golf-impact-rubber",
+      "group": "putting",
+      "description": "Softened golf contact and a cork tock",
+      "recipe": "wood",
+      "duration": 0.25,
+      "file": "putting/impact-rubber.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "golf-hit",
+            "start": 2.28,
+            "length": 0.16,
+            "lowpassHz": 1300
+          },
+          {
+            "source": "pest-cork",
+            "start": 1.405,
+            "length": 0.19,
+            "at": 0.04,
+            "gain": 0.4
+          }
+        ],
+        "note": "Softened real ball strike and cork pop for rubber contact."
+      },
+      "bytes": 24044,
+      "sha256": "e8e822d59c0fd641b038ee5fa9967eb02b69ab8c1d1a3973ce71219e69a5f88e"
+    },
+    {
+      "id": "golf-sand-settle",
+      "group": "putting",
+      "description": "A short recorded cloth contact used as sand Foley",
+      "recipe": "paper",
+      "duration": 0.32,
+      "file": "putting/sand-settle.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-cloth",
+            "start": 0.72,
+            "length": 0.3,
+            "lowpassHz": 2400
+          }
+        ],
+        "note": "A short physical cloth scrape used as sand-settling Foley."
+      },
+      "bytes": 30764,
+      "sha256": "185c6173475880c07e24966da35925f019080f461e8bbff06c63d7acb9d73313"
+    },
+    {
+      "id": "golf-cup-drop",
+      "group": "putting",
+      "description": "An actual golf ball dropping into the cup",
+      "recipe": "wood",
+      "duration": 0.85,
+      "file": "putting/cup-drop.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "golf-cup",
+            "start": 0.36,
+            "length": 0.84
+          }
+        ],
+        "note": "Actual golf ball dropping into a hole, recorded from one metre away."
+      },
+      "bytes": 81644,
+      "sha256": "db1fd1a8c0f52e401729bf481e1a5ea000981fb3f27c6166c13699790d48b053"
+    },
+    {
+      "id": "golf-ball-return",
+      "group": "putting",
+      "description": "A wooden mechanism and returned ball clunk",
+      "recipe": "wood",
+      "duration": 0.48,
+      "file": "putting/ball-return.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "drawer-open",
+            "start": 0.8,
+            "length": 0.22
+          },
+          {
+            "source": "golf-cup",
+            "start": 0.48,
+            "length": 0.23,
+            "at": 0.24
+          }
+        ],
+        "note": "Recorded wood mechanism followed by the golf ball settling in a return tray."
+      },
+      "bytes": 46124,
+      "sha256": "3b12d8ff67fb12ad64cd0bd9a7d0e86361c2ac6ecae8c8cc9e70f91d0c143fd1"
+    },
+    {
+      "id": "golf-applause",
+      "group": "putting",
+      "description": "A small group of deliberately uncomfortable claps",
+      "recipe": "wood",
+      "duration": 1.8,
+      "file": "putting/applause.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "golf-clap",
+            "start": 2.3,
+            "length": 1.79
+          }
+        ],
+        "note": "A short excerpt of a real small, awkwardly polite audience; no crowd synthesis."
+      },
+      "bytes": 172844,
+      "sha256": "1e25e7c9912b80cec4689db26f853df021298f6ef6a3dfc3488aedd551d1d10c"
+    },
+    {
+      "id": "golf-impact-chair-caster",
+      "group": "putting",
+      "description": "Recorded chair caster and ball contact",
+      "recipe": "wood",
+      "duration": 0.35,
+      "file": "putting/impact-chair-caster.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "rolling-chair",
+            "start": 9.7,
+            "length": 0.28
+          },
+          {
+            "source": "golf-hit",
+            "start": 2.28,
+            "length": 0.15,
+            "at": 0.12,
+            "gain": 0.7
+          }
+        ],
+        "note": "Actual caster rattle plus golf-ball contact, layered for the collision."
+      },
+      "bytes": 33644,
+      "sha256": "d393e84d9b2ca4e53b470fb44e618269a207675b99ef6d58156c695f994bf246"
+    },
+    {
+      "id": "golf-impact-shoe",
+      "group": "putting",
+      "description": "Cloth scuff and a soft ball tap",
+      "recipe": "wood",
+      "duration": 0.3,
+      "file": "putting/impact-shoe.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-cloth",
+            "start": 4.7,
+            "length": 0.17,
+            "gain": 0.5
+          },
+          {
+            "source": "golf-hit",
+            "start": 2.28,
+            "length": 0.19,
+            "at": 0.08
+          }
+        ],
+        "note": "Recorded cloth scuff and light golf contact used as shoe/ball Foley."
+      },
+      "bytes": 28844,
+      "sha256": "45d6e13edb9662062727ac6590d4e2cee7ed93cc69bb1b5dfb7501a80e8c7b23"
+    },
+    {
+      "id": "golf-roomba-ball-ingestion",
+      "group": "putting",
+      "description": "Hard ball clatter, toy-bin rattle and real Roomba motor",
+      "recipe": "wood",
+      "duration": 0.95,
+      "file": "putting/roomba-ball-ingestion.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "golf-cup",
+            "start": 0.4,
+            "length": 0.62
+          },
+          {
+            "source": "pest-rattle",
+            "start": 4.22,
+            "length": 0.47,
+            "at": 0.32,
+            "gain": 0.6
+          },
+          {
+            "source": "robot-vacuum",
+            "start": 40,
+            "length": 0.45,
+            "at": 0.15,
+            "gain": 0.08
+          }
+        ],
+        "note": "Golf-ball clatter, toy-bin rattle and an actual Roomba motor. A comic composite, not a real golf-ball vacuum experiment."
+      },
+      "bytes": 91244,
+      "sha256": "024a6456c3243c879a450306297fb11950dd91f86fde6d5753ff5140d6d818df"
+    },
+    {
+      "id": "golf-hole-in-none",
+      "group": "putting",
+      "description": "A recorded spring twang and two sheepish claps",
+      "recipe": "wood",
+      "duration": 1.25,
+      "file": "putting/hole-in-none.wav",
+      "gain": 0.5,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-spring",
+            "start": 0.25,
+            "length": 0.42,
+            "gain": 0.6
+          },
+          {
+            "source": "golf-clap",
+            "start": 4.15,
+            "length": 0.95,
+            "at": 0.28
+          }
+        ],
+        "note": "A real spring twang followed by sheepish claps; first-time trophy only."
+      },
+      "bytes": 120044,
+      "sha256": "57f7745ee41ac029677b731fbfb5381cb8f872b6914ea14cf13b3dde45d79e2b"
     },
     {
       "id": "ui-button-click",

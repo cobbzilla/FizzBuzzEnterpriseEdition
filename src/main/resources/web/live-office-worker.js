@@ -428,6 +428,22 @@
       return compact([...exit(from), ...graphRoute(graph, book.outside(from.room), book.outside(to.room)), ...exit(to).reverse()]);
     } };
   }
+  var routeLength = (points) => points.slice(1).reduce((sum2, p, i) => sum2 + distance(points[i], p), 0);
+  function pointAlong(points, fraction) {
+    if (!points.length) throw new Error("A journey requires an address.");
+    if (fraction >= 1) return points.at(-1);
+    if (fraction <= 0) return points[0];
+    let remaining = routeLength(points) * Math.max(0, Math.min(1, fraction));
+    for (let i = 1; i < points.length; i++) {
+      const length2 = distance(points[i - 1], points[i]);
+      if (remaining <= length2 && length2 > 0) {
+        const t = remaining / length2;
+        return { x: points[i - 1].x + (points[i].x - points[i - 1].x) * t, y: points[i - 1].y + (points[i].y - points[i - 1].y) * t, z: points[i - 1].z + (points[i].z - points[i - 1].z) * t };
+      }
+      remaining -= length2;
+    }
+    return points.at(-1);
+  }
   function validateEstate(layout) {
     if (layout.version !== layoutVersion || !Number.isSafeInteger(layout.edition) || layout.edition < 0 || layout.edition > 1e6 || !/^[a-f0-9]{32}$/.test(layout.seed) || layout.rows !== (layout.edition % 2 ? 3 : 2) || layout.columns !== (layout.edition % 2 ? 3 : 4)) throw new Error("The estate charter has an unsupported topology or edition.");
     if (layout.placements.length !== 8 || new Set(layout.placements.map((p) => p.room)).size !== 8 || new Set(layout.placements.map((p) => p.slot)).size !== 8) throw new Error("Every department requires one unique office.");
@@ -961,6 +977,7 @@
   ];
   var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
   var badgeRules = [
+    { id: "holeInNone", title: "Hole in None", counter: "golfBallsCollected", target: "1", repeat: false, description: "Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Recognition only; equipment-loss fine: 500 points." },
     { id: "raceLicense", title: "Licensed to Sit", counter: "races", target: "1", repeat: false, description: "Complete a natural Grand Prix heat." },
     { id: "raceLaurel", title: "No Standing Ovation", counter: "races", target: "5", repeat: false, description: "Complete five natural Grand Prix heats." },
     { id: "raceUnderdog", title: "Against Bureaucratic Odds", counter: "raceUnderdogs", target: "1", repeat: false, description: "Support a Common winner against a Legendary or Mythic entrant." },
@@ -982,7 +999,7 @@
     { id: "legendary", title: "Legendary Appointment", counter: "legendary", target: "1", repeat: false, description: "Receive a Legendary appointment. Recognition only." },
     { id: "mythic", title: "Mythic Appointment", counter: "mythic", target: "1", repeat: false, description: "Receive a Mythic appointment. Recognition only." }
   ];
-  var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, financial: financialRules, rules: meritRules, badges: badgeRules };
+  var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, equipment: { golfBallLoss: "500", collection: "Available active-run points excluding reserved heist funds; unpaid fines carry forward without changing finalized accounts." }, financial: financialRules, rules: meritRules, badges: badgeRules };
   function validateRules() {
     if (ruleById.size !== meritRules.length || new Set(badgeRules.map((b) => b.id)).size !== badgeRules.length) throw Error("Duplicate rule or badge");
     for (const rule of meritRules) {
@@ -1016,8 +1033,8 @@
       return;
     }
   }
-  function scoringEvidence(work, start, length, mandate) {
-    const end = String(BigInt(start) + BigInt(length) - 1n), global = {}, closing = {}, cycles = {};
+  function scoringEvidence(work, start, length2, mandate) {
+    const end = String(BigInt(start) + BigInt(length2) - 1n), global = {}, closing = {}, cycles = {};
     const add = (target, id, count) => target[id] = String(BigInt(target[id] || "0") + BigInt(count));
     for (const [ordinal, counts] of Object.entries(work?.ordinals || {})) {
       if (ordinal === "global") {
@@ -1577,8 +1594,9 @@
   var scoringStorageKey = "slopbuzz:enterprise-score:v2";
   var cabinetStorageKey = "slopbuzz:badge-cabinet:v2";
   var heistDebitIntervalMs = 500;
+  var emptyFines = () => ({ pending: "0", assessed: "0", rounds: [], recent: [] });
   var increment = (object, key2, amount) => object[key2] = String(BigInt(object[key2] || "0") + amount);
-  var netPoints = (r) => BigInt(r.gross) - BigInt(r.stolen) + BigInt(r.recovered) + BigInt(r.dividend);
+  var netPoints = (r) => BigInt(r.gross) - BigInt(r.stolen) + BigInt(r.recovered) + BigInt(r.dividend) - BigInt(r.equipmentDebits || "0");
   function cycleAuthority(cycle) {
     const value = BigInt(cycle);
     if (value <= 1n) return { factor: 1, remaining: 0, milestone: "0" };
@@ -1601,6 +1619,8 @@
     try {
       const r = value;
       if (!r || r.rules !== scoringVersion || !/^[a-f0-9]{8}$/.test(r.identity) || !r.id || !decodePortfolio(r.verification) || r.verification.id !== r.id || r.verification.status !== r.status || ![r.startedAt, r.updatedAt].every((d) => Number.isFinite(Date.parse(d)))) return;
+      if (r.equipmentDebits !== void 0 && !decimal3(r.equipmentDebits)) return;
+      if (r.equipmentBeforeDividend !== void 0 && (!decimal3(r.equipmentBeforeDividend) || BigInt(r.equipmentBeforeDividend) > BigInt(r.equipmentDebits || "0"))) return;
       if (!["gross", "stolen", "recovered", "dividend", "warrants", "pendingResume"].every((k) => decimal3(r[k])) || BigInt(r.recovered) > BigInt(r.stolen) || netPoints(r) < 0n) return;
       if (!Array.isArray(r.recent) || r.recent.length > scoringPolicy.recentReceipts || !Array.isArray(r.inspections) || r.inspections.length > 1e4 || Object.keys(r.identities).length > scoringPolicy.companionIdentities) return;
       for (const map of [r.counters, r.badges, r.identities, r.categories]) if (!map || Object.values(map).some((v) => !decimal3(v))) return;
@@ -1631,6 +1651,7 @@
       this.saved = structuredClone(state.saved);
       this.legacy = structuredClone(state.legacy);
       this.cabinet = structuredClone(state.cabinet);
+      this.equipment = structuredClone(state.equipment || emptyFines());
       this.persistent = state.persistent;
       this.presentedPending = pending;
       for (const event of points) for (const listener of this.pointListeners) listener(event);
@@ -1658,6 +1679,7 @@
     pointSequence = 0;
     pointQueue = [];
     custodial;
+    equipment = emptyFines();
     constructor(storage, clock = () => (/* @__PURE__ */ new Date()).toISOString(), id = () => crypto.randomUUID(), recover = true) {
       this.storage = storage;
       this.clock = clock;
@@ -1667,6 +1689,8 @@
         const data = JSON.parse(storage?.getItem(scoringStorageKey) || "null");
         this.current = decodeScoringRun(data?.current);
         this.saved = decodeScoringRun(data?.saved);
+        const fines = data?.equipment;
+        if (fines && decimal3(fines.pending) && decimal3(fines.assessed) && BigInt(fines.pending) <= BigInt(fines.assessed) && Array.isArray(fines.rounds) && fines.rounds.length <= 256 && fines.rounds.every((id2) => typeof id2 === "string" && id2.length <= 100) && Array.isArray(fines.recent) && fines.recent.length <= 24 && fines.recent.every((r) => r && typeof r.round === "string" && decimal3(r.points) && Number.isFinite(Date.parse(r.at)))) this.equipment = structuredClone(fines);
         const old = JSON.parse(storage?.getItem(portfolioStorageKey) || "null");
         this.legacy = decodePortfolio(old?.current) || decodePortfolio(old?.saved);
         this.mergeCabinet(JSON.parse(storage?.getItem(cabinetStorageKey) || "{}"), false);
@@ -1685,7 +1709,7 @@
       for (const run of [this.current, this.saved]) if (run?.publicationProtocol === 1) this.publicationStates.set(run.id, JSON.stringify({ ...run, revision: void 0 }));
     }
     snapshot() {
-      return structuredClone({ current: this.current, saved: this.saved, legacy: this.legacy, cabinet: this.cabinet, persistent: this.persistent });
+      return structuredClone({ current: this.current, saved: this.saved, legacy: this.legacy, cabinet: this.cabinet, persistent: this.persistent, equipment: this.equipment });
     }
     /** Persist a recovered owner receipt once; presenters never call this. */
     checkpoint() {
@@ -1761,6 +1785,7 @@
       }
     }
     publish() {
+      this.collectEquipmentFine();
       if (this.active) this.active.updatedAt = this.clock();
       for (const run of [this.current, this.saved]) if (run?.publicationProtocol === 1) {
         const serialized = JSON.stringify({ ...run, revision: void 0 });
@@ -1773,7 +1798,7 @@
       try {
         if (!this.storage) throw Error("Storage unavailable");
         this.mergeCabinet(JSON.parse(this.storage.getItem(cabinetStorageKey) || "{}"), false);
-        this.storage.setItem(scoringStorageKey, JSON.stringify({ current: this.current, saved: this.saved }));
+        this.storage.setItem(scoringStorageKey, JSON.stringify({ current: this.current, saved: this.saved, equipment: this.equipment }));
         this.storage.setItem(cabinetStorageKey, JSON.stringify(this.cabinet));
         this.persistent = true;
       } catch {
@@ -1799,6 +1824,34 @@
       this.award("bounds");
       this.award("boundDigit", { quantity: mandate.length });
       this.publish();
+    }
+    /** A loss receipt is idempotent; the cabinet can be earned outside a numerical run. */
+    equipmentLoss(round) {
+      if (this.presenting || !round || round.length > 100 || this.equipment.rounds.includes(round)) return false;
+      this.equipment.rounds.push(round);
+      this.equipment.rounds = this.equipment.rounds.slice(-256);
+      this.equipment.pending = String(BigInt(this.equipment.pending) + 500n);
+      this.equipment.assessed = String(BigInt(this.equipment.assessed) + 500n);
+      this.equipment.recent.push({ round, points: "500", at: this.clock(), run: this.active?.id });
+      this.equipment.recent = this.equipment.recent.slice(-24);
+      const fresh = !this.cabinet.holeInNone;
+      this.cabinet.holeInNone ??= { firstEarned: this.clock(), tier: "1" };
+      if (this.active) {
+        this.active.badges.holeInNone = "1";
+        increment(this.active.counters, "golfBallsCollected", 1n);
+      }
+      this.publish();
+      return fresh;
+    }
+    collectEquipmentFine() {
+      const r = this.active;
+      if (!r || r.status !== "active" || BigInt(this.equipment.pending) === 0n) return;
+      const i = r.incident, reserved = i?.kind === "heist" && !i.settled ? BigInt(i.budget) - BigInt(i.stolen) : 0n, available = netPoints(r) - reserved;
+      if (available <= 0n) return;
+      const amount = available < BigInt(this.equipment.pending) ? available : BigInt(this.equipment.pending);
+      r.equipmentDebits = String(BigInt(r.equipmentDebits || "0") + amount);
+      this.equipment.pending = String(BigInt(this.equipment.pending) - amount);
+      this.queuePoints("penalty", amount, r.id);
     }
     markPartial() {
       if (this.active) {
@@ -2084,10 +2137,14 @@
       if (!r) return;
       if (status === "completed" && (r.incident || r.verification.through !== r.verification.mandate)) throw Error("Cannot bank unfinished proceedings");
       if (r.incident?.kind === "heist") (r.closedHeists ??= []).push(structuredClone(r.incident));
+      this.collectEquipmentFine();
       if (status === "completed" && BigInt(r.verification.through) > 0n) {
+        r.equipmentBeforeDividend = r.equipmentDebits || "0";
         this.award("dividend", { completed: r.verification.through, netScore: netPoints(r) });
         this.count("completed");
       }
+      r.incident = void 0;
+      this.collectEquipmentFine();
       r.status = status;
       r.updatedAt = this.clock();
       this.verification?.close(status, this.clock());
@@ -2677,8 +2734,8 @@
       if (event.kind.startsWith("HR_") && hrIndex >= 0 && ["APPROVED", "REJECTED", "NOT_REACHED"].includes(status)) hrStates[hrIndex] = status;
       if (event.kind === "PREMISES_DISCOVERY") tenantCode = event.finding.match(/U\+[A-Fa-f0-9]{4,6}/)?.[0];
       const same = previous?.shot.room === room && previous.shot.anchor === anchor && (action !== "recruit" || previous.hrIndex === hrIndex);
-      const distance2 = previous ? Math.hypot(previous.shot.target.x - shot.target.x, previous.shot.target.z - shot.target.z) : 0;
-      const arriveMs = same ? 0 : previous?.shot.room === room ? 620 : 1350 + Math.round(distance2 * 15);
+      const distance3 = previous ? Math.hypot(previous.shot.target.x - shot.target.x, previous.shot.target.z - shot.target.z) : 0;
+      const arriveMs = same ? 0 : previous?.shot.room === room ? 620 : 1350 + Math.round(distance3 * 15);
       const [workMs, holdMs] = duration(action, event.kind);
       const step = { id: context.id + ":" + index, event, source: context.source || "recorded", ordinal: context.ordinal || event.ordinal || "", text: context.text || "", action, shot, hasFile: context.hasFile ?? !!context.ordinal, publication: event.kind === "PUBLICATION" || event.kind === "DISCLOSE_OBSERVED", arriveMs, workMs, holdMs, glyphs: [...glyphs], hrIndex, hrStates: [...hrStates], tenantCode };
       if (previous) step.origin = { room: previous.shot.room, station: previous.shot.anchor, hrIndex: previous.hrIndex };
@@ -2779,6 +2836,7 @@
   var clamp2 = (n, min, max) => Math.max(min, Math.min(max, n));
   var finite = (v) => typeof v === "number" && Number.isFinite(v);
   var positive = (n) => finite(n) && n > 0 && n <= custodialPolicy.cooldownMs;
+  var distance2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   function floorLocal(p, room) {
     const c = Math.cos(room.yaw), s = Math.sin(room.yaw), x = p.x - room.position.x, z = p.z - room.position.z;
     return { x: x * c - z * s, z: x * s + z * c };
@@ -2942,6 +3000,17 @@
       this.announce("Floor-level authority granted. WASD or arrows to drive.");
       this.changed();
       return true;
+    }
+    /** A newly activated robot must not materialize over a live golf ball. */
+    avoidFloorBall(ball) {
+      if (this.drive || distance2(this.pose, ball) > 0.4) return;
+      for (const radius of [0.5, 0.8, 1.2]) for (let i = 0; i < 12; i++) {
+        const yaw = i * Math.PI / 6, p = { x: this.pose.x + Math.sin(yaw) * radius, z: this.pose.z + Math.cos(yaw) * radius };
+        if (distance2(p, ball) > 0.4 && floorClear(p, custodialPolicy.radius, this.layout, this.design)) {
+          this.pose = { ...p, yaw: this.pose.yaw };
+          return;
+        }
+      }
     }
     steer(owner, id, forward, turn, active) {
       const d = this.drive;
@@ -3128,6 +3197,515 @@
     }
   };
 
+  // web/office-putting-course.ts
+  var golfHoles = [
+    { room: "reception", name: "Please Play Through the Appropriate Channels", par: 2, hint: "Pull back from the ball, then release. The visitor arch stamps automatically." },
+    { room: "procurement", name: "The Second Bank Shot Is a Separate Obligation", par: 3, hint: "Bank off the wooden obligation. Pending Review sand is slow, but escapable." },
+    { room: "executive", name: "The Authorized Shortcut", par: 4, hint: "Try the narrow duck-bank shortcut, or take the Streamlined Procedure around it." }
+  ];
+  var golfRadius = 0.075;
+  var golfCupRadius = 0.13;
+  function golfWorld(course, p) {
+    const c = Math.cos(course.yaw), s = Math.sin(course.yaw);
+    return { x: course.origin.x + p.x * c + p.z * s, z: course.origin.z - p.x * s + p.z * c };
+  }
+  function golfLocal(course, p) {
+    return floorLocal(p, { position: { ...course.origin, y: 0 }, yaw: course.yaw });
+  }
+  function golfInside(c, p, margin = 0) {
+    const q = golfLocal(c, p), b = c.bounds;
+    return q.x >= b.minX + margin && q.x <= b.maxX - margin && q.z >= b.minZ + margin && q.z <= b.maxZ - margin;
+  }
+  function golfMaterialAt(c, p) {
+    const q = golfLocal(c, p);
+    return c.patches.find((a) => Math.abs(q.x - a.x) <= a.width / 2 && Math.abs(q.z - a.z) <= a.depth / 2)?.material || "felt";
+  }
+  function makeGolfCourse(hole, layout, design) {
+    const spec = golfHoles[hole];
+    if (!spec) return;
+    for (const room of [spec.room, ...["reception", "procurement", "executive"].filter((r) => r !== spec.room)]) for (const mirror of [1, -1]) {
+      const book = addresses(layout), origin = book.local(room, { x: 0, y: 0, z: 0 }), yaw = book.placement(room).yaw;
+      const pt = (x, z) => ({ x: x * mirror, z });
+      const c = { key: `putting-v1:${hole}:${room}:${mirror}`, hole, room, name: spec.name, par: spec.par, variant: (room === spec.room ? "Departmental" : "Visiting " + room) + (mirror === 1 ? "" : " \xB7 mirrored"), origin, yaw, tee: pt(-1.15, 1.12), cup: pt(1.13, hole === 0 ? 1.4 : 2.25), bounds: { minX: -1.49, maxX: 1.49, minZ: 0.76, maxZ: 2.52 }, walls: [], patches: [], hint: spec.hint };
+      const wall = (a, b, material) => c.walls.push({ a, b, material });
+      wall(pt(-1.43, 0.82), pt(1.43, 0.82), "wood");
+      if (hole === 0) {
+        c.arch = pt(0, 1.35);
+        wall(pt(1.43, 1), pt(1.43, 1.67), "rubber");
+      }
+      if (hole === 1) {
+        wall(pt(0.78, 1.02), pt(0.78, 2.17), "wood");
+        wall(pt(1.43, 1.83), pt(1.43, 2.48), "metal");
+        c.patches.push({ x: -0.65 * mirror, z: 2.23, width: 0.76, depth: 0.43, material: "sand" }, { x: 1.1 * mirror, z: 1.27, width: 0.55, depth: 0.85, material: "wood" });
+      }
+      if (hole === 2) {
+        wall(pt(0.76, 1.01), pt(0.76, 2.04), "wood");
+        wall(pt(1.43, 1.82), pt(0.94, 1.49), "rubber");
+        c.duck = pt(1.29, 1.69);
+        c.patches.push({ x: -1.17 * mirror, z: 2.15, width: 0.45, depth: 0.5, material: "sand" });
+      }
+      let valid = true;
+      for (let x = -1.4; x <= 1.4; x += 0.2) for (let z = 0.86; z <= 2.43; z += 0.15) if (!floorClear(golfWorld(c, { x, z }), golfRadius, layout, design)) valid = false;
+      if (valid) return c;
+    }
+  }
+
+  // web/office-putting-model.ts
+  var stepMs = 1e3 / 120;
+  var stopSpeed = 0.035;
+  var maxSpeed = 4.2;
+  var finite2 = (v) => typeof v === "number" && Number.isFinite(v);
+  var length = (p) => Math.hypot(p.x, p.z);
+  var sub = (a, b) => ({ x: a.x - b.x, z: a.z - b.z });
+  var dot = (a, b) => a.x * b.x + a.z * b.z;
+  var lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
+  var safeInteger = (n) => Number.isSafeInteger(n) && Number(n) >= 0;
+  function circleTime(p, v, center, radius, maxTime) {
+    const d = sub(p, center), a = dot(v, v), b = dot(d, v), c = dot(d, d) - radius * radius;
+    if (c <= 0) return b < -1e-6 ? 0 : void 0;
+    if (a < 1e-12 || b >= 0) return;
+    const discriminant = b * b - a * c;
+    if (discriminant < 0) return;
+    const t = (-b - Math.sqrt(discriminant)) / a;
+    return t >= 0 && t <= maxTime ? t : void 0;
+  }
+  function wallHit(p, v, a, b, maxTime) {
+    const edge = sub(b, a), size = length(edge), u = { x: edge.x / size, z: edge.z / size }, normal = { x: -u.z, z: u.x }, dist = dot(sub(p, a), normal), speed = dot(v, normal);
+    let best;
+    if (Math.abs(speed) > 1e-10) for (const side of [-1, 1]) {
+      const t = (side * golfRadius - dist) / speed;
+      if (t < 0 || t > maxTime || speed * side >= 0) continue;
+      const q = { x: p.x + v.x * t, z: p.z + v.z * t }, along = dot(sub(q, a), u);
+      if (along >= 0 && along <= size) best = { t, normal: { x: normal.x * side, z: normal.z * side } };
+    }
+    for (const point of [a, b]) {
+      const t = circleTime(p, v, point, golfRadius, maxTime);
+      if (t === void 0 || best && t >= best.t) continue;
+      const n = sub({ x: p.x + v.x * t, z: p.z + v.z * t }, point), d = length(n) || 1;
+      best = { t, normal: { x: n.x / d, z: n.z / d } };
+    }
+    return best;
+  }
+  function golfMotions(before, after, oldRobot, newRobot) {
+    const previous = new Map(before.map((a2) => [a2.key, a2]));
+    const result = [];
+    for (const actor of after) {
+      const from = previous.get(actor.key);
+      if (from && length(sub(actor, from)) < 6) result.push({ key: actor.key, from, to: actor, radius: actor.radius, kind: actor.kind, name: actor.name });
+    }
+    const a = oldRobot?.drive, b = newRobot?.drive;
+    if (a && b && a.id === b.id && length(sub(b.pose, a.pose)) < 1) result.push({ key: "roomba:" + b.id, from: a.pose, to: b.pose, radius: 0.28, kind: "roomba", name: "Custodial Services", yaw: b.pose.yaw, ingest: b.phase === "driving" && b.moving && length(sub(b.pose, a.pose)) > 1e-5 });
+    return result;
+  }
+  function geometryIdentity(layout, design) {
+    return layoutToken(layout) + "|" + JSON.stringify(layout.placements.map((p) => [p.room, p.partition, (design?.[p.room].items || []).filter((i) => i.slot !== "object").map((i) => [i.id, i.x, i.z, footprint(i)])]));
+  }
+  var PuttingCoordinator = class {
+    round;
+    serial = 0;
+    events = [];
+    notice = "Three holes. Nine strokes of recommended bureaucracy.";
+    bests = {};
+    history = [];
+    layout;
+    design;
+    geometry = "";
+    remainder = 0;
+    touching = /* @__PURE__ */ new Set();
+    pendingMotions = [];
+    persistent = true;
+    id;
+    clock;
+    constructor(saved, layout = foundingEstate, design, id = () => crypto.randomUUID(), clock = () => (/* @__PURE__ */ new Date()).toISOString()) {
+      this.layout = layout;
+      this.design = design;
+      this.id = id;
+      this.clock = clock;
+      this.geometry = geometryIdentity(layout, design);
+      try {
+        const s = saved;
+        if (s?.version !== 1) return;
+        if (safeInteger(s.serial)) this.serial = s.serial;
+        if (s.bests && typeof s.bests === "object") this.bests = Object.fromEntries(Object.entries(s.bests).filter(([k, v]) => k.length < 500 && safeInteger(v)).slice(-60));
+        if (Array.isArray(s.history)) this.history = s.history.filter((h) => h && typeof h.id === "string" && Array.isArray(h.results) && h.results.length <= 3).slice(-12);
+        const r = s.round;
+        if (!r || typeof r.id !== "string" || r.id.length > 100 || !safeInteger(r.hole) || r.hole > 2 || !safeInteger(r.strokes) || !Array.isArray(r.results) || r.results.length > 3 || !r.results.every((v) => safeInteger(v.hole) && v.hole < 3 && safeInteger(v.strokes)) || !["active", "suspended", "completed", "lost", "abandoned"].includes(r.status) || ![r.ball?.x, r.ball?.z, r.ball?.vx, r.ball?.vz, r.safe?.x, r.safe?.z].every(finite2)) return;
+        const course = makeGolfCourse(r.hole, layout, design);
+        if (!course) return;
+        this.round = structuredClone(r);
+        this.round.owner = void 0;
+        this.round.course = course;
+        if (["active", "suspended"].includes(r.status)) {
+          this.round.status = "suspended";
+          this.round.notice = "Saved round. Resume putting when ready.";
+          if (!golfInside(course, r.ball) || !floorClear(r.ball, golfRadius, layout, design)) {
+            this.resetHole(true);
+            this.round.status = "suspended";
+          }
+        }
+        this.round.ball.revision++;
+        this.round.ball.motionMs = finite2(r.ball.motionMs) ? r.ball.motionMs : 0;
+      } catch {
+        this.round = void 0;
+      }
+    }
+    get snapshot() {
+      return structuredClone({ version: 1, round: this.round, serial: this.serial, events: this.events, notice: this.notice, bests: this.bests, history: this.history, persistent: this.persistent });
+    }
+    get active() {
+      return this.round?.status === "active";
+    }
+    get revision() {
+      return this.serial + ":" + this.round?.ball.revision + ":" + this.round?.status;
+    }
+    saved() {
+      return this.snapshot;
+    }
+    storageAvailable(value) {
+      this.persistent = value;
+    }
+    trophy() {
+      this.emit("hole-in-none", "Trophy earned: Hole in None. Completed the course cleanup before completing the course.");
+    }
+    emit(cue, message) {
+      this.events.push({ id: ++this.serial, cue, message });
+      this.events = this.events.slice(-24);
+      if (this.round) this.round.notice = message;
+      this.notice = message;
+    }
+    archive() {
+      const r = this.round;
+      this.history = this.history.filter((h) => h.id !== r.id);
+      this.history.push({ id: r.id, status: r.status, results: structuredClone(r.results), unfinished: r.results.some((h) => h.hole === r.hole) ? void 0 : { hole: r.hole, strokes: r.strokes }, practice: r.practice, at: this.clock() });
+      this.history = this.history.slice(-12);
+    }
+    resetHole(changed = false) {
+      const r = this.round, course = makeGolfCourse(r.hole, this.layout, this.design);
+      if (!course) {
+        r.status = "suspended";
+        r.owner = void 0;
+        r.notice = "Clear some departmental floor space to resume this hole.";
+        return false;
+      }
+      r.course = course;
+      const p = golfWorld(course, course.tee);
+      r.ball = { ...p, vx: 0, vz: 0, state: "resting", revision: (r.ball?.revision || 0) + 1, motionMs: 0, external: false };
+      r.safe = { ...p };
+      r.strokes = 0;
+      r.assisted = false;
+      r.lastShot = void 0;
+      r.stamp = false;
+      if (changed) {
+        r.practice = true;
+        r.notice = "The floor plan changed. This hole restarts without penalty; earlier holes remain recorded.";
+      } else r.notice = course.hint;
+      this.touching.clear();
+      this.remainder = 0;
+      return true;
+    }
+    environment(layout, design) {
+      const identity = geometryIdentity(layout, design);
+      if (identity === this.geometry) return;
+      const old = this.layout, r = this.round, moved = layoutToken(layout) !== layoutToken(old);
+      this.layout = layout;
+      this.design = design;
+      this.geometry = identity;
+      if (!r || !["active", "suspended"].includes(r.status)) return;
+      if (moved) {
+        const room = r.course.room, previous = addresses(old).placement(room), next = addresses(layout).placement(room), carry = (p) => addresses(layout).local(room, { ...floorLocal(p, previous), y: 0 }), ball = carry(r.ball), safe = carry(r.safe), delta = next.yaw - previous.yaw, c = Math.cos(delta), s = Math.sin(delta), vx = r.ball.vx, vz = r.ball.vz;
+        Object.assign(r.ball, ball, { vx: vx * c + vz * s, vz: -vx * s + vz * c, revision: r.ball.revision + 1 });
+        r.safe = safe;
+        r.course = { ...r.course, origin: { x: next.position.x, z: next.position.z }, yaw: next.yaw };
+        if (r.lastShot) r.lastShot.point = carry(r.lastShot.point);
+        this.touching.clear();
+      }
+      const candidate = makeGolfCourse(r.hole, layout, design);
+      if (!candidate || candidate.key !== r.course.key || !floorClear(r.ball, golfRadius, layout, design)) this.resetHole(true);
+    }
+    command(action, owner) {
+      if (!owner) return false;
+      if (action.method === "start") {
+        if (this.round && ["active", "suspended"].includes(this.round.status)) return false;
+        const hole = action.practiceHole ?? 0;
+        if (!Number.isInteger(hole) || hole < 0 || hole > 2) return false;
+        const course = makeGolfCourse(hole, this.layout, this.design);
+        if (!course) {
+          this.notice = "The course needs clear floor space. Open Decorate to make room.";
+          return false;
+        }
+        this.round = { id: this.id(), owner, status: "active", hole, strokes: 0, assisted: false, practice: action.practiceHole !== void 0, course, ball: {}, safe: { x: 0, z: 0 }, results: [], notice: "", stamp: false, startedAt: this.clock() };
+        this.resetHole();
+        return true;
+      }
+      const r = this.round;
+      if (!r || action.round !== r.id) return false;
+      if (action.method === "resume") {
+        if (!["active", "suspended"].includes(r.status) || r.owner && r.owner !== owner) return false;
+        if (!makeGolfCourse(r.hole, this.layout, this.design)) {
+          r.notice = "Clear floor space before resuming.";
+          return false;
+        }
+        r.owner = owner;
+        r.status = "active";
+        r.ball.revision++;
+        return true;
+      }
+      if (action.method === "away") {
+        if (r.owner !== owner) return false;
+        r.owner = void 0;
+        r.ball.revision++;
+        return true;
+      }
+      if (r.owner !== owner || r.status !== "active") return false;
+      switch (action.method) {
+        case "putt": {
+          if (r.ball.state !== "resting" || action.revision !== r.ball.revision || ![action.angle, action.power].every(finite2) || action.power < 0.02 || action.power > 1) return false;
+          r.lastShot = { point: { x: r.ball.x, z: r.ball.z }, strokes: r.strokes };
+          r.safe = { ...r.lastShot.point };
+          r.strokes++;
+          const speed = 0.2 + action.power * 3.5;
+          Object.assign(r.ball, { vx: Math.sin(action.angle) * speed, vz: Math.cos(action.angle) * speed, state: "rolling", revision: r.ball.revision + 1, motionMs: 0, external: false });
+          this.emit(action.power < 0.5 ? "putt-soft" : "putt-firm", "Stroke " + r.strokes + ". Proceedings are rolling.");
+          return true;
+        }
+        case "retry":
+          if (!r.lastShot || r.ball.state === "rolling") return false;
+          r.practice = true;
+          r.results = r.results.filter((h) => h.hole !== r.hole);
+          r.strokes = r.lastShot.strokes;
+          Object.assign(r.ball, r.lastShot.point, { vx: 0, vz: 0, state: "resting", revision: r.ball.revision + 1, motionMs: 0, external: false });
+          r.safe = { ...r.lastShot.point };
+          this.emit("ball-return", "Practice retry. The original stroke remains outside personal-best eligibility.");
+          return true;
+        case "pickup":
+          if (r.strokes < 8 || r.ball.state === "holed") return false;
+          this.finishHole(true);
+          return true;
+        case "next":
+          if (r.ball.state !== "holed") return false;
+          if (r.hole === 2) {
+            r.status = "completed";
+            r.owner = void 0;
+            const key2 = r.results.map((h) => h.course).join("|") + "|" + (r.results.some((h) => h.assisted) ? "assisted" : "clean"), total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0);
+            if (!r.practice && !r.results.some((h) => h.pickedUp) && r.results.length === 3) {
+              this.bests[key2] = Math.min(this.bests[key2] ?? Infinity, total);
+              this.bests = Object.fromEntries(Object.entries(this.bests).slice(-60));
+            }
+            this.archive();
+            this.emit("golf-applause", "Round complete. " + total + " strokes; recommended bureaucracy: 9.");
+          } else {
+            r.hole++;
+            this.resetHole();
+          }
+          return true;
+        case "abandon":
+          r.status = "abandoned";
+          r.owner = void 0;
+          this.archive();
+          return true;
+      }
+    }
+    away(owner) {
+      if (this.round?.owner && (!owner || this.round.owner === owner)) {
+        this.round.owner = void 0;
+        this.round.ball.revision++;
+      }
+    }
+    suspend() {
+      if (this.round?.status === "active") {
+        this.away();
+        this.round.status = "suspended";
+        this.round.notice = "Round saved. Resume putting to continue.";
+      }
+    }
+    finishHole(pickedUp = false) {
+      const r = this.round;
+      Object.assign(r.ball, { vx: 0, vz: 0, state: "holed", revision: r.ball.revision + 1 });
+      r.results = r.results.filter((h) => h.hole !== r.hole);
+      r.results.push({ hole: r.hole, strokes: r.strokes, par: r.course.par, assisted: r.assisted, pickedUp, course: r.course.key });
+      this.emit("cup-drop", pickedUp ? "Hole picked up. Recorded as " + r.strokes + "+." : r.assisted ? "Holed with office assistance! " + r.strokes + " strokes." : r.strokes === 1 ? "Certificate of Excessive Efficiency: hole in one!" : "Holed in " + r.strokes + ". Exit acknowledgement issued.");
+    }
+    swallow() {
+      const r = this.round;
+      r.ball.state = "swallowed";
+      r.ball.vx = r.ball.vz = 0;
+      r.ball.revision++;
+      r.status = "lost";
+      r.owner = void 0;
+      r.loss = { id: r.id, fine: 500 };
+      this.archive();
+      this.emit("roomba-ball-ingestion", "Ball collected by Custodial Services. Round terminated. Equipment-loss fine: 500 points.");
+    }
+    drop(technical = false) {
+      const r = this.round, b = r.ball;
+      if (!technical && !b.external) r.strokes++;
+      Object.assign(b, r.safe, { vx: 0, vz: 0, state: "resting", revision: b.revision + 1, motionMs: 0 });
+      this.emit("ball-return", technical ? "Technical reset. No penalty." : b.external ? "External interference. Free safe drop." : "Out of bounds. One penalty stroke.");
+      b.external = false;
+      this.touching.clear();
+    }
+    /** Call with matching before/after actor poses for this interval. No renderer acknowledgement. */
+    advance(ms, motions = [], allow = true) {
+      if (!finite2(ms) || ms < 0) return;
+      if (!allow || !this.active) {
+        this.remainder = 0;
+        this.pendingMotions = [];
+        return;
+      }
+      const r = this.round, ball = r.ball;
+      if (["holed", "swallowed"].includes(ball.state)) return;
+      const duration2 = Math.min(ms, 6e4), count = Math.max(1, Math.ceil(duration2 / stepMs));
+      for (let i = 0; i < count && this.active && !["holed", "swallowed"].includes(ball.state); i++) this.step(duration2 / count / 1e3, motions, i / count, (i + 1) / count, duration2 / 1e3);
+    }
+    step(dt, motions, fromFraction, toFraction, totalSeconds) {
+      if (dt <= 0) return;
+      const r = this.round, b = r.ball, c = r.course;
+      if (![b.x, b.z, b.vx, b.vz].every(finite2)) {
+        this.drop(true);
+        return;
+      }
+      const material = golfMaterialAt(c, b), friction = material === "sand" ? 2.5 : material === "wood" ? 0.36 : 0.72;
+      let remaining = dt, spent = 0;
+      for (let iteration = 0; iteration < 8 && remaining > 1e-7; iteration++) {
+        let hit;
+        const v = { x: b.vx, z: b.vz }, cup = golfWorld(c, c.cup), cupTime = length(v) <= 1.15 ? circleTime(b, v, cup, golfCupRadius, remaining) : void 0;
+        if (cupTime !== void 0) hit = { t: cupTime, kind: "cup" };
+        for (const wall of c.walls) {
+          const h = wallHit(b, v, golfWorld(c, wall.a), golfWorld(c, wall.b), remaining);
+          if (h && (!hit || h.t < hit.t - 1e-8)) hit = { ...h, kind: "wall", material: wall.material };
+        }
+        for (const actor of motions) {
+          const velocity = totalSeconds > 0 ? { x: (actor.to.x - actor.from.x) / totalSeconds, z: (actor.to.z - actor.from.z) / totalSeconds } : { x: 0, z: 0 }, center = lerp(actor.from, actor.to, fromFraction + (toFraction - fromFraction) * (spent / dt)), relative2 = sub(v, velocity), offset = sub(b, center);
+          const intake = actor.ingest && Math.abs(offset.x * Math.cos(actor.yaw || 0) - offset.z * Math.sin(actor.yaw || 0)) < 0.18;
+          const radius = (intake ? 0.18 : actor.radius) + golfRadius, t2 = circleTime(b, relative2, center, radius, remaining);
+          if (t2 === void 0 || hit && t2 >= hit.t - 1e-8) continue;
+          const normal = { x: offset.x + relative2.x * t2, z: offset.z + relative2.z * t2 }, size = length(normal) || 1;
+          hit = { t: t2, kind: intake ? "ingest" : "actor", actor, velocity, normal: { x: normal.x / size, z: normal.z / size } };
+        }
+        const t = hit?.t ?? remaining;
+        b.x += b.vx * t;
+        b.z += b.vz * t;
+        remaining -= t;
+        spent += t;
+        if (!hit) break;
+        if (hit.kind === "cup") {
+          Object.assign(b, cup);
+          this.finishHole();
+          return;
+        }
+        if (hit.kind === "ingest") {
+          this.swallow();
+          return;
+        }
+        const n = hit.normal, other = hit.velocity || { x: 0, z: 0 }, relative = sub({ x: b.vx, z: b.vz }, other), toward = dot(relative, n), bounce = hit.material === "rubber" ? 0.82 : hit.material === "metal" ? 0.7 : 0.55;
+        if (toward < 0) {
+          b.vx -= (1 + bounce) * toward * n.x;
+          b.vz -= (1 + bounce) * toward * n.z;
+          const speed2 = Math.hypot(b.vx, b.vz);
+          if (speed2 > maxSpeed) {
+            b.vx *= maxSpeed / speed2;
+            b.vz *= maxSpeed / speed2;
+          }
+        }
+        b.x += n.x * 5e-4;
+        b.z += n.z * 5e-4;
+        if (hit.actor) {
+          const a = hit.actor;
+          if (!this.touching.has(a.key)) {
+            b.revision++;
+            b.external = true;
+            r.assisted = true;
+            b.motionMs = 0;
+            this.emit(a.kind === "chair" ? "impact-chair-caster" : a.kind === "shoe" ? "impact-shoe" : "impact-rubber", "Nudged by " + a.name + ". Office-assisted.");
+          }
+          this.touching.add(a.key);
+        } else if (Math.abs(toward) > 0.15) this.emit(hit.material === "rubber" ? "impact-rubber" : hit.material === "metal" ? "impact-metal" : "impact-wood", hit.material === "wood" ? "Separate bank-shot obligation acknowledged." : "Material contact recorded.");
+        b.state = "rolling";
+        if (t < 1e-8) {
+          remaining = Math.max(0, remaining - 1e-5);
+          spent += 1e-5;
+        }
+      }
+      for (const key2 of this.touching) {
+        const a = motions.find((m) => m.key === key2);
+        if (!a || length(sub(b, lerp(a.from, a.to, toFraction))) > a.radius + golfRadius + 0.04) this.touching.delete(key2);
+      }
+      if (!golfInside(c, b) || !floorClear(b, golfRadius, this.layout, this.design)) {
+        this.drop();
+        return;
+      }
+      if (c.arch && !r.stamp && length(sub(b, golfWorld(c, c.arch))) < 0.23) {
+        r.stamp = true;
+        this.emit("approval-stamp", "VISITOR. The ball has been processed.");
+      }
+      if (material !== "sand" && golfMaterialAt(c, b) === "sand") this.emit("sand-settle", "Pending Review. The ball is under active consideration.");
+      const speed = Math.hypot(b.vx, b.vz), next = Math.max(0, speed - friction * dt);
+      if (speed > 0) {
+        b.vx *= next / speed;
+        b.vz *= next / speed;
+      }
+      if (b.state === "rolling") {
+        b.motionMs += dt * 1e3;
+        if (next < stopSpeed || b.motionMs > 15e3) {
+          b.vx = b.vz = 0;
+          b.state = "resting";
+          b.revision++;
+          b.motionMs = 0;
+          r.safe = { x: b.x, z: b.z };
+        }
+      }
+    }
+  };
+
+  // web/office-race-config.ts
+  var raceStyle = { chairColors: ["#bd3654", "#216d8a", "#78603c"], gold: "#efbc42", seatHeight: 0.55, actorHeight: 1.7, actorSize: 1.75, laneOffset: 1.45, bob: 0.045, lean: 0.11, cameraRadius: 9, cameraBeta: 0.74, cameraAlpha: -Math.PI / 2.6 };
+
+  // web/office-actor-paths.ts
+  var cache = /* @__PURE__ */ new Map();
+  function paths(key2, build) {
+    let value = cache.get(key2);
+    if (!value) {
+      value = build();
+      cache.set(key2, value);
+      while (cache.size > 12) cache.delete(cache.keys().next().value);
+    }
+    return value;
+  }
+  function heistGround(s, layout) {
+    const book = addresses(layout), key2 = layoutToken(layout) + "|heist|" + s.plan.key;
+    const path = paths(key2, () => {
+      const planner = routes(layout);
+      return s.plan.rooms.slice(0, 3).map((room, i) => planner.route({ room, station: "desk" }, { room: s.plan.rooms[i + 1], station: "desk" }));
+    })[s.leg];
+    const actor = s.plan.actors[s.holder], t = actor.tactic === "snail" ? s.legProgress ** 3 : s.legProgress;
+    const start = book.resolve({ room: s.plan.rooms[s.leg], station: "desk" }), end = book.resolve({ room: s.plan.rooms[s.leg + 1], station: "desk" });
+    const carrier = actor.tactic === "ghost" ? { x: start.x + (end.x - start.x) * t, y: 0, z: start.z + (end.z - start.z) * t } : pointAlong(path, t);
+    return { carrier, path, progress: t, positions: s.plan.actors.map((_, i) => i === s.holder ? carrier : book.local(s.plan.rooms[Math.min(3, s.leg + 1)], { x: i === 0 ? -1.5 : 1.5, y: 0, z: -1.6 })) };
+  }
+  function raceGround(s, layout) {
+    const key2 = layoutToken(layout) + "|race|" + s.route + "|" + s.supported;
+    const all = paths(key2, () => {
+      const planner = routes(layout), rooms2 = ["personnel", "procurement", "notary", "publication"];
+      return Array.from({ length: 3 }, (_, i) => rooms2.slice(1).map((to, leg) => leg === 1 && i === s.supported && s.route === "smooth" ? [...planner.route({ room: rooms2[leg], station: "entrance" }, { room: "premises", station: "entrance" }), ...planner.route({ room: "premises", station: "entrance" }, { room: to, station: "entrance" })] : planner.route({ room: rooms2[leg], station: "entrance" }, { room: to, station: "entrance" }))).flat();
+    });
+    return s.racers.map((r, i) => {
+      const path = all[i * 3 + r.leg], p = pointAlong(path, r.progress), ahead = pointAlong(path, Math.min(1, r.progress + 0.01)), offset = (i - (s.racers.length - 1) / 2) * raceStyle.laneOffset;
+      return { x: p.x + offset * 0.82, z: p.z + offset * 0.57, y: 0, yaw: Math.atan2(ahead.x - p.x, ahead.z - p.z) + (r.personality === "crab" ? Math.PI / 2 : 0) };
+    });
+  }
+  function incidentGroundActors(layout, heist, race) {
+    const result = [];
+    if (heist && !heist.returning) {
+      const g = heistGround(heist, layout);
+      result.push({ key: `heist:${heist.id}:${heist.leg}:${heist.holder}`, x: g.carrier.x, z: g.carrier.z, radius: 0.23, kind: "shoe", name: heist.plan.actors[heist.holder].name });
+    }
+    if (race) {
+      const g = raceGround(race, layout);
+      for (const [i, r] of race.racers.entries()) if (r.stage === "rolling" && !r.finished) result.push({ key: `race:${race.id}:${i}:${r.leg}`, x: g[i].x, z: g[i].z, radius: 0.4, kind: "chair", name: r.actor.name });
+    }
+    return result;
+  }
+
   // web/office-custodial-rewards.ts
   function earnedCustodialUnlock(score) {
     return [score.current, score.saved].some((r) => !!r && BigInt(r.counters.heists || "0") > 0n) || !!score.cabinet.affairs || !!score.cabinet.untouched || !!score.cabinet.reappropriation;
@@ -3175,6 +3753,8 @@
     race = new RaceCoordinator(this.incidents);
     estate;
     custodial;
+    putting;
+    simulationRemainder = 0;
     evidence;
     sequence = 0;
     generation = 0;
@@ -3213,7 +3793,7 @@
     runtime;
     scoring;
     discoveries;
-    constructor(session, runtime2, scoring, layout = foundingEstate, discoveries = new LiveDiscoveryLedger(), design, policy, custodialSaved) {
+    constructor(session, runtime2, scoring, layout = foundingEstate, discoveries = new LiveDiscoveryLedger(), design, policy, custodialSaved, puttingSaved) {
       this.discoveries = discoveries;
       this.session = session;
       this.runtime = runtime2;
@@ -3232,6 +3812,9 @@
       this.estate = new RelocationCoordinator(layout);
       this.evidence = new LiveCompanionEvidence(runtime2);
       this.custodial = new CustodialCoordinator(custodialSaved, earnedCustodialUnlock(initial), layout, (rule, drive, receipt, run) => scoring.custodialAward(rule, drive, receipt, run));
+      this.putting = new PuttingCoordinator(puttingSaved, layout, design);
+      const loss = this.putting.snapshot.round?.loss;
+      if (loss) scoring.equipmentLoss(loss.id);
       bindCustodialRewards(this.custodial, this.heist, this.flight);
       this.estate.subscribe((event) => {
         if (event.kind === "committed") this.race.relocated();
@@ -3257,6 +3840,10 @@
       this.listeners.add(listener);
       return () => this.listeners.delete(listener);
     }
+    releaseView(view) {
+      this.putting.away(view);
+      this.publish();
+    }
     emit(event) {
       for (const listener of this.listeners) listener(event);
     }
@@ -3267,7 +3854,7 @@
       }
     }
     snapshot() {
-      return { protocol: 1, session: this.session, sequence: this.sequence, run: this.runId, mandate: this.mandate, through: this.through, status: this.status, paused: this.paused, policy: this.policy, cue: this.cue, stepIndex: this.stepIndex, stepCount: this.stepCount, observed: this.observed, error: this.error, heist: this.heist.snapshot, flight: this.flight.snapshot, race: this.race.snapshot, custodial: this.custodial.snapshot, heistRecords: this.heist.records, flightRecords: this.flight.records, raceRecords: this.race.records, layout: this.estate.current, relocation: this.estate.relocation, design: this.design };
+      return { protocol: 1, session: this.session, sequence: this.sequence, run: this.runId, mandate: this.mandate, through: this.through, status: this.status, paused: this.paused, policy: this.policy, cue: this.cue, stepIndex: this.stepIndex, stepCount: this.stepCount, observed: this.observed, error: this.error, heist: this.heist.snapshot, flight: this.flight.snapshot, race: this.race.snapshot, custodial: this.custodial.snapshot, putting: this.putting.snapshot, heistRecords: this.heist.records, flightRecords: this.flight.records, raceRecords: this.race.records, layout: this.estate.current, relocation: this.estate.relocation, design: this.design };
     }
     joined() {
       return { kind: "joined", snapshot: this.snapshot(), score: this.scoring.snapshot(), pending: String(this.scoring.pendingPoints), discoveries: this.discoveries.snapshot(), folios: this.folios, finds: this.finds, packet: this.packet, headers: this.headers };
@@ -3283,15 +3870,28 @@
       this.now = now;
       const allow = !this.paused;
       const custodialWasActive = this.custodial.active;
-      this.estate.advance(now, allow);
-      this.custodial.environment(this.estate.current, this.design, this.estate.moving);
-      this.custodial.advance(now, allow, this.estate.moving);
-      this.heist.advance(now, allow && !this.estate.moving);
-      this.flight.advance(now, allow && !this.estate.moving);
-      this.race.advance(now, allow && !this.estate.moving);
+      const puttingWasActive = this.putting.active;
+      this.simulationRemainder += Math.min(this.advanceMs, 65e3);
+      const slices = Math.floor(this.simulationRemainder / 25);
+      this.simulationRemainder -= slices * 25;
+      for (let i = 0; i < Math.max(1, slices); i++) {
+        const at = slices ? now - this.simulationRemainder - (slices - 1 - i) * 25 : now - this.simulationRemainder;
+        const before = incidentGroundActors(this.estate.current, this.heist.snapshot, this.race.snapshot), robot = this.custodial.snapshot, oldLayout = layoutToken(this.estate.current), moving = this.estate.moving;
+        this.estate.advance(at, allow);
+        this.custodial.environment(this.estate.current, this.design, this.estate.moving);
+        this.custodial.advance(at, allow, this.estate.moving);
+        this.heist.advance(at, allow && !this.estate.moving);
+        this.flight.advance(at, allow && !this.estate.moving);
+        this.race.advance(at, allow && !this.estate.moving);
+        this.putting.environment(this.estate.current, this.design);
+        const sameFloor = oldLayout === layoutToken(this.estate.current) && !moving && !this.estate.moving;
+        this.putting.advance(slices ? 25 : 0, sameFloor ? golfMotions(before, incidentGroundActors(this.estate.current, this.heist.snapshot, this.race.snapshot), robot, this.custodial.snapshot) : [], allow && sameFloor && !this.incidents.designEditing);
+      }
+      const loss = this.putting.snapshot.round?.loss;
+      if (loss && this.scoring.equipmentLoss(loss.id)) this.putting.trophy();
       for (const resolve of this.waiters) resolve();
       this.waiters.clear();
-      if (this.status === "running" || this.status === "requesting" || this.incidents.active || this.estate.moving || this.custodial.active || custodialWasActive) this.publish();
+      if (this.status === "running" || this.status === "requesting" || this.incidents.active || this.estate.moving || this.custodial.active || custodialWasActive || this.putting.active || puttingWasActive) this.publish();
     }
     wait() {
       return new Promise((resolve) => this.waiters.add(resolve));
@@ -3314,8 +3914,17 @@
       while (this.commands.size > 2048) this.commands.delete(this.commands.keys().next().value);
       try {
         switch (action.kind) {
+          case "putting":
+            if (action.action.method !== "away" && (this.paused || this.incidents.designEditing || this.estate.moving || this.custodial.snapshot.drive)) throw Error("Finish driving or editing, or resume the office before putting.");
+            if (!this.putting.command(action.action, view)) throw Error(this.putting.snapshot.notice || "That golf turn is no longer available.");
+            break;
           case "custodial-start":
+            {
+              const ball = this.putting.snapshot.round?.ball;
+              if (ball && ["resting", "rolling"].includes(ball.state)) this.custodial.avoidFloorBall(ball);
+            }
             if (this.paused || this.incidents.designEditing || this.estate.moving || !this.custodial.start(view, this.scoring.runId)) throw Error("Roomba driving is not ready.");
+            this.putting.away();
             this.scoring.startCustodial(this.custodial.snapshot.serial);
             break;
           case "custodial-input":
@@ -3363,6 +3972,7 @@
             if (!Array.isArray(actors) || actors.length !== 3 || new Set(actors.map((a) => a?.emoji)).size !== 3 || new Set(actors.map((a) => a?.id)).size !== 3 || actors.some((a) => !a || !["\u{1F40C}", "\u{1F47B}", "\u{1F419}"].includes(a.emoji) || typeof a.id !== "string" || !a.id || a.id.length > 100 || typeof a.name !== "string" || !a.name || a.name.length > 200)) throw Error("The security rehearsal requires its three named stand-ins.");
             const plan = planHeist("111", "33", "security-rehearsal-v1", actors.map(({ id, name, emoji }) => ({ id, name, emoji })), "rehearsal");
             if (!this.heist.start(plan)) throw Error("The office cannot begin a security rehearsal while decorating.");
+            this.putting.away(view);
             break;
           }
           case "incident": {
@@ -3370,6 +3980,7 @@
             if (model.snapshot?.id !== action.incident) throw Error("That incident has already ended.");
             const allowed = { heist: ["intercept", "follow", "recover", "finish"], flight: ["turn", "destination", "land", "finish"], race: ["support", "chooseRoute", "chooseHandoff", "finish"] };
             if (!allowed[action.model].includes(action.method) || this.estate.moving) throw Error("This incident action is unavailable.");
+            this.putting.away(view);
             const method = model[action.method], accepted = method.apply(model, action.args);
             if (action.model === "flight" && action.method === "land" && accepted && this.paused) this.flight.finish("expedited");
             break;
@@ -3380,6 +3991,8 @@
           case "design":
             this.design = readDesign(action.design);
             this.incidents.designEditing = action.editing;
+            if (action.editing) this.putting.away(view);
+            this.putting.environment(this.estate.current, this.design);
             break;
           case "inspect":
             this.scoring.inspect(action.category, action.identity);
@@ -3398,6 +4011,7 @@
       return false;
     }
     stop(status) {
+      if (status !== "replaced") this.putting.suspend();
       ++this.generation;
       this.custodial.stop();
       this.incidents.finish("cancelled");
@@ -3620,7 +4234,7 @@
   };
 
   // web/live-office-storage.ts
-  var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1"];
+  var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1", "slopbuzz:putting:v1"];
   var LiveOfficeStorage = class _LiveOfficeStorage {
     values = /* @__PURE__ */ new Map();
     dirty = false;
@@ -3831,13 +4445,18 @@
             } };
             const scoring = new EnterpriseScoringService(scoreStorage);
             scoring.checkpoint();
-            let layout = foundingEstate, design, policy;
+            let layout = foundingEstate, design, policy, puttingSaved;
+            try {
+              puttingSaved = JSON.parse(storage.getItem("slopbuzz:putting:v1") || "null");
+            } catch {
+            }
             try {
               const saved = JSON.parse(storage.getItem("session") || "null");
               if (saved) {
                 layout = parseLayoutToken(layoutToken(saved.layout));
                 if (saved.design) design = readDesign(saved.design);
                 if (saved.run === scoring.snapshot().current?.id) policy = saved.policy;
+                puttingSaved = saved.putting ?? puttingSaved;
               }
             } catch {
             }
@@ -3846,28 +4465,33 @@
               custodialSaved = JSON.parse(storage.getItem("custodial") || storage.getItem("slopbuzz:custodial:v1") || "null");
             } catch {
             }
-            engine = new LiveOfficeEngine(crypto.randomUUID(), runtime, scoring, layout, new LiveDiscoveryLedger(storage), design, policy, custodialSaved);
+            engine = new LiveOfficeEngine(crypto.randomUUID(), runtime, scoring, layout, new LiveDiscoveryLedger(storage), design, policy, custodialSaved, puttingSaved);
             checkpoint = () => {
               storage.setItem("session", JSON.stringify(engine.snapshot()));
               storage.setItem("custodial", JSON.stringify(engine.custodial.saved()));
             };
-            let persistedAt = 0;
+            let persistedAt = 0, lastGolf = "";
             engine.subscribe((event3) => {
               if (event3.kind === "usage") {
                 if (publisher?.ready) post(publisher, event3);
                 return;
               }
               for (const c of clients) if (c.ready) post(c, event3);
-              if (event3.kind === "snapshot" && Date.now() - persistedAt > 1e3) {
+              const golf = engine.putting.revision;
+              if (event3.kind === "score" || event3.kind === "snapshot" && (Date.now() - persistedAt > 1e3 || golf !== lastGolf)) {
                 persistedAt = Date.now();
+                lastGolf = golf;
+                engine.putting.storageAvailable(storage.persistent);
                 checkpoint();
               }
             });
             setInterval(() => {
               engine.tick(performance.now());
               for (const c of clients) {
-                if (Date.now() - c.last > 45e3) clients.delete(c);
-                else c.delivery.flush();
+                if (Date.now() - c.last > 45e3) {
+                  clients.delete(c);
+                  engine.releaseView(c.id);
+                } else c.delivery.flush();
               }
               engine.incidents.designEditing = [...clients].some((c) => c.editing);
               election();
@@ -3906,6 +4530,8 @@
           election();
         } else if (message.kind === "detach") {
           clients.delete(client);
+          engine.releaseView(client.id);
+          checkpoint();
           client.port.close();
           engine.incidents.designEditing = [...clients].some((c) => c.editing);
           election();

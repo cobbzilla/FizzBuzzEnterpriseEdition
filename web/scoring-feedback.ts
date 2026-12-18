@@ -3,7 +3,7 @@ import {rarityTables,ruleById} from './scoring-rules.ts';
 import type {ExecutionEvent} from './chronicle.ts';
 import type {WorkReceipt} from './scoring-service.ts';
 
-export type PointsKind='earned'|'pending'|'banked'|'stolen'|'recovered';
+export type PointsKind='earned'|'pending'|'banked'|'stolen'|'recovered'|'penalty';
 export interface PointsEvent {runId:string;id:number;kind:PointsKind|'reset';points:bigint;actorIndex?:number}
 
 /** Both the ledger and its pending presentation evaluate this exact formula. */

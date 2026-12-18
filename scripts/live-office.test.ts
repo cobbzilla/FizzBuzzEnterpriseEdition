@@ -12,6 +12,8 @@ import type {LiveOfficeReply} from '../web/live-office-protocol.ts';
 import {liveOffice,liveEstate} from '../web/office-live-state.ts';
 import {RelocationCoordinator,type EstateEvent} from '../web/office-relocation-model.ts';
 import type {HeistCompanion} from '../web/office-heist-model.ts';
+import {planFlight} from '../web/office-flight-model.ts';
+import {planRace} from '../web/office-race-model.ts';
 const text=(n:number)=>n%15===0?'FizzBuzz':n%3===0?'Fizz':n%5===0?'Buzz':String(n);
 const cast=Object.values(bestiary).slice(0,3);
 const rehearsalCast:HeistCompanion[]=[...['🐌','🐙'].map(emoji=>Object.values(bestiary).find(c=>c.emoji===emoji)!),{id:'security-ghost-v1',name:'Ghost of Pending Approval',emoji:'👻'}];
@@ -41,6 +43,17 @@ test('earned auxiliary driving keeps production running and rejects commands fro
  assert(BigInt(f.engine.snapshot().through)>1n);assert(f.engine.snapshot().custodial!.drive);assert.equal(f.scoring.snapshot().current!.counters.custodialDrives,'1');
  const elapsed=f.engine.snapshot().custodial!.drive!.elapsed;f.command({kind:'pause',value:true});await f.tick(1000);assert.equal(f.engine.snapshot().custodial!.drive!.elapsed,elapsed);
  f.command({kind:'pause',value:false});f.command({kind:'stop'});assert.equal(f.engine.snapshot().custodial!.drive,undefined);assert.equal(f.engine.snapshot().custodial!.cooldownMs,20000);
+});
+for(const incident of ['heist','flight','race','roomba'] as const)test(`putting yields to ${incident}, keeps the accepted shot and resumes only on request`,async()=>{
+ const f=fixture({hovering:false,companions:false,cadence:'225'});f.start('300');await f.until(s=>s.through==='1');const own=(action:LiveOfficeAction,view='golfer')=>f.engine.command({id:crypto.randomUUID(),session:f.engine.session,run:f.engine.snapshot().run,action},view);
+ assert(own({kind:'putting',action:{method:'start'}}));const r=f.engine.snapshot().putting!.round!;assert(!own({kind:'putting',action:{method:'resume',round:r.id}},'spectator'));assert(own({kind:'putting',action:{method:'putt',round:r.id,revision:r.ball.revision,angle:Math.PI/2,power:.2}}));
+ if(incident==='heist')assert(own({kind:'heist-rehearsal',actors:rehearsalCast}));
+ if(incident==='flight'){f.engine.flight.start(planFlight('300','30','FizzBuzz','factor-resonance-v1',cast));assert(own({kind:'incident',model:'flight',incident:f.engine.flight.snapshot!.id,method:'turn',args:[0]}));}
+ if(incident==='race'){f.engine.race.start(planRace('300','60',cast));assert(own({kind:'incident',model:'race',incident:f.engine.race.snapshot!.id,method:'support',args:[1]}));}
+ if(incident==='roomba'){f.engine.custodial.unlock();assert(own({kind:'custodial-start'}));}
+ assert.equal(f.engine.snapshot().putting!.round!.owner,undefined);await f.tick(1000);const away=f.engine.snapshot().putting!.round!;assert.equal(away.id,r.id);assert.equal(away.strokes,1);assert.notEqual(away.ball.x,r.ball.x);
+ f.engine.incidents.finish('cancelled');f.engine.custodial.stop();assert.equal(f.engine.snapshot().putting!.round!.owner,undefined);assert(own({kind:'putting',action:{method:'resume',round:r.id}}));assert.equal(f.engine.snapshot().putting!.round!.owner,'golfer');
+ f.command({kind:'pause',value:true});const frozen=f.engine.snapshot().putting!.round!.ball;await f.tick(1000);assert.deepEqual(f.engine.snapshot().putting!.round!.ball,frozen);f.command({kind:'stop'});assert.equal(f.engine.snapshot().putting!.round!.status,'suspended');
 });
 test('natural numerical completion preserves a current drive and freezes its completed account',async()=>{
  const f=fixture({hovering:false,companions:false,cadence:'225'});f.start('3');await f.until(s=>s.through==='1');f.engine.custodial.unlock();f.command({kind:'custodial-start'});const d=f.engine.snapshot().custodial!.drive!;

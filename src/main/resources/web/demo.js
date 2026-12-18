@@ -142,11 +142,11 @@ function addresses(layout) {
     if (!p) throw new Error("The estate has misplaced " + room + ".");
     return p;
   };
-  const local2 = (room, point) => {
+  const local3 = (room, point) => {
     const p = placement(room), c = Math.cos(p.yaw), s = Math.sin(p.yaw);
     return { x: rounded(p.position.x + point.x * c + point.z * s), y: point.y, z: rounded(p.position.z - point.x * s + point.z * c) };
   };
-  return { placement, local: local2, resolve: (a) => local2(a.room, stationOffsets[a.station]), door: (room) => local2(room, { x: 0, y: 0, z: 2.75 }), outside: (room) => local2(room, { x: 0, y: 0, z: depth / 2 }) };
+  return { placement, local: local3, resolve: (a) => local3(a.room, stationOffsets[a.station]), door: (room) => local3(room, { x: 0, y: 0, z: 2.75 }), outside: (room) => local3(room, { x: 0, y: 0, z: depth / 2 }) };
 }
 var pointKey = (p) => rounded(p.x) + "," + rounded(p.z);
 function corridorGraph(layout) {
@@ -220,12 +220,12 @@ function pointAlong(points, fraction) {
   if (fraction <= 0) return points[0];
   let remaining = routeLength(points) * Math.max(0, Math.min(1, fraction));
   for (let i = 1; i < points.length; i++) {
-    const length = distance(points[i - 1], points[i]);
-    if (remaining <= length && length > 0) {
-      const t = remaining / length;
+    const length2 = distance(points[i - 1], points[i]);
+    if (remaining <= length2 && length2 > 0) {
+      const t = remaining / length2;
       return { x: points[i - 1].x + (points[i].x - points[i - 1].x) * t, y: points[i - 1].y + (points[i].y - points[i - 1].y) * t, z: points[i - 1].z + (points[i].z - points[i - 1].z) * t };
     }
-    remaining -= length;
+    remaining -= length2;
   }
   return points.at(-1);
 }
@@ -547,6 +547,7 @@ var pestCatalog = [
 var clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 var finite = (v) => typeof v === "number" && Number.isFinite(v);
 var positive = (n) => finite(n) && n > 0 && n <= custodialPolicy.cooldownMs;
+var distance2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 function floorLocal(p, room) {
   const c = Math.cos(room.yaw), s = Math.sin(room.yaw), x = p.x - room.position.x, z = p.z - room.position.z;
   return { x: x * c - z * s, z: x * s + z * c };
@@ -669,7 +670,7 @@ var CustodialCoordinator = class {
   }
   environment(layout, design, moving = false) {
     if (layout.seed !== this.layout.seed || layout.edition !== this.layout.edition) {
-      const oldRoom = floorRoom(this.pose, this.layout) || "reception", local2 = floorLocal(this.pose, addresses(this.layout).placement(oldRoom)), oldYaw = addresses(this.layout).placement(oldRoom).yaw, p = addresses(layout).local(oldRoom, { ...local2, y: 0 });
+      const oldRoom = floorRoom(this.pose, this.layout) || "reception", local3 = floorLocal(this.pose, addresses(this.layout).placement(oldRoom)), oldYaw = addresses(this.layout).placement(oldRoom).yaw, p = addresses(layout).local(oldRoom, { ...local3, y: 0 });
       this.pose = { x: p.x, z: p.z, yaw: this.pose.yaw + addresses(layout).placement(oldRoom).yaw - oldYaw };
       this.input.active = false;
       if (this.drive) {
@@ -710,6 +711,17 @@ var CustodialCoordinator = class {
     this.announce("Floor-level authority granted. WASD or arrows to drive.");
     this.changed();
     return true;
+  }
+  /** A newly activated robot must not materialize over a live golf ball. */
+  avoidFloorBall(ball) {
+    if (this.drive || distance2(this.pose, ball) > 0.4) return;
+    for (const radius of [0.5, 0.8, 1.2]) for (let i = 0; i < 12; i++) {
+      const yaw = i * Math.PI / 6, p = { x: this.pose.x + Math.sin(yaw) * radius, z: this.pose.z + Math.cos(yaw) * radius };
+      if (distance2(p, ball) > 0.4 && floorClear(p, custodialPolicy.radius, this.layout, this.design)) {
+        this.pose = { ...p, yaw: this.pose.yaw };
+        return;
+      }
+    }
   }
   steer(owner, id, forward, turn, active) {
     const d = this.drive;
@@ -896,31 +908,522 @@ var CustodialCoordinator = class {
   }
 };
 
-// web/office-custodial-rewards.ts
-function earnedCustodialUnlock(score2) {
-  return [score2.current, score2.saved].some((r) => !!r && BigInt(r.counters.heists || "0") > 0n) || !!score2.cabinet.affairs || !!score2.cabinet.untouched || !!score2.cabinet.reappropriation;
+// web/office-putting-course.ts
+var golfHoles = [
+  { room: "reception", name: "Please Play Through the Appropriate Channels", par: 2, hint: "Pull back from the ball, then release. The visitor arch stamps automatically." },
+  { room: "procurement", name: "The Second Bank Shot Is a Separate Obligation", par: 3, hint: "Bank off the wooden obligation. Pending Review sand is slow, but escapable." },
+  { room: "executive", name: "The Authorized Shortcut", par: 4, hint: "Try the narrow duck-bank shortcut, or take the Streamlined Procedure around it." }
+];
+var golfRadius = 0.075;
+var golfCupRadius = 0.13;
+function golfWorld(course, p) {
+  const c = Math.cos(course.yaw), s = Math.sin(course.yaw);
+  return { x: course.origin.x + p.x * c + p.z * s, z: course.origin.z - p.x * s + p.z * c };
 }
-function bindCustodialRewards(robot, heist, flight) {
-  const syncHeist = () => {
-    const s = heist.snapshot;
-    if (s?.plan.source === "encounter") {
-      robot.incidentStarted("heist", s.id);
-      if (s.resolution) robot.incidentFinished("heist", s.id, ["intercepted", "biscuit"].includes(s.resolution));
+function golfLocal(course, p) {
+  return floorLocal(p, { position: { ...course.origin, y: 0 }, yaw: course.yaw });
+}
+function golfInside(c, p, margin = 0) {
+  const q = golfLocal(c, p), b = c.bounds;
+  return q.x >= b.minX + margin && q.x <= b.maxX - margin && q.z >= b.minZ + margin && q.z <= b.maxZ - margin;
+}
+function golfMaterialAt(c, p) {
+  const q = golfLocal(c, p);
+  return c.patches.find((a) => Math.abs(q.x - a.x) <= a.width / 2 && Math.abs(q.z - a.z) <= a.depth / 2)?.material || "felt";
+}
+function makeGolfCourse(hole, layout, design) {
+  const spec = golfHoles[hole];
+  if (!spec) return;
+  for (const room of [spec.room, ...["reception", "procurement", "executive"].filter((r) => r !== spec.room)]) for (const mirror of [1, -1]) {
+    const book = addresses(layout), origin = book.local(room, { x: 0, y: 0, z: 0 }), yaw = book.placement(room).yaw;
+    const pt = (x, z) => ({ x: x * mirror, z });
+    const c = { key: `putting-v1:${hole}:${room}:${mirror}`, hole, room, name: spec.name, par: spec.par, variant: (room === spec.room ? "Departmental" : "Visiting " + room) + (mirror === 1 ? "" : " \xB7 mirrored"), origin, yaw, tee: pt(-1.15, 1.12), cup: pt(1.13, hole === 0 ? 1.4 : 2.25), bounds: { minX: -1.49, maxX: 1.49, minZ: 0.76, maxZ: 2.52 }, walls: [], patches: [], hint: spec.hint };
+    const wall = (a, b, material) => c.walls.push({ a, b, material });
+    wall(pt(-1.43, 0.82), pt(1.43, 0.82), "wood");
+    if (hole === 0) {
+      c.arch = pt(0, 1.35);
+      wall(pt(1.43, 1), pt(1.43, 1.67), "rubber");
     }
-    const last = heist.records.at(-1);
-    if (last?.plan.source === "encounter") robot.incidentFinished("heist", last.id, ["intercepted", "biscuit"].includes(last.resolution));
-  };
-  const syncFlight = () => {
-    const s = flight.snapshot;
-    if (s?.plan.source === "encounter") robot.incidentStarted("flight", s.id);
-    const last = flight.records.at(-1);
-    if (last?.plan.source === "encounter") robot.incidentFinished("flight", last.id, ["landed", "redirected", "expedited"].includes(last.resolution));
-  };
-  const a = heist.subscribe(syncHeist), b = flight.subscribe(syncFlight);
-  return () => {
-    a();
-    b();
-  };
+    if (hole === 1) {
+      wall(pt(0.78, 1.02), pt(0.78, 2.17), "wood");
+      wall(pt(1.43, 1.83), pt(1.43, 2.48), "metal");
+      c.patches.push({ x: -0.65 * mirror, z: 2.23, width: 0.76, depth: 0.43, material: "sand" }, { x: 1.1 * mirror, z: 1.27, width: 0.55, depth: 0.85, material: "wood" });
+    }
+    if (hole === 2) {
+      wall(pt(0.76, 1.01), pt(0.76, 2.04), "wood");
+      wall(pt(1.43, 1.82), pt(0.94, 1.49), "rubber");
+      c.duck = pt(1.29, 1.69);
+      c.patches.push({ x: -1.17 * mirror, z: 2.15, width: 0.45, depth: 0.5, material: "sand" });
+    }
+    let valid = true;
+    for (let x = -1.4; x <= 1.4; x += 0.2) for (let z = 0.86; z <= 2.43; z += 0.15) if (!floorClear(golfWorld(c, { x, z }), golfRadius, layout, design)) valid = false;
+    if (valid) return c;
+  }
+}
+
+// web/office-putting-model.ts
+var stepMs = 1e3 / 120;
+var stopSpeed = 0.035;
+var maxSpeed = 4.2;
+var finite2 = (v) => typeof v === "number" && Number.isFinite(v);
+var length = (p) => Math.hypot(p.x, p.z);
+var sub = (a, b) => ({ x: a.x - b.x, z: a.z - b.z });
+var dot = (a, b) => a.x * b.x + a.z * b.z;
+var lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
+var safeInteger = (n) => Number.isSafeInteger(n) && Number(n) >= 0;
+function circleTime(p, v, center, radius, maxTime) {
+  const d = sub(p, center), a = dot(v, v), b = dot(d, v), c = dot(d, d) - radius * radius;
+  if (c <= 0) return b < -1e-6 ? 0 : void 0;
+  if (a < 1e-12 || b >= 0) return;
+  const discriminant = b * b - a * c;
+  if (discriminant < 0) return;
+  const t = (-b - Math.sqrt(discriminant)) / a;
+  return t >= 0 && t <= maxTime ? t : void 0;
+}
+function wallHit(p, v, a, b, maxTime) {
+  const edge = sub(b, a), size = length(edge), u = { x: edge.x / size, z: edge.z / size }, normal = { x: -u.z, z: u.x }, dist = dot(sub(p, a), normal), speed = dot(v, normal);
+  let best;
+  if (Math.abs(speed) > 1e-10) for (const side of [-1, 1]) {
+    const t = (side * golfRadius - dist) / speed;
+    if (t < 0 || t > maxTime || speed * side >= 0) continue;
+    const q = { x: p.x + v.x * t, z: p.z + v.z * t }, along = dot(sub(q, a), u);
+    if (along >= 0 && along <= size) best = { t, normal: { x: normal.x * side, z: normal.z * side } };
+  }
+  for (const point of [a, b]) {
+    const t = circleTime(p, v, point, golfRadius, maxTime);
+    if (t === void 0 || best && t >= best.t) continue;
+    const n = sub({ x: p.x + v.x * t, z: p.z + v.z * t }, point), d = length(n) || 1;
+    best = { t, normal: { x: n.x / d, z: n.z / d } };
+  }
+  return best;
+}
+function golfAimEnd(course, ball, angle2, power) {
+  const v = { x: Math.sin(angle2), z: Math.cos(angle2) };
+  let distance3 = 0.3 + power * 0.65;
+  for (const wall of course.walls) {
+    const hit = wallHit(ball, v, golfWorld(course, wall.a), golfWorld(course, wall.b), distance3);
+    if (hit) distance3 = Math.min(distance3, hit.t);
+  }
+  return { x: ball.x + v.x * distance3, z: ball.z + v.z * distance3 };
+}
+function golfMotions(before, after, oldRobot, newRobot) {
+  const previous = new Map(before.map((a2) => [a2.key, a2]));
+  const result = [];
+  for (const actor of after) {
+    const from = previous.get(actor.key);
+    if (from && length(sub(actor, from)) < 6) result.push({ key: actor.key, from, to: actor, radius: actor.radius, kind: actor.kind, name: actor.name });
+  }
+  const a = oldRobot?.drive, b = newRobot?.drive;
+  if (a && b && a.id === b.id && length(sub(b.pose, a.pose)) < 1) result.push({ key: "roomba:" + b.id, from: a.pose, to: b.pose, radius: 0.28, kind: "roomba", name: "Custodial Services", yaw: b.pose.yaw, ingest: b.phase === "driving" && b.moving && length(sub(b.pose, a.pose)) > 1e-5 });
+  return result;
+}
+function geometryIdentity(layout, design) {
+  return layoutToken(layout) + "|" + JSON.stringify(layout.placements.map((p) => [p.room, p.partition, (design?.[p.room].items || []).filter((i) => i.slot !== "object").map((i) => [i.id, i.x, i.z, footprint(i)])]));
+}
+var PuttingCoordinator = class {
+  round;
+  serial = 0;
+  events = [];
+  notice = "Three holes. Nine strokes of recommended bureaucracy.";
+  bests = {};
+  history = [];
+  layout;
+  design;
+  geometry = "";
+  remainder = 0;
+  touching = /* @__PURE__ */ new Set();
+  pendingMotions = [];
+  persistent = true;
+  id;
+  clock;
+  constructor(saved, layout = foundingEstate, design, id = () => crypto.randomUUID(), clock = () => (/* @__PURE__ */ new Date()).toISOString()) {
+    this.layout = layout;
+    this.design = design;
+    this.id = id;
+    this.clock = clock;
+    this.geometry = geometryIdentity(layout, design);
+    try {
+      const s = saved;
+      if (s?.version !== 1) return;
+      if (safeInteger(s.serial)) this.serial = s.serial;
+      if (s.bests && typeof s.bests === "object") this.bests = Object.fromEntries(Object.entries(s.bests).filter(([k, v]) => k.length < 500 && safeInteger(v)).slice(-60));
+      if (Array.isArray(s.history)) this.history = s.history.filter((h) => h && typeof h.id === "string" && Array.isArray(h.results) && h.results.length <= 3).slice(-12);
+      const r = s.round;
+      if (!r || typeof r.id !== "string" || r.id.length > 100 || !safeInteger(r.hole) || r.hole > 2 || !safeInteger(r.strokes) || !Array.isArray(r.results) || r.results.length > 3 || !r.results.every((v) => safeInteger(v.hole) && v.hole < 3 && safeInteger(v.strokes)) || !["active", "suspended", "completed", "lost", "abandoned"].includes(r.status) || ![r.ball?.x, r.ball?.z, r.ball?.vx, r.ball?.vz, r.safe?.x, r.safe?.z].every(finite2)) return;
+      const course = makeGolfCourse(r.hole, layout, design);
+      if (!course) return;
+      this.round = structuredClone(r);
+      this.round.owner = void 0;
+      this.round.course = course;
+      if (["active", "suspended"].includes(r.status)) {
+        this.round.status = "suspended";
+        this.round.notice = "Saved round. Resume putting when ready.";
+        if (!golfInside(course, r.ball) || !floorClear(r.ball, golfRadius, layout, design)) {
+          this.resetHole(true);
+          this.round.status = "suspended";
+        }
+      }
+      this.round.ball.revision++;
+      this.round.ball.motionMs = finite2(r.ball.motionMs) ? r.ball.motionMs : 0;
+    } catch {
+      this.round = void 0;
+    }
+  }
+  get snapshot() {
+    return structuredClone({ version: 1, round: this.round, serial: this.serial, events: this.events, notice: this.notice, bests: this.bests, history: this.history, persistent: this.persistent });
+  }
+  get active() {
+    return this.round?.status === "active";
+  }
+  get revision() {
+    return this.serial + ":" + this.round?.ball.revision + ":" + this.round?.status;
+  }
+  saved() {
+    return this.snapshot;
+  }
+  storageAvailable(value) {
+    this.persistent = value;
+  }
+  trophy() {
+    this.emit("hole-in-none", "Trophy earned: Hole in None. Completed the course cleanup before completing the course.");
+  }
+  emit(cue, message) {
+    this.events.push({ id: ++this.serial, cue, message });
+    this.events = this.events.slice(-24);
+    if (this.round) this.round.notice = message;
+    this.notice = message;
+  }
+  archive() {
+    const r = this.round;
+    this.history = this.history.filter((h) => h.id !== r.id);
+    this.history.push({ id: r.id, status: r.status, results: structuredClone(r.results), unfinished: r.results.some((h) => h.hole === r.hole) ? void 0 : { hole: r.hole, strokes: r.strokes }, practice: r.practice, at: this.clock() });
+    this.history = this.history.slice(-12);
+  }
+  resetHole(changed = false) {
+    const r = this.round, course = makeGolfCourse(r.hole, this.layout, this.design);
+    if (!course) {
+      r.status = "suspended";
+      r.owner = void 0;
+      r.notice = "Clear some departmental floor space to resume this hole.";
+      return false;
+    }
+    r.course = course;
+    const p = golfWorld(course, course.tee);
+    r.ball = { ...p, vx: 0, vz: 0, state: "resting", revision: (r.ball?.revision || 0) + 1, motionMs: 0, external: false };
+    r.safe = { ...p };
+    r.strokes = 0;
+    r.assisted = false;
+    r.lastShot = void 0;
+    r.stamp = false;
+    if (changed) {
+      r.practice = true;
+      r.notice = "The floor plan changed. This hole restarts without penalty; earlier holes remain recorded.";
+    } else r.notice = course.hint;
+    this.touching.clear();
+    this.remainder = 0;
+    return true;
+  }
+  environment(layout, design) {
+    const identity = geometryIdentity(layout, design);
+    if (identity === this.geometry) return;
+    const old = this.layout, r = this.round, moved = layoutToken(layout) !== layoutToken(old);
+    this.layout = layout;
+    this.design = design;
+    this.geometry = identity;
+    if (!r || !["active", "suspended"].includes(r.status)) return;
+    if (moved) {
+      const room = r.course.room, previous = addresses(old).placement(room), next = addresses(layout).placement(room), carry = (p) => addresses(layout).local(room, { ...floorLocal(p, previous), y: 0 }), ball = carry(r.ball), safe = carry(r.safe), delta = next.yaw - previous.yaw, c = Math.cos(delta), s = Math.sin(delta), vx = r.ball.vx, vz = r.ball.vz;
+      Object.assign(r.ball, ball, { vx: vx * c + vz * s, vz: -vx * s + vz * c, revision: r.ball.revision + 1 });
+      r.safe = safe;
+      r.course = { ...r.course, origin: { x: next.position.x, z: next.position.z }, yaw: next.yaw };
+      if (r.lastShot) r.lastShot.point = carry(r.lastShot.point);
+      this.touching.clear();
+    }
+    const candidate = makeGolfCourse(r.hole, layout, design);
+    if (!candidate || candidate.key !== r.course.key || !floorClear(r.ball, golfRadius, layout, design)) this.resetHole(true);
+  }
+  command(action, owner) {
+    if (!owner) return false;
+    if (action.method === "start") {
+      if (this.round && ["active", "suspended"].includes(this.round.status)) return false;
+      const hole = action.practiceHole ?? 0;
+      if (!Number.isInteger(hole) || hole < 0 || hole > 2) return false;
+      const course = makeGolfCourse(hole, this.layout, this.design);
+      if (!course) {
+        this.notice = "The course needs clear floor space. Open Decorate to make room.";
+        return false;
+      }
+      this.round = { id: this.id(), owner, status: "active", hole, strokes: 0, assisted: false, practice: action.practiceHole !== void 0, course, ball: {}, safe: { x: 0, z: 0 }, results: [], notice: "", stamp: false, startedAt: this.clock() };
+      this.resetHole();
+      return true;
+    }
+    const r = this.round;
+    if (!r || action.round !== r.id) return false;
+    if (action.method === "resume") {
+      if (!["active", "suspended"].includes(r.status) || r.owner && r.owner !== owner) return false;
+      if (!makeGolfCourse(r.hole, this.layout, this.design)) {
+        r.notice = "Clear floor space before resuming.";
+        return false;
+      }
+      r.owner = owner;
+      r.status = "active";
+      r.ball.revision++;
+      return true;
+    }
+    if (action.method === "away") {
+      if (r.owner !== owner) return false;
+      r.owner = void 0;
+      r.ball.revision++;
+      return true;
+    }
+    if (r.owner !== owner || r.status !== "active") return false;
+    switch (action.method) {
+      case "putt": {
+        if (r.ball.state !== "resting" || action.revision !== r.ball.revision || ![action.angle, action.power].every(finite2) || action.power < 0.02 || action.power > 1) return false;
+        r.lastShot = { point: { x: r.ball.x, z: r.ball.z }, strokes: r.strokes };
+        r.safe = { ...r.lastShot.point };
+        r.strokes++;
+        const speed = 0.2 + action.power * 3.5;
+        Object.assign(r.ball, { vx: Math.sin(action.angle) * speed, vz: Math.cos(action.angle) * speed, state: "rolling", revision: r.ball.revision + 1, motionMs: 0, external: false });
+        this.emit(action.power < 0.5 ? "putt-soft" : "putt-firm", "Stroke " + r.strokes + ". Proceedings are rolling.");
+        return true;
+      }
+      case "retry":
+        if (!r.lastShot || r.ball.state === "rolling") return false;
+        r.practice = true;
+        r.results = r.results.filter((h) => h.hole !== r.hole);
+        r.strokes = r.lastShot.strokes;
+        Object.assign(r.ball, r.lastShot.point, { vx: 0, vz: 0, state: "resting", revision: r.ball.revision + 1, motionMs: 0, external: false });
+        r.safe = { ...r.lastShot.point };
+        this.emit("ball-return", "Practice retry. The original stroke remains outside personal-best eligibility.");
+        return true;
+      case "pickup":
+        if (r.strokes < 8 || r.ball.state === "holed") return false;
+        this.finishHole(true);
+        return true;
+      case "next":
+        if (r.ball.state !== "holed") return false;
+        if (r.hole === 2) {
+          r.status = "completed";
+          r.owner = void 0;
+          const key2 = r.results.map((h) => h.course).join("|") + "|" + (r.results.some((h) => h.assisted) ? "assisted" : "clean"), total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0);
+          if (!r.practice && !r.results.some((h) => h.pickedUp) && r.results.length === 3) {
+            this.bests[key2] = Math.min(this.bests[key2] ?? Infinity, total);
+            this.bests = Object.fromEntries(Object.entries(this.bests).slice(-60));
+          }
+          this.archive();
+          this.emit("golf-applause", "Round complete. " + total + " strokes; recommended bureaucracy: 9.");
+        } else {
+          r.hole++;
+          this.resetHole();
+        }
+        return true;
+      case "abandon":
+        r.status = "abandoned";
+        r.owner = void 0;
+        this.archive();
+        return true;
+    }
+  }
+  away(owner) {
+    if (this.round?.owner && (!owner || this.round.owner === owner)) {
+      this.round.owner = void 0;
+      this.round.ball.revision++;
+    }
+  }
+  suspend() {
+    if (this.round?.status === "active") {
+      this.away();
+      this.round.status = "suspended";
+      this.round.notice = "Round saved. Resume putting to continue.";
+    }
+  }
+  finishHole(pickedUp = false) {
+    const r = this.round;
+    Object.assign(r.ball, { vx: 0, vz: 0, state: "holed", revision: r.ball.revision + 1 });
+    r.results = r.results.filter((h) => h.hole !== r.hole);
+    r.results.push({ hole: r.hole, strokes: r.strokes, par: r.course.par, assisted: r.assisted, pickedUp, course: r.course.key });
+    this.emit("cup-drop", pickedUp ? "Hole picked up. Recorded as " + r.strokes + "+." : r.assisted ? "Holed with office assistance! " + r.strokes + " strokes." : r.strokes === 1 ? "Certificate of Excessive Efficiency: hole in one!" : "Holed in " + r.strokes + ". Exit acknowledgement issued.");
+  }
+  swallow() {
+    const r = this.round;
+    r.ball.state = "swallowed";
+    r.ball.vx = r.ball.vz = 0;
+    r.ball.revision++;
+    r.status = "lost";
+    r.owner = void 0;
+    r.loss = { id: r.id, fine: 500 };
+    this.archive();
+    this.emit("roomba-ball-ingestion", "Ball collected by Custodial Services. Round terminated. Equipment-loss fine: 500 points.");
+  }
+  drop(technical = false) {
+    const r = this.round, b = r.ball;
+    if (!technical && !b.external) r.strokes++;
+    Object.assign(b, r.safe, { vx: 0, vz: 0, state: "resting", revision: b.revision + 1, motionMs: 0 });
+    this.emit("ball-return", technical ? "Technical reset. No penalty." : b.external ? "External interference. Free safe drop." : "Out of bounds. One penalty stroke.");
+    b.external = false;
+    this.touching.clear();
+  }
+  /** Call with matching before/after actor poses for this interval. No renderer acknowledgement. */
+  advance(ms, motions = [], allow = true) {
+    if (!finite2(ms) || ms < 0) return;
+    if (!allow || !this.active) {
+      this.remainder = 0;
+      this.pendingMotions = [];
+      return;
+    }
+    const r = this.round, ball = r.ball;
+    if (["holed", "swallowed"].includes(ball.state)) return;
+    const duration2 = Math.min(ms, 6e4), count = Math.max(1, Math.ceil(duration2 / stepMs));
+    for (let i = 0; i < count && this.active && !["holed", "swallowed"].includes(ball.state); i++) this.step(duration2 / count / 1e3, motions, i / count, (i + 1) / count, duration2 / 1e3);
+  }
+  step(dt, motions, fromFraction, toFraction, totalSeconds) {
+    if (dt <= 0) return;
+    const r = this.round, b = r.ball, c = r.course;
+    if (![b.x, b.z, b.vx, b.vz].every(finite2)) {
+      this.drop(true);
+      return;
+    }
+    const material = golfMaterialAt(c, b), friction = material === "sand" ? 2.5 : material === "wood" ? 0.36 : 0.72;
+    let remaining = dt, spent = 0;
+    for (let iteration = 0; iteration < 8 && remaining > 1e-7; iteration++) {
+      let hit;
+      const v = { x: b.vx, z: b.vz }, cup = golfWorld(c, c.cup), cupTime = length(v) <= 1.15 ? circleTime(b, v, cup, golfCupRadius, remaining) : void 0;
+      if (cupTime !== void 0) hit = { t: cupTime, kind: "cup" };
+      for (const wall of c.walls) {
+        const h = wallHit(b, v, golfWorld(c, wall.a), golfWorld(c, wall.b), remaining);
+        if (h && (!hit || h.t < hit.t - 1e-8)) hit = { ...h, kind: "wall", material: wall.material };
+      }
+      for (const actor of motions) {
+        const velocity = totalSeconds > 0 ? { x: (actor.to.x - actor.from.x) / totalSeconds, z: (actor.to.z - actor.from.z) / totalSeconds } : { x: 0, z: 0 }, center = lerp(actor.from, actor.to, fromFraction + (toFraction - fromFraction) * (spent / dt)), relative2 = sub(v, velocity), offset = sub(b, center);
+        const intake = actor.ingest && Math.abs(offset.x * Math.cos(actor.yaw || 0) - offset.z * Math.sin(actor.yaw || 0)) < 0.18;
+        const radius = (intake ? 0.18 : actor.radius) + golfRadius, t2 = circleTime(b, relative2, center, radius, remaining);
+        if (t2 === void 0 || hit && t2 >= hit.t - 1e-8) continue;
+        const normal = { x: offset.x + relative2.x * t2, z: offset.z + relative2.z * t2 }, size = length(normal) || 1;
+        hit = { t: t2, kind: intake ? "ingest" : "actor", actor, velocity, normal: { x: normal.x / size, z: normal.z / size } };
+      }
+      const t = hit?.t ?? remaining;
+      b.x += b.vx * t;
+      b.z += b.vz * t;
+      remaining -= t;
+      spent += t;
+      if (!hit) break;
+      if (hit.kind === "cup") {
+        Object.assign(b, cup);
+        this.finishHole();
+        return;
+      }
+      if (hit.kind === "ingest") {
+        this.swallow();
+        return;
+      }
+      const n = hit.normal, other = hit.velocity || { x: 0, z: 0 }, relative = sub({ x: b.vx, z: b.vz }, other), toward = dot(relative, n), bounce = hit.material === "rubber" ? 0.82 : hit.material === "metal" ? 0.7 : 0.55;
+      if (toward < 0) {
+        b.vx -= (1 + bounce) * toward * n.x;
+        b.vz -= (1 + bounce) * toward * n.z;
+        const speed2 = Math.hypot(b.vx, b.vz);
+        if (speed2 > maxSpeed) {
+          b.vx *= maxSpeed / speed2;
+          b.vz *= maxSpeed / speed2;
+        }
+      }
+      b.x += n.x * 5e-4;
+      b.z += n.z * 5e-4;
+      if (hit.actor) {
+        const a = hit.actor;
+        if (!this.touching.has(a.key)) {
+          b.revision++;
+          b.external = true;
+          r.assisted = true;
+          b.motionMs = 0;
+          this.emit(a.kind === "chair" ? "impact-chair-caster" : a.kind === "shoe" ? "impact-shoe" : "impact-rubber", "Nudged by " + a.name + ". Office-assisted.");
+        }
+        this.touching.add(a.key);
+      } else if (Math.abs(toward) > 0.15) this.emit(hit.material === "rubber" ? "impact-rubber" : hit.material === "metal" ? "impact-metal" : "impact-wood", hit.material === "wood" ? "Separate bank-shot obligation acknowledged." : "Material contact recorded.");
+      b.state = "rolling";
+      if (t < 1e-8) {
+        remaining = Math.max(0, remaining - 1e-5);
+        spent += 1e-5;
+      }
+    }
+    for (const key2 of this.touching) {
+      const a = motions.find((m) => m.key === key2);
+      if (!a || length(sub(b, lerp(a.from, a.to, toFraction))) > a.radius + golfRadius + 0.04) this.touching.delete(key2);
+    }
+    if (!golfInside(c, b) || !floorClear(b, golfRadius, this.layout, this.design)) {
+      this.drop();
+      return;
+    }
+    if (c.arch && !r.stamp && length(sub(b, golfWorld(c, c.arch))) < 0.23) {
+      r.stamp = true;
+      this.emit("approval-stamp", "VISITOR. The ball has been processed.");
+    }
+    if (material !== "sand" && golfMaterialAt(c, b) === "sand") this.emit("sand-settle", "Pending Review. The ball is under active consideration.");
+    const speed = Math.hypot(b.vx, b.vz), next = Math.max(0, speed - friction * dt);
+    if (speed > 0) {
+      b.vx *= next / speed;
+      b.vz *= next / speed;
+    }
+    if (b.state === "rolling") {
+      b.motionMs += dt * 1e3;
+      if (next < stopSpeed || b.motionMs > 15e3) {
+        b.vx = b.vz = 0;
+        b.state = "resting";
+        b.revision++;
+        b.motionMs = 0;
+        r.safe = { x: b.x, z: b.z };
+      }
+    }
+  }
+};
+
+// web/office-race-config.ts
+var raceStyle = { chairColors: ["#bd3654", "#216d8a", "#78603c"], gold: "#efbc42", seatHeight: 0.55, actorHeight: 1.7, actorSize: 1.75, laneOffset: 1.45, bob: 0.045, lean: 0.11, cameraRadius: 9, cameraBeta: 0.74, cameraAlpha: -Math.PI / 2.6 };
+
+// web/office-actor-paths.ts
+var cache = /* @__PURE__ */ new Map();
+function paths(key2, build) {
+  let value = cache.get(key2);
+  if (!value) {
+    value = build();
+    cache.set(key2, value);
+    while (cache.size > 12) cache.delete(cache.keys().next().value);
+  }
+  return value;
+}
+function heistGround(s, layout) {
+  const book = addresses(layout), key2 = layoutToken(layout) + "|heist|" + s.plan.key;
+  const path = paths(key2, () => {
+    const planner = routes(layout);
+    return s.plan.rooms.slice(0, 3).map((room, i) => planner.route({ room, station: "desk" }, { room: s.plan.rooms[i + 1], station: "desk" }));
+  })[s.leg];
+  const actor = s.plan.actors[s.holder], t = actor.tactic === "snail" ? s.legProgress ** 3 : s.legProgress;
+  const start = book.resolve({ room: s.plan.rooms[s.leg], station: "desk" }), end = book.resolve({ room: s.plan.rooms[s.leg + 1], station: "desk" });
+  const carrier = actor.tactic === "ghost" ? { x: start.x + (end.x - start.x) * t, y: 0, z: start.z + (end.z - start.z) * t } : pointAlong(path, t);
+  return { carrier, path, progress: t, positions: s.plan.actors.map((_, i) => i === s.holder ? carrier : book.local(s.plan.rooms[Math.min(3, s.leg + 1)], { x: i === 0 ? -1.5 : 1.5, y: 0, z: -1.6 })) };
+}
+function raceGround(s, layout) {
+  const key2 = layoutToken(layout) + "|race|" + s.route + "|" + s.supported;
+  const all = paths(key2, () => {
+    const planner = routes(layout), rooms2 = ["personnel", "procurement", "notary", "publication"];
+    return Array.from({ length: 3 }, (_, i) => rooms2.slice(1).map((to, leg) => leg === 1 && i === s.supported && s.route === "smooth" ? [...planner.route({ room: rooms2[leg], station: "entrance" }, { room: "premises", station: "entrance" }), ...planner.route({ room: "premises", station: "entrance" }, { room: to, station: "entrance" })] : planner.route({ room: rooms2[leg], station: "entrance" }, { room: to, station: "entrance" }))).flat();
+  });
+  return s.racers.map((r, i) => {
+    const path = all[i * 3 + r.leg], p = pointAlong(path, r.progress), ahead = pointAlong(path, Math.min(1, r.progress + 0.01)), offset = (i - (s.racers.length - 1) / 2) * raceStyle.laneOffset;
+    return { x: p.x + offset * 0.82, z: p.z + offset * 0.57, y: 0, yaw: Math.atan2(ahead.x - p.x, ahead.z - p.z) + (r.personality === "crab" ? Math.PI / 2 : 0) };
+  });
+}
+function incidentGroundActors(layout, heist, race) {
+  const result = [];
+  if (heist && !heist.returning) {
+    const g = heistGround(heist, layout);
+    result.push({ key: `heist:${heist.id}:${heist.leg}:${heist.holder}`, x: g.carrier.x, z: g.carrier.z, radius: 0.23, kind: "shoe", name: heist.plan.actors[heist.holder].name });
+  }
+  if (race) {
+    const g = raceGround(race, layout);
+    for (const [i, r] of race.racers.entries()) if (r.stage === "rolling" && !r.finished) result.push({ key: `race:${race.id}:${i}:${r.leg}`, x: g[i].x, z: g[i].z, radius: 0.4, kind: "chair", name: r.actor.name });
+  }
+  return result;
 }
 
 // web/office-live-state.ts
@@ -945,13 +1448,13 @@ function attachLiveOffice(connection) {
     }
   });
 }
-function liveIncident(model, local2) {
+function liveIncident(model, local3) {
   cancelLocalIncidents.add(() => {
-    const value = local2;
+    const value = local3;
     if (value.active) value.finish("cancelled");
   });
   const methods = { heist: ["intercept", "follow", "recover", "finish"], flight: ["turn", "destination", "land", "finish"], race: ["support", "chooseRoute", "chooseHandoff", "finish"] };
-  return new Proxy(local2, { get(target, key2) {
+  return new Proxy(local3, { get(target, key2) {
     const state = liveOffice.snapshot, remote = !!state?.run && liveRunning();
     if (key2 === "subscribe") return (listener) => {
       const off = target.subscribe(listener), remoteOff = observeLiveOffice(listener);
@@ -972,11 +1475,15 @@ function liveIncident(model, local2) {
     }
     if (key2 === "records" && state?.run) return [...state[`${model}Records`], ...Reflect.get(target, key2, target)];
     const value = Reflect.get(target, key2, target);
+    if (typeof value === "function" && typeof key2 === "string" && methods[model].includes(key2) && key2 !== "finish") return (...args) => {
+      document.dispatchEvent(new Event("putting-yield"));
+      return value.apply(target, args);
+    };
     return typeof value === "function" ? value.bind(target) : value;
   } });
 }
-function liveIncidentGate(local2) {
-  return new Proxy(local2, { get(target, key2) {
+function liveIncidentGate(local3) {
+  return new Proxy(local3, { get(target, key2) {
     if (liveRunning()) {
       const s = liveOffice.snapshot;
       if (key2 === "active") return !!(s.heist || s.flight || s.race);
@@ -994,9 +1501,9 @@ function liveIncidentGate(local2) {
     return typeof value === "function" ? value.bind(target) : value;
   } });
 }
-function liveEstate(local2) {
+function liveEstate(local3) {
   let previous;
-  const listeners2 = /* @__PURE__ */ new Set();
+  const listeners3 = /* @__PURE__ */ new Set();
   observeLiveOffice(() => {
     const s = liveOffice.snapshot, prior = previous;
     const before = prior?.relocation, after = s.relocation;
@@ -1004,14 +1511,14 @@ function liveEstate(local2) {
     if (!s.run) return;
     const changed = prior?.run && (prior.layout.seed !== s.layout.seed || prior.layout.edition !== s.layout.edition);
     const event = after ? { kind: before?.id === after.id ? "progress" : "staged", relocation: after } : before ? { kind: s.layout.edition === before.to.edition ? "committed" : "cancelled", relocation: { ...before, progress: 1 } } : changed ? { kind: "committed", relocation: { id: s.layout.edition, from: prior.layout, to: s.layout, progress: 1, phase: "returning" } } : void 0;
-    if (event) for (const listener of listeners2) listener(event);
+    if (event) for (const listener of listeners3) listener(event);
   });
-  return new Proxy(local2, { get(target, key2) {
+  return new Proxy(local3, { get(target, key2) {
     if (key2 === "subscribe") return (listener) => {
-      listeners2.add(listener);
+      listeners3.add(listener);
       const off = target.subscribe(listener);
       return () => {
-        listeners2.delete(listener);
+        listeners3.delete(listener);
         off();
       };
     };
@@ -1033,6 +1540,583 @@ function liveEstate(local2) {
     return typeof value === "function" ? value.bind(target) : value;
   } });
 }
+
+// web/office-relocation-model.ts
+var relocationDuration = 12500;
+var relocationPhase = (p) => p < 0.15 ? "packing" : p < 0.72 ? "moving" : p < 0.86 ? "unpacking" : "returning";
+function sealEstate(layout) {
+  validateEstate(layout);
+  const frozen = Object.isFrozen(layout) && Object.isFrozen(layout.bounds) && Object.isFrozen(layout.placements) && layout.placements.every((p) => Object.isFrozen(p) && Object.isFrozen(p.position)) && (!layout.amenity || Object.isFrozen(layout.amenity) && Object.isFrozen(layout.amenity.position));
+  if (frozen) return layout;
+  return Object.freeze({ ...layout, bounds: Object.freeze({ ...layout.bounds }), placements: Object.freeze(layout.placements.map((p) => Object.freeze({ ...p, position: Object.freeze({ ...p.position }) }))), amenity: layout.amenity ? Object.freeze({ ...layout.amenity, position: Object.freeze({ ...layout.amenity.position }) }) : void 0 });
+}
+var RelocationCoordinator = class {
+  value;
+  authority;
+  listeners = /* @__PURE__ */ new Set();
+  pending;
+  serial = 0;
+  last;
+  allowed = false;
+  constructor(initial3 = foundingEstate, authority = nextEstate) {
+    this.value = sealEstate(initial3);
+    this.authority = authority;
+  }
+  get current() {
+    return this.value;
+  }
+  /** Restore a validated shared-session charter before production starts. */
+  restore(layout) {
+    if (this.pending) throw Error("A moving estate cannot be replaced.");
+    this.value = sealEstate(layout);
+  }
+  get moving() {
+    return !!this.pending;
+  }
+  get relocation() {
+    const p = this.pending;
+    if (!p) return;
+    const progress = p.elapsed / relocationDuration;
+    return Object.freeze({ id: p.id, from: p.from, to: p.to, progress, phase: relocationPhase(progress) });
+  }
+  get displayed() {
+    const p = this.relocation;
+    return p && p.progress >= 0.72 ? p.to : this.value;
+  }
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  notify(kind, relocation) {
+    for (const listener of this.listeners) listener({ kind, relocation });
+  }
+  request() {
+    if (this.pending) return this.pending.to;
+    const candidate = sealEstate(this.authority(this.value));
+    if (candidate.edition !== this.value.edition + 1 || candidate.rows === this.value.rows || candidate.seed !== this.value.seed) throw new Error("Facilities must alternate estates and advance exactly one edition.");
+    for (const room of this.value.placements) {
+      const moved = candidate.placements.find((p) => p.room === room.room);
+      if (distance(room.position, moved.position) < 0.5) throw new Error("Every department must experience an actual relocation.");
+    }
+    this.pending = { id: ++this.serial, from: this.value, to: candidate, elapsed: 0 };
+    this.last = void 0;
+    this.allowed = false;
+    this.notify("staged", this.relocation);
+    return candidate;
+  }
+  advance(now, allow, id = this.pending?.id) {
+    if (!this.pending || id !== this.pending.id) return;
+    if (!Number.isFinite(now)) throw new Error("A relocation requires a finite clock.");
+    const delta = this.last === void 0 || !this.allowed ? 0 : Math.max(0, now - this.last);
+    this.last = now;
+    this.allowed = allow;
+    if (!allow) return;
+    this.pending.elapsed = Math.min(relocationDuration, this.pending.elapsed + delta);
+    if (this.pending.elapsed >= relocationDuration) {
+      this.finish();
+      return;
+    }
+    if (delta) this.notify("progress", this.relocation);
+  }
+  finish() {
+    const p = this.relocation;
+    if (!p) return false;
+    this.value = p.to;
+    this.pending = void 0;
+    this.last = void 0;
+    this.allowed = false;
+    this.notify("committed", Object.freeze({ ...p, progress: 1, phase: "returning" }));
+    return true;
+  }
+  cancel() {
+    const p = this.relocation;
+    if (!p) return false;
+    this.pending = void 0;
+    this.last = void 0;
+    this.allowed = false;
+    this.notify("cancelled", p);
+    return true;
+  }
+  /** Immediate application is useful to read a saved or reduced-motion charter. */
+  reorganize() {
+    const target = this.request();
+    this.finish();
+    return target;
+  }
+};
+
+// web/office-estate-records.ts
+var titles = ["The Great Boundaryless Containment", "Project Horizontal Ascendancy", "The Accountability Dispersal Initiative", "Operation Unbroken Silos", "The Furniture-Led Recovery", "A Return to Forward Thinking", "The Strategic Proximity Correction", "Project Tomorrow Was Yesterday", "The Workplace Simplification Complex", "The Final Interim Configuration", "The Synergy Redistribution Event", "The Transformational Transformation"];
+var rationales = ["The old rooms had become dangerously familiar. Familiarity permits decisions without asking where to go.", "An independent consultant observed that our office had an arrangement. We have acted decisively on this finding.", "Staff could locate the printer from memory. This constituted an unmanaged concentration of institutional knowledge.", "The company requires a change of direction. Facilities has supplied several, including a turn past the new wall.", "Our previous floorplan contained silos. These new enclosures have each signed a declaration denying that description.", "Management promised movement. No specific mention was made of progress.", "The board wished to see a matrix. Facilities would like the board to stop using metaphors around contractors.", "The estate was aligned with the last strategy. A new strategy has since been left in a meeting room.", "The shortest route had become a single point of failure. We have diversified the inconvenience.", "Several desks reported a sense of stability. The company takes such allegations seriously.", "A photograph suggested we had finished organizing. Facilities regrets the misleading impression.", "Our long-term vision remains unchanged: to have a long-term vision after the next move."];
+var estateLabel = (l) => "Edition " + l.edition + " \xB7 " + l.rows + "\xD7" + l.columns;
+var qualifiedAddress = (l, room) => estateLabel(l) + " / " + l.placements.find((p) => p.room === room).address;
+function meanCommute(l) {
+  const planner = routes(l);
+  let total = 0, count = 0;
+  for (const from of rooms) for (const to of rooms) if (from !== to) {
+    total += routeLength(planner.route({ room: from.id, station: "desk" }, { room: to.id, station: "desk" }));
+    count++;
+  }
+  return total / count;
+}
+function estateMemo(from, to) {
+  if (from.seed !== to.seed || to.edition !== from.edition + 1) throw new Error("These minutes do not describe one consecutive relocation.");
+  const before = meanCommute(from), after = meanCommute(to), change = (after / before - 1) * 100;
+  const finding = Math.abs(change) < 0.05 ? "Paper travel is unchanged. Facilities has nevertheless achieved a complete renewal of the signage." : change > 0 ? "Illustrated paper travel increased " + change.toFixed(1) + "%. Facilities reports improved cross-functional exposure." : "Illustrated paper travel decreased " + Math.abs(change).toFixed(1) + "%. Facilities is investigating the accidental efficiency.";
+  return Object.freeze({ from, to, title: titles[(to.edition - 1) % titles.length], rationale: rationales[(to.edition - 1) % rationales.length], before, after, finding });
+}
+function readEstateSession(raw) {
+  if (raw.length > 12e3) throw new Error("Facilities has exceeded its filing cabinet.");
+  const record2 = JSON.parse(raw);
+  if (record2.schema !== "slopbuzz-estate-session/v1" || typeof record2.current !== "string" || !Array.isArray(record2.history) || record2.history.length > 10) throw new Error("The saved estate charter is unfamiliar.");
+  const current = parseLayoutToken(record2.current), history2 = [];
+  for (const pair of record2.history) {
+    if (!Array.isArray(pair) || pair.length !== 2 || pair.some((p) => typeof p !== "string")) throw new Error("Incomplete relocation minutes.");
+    const from = parseLayoutToken(pair[0]), to = parseLayoutToken(pair[1]);
+    if (history2.length && layoutToken(history2.at(-1).to) !== layoutToken(from)) throw new Error("The minutes are out of sequence.");
+    history2.push(estateMemo(from, to));
+  }
+  if (history2.length && layoutToken(history2.at(-1).to) !== layoutToken(current)) throw new Error("The minutes refer to another estate.");
+  return { current, history: history2 };
+}
+function writeEstateSession(current, history2) {
+  return JSON.stringify({ schema: "slopbuzz-estate-session/v1", current: layoutToken(current), history: history2.slice(-10).map((m) => [layoutToken(m.from), layoutToken(m.to)]) });
+}
+var amenities = {
+  atrium: { name: "The Strategic Growth Atrium", story: "One plant has been promoted to Chief Growth Officer. Its superior performance is attributed to remaining silent during planning. The benches are for admiring growth; sitting is interpreted as a development objective.", actions: [{ label: "Inspect the promotion", answer: "The fern grew four millimeters without a stand-up. Management has requisitioned a root-cause analysis and a smaller pot." }, { label: "Review the seating policy", answer: "The benches are permanently available for the idea of taking a break. Physical occupancy requires a compelling business case." }, { label: "Request natural light", answer: "The skylight is a forecast. Facilities has installed a plaque confirming that brighter days remain on the roadmap." }] },
+  breakroom: { name: "The Compulsory Optional Restoration Suite", story: "A coffee machine occupies the ninth cell as an independent cost center. The mugs say WE VALUE YOUR INPUT. None has a handle. A biscuit is being withheld pending clarification of whether crumbs count as deliverables.", actions: [{ label: "Request a coffee", answer: "The machine dispenses a cup of hot water and a statement of intent. The bean dependency is in procurement. It has been in procurement since the founding." }, { label: "Inspect the biscuit", answer: "It is a display biscuit. Consuming company culture is encouraged in principle, but this would compromise the exhibit." }, { label: "Read the fridge notice", answer: "PLEASE LABEL ALL ITEMS WITH NAME, DATE, COST CENTER, AND SUCCESSION PLAN. An unlabeled yogurt has been appointed interim facilities director." }] }
+};
+
+// web/office-estate.ts
+var OfficeEstate = class extends RelocationCoordinator {
+};
+var estateRecords = { notice: "", history: [] };
+var key = "slopbuzz:estate:v1";
+var initial = foundingEstate;
+try {
+  const url = new URL(location.href), token = url.searchParams.get("estate");
+  let saved;
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (raw) saved = readEstateSession(raw);
+  } catch {
+    estateRecords.notice = "Facilities could not read its saved minutes. This arrangement remains available for the current visit.";
+  }
+  if (token !== null) {
+    try {
+      initial = parseLayoutToken(token);
+      if (saved && layoutToken(saved.current) === token) estateRecords.history = saved.history;
+    } catch {
+      estateRecords.notice = "This relocation memo is malformed or belongs to an unfamiliar edition. The founding estate is open; counting and inspections remain available.";
+    }
+  } else if (url.searchParams.has("tour")) initial = foundingEstate;
+  else if (saved) {
+    initial = saved.current;
+    estateRecords.history = saved.history;
+  } else {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    initial = estate([...bytes].map((b) => b.toString(16).padStart(2, "0")).join(""), 0);
+  }
+} catch {
+}
+var officeEstate = liveEstate(new OfficeEstate(initial));
+officeEstate.subscribe((event) => {
+  if (event.kind !== "committed") return;
+  estateRecords.notice = "";
+  estateRecords.history.push(estateMemo(event.relocation.from, event.relocation.to));
+  estateRecords.history = estateRecords.history.slice(-10);
+  try {
+    sessionStorage.setItem(key, writeEstateSession(officeEstate.current, estateRecords.history));
+  } catch {
+    estateRecords.notice = "Facilities cannot save this visit in tab storage. The current arrangement and its minutes remain available until this page closes.";
+  }
+  try {
+    const url = new URL(location.href);
+    if (document.body.dataset.sitePage === "demo") {
+      url.searchParams.set("estate", layoutToken(officeEstate.current));
+      history.replaceState(history.state, "", url);
+    }
+  } catch {
+  }
+});
+
+// web/office-design-store.ts
+var designStorageKey = "slopbuzz:office-design:v2";
+var designDraftKey = "slopbuzz:office-design-draft:v2";
+var sharedDesignDraftKey = "slopbuzz:office-design-visit-draft:v2";
+function readSavedDesign(raw) {
+  if (raw.length > 24e3) throw Error("Oversized design.");
+  const v = JSON.parse(raw);
+  if (!["office-design/v1", "office-design/v2"].includes(v?.schema) || typeof v.revision !== "string" || v.revision.length > 100) throw Error("Unfamiliar saved design.");
+  return { schema: "office-design/v2", revision: v.revision, design: readDesign(v.design) };
+}
+var initial2 = () => ({ schema: "office-design/v2", revision: "", design: originalDesign() });
+var OfficeDesignStore = class {
+  approved;
+  history;
+  editing = false;
+  shared = false;
+  conflict = false;
+  recovered = false;
+  gesture = false;
+  notice = "";
+  status = "saved";
+  saved;
+  baseRevision = "";
+  listeners = /* @__PURE__ */ new Set();
+  queue = Promise.resolve();
+  generation = 0;
+  outstanding = 0;
+  local;
+  session;
+  revision;
+  lock;
+  visitToken;
+  constructor(local3, session, revision, sharedToken, lock = async (write) => write()) {
+    this.local = local3;
+    this.session = session;
+    this.revision = revision;
+    this.lock = lock;
+    this.saved = initial2();
+    try {
+      this.saved = this.readSaved();
+    } catch {
+      this.notice = "Saved designs are unavailable. Changes will stay in this visit.";
+      this.status = "unsaved";
+    }
+    this.baseRevision = this.saved.revision;
+    this.approved = cloneDesign(this.saved.design);
+    this.history = new DesignHistory(this.approved);
+    if (sharedToken != null) {
+      try {
+        this.approved = parseDesignToken(sharedToken);
+        this.visitToken = sharedToken;
+        this.history = new DesignHistory(this.approved);
+        this.shared = true;
+        this.status = "visit";
+        this.notice = "Shared office. Make it yours to save changes to your personal office.";
+      } catch {
+        this.notice = "This decorating link is unfamiliar. Your saved office is available.";
+      }
+    }
+    try {
+      const raw = session.getItem(this.draftKey) || session.getItem(this.draftKey.replace(":v2", ":v1"));
+      if (raw) {
+        if (raw.length > 6e5) throw Error("Oversized history.");
+        const d = JSON.parse(raw);
+        if (!["office-design-draft/v1", "office-design-draft/v2"].includes(d?.schema) || typeof d.baseRevision !== "string") throw Error("Unfamiliar history.");
+        if (d.visitToken !== this.visitToken) return;
+        this.history = DesignHistory.restore(d.history);
+        if (this.shared) this.approved = cloneDesign(this.history.present);
+        this.baseRevision = d.baseRevision;
+        this.conflict = this.baseRevision !== this.saved.revision;
+        this.recovered = !this.shared && !sameDesign(this.history.present, this.approved);
+        if (this.recovered) {
+          this.status = "unsaved";
+          this.notice = "Recovered changes. Restore them or use your saved office.";
+        }
+      }
+    } catch {
+      this.history = new DesignHistory(this.approved);
+      this.baseRevision = this.saved.revision;
+      this.notice = "The saved office is available; its previous editing history could not be restored.";
+    }
+  }
+  readSaved() {
+    const raw = this.local.getItem(designStorageKey) || this.local.getItem(designStorageKey.replace(":v2", ":v1"));
+    return raw ? readSavedDesign(raw) : initial2();
+  }
+  get dirty() {
+    return !sameDesign(this.history.present, this.approved);
+  }
+  get displayed() {
+    return this.editing ? this.history.present : this.approved;
+  }
+  get whenSaved() {
+    return this.queue;
+  }
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  notify() {
+    for (const listener of this.listeners) listener();
+  }
+  get draftKey() {
+    return this.visitToken ? sharedDesignDraftKey : designDraftKey;
+  }
+  saveDraft() {
+    try {
+      this.session.setItem(this.draftKey, JSON.stringify({ schema: "office-design-draft/v2", visitToken: this.visitToken, baseRevision: this.baseRevision, history: this.history.serialize() }));
+    } catch {
+      this.notice = "Session recovery is unavailable. Copy a design link to keep this office.";
+    }
+  }
+  open() {
+    this.editing = true;
+    this.notify();
+  }
+  close() {
+    this.editing = false;
+    this.gesture = false;
+    this.saveDraft();
+    this.notify();
+  }
+  change(design) {
+    if (this.history.change(design)) {
+      this.recovered = false;
+      this.afterEdit();
+    }
+  }
+  undo() {
+    if (this.history.past.length) {
+      this.history.undo();
+      this.recovered = false;
+      this.afterEdit();
+    }
+  }
+  redo() {
+    if (this.history.future.length) {
+      this.history.redo();
+      this.recovered = false;
+      this.afterEdit();
+    }
+  }
+  afterEdit() {
+    this.saveDraft();
+    if (this.shared) {
+      this.approved = cloneDesign(this.history.present);
+      this.status = "visit";
+      this.notify();
+    } else if (this.conflict) {
+      this.status = "unsaved";
+      this.notify();
+    } else void this.save();
+  }
+  receiveExternal(_raw) {
+    try {
+      const latest = this.readSaved();
+      if (latest.revision === this.saved.revision) return;
+      this.saved = latest;
+      if (this.gesture || this.outstanding || this.dirty || this.shared || this.recovered) {
+        this.conflict = true;
+        this.status = "unsaved";
+        this.notice = "Another tab changed this office. Use latest or keep your version.";
+      } else {
+        this.approved = cloneDesign(latest.design);
+        this.history = new DesignHistory(this.approved);
+        this.baseRevision = latest.revision;
+        this.notice = "Updated from another tab.";
+        this.status = "saved";
+        this.saveDraft();
+      }
+      this.notify();
+    } catch {
+      this.notice = "Another tab supplied an unreadable design. Your work is retained.";
+      this.notify();
+    }
+  }
+  loadSaved() {
+    try {
+      this.saved = this.readSaved();
+    } catch {
+      this.status = "unsaved";
+      this.notice = "Saved designs cannot be read right now.";
+      this.notify();
+      return;
+    }
+    this.generation++;
+    this.approved = cloneDesign(this.saved.design);
+    this.history = new DesignHistory(this.approved);
+    this.baseRevision = this.saved.revision;
+    this.shared = false;
+    this.conflict = false;
+    this.recovered = false;
+    this.status = "saved";
+    this.notice = "Saved office restored.";
+    this.leaveVisit();
+    this.saveDraft();
+    this.notify();
+  }
+  leaveVisit() {
+    if (this.visitToken) {
+      try {
+        this.session.removeItem(sharedDesignDraftKey);
+        this.session.removeItem(designDraftKey);
+        this.session.removeItem(designDraftKey.replace(":v2", ":v1"));
+      } catch {
+      }
+      this.visitToken = void 0;
+    }
+  }
+  save(overwrite = false, adopt = false) {
+    if (this.shared && !adopt) return Promise.resolve();
+    const snapshot = cloneDesign(this.history.present), generation = this.generation, reviewed = this.saved.revision;
+    this.outstanding++;
+    this.status = "saving";
+    this.notify();
+    this.queue = this.queue.then(() => this.lock(() => {
+      if (generation !== this.generation) return;
+      try {
+        const latest = this.readSaved();
+        if (latest.revision !== this.baseRevision && !(overwrite && latest.revision === reviewed)) {
+          this.saved = latest;
+          this.conflict = true;
+          this.status = "unsaved";
+          this.notice = "Another tab changed this office. Use latest or keep your version.";
+          return;
+        }
+        if (this.conflict && !overwrite) {
+          this.status = "unsaved";
+          return;
+        }
+        const next = { schema: "office-design/v2", revision: this.revision(), design: snapshot };
+        this.local.setItem(designStorageKey, JSON.stringify(next));
+        this.saved = next;
+        this.baseRevision = next.revision;
+        this.approved = cloneDesign(snapshot);
+        this.conflict = false;
+        this.recovered = false;
+        this.shared = false;
+        this.leaveVisit();
+        this.status = "saved";
+        this.notice = "";
+      } catch {
+        this.approved = cloneDesign(snapshot);
+        this.status = "unsaved";
+        this.notice = "Not saved. Browser storage is unavailable; copy a design link to keep this office.";
+      }
+    })).catch(() => {
+      this.status = "unsaved";
+      this.notice = "Not saved. Your changes are still here; try again or copy a design link.";
+    }).finally(() => {
+      this.outstanding--;
+      this.saveDraft();
+      if (this.outstanding && this.status === "saved") this.status = "saving";
+      this.notify();
+    });
+    return this.queue;
+  }
+};
+
+// web/office-incident-model.ts
+function flightInterval(mandate, sequence) {
+  let hash3 = 2166136261;
+  for (const c of `paper-airways-v2|${mandate}|${sequence}`) hash3 = Math.imul(hash3 ^ c.charCodeAt(0), 16777619) >>> 0;
+  return BigInt(60 + 10 * (hash3 % 5));
+}
+var OfficeIncidentCoordinator = class {
+  designEditing = false;
+  serial = 0;
+  owner;
+  listeners = /* @__PURE__ */ new Set();
+  endings = /* @__PURE__ */ new Map();
+  heists = 0;
+  flights = 0n;
+  last = 0n;
+  mandate = "15";
+  nextFlight = 30n;
+  flightsAvailable = false;
+  raceWaiting = false;
+  raceYielded = false;
+  requestRace() {
+    this.raceWaiting = true;
+  }
+  cancelRace() {
+    this.raceWaiting = false;
+    this.raceYielded = false;
+  }
+  get active() {
+    return !!this.owner;
+  }
+  get kind() {
+    return this.owner?.kind;
+  }
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  notify() {
+    for (const listener of this.listeners) listener();
+  }
+  register(kind, end) {
+    this.endings.set(kind, end);
+  }
+  acquire(kind) {
+    if (this.owner || this.designEditing) return;
+    const id = ++this.serial;
+    this.owner = { kind, id };
+    this.notify();
+    return id;
+  }
+  release(kind, id) {
+    if (this.owner?.id !== id || this.owner.kind !== kind) return false;
+    this.owner = void 0;
+    this.notify();
+    return true;
+  }
+  finish(reason = "cancelled") {
+    if (this.owner) this.endings.get(this.owner.kind)?.(reason);
+  }
+  begin(mandate = "15") {
+    this.finish();
+    this.cancelRace();
+    this.heists = 0;
+    this.flights = 0n;
+    this.last = 0n;
+    this.mandate = mandate;
+    this.nextFlight = 30n;
+    this.flightsAvailable = false;
+  }
+  admits(kind, ordinal) {
+    if (ordinal.trim() !== ordinal || !/^[1-9][0-9]*$/.test(ordinal) || this.active || this.designEditing) return false;
+    const n = BigInt(ordinal);
+    if (n - this.last < 30n) return false;
+    if (kind === "race") return this.raceWaiting && (this.raceYielded || !this.flightsAvailable || n < this.nextFlight);
+    if (this.raceWaiting && this.raceYielded) return false;
+    return kind === "flight" ? ordinal.endsWith("0") && n >= this.nextFlight : this.heists < 3 && (!this.flightsAvailable || n < this.nextFlight);
+  }
+  record(kind, ordinal) {
+    this.last = BigInt(ordinal);
+    if (kind === "race") this.cancelRace();
+    else {
+      if (this.raceWaiting) this.raceYielded = true;
+      if (kind === "flight") {
+        this.flights++;
+        this.nextFlight = this.last + flightInterval(this.mandate, this.flights);
+      } else this.heists++;
+    }
+  }
+};
+
+// web/office-incidents.ts
+var officeIncidents = liveIncidentGate(new OfficeIncidentCoordinator());
+
+// web/office-design.ts
+var storage = (kind) => ({ getItem: (key2) => window[kind].getItem(key2), setItem: (key2, value) => window[kind].setItem(key2, value), removeItem: (key2) => window[kind].removeItem(key2) });
+var officeDesign = new OfficeDesignStore(storage("localStorage"), storage("sessionStorage"), () => crypto.randomUUID(), new URL(location.href).searchParams.get("decor"), async (write) => {
+  if (navigator.locks) await navigator.locks.request("slopbuzz:office-design-write", write);
+  else write();
+});
+officeDesign.subscribe(() => {
+  officeIncidents.designEditing = officeDesign.editing;
+  document.body.dataset.designEditing = String(officeDesign.editing);
+  updateDesignAddress();
+  document.dispatchEvent(new Event("office-design-change"));
+});
+function updateDesignAddress() {
+  const url = new URL(location.href);
+  if (url.searchParams.has("decor") && !officeDesign.shared) {
+    url.searchParams.set("decor", designToken(officeDesign.approved));
+    history.replaceState(history.state, "", url);
+  }
+}
+window.addEventListener("storage", (event) => {
+  if (event.key === designStorageKey || event.key === null) officeDesign.receiveExternal(event.key === null ? null : event.newValue);
+});
+for (const name of ["site-page-change", "demo-desk-change"]) document.addEventListener(name, () => {
+  if (officeDesign.editing && (document.body.dataset.sitePage !== "demo" || document.body.dataset.desk !== "facilities")) officeDesign.close();
+});
 
 // web/scoring-language.ts
 var integer = (value) => ({ constant: String(value) });
@@ -1295,6 +2379,7 @@ var meritRules = [
 ];
 var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
 var badgeRules = [
+  { id: "holeInNone", title: "Hole in None", counter: "golfBallsCollected", target: "1", repeat: false, description: "Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Recognition only; equipment-loss fine: 500 points." },
   { id: "raceLicense", title: "Licensed to Sit", counter: "races", target: "1", repeat: false, description: "Complete a natural Grand Prix heat." },
   { id: "raceLaurel", title: "No Standing Ovation", counter: "races", target: "5", repeat: false, description: "Complete five natural Grand Prix heats." },
   { id: "raceUnderdog", title: "Against Bureaucratic Odds", counter: "raceUnderdogs", target: "1", repeat: false, description: "Support a Common winner against a Legendary or Mythic entrant." },
@@ -1316,7 +2401,7 @@ var badgeRules = [
   { id: "legendary", title: "Legendary Appointment", counter: "legendary", target: "1", repeat: false, description: "Receive a Legendary appointment. Recognition only." },
   { id: "mythic", title: "Mythic Appointment", counter: "mythic", target: "1", repeat: false, description: "Receive a Mythic appointment. Recognition only." }
 ];
-var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, financial: financialRules, rules: meritRules, badges: badgeRules };
+var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, equipment: { golfBallLoss: "500", collection: "Available active-run points excluding reserved heist funds; unpaid fines carry forward without changing finalized accounts." }, financial: financialRules, rules: meritRules, badges: badgeRules };
 function validateRules() {
   if (ruleById.size !== meritRules.length || new Set(badgeRules.map((b) => b.id)).size !== badgeRules.length) throw Error("Duplicate rule or badge");
   for (const rule of meritRules) {
@@ -1490,298 +2575,6 @@ var HeistCoordinator = class {
   }
 };
 
-// web/office-incident-model.ts
-function flightInterval(mandate, sequence) {
-  let hash3 = 2166136261;
-  for (const c of `paper-airways-v2|${mandate}|${sequence}`) hash3 = Math.imul(hash3 ^ c.charCodeAt(0), 16777619) >>> 0;
-  return BigInt(60 + 10 * (hash3 % 5));
-}
-var OfficeIncidentCoordinator = class {
-  designEditing = false;
-  serial = 0;
-  owner;
-  listeners = /* @__PURE__ */ new Set();
-  endings = /* @__PURE__ */ new Map();
-  heists = 0;
-  flights = 0n;
-  last = 0n;
-  mandate = "15";
-  nextFlight = 30n;
-  flightsAvailable = false;
-  raceWaiting = false;
-  raceYielded = false;
-  requestRace() {
-    this.raceWaiting = true;
-  }
-  cancelRace() {
-    this.raceWaiting = false;
-    this.raceYielded = false;
-  }
-  get active() {
-    return !!this.owner;
-  }
-  get kind() {
-    return this.owner?.kind;
-  }
-  subscribe(listener) {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  }
-  notify() {
-    for (const listener of this.listeners) listener();
-  }
-  register(kind, end) {
-    this.endings.set(kind, end);
-  }
-  acquire(kind) {
-    if (this.owner || this.designEditing) return;
-    const id = ++this.serial;
-    this.owner = { kind, id };
-    this.notify();
-    return id;
-  }
-  release(kind, id) {
-    if (this.owner?.id !== id || this.owner.kind !== kind) return false;
-    this.owner = void 0;
-    this.notify();
-    return true;
-  }
-  finish(reason = "cancelled") {
-    if (this.owner) this.endings.get(this.owner.kind)?.(reason);
-  }
-  begin(mandate = "15") {
-    this.finish();
-    this.cancelRace();
-    this.heists = 0;
-    this.flights = 0n;
-    this.last = 0n;
-    this.mandate = mandate;
-    this.nextFlight = 30n;
-    this.flightsAvailable = false;
-  }
-  admits(kind, ordinal) {
-    if (ordinal.trim() !== ordinal || !/^[1-9][0-9]*$/.test(ordinal) || this.active || this.designEditing) return false;
-    const n = BigInt(ordinal);
-    if (n - this.last < 30n) return false;
-    if (kind === "race") return this.raceWaiting && (this.raceYielded || !this.flightsAvailable || n < this.nextFlight);
-    if (this.raceWaiting && this.raceYielded) return false;
-    return kind === "flight" ? ordinal.endsWith("0") && n >= this.nextFlight : this.heists < 3 && (!this.flightsAvailable || n < this.nextFlight);
-  }
-  record(kind, ordinal) {
-    this.last = BigInt(ordinal);
-    if (kind === "race") this.cancelRace();
-    else {
-      if (this.raceWaiting) this.raceYielded = true;
-      if (kind === "flight") {
-        this.flights++;
-        this.nextFlight = this.last + flightInterval(this.mandate, this.flights);
-      } else this.heists++;
-    }
-  }
-};
-
-// web/office-incidents.ts
-var officeIncidents = liveIncidentGate(new OfficeIncidentCoordinator());
-
-// web/office-relocation-model.ts
-var relocationDuration = 12500;
-var relocationPhase = (p) => p < 0.15 ? "packing" : p < 0.72 ? "moving" : p < 0.86 ? "unpacking" : "returning";
-function sealEstate(layout) {
-  validateEstate(layout);
-  const frozen = Object.isFrozen(layout) && Object.isFrozen(layout.bounds) && Object.isFrozen(layout.placements) && layout.placements.every((p) => Object.isFrozen(p) && Object.isFrozen(p.position)) && (!layout.amenity || Object.isFrozen(layout.amenity) && Object.isFrozen(layout.amenity.position));
-  if (frozen) return layout;
-  return Object.freeze({ ...layout, bounds: Object.freeze({ ...layout.bounds }), placements: Object.freeze(layout.placements.map((p) => Object.freeze({ ...p, position: Object.freeze({ ...p.position }) }))), amenity: layout.amenity ? Object.freeze({ ...layout.amenity, position: Object.freeze({ ...layout.amenity.position }) }) : void 0 });
-}
-var RelocationCoordinator = class {
-  value;
-  authority;
-  listeners = /* @__PURE__ */ new Set();
-  pending;
-  serial = 0;
-  last;
-  allowed = false;
-  constructor(initial3 = foundingEstate, authority = nextEstate) {
-    this.value = sealEstate(initial3);
-    this.authority = authority;
-  }
-  get current() {
-    return this.value;
-  }
-  /** Restore a validated shared-session charter before production starts. */
-  restore(layout) {
-    if (this.pending) throw Error("A moving estate cannot be replaced.");
-    this.value = sealEstate(layout);
-  }
-  get moving() {
-    return !!this.pending;
-  }
-  get relocation() {
-    const p = this.pending;
-    if (!p) return;
-    const progress = p.elapsed / relocationDuration;
-    return Object.freeze({ id: p.id, from: p.from, to: p.to, progress, phase: relocationPhase(progress) });
-  }
-  get displayed() {
-    const p = this.relocation;
-    return p && p.progress >= 0.72 ? p.to : this.value;
-  }
-  subscribe(listener) {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  }
-  notify(kind, relocation) {
-    for (const listener of this.listeners) listener({ kind, relocation });
-  }
-  request() {
-    if (this.pending) return this.pending.to;
-    const candidate = sealEstate(this.authority(this.value));
-    if (candidate.edition !== this.value.edition + 1 || candidate.rows === this.value.rows || candidate.seed !== this.value.seed) throw new Error("Facilities must alternate estates and advance exactly one edition.");
-    for (const room of this.value.placements) {
-      const moved = candidate.placements.find((p) => p.room === room.room);
-      if (distance(room.position, moved.position) < 0.5) throw new Error("Every department must experience an actual relocation.");
-    }
-    this.pending = { id: ++this.serial, from: this.value, to: candidate, elapsed: 0 };
-    this.last = void 0;
-    this.allowed = false;
-    this.notify("staged", this.relocation);
-    return candidate;
-  }
-  advance(now, allow, id = this.pending?.id) {
-    if (!this.pending || id !== this.pending.id) return;
-    if (!Number.isFinite(now)) throw new Error("A relocation requires a finite clock.");
-    const delta = this.last === void 0 || !this.allowed ? 0 : Math.max(0, now - this.last);
-    this.last = now;
-    this.allowed = allow;
-    if (!allow) return;
-    this.pending.elapsed = Math.min(relocationDuration, this.pending.elapsed + delta);
-    if (this.pending.elapsed >= relocationDuration) {
-      this.finish();
-      return;
-    }
-    if (delta) this.notify("progress", this.relocation);
-  }
-  finish() {
-    const p = this.relocation;
-    if (!p) return false;
-    this.value = p.to;
-    this.pending = void 0;
-    this.last = void 0;
-    this.allowed = false;
-    this.notify("committed", Object.freeze({ ...p, progress: 1, phase: "returning" }));
-    return true;
-  }
-  cancel() {
-    const p = this.relocation;
-    if (!p) return false;
-    this.pending = void 0;
-    this.last = void 0;
-    this.allowed = false;
-    this.notify("cancelled", p);
-    return true;
-  }
-  /** Immediate application is useful to read a saved or reduced-motion charter. */
-  reorganize() {
-    const target = this.request();
-    this.finish();
-    return target;
-  }
-};
-
-// web/office-estate-records.ts
-var titles = ["The Great Boundaryless Containment", "Project Horizontal Ascendancy", "The Accountability Dispersal Initiative", "Operation Unbroken Silos", "The Furniture-Led Recovery", "A Return to Forward Thinking", "The Strategic Proximity Correction", "Project Tomorrow Was Yesterday", "The Workplace Simplification Complex", "The Final Interim Configuration", "The Synergy Redistribution Event", "The Transformational Transformation"];
-var rationales = ["The old rooms had become dangerously familiar. Familiarity permits decisions without asking where to go.", "An independent consultant observed that our office had an arrangement. We have acted decisively on this finding.", "Staff could locate the printer from memory. This constituted an unmanaged concentration of institutional knowledge.", "The company requires a change of direction. Facilities has supplied several, including a turn past the new wall.", "Our previous floorplan contained silos. These new enclosures have each signed a declaration denying that description.", "Management promised movement. No specific mention was made of progress.", "The board wished to see a matrix. Facilities would like the board to stop using metaphors around contractors.", "The estate was aligned with the last strategy. A new strategy has since been left in a meeting room.", "The shortest route had become a single point of failure. We have diversified the inconvenience.", "Several desks reported a sense of stability. The company takes such allegations seriously.", "A photograph suggested we had finished organizing. Facilities regrets the misleading impression.", "Our long-term vision remains unchanged: to have a long-term vision after the next move."];
-var estateLabel = (l) => "Edition " + l.edition + " \xB7 " + l.rows + "\xD7" + l.columns;
-var qualifiedAddress = (l, room) => estateLabel(l) + " / " + l.placements.find((p) => p.room === room).address;
-function meanCommute(l) {
-  const planner = routes(l);
-  let total = 0, count = 0;
-  for (const from of rooms) for (const to of rooms) if (from !== to) {
-    total += routeLength(planner.route({ room: from.id, station: "desk" }, { room: to.id, station: "desk" }));
-    count++;
-  }
-  return total / count;
-}
-function estateMemo(from, to) {
-  if (from.seed !== to.seed || to.edition !== from.edition + 1) throw new Error("These minutes do not describe one consecutive relocation.");
-  const before = meanCommute(from), after = meanCommute(to), change = (after / before - 1) * 100;
-  const finding = Math.abs(change) < 0.05 ? "Paper travel is unchanged. Facilities has nevertheless achieved a complete renewal of the signage." : change > 0 ? "Illustrated paper travel increased " + change.toFixed(1) + "%. Facilities reports improved cross-functional exposure." : "Illustrated paper travel decreased " + Math.abs(change).toFixed(1) + "%. Facilities is investigating the accidental efficiency.";
-  return Object.freeze({ from, to, title: titles[(to.edition - 1) % titles.length], rationale: rationales[(to.edition - 1) % rationales.length], before, after, finding });
-}
-function readEstateSession(raw) {
-  if (raw.length > 12e3) throw new Error("Facilities has exceeded its filing cabinet.");
-  const record2 = JSON.parse(raw);
-  if (record2.schema !== "slopbuzz-estate-session/v1" || typeof record2.current !== "string" || !Array.isArray(record2.history) || record2.history.length > 10) throw new Error("The saved estate charter is unfamiliar.");
-  const current = parseLayoutToken(record2.current), history2 = [];
-  for (const pair of record2.history) {
-    if (!Array.isArray(pair) || pair.length !== 2 || pair.some((p) => typeof p !== "string")) throw new Error("Incomplete relocation minutes.");
-    const from = parseLayoutToken(pair[0]), to = parseLayoutToken(pair[1]);
-    if (history2.length && layoutToken(history2.at(-1).to) !== layoutToken(from)) throw new Error("The minutes are out of sequence.");
-    history2.push(estateMemo(from, to));
-  }
-  if (history2.length && layoutToken(history2.at(-1).to) !== layoutToken(current)) throw new Error("The minutes refer to another estate.");
-  return { current, history: history2 };
-}
-function writeEstateSession(current, history2) {
-  return JSON.stringify({ schema: "slopbuzz-estate-session/v1", current: layoutToken(current), history: history2.slice(-10).map((m) => [layoutToken(m.from), layoutToken(m.to)]) });
-}
-var amenities = {
-  atrium: { name: "The Strategic Growth Atrium", story: "One plant has been promoted to Chief Growth Officer. Its superior performance is attributed to remaining silent during planning. The benches are for admiring growth; sitting is interpreted as a development objective.", actions: [{ label: "Inspect the promotion", answer: "The fern grew four millimeters without a stand-up. Management has requisitioned a root-cause analysis and a smaller pot." }, { label: "Review the seating policy", answer: "The benches are permanently available for the idea of taking a break. Physical occupancy requires a compelling business case." }, { label: "Request natural light", answer: "The skylight is a forecast. Facilities has installed a plaque confirming that brighter days remain on the roadmap." }] },
-  breakroom: { name: "The Compulsory Optional Restoration Suite", story: "A coffee machine occupies the ninth cell as an independent cost center. The mugs say WE VALUE YOUR INPUT. None has a handle. A biscuit is being withheld pending clarification of whether crumbs count as deliverables.", actions: [{ label: "Request a coffee", answer: "The machine dispenses a cup of hot water and a statement of intent. The bean dependency is in procurement. It has been in procurement since the founding." }, { label: "Inspect the biscuit", answer: "It is a display biscuit. Consuming company culture is encouraged in principle, but this would compromise the exhibit." }, { label: "Read the fridge notice", answer: "PLEASE LABEL ALL ITEMS WITH NAME, DATE, COST CENTER, AND SUCCESSION PLAN. An unlabeled yogurt has been appointed interim facilities director." }] }
-};
-
-// web/office-estate.ts
-var OfficeEstate = class extends RelocationCoordinator {
-};
-var estateRecords = { notice: "", history: [] };
-var key = "slopbuzz:estate:v1";
-var initial = foundingEstate;
-try {
-  const url = new URL(location.href), token = url.searchParams.get("estate");
-  let saved;
-  try {
-    const raw = sessionStorage.getItem(key);
-    if (raw) saved = readEstateSession(raw);
-  } catch {
-    estateRecords.notice = "Facilities could not read its saved minutes. This arrangement remains available for the current visit.";
-  }
-  if (token !== null) {
-    try {
-      initial = parseLayoutToken(token);
-      if (saved && layoutToken(saved.current) === token) estateRecords.history = saved.history;
-    } catch {
-      estateRecords.notice = "This relocation memo is malformed or belongs to an unfamiliar edition. The founding estate is open; counting and inspections remain available.";
-    }
-  } else if (url.searchParams.has("tour")) initial = foundingEstate;
-  else if (saved) {
-    initial = saved.current;
-    estateRecords.history = saved.history;
-  } else {
-    const bytes = crypto.getRandomValues(new Uint8Array(16));
-    initial = estate([...bytes].map((b) => b.toString(16).padStart(2, "0")).join(""), 0);
-  }
-} catch {
-}
-var officeEstate = liveEstate(new OfficeEstate(initial));
-officeEstate.subscribe((event) => {
-  if (event.kind !== "committed") return;
-  estateRecords.notice = "";
-  estateRecords.history.push(estateMemo(event.relocation.from, event.relocation.to));
-  estateRecords.history = estateRecords.history.slice(-10);
-  try {
-    sessionStorage.setItem(key, writeEstateSession(officeEstate.current, estateRecords.history));
-  } catch {
-    estateRecords.notice = "Facilities cannot save this visit in tab storage. The current arrangement and its minutes remain available until this page closes.";
-  }
-  try {
-    const url = new URL(location.href);
-    if (document.body.dataset.sitePage === "demo") {
-      url.searchParams.set("estate", layoutToken(officeEstate.current));
-      history.replaceState(history.state, "", url);
-    }
-  } catch {
-  }
-});
-
 // web/presentation-scheduler.ts
 var PresentationScheduler = class {
   constructor(visible3) {
@@ -1851,6 +2644,25 @@ function characterStory(c) {
   return fragment;
 }
 
+// web/sound-putting-catalog.ts
+var puttingSoundDefinitions = [
+  ["golf-putt-soft", "putting", "Light contact from an actual golf-club recording", "wood", 0.24],
+  ["golf-putt-firm", "putting", "Firm recorded golf-club contact", "wood", 0.32],
+  ["golf-roll-felt-loop", "putting", "A real rolling ball, filtered and quieted for felt Foley", "wheels", 1.2],
+  ["golf-roll-wood-loop", "putting", "A single marble rolling on a wooden floor", "wheels", 1.4],
+  ["golf-impact-wood", "putting", "Hard ball contact and a wooden end-stop", "wood", 0.24],
+  ["golf-impact-metal", "putting", "Hard contact with a short glass resonance as metal Foley", "wood", 0.34],
+  ["golf-impact-rubber", "putting", "Softened golf contact and a cork tock", "wood", 0.25],
+  ["golf-sand-settle", "putting", "A short recorded cloth contact used as sand Foley", "paper", 0.32],
+  ["golf-cup-drop", "putting", "An actual golf ball dropping into the cup", "wood", 0.85],
+  ["golf-ball-return", "putting", "A wooden mechanism and returned ball clunk", "wood", 0.48],
+  ["golf-applause", "putting", "A small group of deliberately uncomfortable claps", "wood", 1.8],
+  ["golf-impact-chair-caster", "putting", "Recorded chair caster and ball contact", "wood", 0.35],
+  ["golf-impact-shoe", "putting", "Cloth scuff and a soft ball tap", "wood", 0.3],
+  ["golf-roomba-ball-ingestion", "putting", "Hard ball clatter, toy-bin rattle and real Roomba motor", "wood", 0.95],
+  ["golf-hole-in-none", "putting", "A recorded spring twang and two sheepish claps", "wood", 1.25]
+];
+
 // web/sound-custodial-catalog.ts
 var custodialSoundDefinitions = [
   ["robot-start", "custodial", "Roomba starts: recorded motor engaging", "wood", 2.4],
@@ -1874,6 +2686,7 @@ var custodialSoundFile = (id) => id.startsWith("robot-") ? `custodial/robot/${id
 // web/sound-catalog.ts
 var soundDefinitions = [
   ...custodialSoundDefinitions,
+  ...puttingSoundDefinitions,
   ["ui-button-click", "controls", "Accepted action: recorded typewriter key click", "key", 0.12],
   ["ui-toggle-on", "controls", "Enable an option: upward switch", "switch-up", 0.16],
   ["ui-toggle-off", "controls", "Disable an option: downward switch", "switch-down", 0.16],
@@ -1982,14 +2795,15 @@ var soundEffects = soundDefinitions.map(([id, group, description, recipe, durati
   description,
   recipe,
   duration: duration2,
-  file: group === "custodial" ? custodialSoundFile(id) : `${group}/${id}.wav`,
-  gain: id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group) ? 0.38 : group === "controls" ? 0.4 : 0.65,
+  file: group === "putting" ? `putting/${id.replace(/^golf-/, "")}.wav` : group === "custodial" ? custodialSoundFile(id) : `${group}/${id}.wav`,
+  gain: group === "putting" ? id.endsWith("-loop") ? 0.08 : 0.5 : id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group) ? 0.38 : group === "controls" ? 0.4 : 0.65,
   loop: id.endsWith("-loop")
 }));
 var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
 var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
 var audioPolicy = { maxVoices: 24, maxLoops: 3, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 12 * 1024 * 1024, defaultVolume: 0.35 };
 var soundSequences = {
+  "Mandatory Putting": puttingSoundDefinitions.map((s) => s[0]),
   "Roomba drive": ["robot-start", "robot-idle-loop", "robot-hardfloor-loop", "robot-turn", "robot-carpet-loop", "robot-bumper", "robot-debris-pickup", "robot-wind-down", "robot-dock", "robot-stop"],
   ...Object.fromEntries(pestCatalog.map((p) => [p.name + " chase", [`pest-${p.id}-spawn`, `pest-${p.id}-move-loop`, `pest-${p.id}-capture`]])),
   "Recorded wheels & aircraft": ["race-grid-assembly", "race-casters-loop", "race-corner-squeak", "race-handoff-rolling", "flight-launch", "flight-glide-loop", "flight-holding-loop", "flight-land"],
@@ -2153,6 +2967,7 @@ var DemoSound = class {
   }
   sceneEligible(scope2) {
     if (scope2 === "ui") return true;
+    if (scope2.startsWith("putting") && !["observe", "facilities"].includes(document.body.dataset.desk || "")) return false;
     if (scope2.startsWith("custodial") && !["observe", "facilities"].includes(document.body.dataset.desk || "")) return false;
     if ([...document.querySelectorAll("dialog[open]")].some((dialog) => !["office-fullscreen", "office-modal"].includes(dialog.id))) return false;
     if (["production", "output", "companions"].includes(scope2) && document.body.dataset.desk !== "observe" && !(document.body.dataset.desk === "facilities" && document.querySelector('#office-experience[data-tour-mode="live"]:not([hidden])'))) return false;
@@ -2894,8 +3709,9 @@ var PendingWorkPoints = class {
 var scoringStorageKey = "slopbuzz:enterprise-score:v2";
 var cabinetStorageKey = "slopbuzz:badge-cabinet:v2";
 var heistDebitIntervalMs = 500;
+var emptyFines = () => ({ pending: "0", assessed: "0", rounds: [], recent: [] });
 var increment = (object, key2, amount) => object[key2] = String(BigInt(object[key2] || "0") + amount);
-var netPoints = (r) => BigInt(r.gross) - BigInt(r.stolen) + BigInt(r.recovered) + BigInt(r.dividend);
+var netPoints = (r) => BigInt(r.gross) - BigInt(r.stolen) + BigInt(r.recovered) + BigInt(r.dividend) - BigInt(r.equipmentDebits || "0");
 function cycleAuthority(cycle) {
   const value = BigInt(cycle);
   if (value <= 1n) return { factor: 1, remaining: 0, milestone: "0" };
@@ -2918,6 +3734,8 @@ function decodeScoringRun(value) {
   try {
     const r = value;
     if (!r || r.rules !== scoringVersion || !/^[a-f0-9]{8}$/.test(r.identity) || !r.id || !decodePortfolio(r.verification) || r.verification.id !== r.id || r.verification.status !== r.status || ![r.startedAt, r.updatedAt].every((d) => Number.isFinite(Date.parse(d)))) return;
+    if (r.equipmentDebits !== void 0 && !decimal3(r.equipmentDebits)) return;
+    if (r.equipmentBeforeDividend !== void 0 && (!decimal3(r.equipmentBeforeDividend) || BigInt(r.equipmentBeforeDividend) > BigInt(r.equipmentDebits || "0"))) return;
     if (!["gross", "stolen", "recovered", "dividend", "warrants", "pendingResume"].every((k) => decimal3(r[k])) || BigInt(r.recovered) > BigInt(r.stolen) || netPoints(r) < 0n) return;
     if (!Array.isArray(r.recent) || r.recent.length > scoringPolicy.recentReceipts || !Array.isArray(r.inspections) || r.inspections.length > 1e4 || Object.keys(r.identities).length > scoringPolicy.companionIdentities) return;
     for (const map of [r.counters, r.badges, r.identities, r.categories]) if (!map || Object.values(map).some((v) => !decimal3(v))) return;
@@ -2948,6 +3766,7 @@ var EnterpriseScoringService = class {
     this.saved = structuredClone(state.saved);
     this.legacy = structuredClone(state.legacy);
     this.cabinet = structuredClone(state.cabinet);
+    this.equipment = structuredClone(state.equipment || emptyFines());
     this.persistent = state.persistent;
     this.presentedPending = pending;
     for (const event of points) for (const listener of this.pointListeners) listener(event);
@@ -2975,6 +3794,7 @@ var EnterpriseScoringService = class {
   pointSequence = 0;
   pointQueue = [];
   custodial;
+  equipment = emptyFines();
   constructor(storage2, clock = () => (/* @__PURE__ */ new Date()).toISOString(), id = () => crypto.randomUUID(), recover = true) {
     this.storage = storage2;
     this.clock = clock;
@@ -2984,6 +3804,8 @@ var EnterpriseScoringService = class {
       const data = JSON.parse(storage2?.getItem(scoringStorageKey) || "null");
       this.current = decodeScoringRun(data?.current);
       this.saved = decodeScoringRun(data?.saved);
+      const fines = data?.equipment;
+      if (fines && decimal3(fines.pending) && decimal3(fines.assessed) && BigInt(fines.pending) <= BigInt(fines.assessed) && Array.isArray(fines.rounds) && fines.rounds.length <= 256 && fines.rounds.every((id2) => typeof id2 === "string" && id2.length <= 100) && Array.isArray(fines.recent) && fines.recent.length <= 24 && fines.recent.every((r) => r && typeof r.round === "string" && decimal3(r.points) && Number.isFinite(Date.parse(r.at)))) this.equipment = structuredClone(fines);
       const old = JSON.parse(storage2?.getItem(portfolioStorageKey) || "null");
       this.legacy = decodePortfolio(old?.current) || decodePortfolio(old?.saved);
       this.mergeCabinet(JSON.parse(storage2?.getItem(cabinetStorageKey) || "{}"), false);
@@ -3002,7 +3824,7 @@ var EnterpriseScoringService = class {
     for (const run of [this.current, this.saved]) if (run?.publicationProtocol === 1) this.publicationStates.set(run.id, JSON.stringify({ ...run, revision: void 0 }));
   }
   snapshot() {
-    return structuredClone({ current: this.current, saved: this.saved, legacy: this.legacy, cabinet: this.cabinet, persistent: this.persistent });
+    return structuredClone({ current: this.current, saved: this.saved, legacy: this.legacy, cabinet: this.cabinet, persistent: this.persistent, equipment: this.equipment });
   }
   /** Persist a recovered owner receipt once; presenters never call this. */
   checkpoint() {
@@ -3078,6 +3900,7 @@ var EnterpriseScoringService = class {
     }
   }
   publish() {
+    this.collectEquipmentFine();
     if (this.active) this.active.updatedAt = this.clock();
     for (const run of [this.current, this.saved]) if (run?.publicationProtocol === 1) {
       const serialized = JSON.stringify({ ...run, revision: void 0 });
@@ -3090,7 +3913,7 @@ var EnterpriseScoringService = class {
     try {
       if (!this.storage) throw Error("Storage unavailable");
       this.mergeCabinet(JSON.parse(this.storage.getItem(cabinetStorageKey) || "{}"), false);
-      this.storage.setItem(scoringStorageKey, JSON.stringify({ current: this.current, saved: this.saved }));
+      this.storage.setItem(scoringStorageKey, JSON.stringify({ current: this.current, saved: this.saved, equipment: this.equipment }));
       this.storage.setItem(cabinetStorageKey, JSON.stringify(this.cabinet));
       this.persistent = true;
     } catch {
@@ -3116,6 +3939,34 @@ var EnterpriseScoringService = class {
     this.award("bounds");
     this.award("boundDigit", { quantity: mandate.length });
     this.publish();
+  }
+  /** A loss receipt is idempotent; the cabinet can be earned outside a numerical run. */
+  equipmentLoss(round) {
+    if (this.presenting || !round || round.length > 100 || this.equipment.rounds.includes(round)) return false;
+    this.equipment.rounds.push(round);
+    this.equipment.rounds = this.equipment.rounds.slice(-256);
+    this.equipment.pending = String(BigInt(this.equipment.pending) + 500n);
+    this.equipment.assessed = String(BigInt(this.equipment.assessed) + 500n);
+    this.equipment.recent.push({ round, points: "500", at: this.clock(), run: this.active?.id });
+    this.equipment.recent = this.equipment.recent.slice(-24);
+    const fresh = !this.cabinet.holeInNone;
+    this.cabinet.holeInNone ??= { firstEarned: this.clock(), tier: "1" };
+    if (this.active) {
+      this.active.badges.holeInNone = "1";
+      increment(this.active.counters, "golfBallsCollected", 1n);
+    }
+    this.publish();
+    return fresh;
+  }
+  collectEquipmentFine() {
+    const r = this.active;
+    if (!r || r.status !== "active" || BigInt(this.equipment.pending) === 0n) return;
+    const i = r.incident, reserved = i?.kind === "heist" && !i.settled ? BigInt(i.budget) - BigInt(i.stolen) : 0n, available = netPoints(r) - reserved;
+    if (available <= 0n) return;
+    const amount = available < BigInt(this.equipment.pending) ? available : BigInt(this.equipment.pending);
+    r.equipmentDebits = String(BigInt(r.equipmentDebits || "0") + amount);
+    this.equipment.pending = String(BigInt(this.equipment.pending) - amount);
+    this.queuePoints("penalty", amount, r.id);
   }
   markPartial() {
     if (this.active) {
@@ -3401,10 +4252,14 @@ var EnterpriseScoringService = class {
     if (!r) return;
     if (status === "completed" && (r.incident || r.verification.through !== r.verification.mandate)) throw Error("Cannot bank unfinished proceedings");
     if (r.incident?.kind === "heist") (r.closedHeists ??= []).push(structuredClone(r.incident));
+    this.collectEquipmentFine();
     if (status === "completed" && BigInt(r.verification.through) > 0n) {
+      r.equipmentBeforeDividend = r.equipmentDebits || "0";
       this.award("dividend", { completed: r.verification.through, netScore: netPoints(r) });
       this.count("completed");
     }
+    r.incident = void 0;
+    this.collectEquipmentFine();
     r.status = status;
     r.updatedAt = this.clock();
     this.verification?.close(status, this.clock());
@@ -3421,7 +4276,7 @@ var EnterpriseScoringService = class {
 var scoreCategories = [...new Set(meritRules.map((r) => r.category))];
 
 // web/live-office-storage.ts
-var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1"];
+var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1", "slopbuzz:putting:v1"];
 
 // web/live-office-connection.ts
 var LiveOfficeConnection = class {
@@ -3769,7 +4624,7 @@ var provisionalDiscoveryPrefix = "slopbuzz:provisional-appointments:";
 var storeSymbol = /* @__PURE__ */ Symbol.for("slopbuzz.discovery-store.v2");
 function createDiscoveryStore(storage2) {
   let settled = [], finds = [], persistent = !!storage2, publishedPersistent = persistent;
-  const listeners2 = /* @__PURE__ */ new Set(), active = /* @__PURE__ */ new Map(), closed = /* @__PURE__ */ new Set();
+  const listeners3 = /* @__PURE__ */ new Set(), active = /* @__PURE__ */ new Map(), closed = /* @__PURE__ */ new Set();
   const read = () => {
     try {
       return decodeDiscoveries(storage2?.getItem(discoveryStorageKey) || null);
@@ -3804,7 +4659,7 @@ function createDiscoveryStore(storage2) {
     if (encodeDiscoveries(previous) !== encodeDiscoveries(finds) || publishedPersistent !== persistent) {
       publishedPersistent = persistent;
       const remaining = new Set(finds.map(discoveryIdentity)), departed = withdrawal ? previous.filter((d) => !remaining.has(discoveryIdentity(d))) : [];
-      listeners2.forEach((fn) => fn({ departed }));
+      listeners3.forEach((fn) => fn({ departed }));
     }
   };
   const remember = (incoming) => {
@@ -3818,8 +4673,8 @@ function createDiscoveryStore(storage2) {
     reconcile();
   };
   const store = { snapshot: () => finds, persistent: () => persistent, remember, reconcile, subscribe(fn) {
-    listeners2.add(fn);
-    return () => listeners2.delete(fn);
+    listeners3.add(fn);
+    return () => listeners3.delete(fn);
   }, settleAll() {
     for (const run of [...active.values()]) run.complete();
   }, beginRun() {
@@ -4197,9 +5052,9 @@ function controlsVisible() {
     });
   });
 }
-function setHeistPaused(paused5) {
+function setHeistPaused(paused6) {
   officeHeist.advance(performance.now(), false);
-  userPaused = paused5;
+  userPaused = paused6;
   scheduler.refresh();
 }
 function actOnHeist(action) {
@@ -4446,6 +5301,416 @@ var HeistPanel = class {
   }
 };
 
+// web/office-race-model.ts
+var racePersonalities = [
+  { id: "snail", glyphs: ["\u{1F40C}"], name: "Advance-Permission Specialist", hint: "Slow rolling; preapproved handoffs. Prefer the smooth lane and a rolling exchange.", pace: 600, corner: 1100, paper: 0, mishap: 0, quip: "The snail submitted this application last Tuesday." },
+  { id: "cat", glyphs: ["\u{1F408}", "\u{1F431}"], name: "Discretionary Seating Inspector", hint: "Excellent corners; the smooth detour contains a suspiciously comfortable box. Stop to stamp.", pace: 0, corner: 0, paper: 100, mishap: 900, quip: "The cat is reassessing the box as a potential headquarters." },
+  { id: "dog", glyphs: ["\u{1F415}", "\u{1F436}", "\u{1F9AE}", "\u{1F429}"], name: "Director of Accelerated Fetch", hint: "Fast straights; rolling exchanges may become fetch contracts. Stop to stamp.", pace: 0, corner: 1e3, paper: 100, mishap: 1e3, quip: "The dog has retrieved the document it just handed over." },
+  { id: "penguin", glyphs: ["\u{1F427}"], name: "Seated Ice-Breaker", hint: "Polished detours suit the belly-slide. A rolling exchange keeps momentum.", pace: 100, corner: 1e3, paper: 100, mishap: 0, quip: "The penguin has delegated sitting to the chair." },
+  { id: "octopus", glyphs: ["\u{1F419}", "\u{1F991}"], name: "Eight-Way Steering Committee", hint: "Rapid handoffs, conflicting corners. Prefer the smooth lane and rolling exchange.", pace: 200, corner: 1e3, paper: 0, mishap: 100, quip: "Seven arms approve the turn. The eighth has filed an appeal." },
+  { id: "crab", glyphs: ["\u{1F980}", "\u{1F99E}"], name: "Lateral Velocity Consultant", hint: "Narrow turns are a specialty. Forward progress requires patience.", pace: 500, corner: 0, paper: 150, mishap: 300, quip: "Sideways remains a valid strategic direction." },
+  { id: "turtle", glyphs: ["\u{1F422}"], name: "Mobile Document Tray", hint: "Reliable turns; stop to keep the papers in their shell-approved order.", pace: 450, corner: 100, paper: 100, mishap: 700, quip: "The shell has retained all supporting documentation." },
+  { id: "fox", glyphs: ["\u{1F98A}"], name: "Shortcut Procurement Officer", hint: "Direct routes are fast, but rolling shortcuts invite an authorization check.", pace: 100, corner: 0, paper: 200, mishap: 750, quip: "The shortcut has acquired its own authorization desk." },
+  { id: "owl", glyphs: ["\u{1F989}"], name: "Peer-Reviewed Cornering Fellow", hint: "Careful corners and tidy rolling exchanges. The finish line has been cited.", pace: 300, corner: 200, paper: 0, mishap: 0, quip: "The owl requests the primary source for the finish line." },
+  { id: "bee", glyphs: ["\u{1F41D}"], name: "Buzz Mobility", hint: "Quick starts and rolling exchanges; wide turns accommodate six-sided inspection.", pace: 0, corner: 850, paper: 50, mishap: 100, quip: "The racing line has passed its hexagonal inspection." },
+  { id: "cautious", glyphs: [], name: "Cautious Clerk", hint: "Measured corners; stop-and-stamp preserves confidence.", pace: 400, corner: 200, paper: 150, mishap: 700, quip: "All four wheels have received written reassurance." },
+  { id: "novice", glyphs: [], name: "Enthusiastic Novice", hint: "Quick starts; smooth lanes and stopped exchanges help with the enthusiasm.", pace: 0, corner: 1e3, paper: 150, mishap: 800, quip: "The novice has exceeded expectations concerning direction." },
+  { id: "perfectionist", glyphs: [], name: "Procedural Perfectionist", hint: "Careful driving and faultless rolling paperwork.", pace: 350, corner: 300, paper: 0, mishap: 0, quip: "The receipt for the receipt is already prepared." }
+];
+function racePersonality(actor) {
+  return racePersonalities.find((p) => p.glyphs.some((g) => actor.emoji.includes(g))) || racePersonalities[10 + raceHash(actor.id) % 3];
+}
+function planRace(mandate, ordinal, actors) {
+  if (!/^[1-9][0-9]*$/.test(mandate) || !/^[1-9][0-9]*$/.test(ordinal) || BigInt(ordinal) > BigInt(mandate) || actors.length < 2 || actors.length > 3 || new Set(actors.map((a) => a.id)).size !== actors.length || actors.some((a) => !a.id || !a.name || !a.emoji || !["Common", "Uncommon", "Rare", "Legendary", "Mythic"].includes(a.rarity))) throw Error("A heat requires two or three distinct, actually appointed companions and a disclosed ordinal.");
+  const sealed = Object.freeze(actors.map((a) => Object.freeze({ ...a }))), key2 = [racePolicy.version, mandate, ordinal, ...actors.map((a) => a.id)].join("|");
+  return Object.freeze({ key: key2, mandate, ordinal, actors: sealed, host: sealed[0] });
+}
+function raceDurations(plan, index, route, handoff) {
+  const actor = plan.actors[index], p = racePersonality(actor), variation = raceHash(plan.key + "|" + actor.id) % 451;
+  return [4100 + p.pace + variation, 350 + p.paper, route === "direct" ? 4200 + p.corner : 4700 + (p.id === "cat" ? 700 : 0), handoff === "stop" ? 600 + p.paper : 300 + p.mishap, 4100 + p.pace + variation];
+}
+function racer(plan, index, elapsed, route, handoff) {
+  const actor = plan.actors[index], durations = raceDurations(plan, index, route, handoff), finishAt = racePolicy.startMs + durations.reduce((a, b) => a + b, 0);
+  let remaining = elapsed - racePolicy.startMs, legs = 0, handoffs = 0, signature = false, leg = 0, progress = 0, stage = remaining < 0 ? "waiting" : "rolling";
+  for (let i = 0; i < durations.length && remaining >= 0; i++) {
+    if (i === 2 && remaining >= durations[i] / 2) signature = true;
+    if (remaining >= durations[i]) {
+      if (i % 2 === 0) legs++;
+      else handoffs++;
+      remaining -= durations[i];
+      continue;
+    }
+    leg = Math.floor(i / 2);
+    progress = i % 2 === 0 ? remaining / durations[i] : 1;
+    stage = i % 2 === 0 ? "rolling" : "handoff";
+    break;
+  }
+  const finished = elapsed >= finishAt;
+  if (finished) {
+    leg = 2;
+    progress = 1;
+    stage = "finished";
+  }
+  return { index, actor, personality: racePersonality(actor).id, leg, progress, legs, handoffs, signature, finished, finishAt, stage };
+}
+var RaceCoordinator = class {
+  serial = 0;
+  lease;
+  last;
+  allowed = false;
+  listeners = /* @__PURE__ */ new Set();
+  pending;
+  records = [];
+  gate;
+  constructor(gate) {
+    this.gate = gate;
+    gate?.register("race", (reason) => this.finish(reason));
+  }
+  get active() {
+    return !!this.pending;
+  }
+  /** Display metadata supplied by the ledger; this never creates an award. */
+  recordPoints(id, points) {
+    const record2 = this.records.find((r) => r.id === id);
+    if (record2 && points >= 0n) record2.points = String(points);
+  }
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  notify() {
+    for (const listener of this.listeners) listener();
+  }
+  get snapshot() {
+    const p = this.pending;
+    if (!p) return;
+    const racers = p.plan.actors.map((_, i) => racer(p.plan, i, p.elapsed, i === p.supported ? p.route : "direct", i === p.supported ? p.handoff : "stop"));
+    const endAt = Math.max(...racers.map((r) => r.finishAt)) + racePolicy.podiumMs;
+    const phase = p.elapsed < racePolicy.assemblyMs ? "assembly" : p.elapsed < racePolicy.startMs ? "countdown" : p.elapsed < endAt - racePolicy.podiumMs ? "racing" : "podium";
+    const order = racers.slice().sort((a, b) => a.finished && b.finished ? a.finishAt - b.finishAt || a.actor.id.localeCompare(b.actor.id) : Number(b.finished) - Number(a.finished) || b.legs + (b.stage === "rolling" ? b.progress * 0.8 : b.stage === "handoff" ? -0.05 : 0) - (a.legs + (a.stage === "rolling" ? a.progress * 0.8 : a.stage === "handoff" ? -0.05 : 0)) || a.index - b.index).map((r) => r.index);
+    const actual = raceDurations(p.plan, p.supported, p.route, p.handoff), baseline = raceDurations(p.plan, p.supported, "direct", "stop");
+    const routeUsed = racers[p.supported].legs >= 2 && p.route !== "direct", handoffUsed = racers[p.supported].handoffs >= 2 && p.handoff !== "stop";
+    const announcement2 = phase === "assembly" ? "Unscheduled Seated Mobility Exercise. Choose your entrant." : phase === "countdown" ? "PROPOSED \u2192 REVIEWED \u2192 REGRETTABLY APPROVED" : phase === "podium" ? p.plan.actors[order[0]].name + " receives the Golden Caster." : racePersonality(racers[order[0]].actor).quip;
+    return Object.freeze({ ...p, phase, racers, order, endAt, routeUsed, handoffUsed, clean: routeUsed && handoffUsed && actual[2] < baseline[2] && actual[3] < baseline[3], announcement: announcement2 });
+  }
+  start(plan) {
+    if (this.active) return false;
+    if (this.gate) {
+      this.lease = this.gate.acquire("race");
+      if (this.lease === void 0) return false;
+    }
+    this.pending = { id: ++this.serial, plan, elapsed: 0, supported: 0, route: "direct", handoff: "stop", resumed: false };
+    this.last = void 0;
+    this.allowed = false;
+    this.notify();
+    return true;
+  }
+  advance(now, allow, id = this.pending?.id) {
+    const p = this.pending;
+    if (!p || p.id !== id) return;
+    if (!Number.isFinite(now)) throw Error("Race clock must be finite.");
+    const delta = this.last === void 0 || !this.allowed || !allow ? 0 : Math.max(0, now - this.last);
+    this.last = Math.max(this.last ?? now, now);
+    this.allowed = allow;
+    if (!delta) return;
+    p.elapsed = Math.min(racePolicy.maxMs, p.elapsed + delta);
+    const end = this.snapshot.endAt;
+    if (p.elapsed >= end) {
+      p.elapsed = end;
+      this.finish("finished");
+    } else this.notify();
+  }
+  support(index, id = this.pending?.id) {
+    const p = this.pending;
+    if (!p || p.id !== id || p.elapsed >= racePolicy.startMs || !Number.isInteger(index) || !p.plan.actors[index]) return false;
+    p.supported = index;
+    this.notify();
+    return true;
+  }
+  chooseRoute(route, id = this.pending?.id) {
+    const p = this.pending;
+    if (!p || p.id !== id || p.elapsed >= racePolicy.routeLockMs || !["direct", "smooth"].includes(route)) return false;
+    p.route = route;
+    this.notify();
+    return true;
+  }
+  chooseHandoff(handoff, id = this.pending?.id) {
+    const p = this.pending;
+    if (!p || p.id !== id || p.elapsed >= racePolicy.handoffLockMs || !["stop", "rolling"].includes(handoff)) return false;
+    p.handoff = handoff;
+    this.notify();
+    return true;
+  }
+  relocated() {
+    if (this.pending) {
+      this.pending.resumed = true;
+      this.last = void 0;
+      this.allowed = false;
+      this.notify();
+    }
+  }
+  finish(resolution = "skipped") {
+    const s = this.snapshot;
+    if (!s) return;
+    const finding = resolution === "finished" ? s.plan.actors[s.order[0]].name + " won. The remaining chairs have been encouraged to pursue leadership opportunities." : "The remaining ceremony was waived. Completed race work retains its credit.";
+    this.records.push({ id: s.id, plan: s.plan, snapshot: s, resolution, finding });
+    if (this.records.length > 10) this.records.shift();
+    this.pending = void 0;
+    this.last = void 0;
+    this.allowed = false;
+    if (this.lease !== void 0) this.gate?.release("race", this.lease);
+    this.lease = void 0;
+    this.notify();
+  }
+};
+
+// web/office-race.ts
+var officeRace = liveIncident("race", new RaceCoordinator(officeIncidents));
+var paused = false;
+var visible = () => !document.hidden && document.body.dataset.sitePage === "demo" && !document.querySelector("dialog[open]:not(#office-fullscreen)") && [...document.querySelectorAll(".race-panel[data-active]")].some((p) => {
+  const r = p.getBoundingClientRect();
+  return !p.closest("[inert]") && r.width > 0 && r.bottom > 0 && r.top < innerHeight;
+});
+var scheduler2 = new PresentationScheduler(visible);
+function setRacePaused(value) {
+  officeRace.advance(performance.now(), false);
+  paused = value;
+  scheduler2.refresh();
+}
+function actOnRace(action) {
+  if (!officeEstate.moving && visible()) action();
+}
+function tick2(now) {
+  if (liveRunning()) return;
+  officeRace.advance(now, !paused && !officeEstate.moving);
+  if (officeRace.active) scheduler2.request(tick2);
+}
+officeRace.subscribe(() => {
+  if (officeRace.active) scheduler2.request(tick2);
+  else scheduler2.cancel();
+});
+officeEstate.subscribe((event) => {
+  if (event.kind === "staged") officeRace.advance(performance.now(), false);
+  if (event.kind === "committed") officeRace.relocated();
+});
+for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "office-fullscreen-change", "score-dialog-change"]) document.addEventListener(event, () => {
+  officeRace.advance(performance.now(), false);
+  scheduler2.refresh();
+});
+addEventListener("pagehide", () => {
+  scheduler2.cancel();
+  if (!liveRunning()) officeRace.finish("cancelled");
+}, { once: true });
+var ChairRaceDesk = class {
+  constructor(mayInterrupt) {
+    this.mayInterrupt = mayInterrupt;
+    try {
+      this.enabled = sessionStorage.getItem("slopbuzz:chair-races:v1") !== "off";
+    } catch {
+    }
+    for (const input of document.querySelectorAll("[data-race-enabled]")) {
+      input.checked = this.enabled;
+      input.addEventListener("change", () => {
+        this.enabled = input.checked;
+        for (const other of document.querySelectorAll("[data-race-enabled]")) other.checked = this.enabled;
+        try {
+          sessionStorage.setItem("slopbuzz:chair-races:v1", this.enabled ? "on" : "off");
+        } catch {
+        }
+        if (!this.enabled) {
+          this.pending = void 0;
+          officeIncidents.cancelRace();
+          officeRace.finish("disabled");
+        }
+      });
+    }
+    for (const prefix of ["office", "supervision"]) new RacePanel(prefix);
+    let key2 = "";
+    officeRace.subscribe(() => {
+      const signature = officeRace.records.map((r) => r.id + ":" + r.resolution + ":" + r.points).join("|");
+      if (signature === key2) return;
+      key2 = signature;
+      document.getElementById("race-records")?.replaceChildren(...officeRace.records.slice().reverse().map((r) => node("li", `Heat at ${r.plan.ordinal}: ${r.finding}${r.points === void 0 ? "" : " " + BigInt(r.points).toLocaleString() + " points earned."}`)));
+    });
+  }
+  mayInterrupt;
+  mandate = "";
+  active = false;
+  enabled = true;
+  latest = 0n;
+  appointments = 0n;
+  next = BigInt(racePolicy.firstAppointments);
+  sequence = 0n;
+  recent = [];
+  pending;
+  begin(mandate) {
+    this.cancel();
+    this.mandate = mandate;
+    this.active = true;
+    this.latest = 0n;
+    this.appointments = 0n;
+    this.next = BigInt(racePolicy.firstAppointments);
+    this.sequence = 0n;
+    this.recent = [];
+  }
+  complete() {
+    this.active = false;
+    this.pending = void 0;
+    officeIncidents.cancelRace();
+  }
+  cancel() {
+    this.complete();
+    officeRace.finish("cancelled");
+  }
+  clear() {
+    this.recent = [];
+    this.pending = void 0;
+    officeIncidents.cancelRace();
+    officeRace.finish("cancelled");
+  }
+  remember(d) {
+    if (!this.active || d.mandate !== this.mandate || BigInt(d.assignment.ordinal) <= this.latest) return;
+    this.latest = BigInt(d.assignment.ordinal);
+    this.appointments++;
+    this.recent.push(d);
+    if (this.recent.length > racePolicy.recentAppointments) this.recent.shift();
+    if (this.pending || !this.enabled || !this.mayInterrupt() || this.appointments < this.next) return;
+    const cast = [d, ...this.recent.slice().reverse()].filter((p, i, all) => p.strategy === d.strategy && all.findIndex((a) => a.companion.id === p.companion.id) === i).slice(0, 3).map((p) => p.companion);
+    if (cast.length < 2) return;
+    this.pending = cast;
+    officeIncidents.requestRace();
+  }
+  boundary(ordinal) {
+    if (!this.active || !this.enabled || !this.pending || !this.mayInterrupt() || officeEstate.moving || !officeIncidents.admits("race", ordinal)) return;
+    if (officeRace.start(planRace(this.mandate, ordinal, this.pending))) {
+      officeIncidents.record("race", ordinal);
+      this.pending = void 0;
+      this.sequence++;
+      this.next = this.appointments + raceInterval(this.mandate, this.sequence);
+    }
+  }
+};
+var RacePanel = class {
+  constructor(prefix) {
+    this.prefix = prefix;
+    this.root.id = prefix + "-race";
+    this.root.className = "flight-panel race-panel";
+    this.root.hidden = true;
+    this.root.setAttribute("aria-label", "Office Chair Grand Prix");
+    this.notice.setAttribute("role", "status");
+    this.notice.setAttribute("aria-live", "polite");
+    this.cast.className = "race-cast";
+    this.cast.setAttribute("role", "group");
+    this.cast.setAttribute("aria-label", "Support a racer");
+    this.hint.className = "race-hint";
+    this.standings.className = "race-standings";
+    const controls = node("div");
+    controls.className = "race-controls";
+    for (const [select, id, label, values] of [[this.route, "route", "Route", [["direct", "Direct \xB7 tight turns"], ["smooth", "Smooth \xB7 polished detour"]]], [this.handoff, "handoff", "Handoff", [["stop", "Stop and stamp"], ["rolling", "Rolling exchange"]]]]) {
+      select.id = prefix + "-race-" + id;
+      const caption = node("label", label);
+      caption.htmlFor = select.id;
+      for (const [value, text2] of values) {
+        const option = node("option", text2);
+        option.value = value;
+        select.append(option);
+      }
+      controls.append(caption, select);
+    }
+    this.route.addEventListener("change", () => actOnRace(() => officeRace.chooseRoute(this.route.value)));
+    this.handoff.addEventListener("change", () => actOnRace(() => officeRace.chooseHandoff(this.handoff.value)));
+    this.skip.type = "button";
+    this.skip.addEventListener("click", () => actOnRace(() => officeRace.finish("skipped")));
+    this.root.append(this.title, this.notice, this.cast, this.hint, this.standings, controls, this.skip);
+    document.getElementById(prefix + "-stage").append(this.root);
+    officeRace.subscribe(() => this.render());
+    officeEstate.subscribe((e) => {
+      if (e.kind !== "progress") this.render();
+    });
+  }
+  prefix;
+  root = node("section");
+  title = node("strong", "Office Chair Grand Prix");
+  notice = node("p");
+  cast = node("div");
+  standings = node("p");
+  hint = node("p");
+  route = node("select");
+  handoff = node("select");
+  skip = node("button", "Skip ceremony");
+  signature = 0;
+  render() {
+    const s = officeRace.snapshot;
+    if (!s) {
+      if (this.root.contains(document.activeElement)) document.getElementById(document.getElementById("office-fullscreen").open ? "office-fullscreen-exit" : this.prefix === "office" ? "office-close" : "supervision-pause")?.focus({ preventScroll: true });
+      this.root.hidden = true;
+      delete this.root.dataset.active;
+      return;
+    }
+    this.root.hidden = false;
+    this.root.dataset.active = "true";
+    this.root.dataset.raceId = String(s.id);
+    this.root.dataset.phase = s.phase;
+    this.root.dataset.elapsed = String(Math.floor(s.elapsed));
+    this.root.dataset.order = s.order.join(",");
+    this.title.textContent = "Office Chair Grand Prix \xB7 " + s.plan.ordinal;
+    const notice = officeEstate.moving ? "Chairs secured. Facilities is moving the course." : s.announcement;
+    if (this.notice.textContent !== notice) this.notice.textContent = notice;
+    if (this.signature !== s.id) {
+      this.signature = s.id;
+      this.cast.replaceChildren(...s.plan.actors.map((a, i) => {
+        const b = node("button", a.emoji);
+        b.type = "button";
+        b.title = a.name;
+        b.setAttribute("aria-label", "Support " + a.name);
+        b.dataset.racer = String(i);
+        b.addEventListener("click", () => actOnRace(() => officeRace.support(i, s.id)));
+        return b;
+      }));
+    }
+    for (const [i, b] of [...this.cast.querySelectorAll("button")].entries()) {
+      b.setAttribute("aria-pressed", String(i === s.supported));
+      b.setAttribute("aria-disabled", String(s.elapsed >= racePolicy.startMs || officeEstate.moving));
+    }
+    const p = racePersonality(s.plan.actors[s.supported]);
+    this.hint.textContent = p.name + " \xB7 " + p.hint;
+    const standings = s.order.map((i, place) => `${place + 1}. ${s.plan.actors[i].emoji} ${s.racers[i].finished ? "Finished" : s.racers[i].stage === "handoff" ? "Stamping" : "Leg " + (s.racers[i].leg + 1)}`).join(" \xB7 ");
+    if (this.standings.textContent !== standings) this.standings.textContent = standings;
+    this.route.value = s.route;
+    this.handoff.value = s.handoff;
+    this.route.disabled = s.elapsed >= racePolicy.routeLockMs || officeEstate.moving;
+    this.handoff.disabled = s.elapsed >= racePolicy.handoffLockMs || officeEstate.moving;
+    this.skip.disabled = officeEstate.moving;
+  }
+};
+
+// web/office-custodial-rewards.ts
+function earnedCustodialUnlock(score2) {
+  return [score2.current, score2.saved].some((r) => !!r && BigInt(r.counters.heists || "0") > 0n) || !!score2.cabinet.affairs || !!score2.cabinet.untouched || !!score2.cabinet.reappropriation;
+}
+function bindCustodialRewards(robot, heist, flight) {
+  const syncHeist = () => {
+    const s = heist.snapshot;
+    if (s?.plan.source === "encounter") {
+      robot.incidentStarted("heist", s.id);
+      if (s.resolution) robot.incidentFinished("heist", s.id, ["intercepted", "biscuit"].includes(s.resolution));
+    }
+    const last = heist.records.at(-1);
+    if (last?.plan.source === "encounter") robot.incidentFinished("heist", last.id, ["intercepted", "biscuit"].includes(last.resolution));
+  };
+  const syncFlight = () => {
+    const s = flight.snapshot;
+    if (s?.plan.source === "encounter") robot.incidentStarted("flight", s.id);
+    const last = flight.records.at(-1);
+    if (last?.plan.source === "encounter") robot.incidentFinished("flight", last.id, ["landed", "redirected", "expedited"].includes(last.resolution));
+  };
+  const a = heist.subscribe(syncHeist), b = flight.subscribe(syncFlight);
+  return () => {
+    a();
+    b();
+  };
+}
+
 // web/office-flight-model.ts
 var flightPersonalities = [
   { id: "snail", glyph: "\u{1F40C}", match: ["\u{1F40C}"], name: "Runway Due Diligence Officer", brief: "Inspects every millimetre of runway before accepting a very effective tailwind.", fold: "The snail is checking whether the runway has moved since its last inspection.", cruise: "Tailwind accepted. Security has requested permission to be astonished.", land: "The snail requests a slower round of applause." },
@@ -4616,25 +5881,25 @@ var FlightCoordinator = class {
 
 // web/office-flight.ts
 var officeFlight = liveIncident("flight", new FlightCoordinator(officeIncidents));
-var paused = false;
+var paused2 = false;
 function setFlightPaused(value) {
   officeFlight.advance(performance.now(), false);
-  paused = value;
-  scheduler2.refresh();
+  paused2 = value;
+  scheduler3.refresh();
 }
-var scheduler2 = new PresentationScheduler(() => !document.hidden && document.body.dataset.sitePage === "demo");
-function tick2(now) {
+var scheduler3 = new PresentationScheduler(() => !document.hidden && document.body.dataset.sitePage === "demo");
+function tick3(now) {
   if (liveRunning()) return;
-  officeFlight.advance(now, !paused && !officeEstate.moving);
-  if (officeFlight.active) scheduler2.request(tick2);
+  officeFlight.advance(now, !paused2 && !officeEstate.moving);
+  if (officeFlight.active) scheduler3.request(tick3);
 }
 officeFlight.subscribe(() => {
-  if (officeFlight.active) scheduler2.request(tick2);
-  else scheduler2.cancel();
+  if (officeFlight.active) scheduler3.request(tick3);
+  else scheduler3.cancel();
 });
-for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "office-fullscreen-change"]) document.addEventListener(event, () => scheduler2.refresh());
+for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "office-fullscreen-change"]) document.addEventListener(event, () => scheduler3.refresh());
 addEventListener("pagehide", () => {
-  scheduler2.cancel();
+  scheduler3.cancel();
   if (!liveRunning()) officeFlight.finish("cancelled");
 }, { once: true });
 var PaperAviationDesk = class {
@@ -4824,295 +6089,10 @@ var FlightPanel = class {
   }
 };
 
-// web/office-design-store.ts
-var designStorageKey = "slopbuzz:office-design:v2";
-var designDraftKey = "slopbuzz:office-design-draft:v2";
-var sharedDesignDraftKey = "slopbuzz:office-design-visit-draft:v2";
-function readSavedDesign(raw) {
-  if (raw.length > 24e3) throw Error("Oversized design.");
-  const v = JSON.parse(raw);
-  if (!["office-design/v1", "office-design/v2"].includes(v?.schema) || typeof v.revision !== "string" || v.revision.length > 100) throw Error("Unfamiliar saved design.");
-  return { schema: "office-design/v2", revision: v.revision, design: readDesign(v.design) };
-}
-var initial2 = () => ({ schema: "office-design/v2", revision: "", design: originalDesign() });
-var OfficeDesignStore = class {
-  approved;
-  history;
-  editing = false;
-  shared = false;
-  conflict = false;
-  recovered = false;
-  gesture = false;
-  notice = "";
-  status = "saved";
-  saved;
-  baseRevision = "";
-  listeners = /* @__PURE__ */ new Set();
-  queue = Promise.resolve();
-  generation = 0;
-  outstanding = 0;
-  local;
-  session;
-  revision;
-  lock;
-  visitToken;
-  constructor(local2, session, revision, sharedToken, lock = async (write) => write()) {
-    this.local = local2;
-    this.session = session;
-    this.revision = revision;
-    this.lock = lock;
-    this.saved = initial2();
-    try {
-      this.saved = this.readSaved();
-    } catch {
-      this.notice = "Saved designs are unavailable. Changes will stay in this visit.";
-      this.status = "unsaved";
-    }
-    this.baseRevision = this.saved.revision;
-    this.approved = cloneDesign(this.saved.design);
-    this.history = new DesignHistory(this.approved);
-    if (sharedToken != null) {
-      try {
-        this.approved = parseDesignToken(sharedToken);
-        this.visitToken = sharedToken;
-        this.history = new DesignHistory(this.approved);
-        this.shared = true;
-        this.status = "visit";
-        this.notice = "Shared office. Make it yours to save changes to your personal office.";
-      } catch {
-        this.notice = "This decorating link is unfamiliar. Your saved office is available.";
-      }
-    }
-    try {
-      const raw = session.getItem(this.draftKey) || session.getItem(this.draftKey.replace(":v2", ":v1"));
-      if (raw) {
-        if (raw.length > 6e5) throw Error("Oversized history.");
-        const d = JSON.parse(raw);
-        if (!["office-design-draft/v1", "office-design-draft/v2"].includes(d?.schema) || typeof d.baseRevision !== "string") throw Error("Unfamiliar history.");
-        if (d.visitToken !== this.visitToken) return;
-        this.history = DesignHistory.restore(d.history);
-        if (this.shared) this.approved = cloneDesign(this.history.present);
-        this.baseRevision = d.baseRevision;
-        this.conflict = this.baseRevision !== this.saved.revision;
-        this.recovered = !this.shared && !sameDesign(this.history.present, this.approved);
-        if (this.recovered) {
-          this.status = "unsaved";
-          this.notice = "Recovered changes. Restore them or use your saved office.";
-        }
-      }
-    } catch {
-      this.history = new DesignHistory(this.approved);
-      this.baseRevision = this.saved.revision;
-      this.notice = "The saved office is available; its previous editing history could not be restored.";
-    }
-  }
-  readSaved() {
-    const raw = this.local.getItem(designStorageKey) || this.local.getItem(designStorageKey.replace(":v2", ":v1"));
-    return raw ? readSavedDesign(raw) : initial2();
-  }
-  get dirty() {
-    return !sameDesign(this.history.present, this.approved);
-  }
-  get displayed() {
-    return this.editing ? this.history.present : this.approved;
-  }
-  get whenSaved() {
-    return this.queue;
-  }
-  subscribe(listener) {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  }
-  notify() {
-    for (const listener of this.listeners) listener();
-  }
-  get draftKey() {
-    return this.visitToken ? sharedDesignDraftKey : designDraftKey;
-  }
-  saveDraft() {
-    try {
-      this.session.setItem(this.draftKey, JSON.stringify({ schema: "office-design-draft/v2", visitToken: this.visitToken, baseRevision: this.baseRevision, history: this.history.serialize() }));
-    } catch {
-      this.notice = "Session recovery is unavailable. Copy a design link to keep this office.";
-    }
-  }
-  open() {
-    this.editing = true;
-    this.notify();
-  }
-  close() {
-    this.editing = false;
-    this.gesture = false;
-    this.saveDraft();
-    this.notify();
-  }
-  change(design) {
-    if (this.history.change(design)) {
-      this.recovered = false;
-      this.afterEdit();
-    }
-  }
-  undo() {
-    if (this.history.past.length) {
-      this.history.undo();
-      this.recovered = false;
-      this.afterEdit();
-    }
-  }
-  redo() {
-    if (this.history.future.length) {
-      this.history.redo();
-      this.recovered = false;
-      this.afterEdit();
-    }
-  }
-  afterEdit() {
-    this.saveDraft();
-    if (this.shared) {
-      this.approved = cloneDesign(this.history.present);
-      this.status = "visit";
-      this.notify();
-    } else if (this.conflict) {
-      this.status = "unsaved";
-      this.notify();
-    } else void this.save();
-  }
-  receiveExternal(_raw) {
-    try {
-      const latest = this.readSaved();
-      if (latest.revision === this.saved.revision) return;
-      this.saved = latest;
-      if (this.gesture || this.outstanding || this.dirty || this.shared || this.recovered) {
-        this.conflict = true;
-        this.status = "unsaved";
-        this.notice = "Another tab changed this office. Use latest or keep your version.";
-      } else {
-        this.approved = cloneDesign(latest.design);
-        this.history = new DesignHistory(this.approved);
-        this.baseRevision = latest.revision;
-        this.notice = "Updated from another tab.";
-        this.status = "saved";
-        this.saveDraft();
-      }
-      this.notify();
-    } catch {
-      this.notice = "Another tab supplied an unreadable design. Your work is retained.";
-      this.notify();
-    }
-  }
-  loadSaved() {
-    try {
-      this.saved = this.readSaved();
-    } catch {
-      this.status = "unsaved";
-      this.notice = "Saved designs cannot be read right now.";
-      this.notify();
-      return;
-    }
-    this.generation++;
-    this.approved = cloneDesign(this.saved.design);
-    this.history = new DesignHistory(this.approved);
-    this.baseRevision = this.saved.revision;
-    this.shared = false;
-    this.conflict = false;
-    this.recovered = false;
-    this.status = "saved";
-    this.notice = "Saved office restored.";
-    this.leaveVisit();
-    this.saveDraft();
-    this.notify();
-  }
-  leaveVisit() {
-    if (this.visitToken) {
-      try {
-        this.session.removeItem(sharedDesignDraftKey);
-        this.session.removeItem(designDraftKey);
-        this.session.removeItem(designDraftKey.replace(":v2", ":v1"));
-      } catch {
-      }
-      this.visitToken = void 0;
-    }
-  }
-  save(overwrite = false, adopt = false) {
-    if (this.shared && !adopt) return Promise.resolve();
-    const snapshot = cloneDesign(this.history.present), generation = this.generation, reviewed = this.saved.revision;
-    this.outstanding++;
-    this.status = "saving";
-    this.notify();
-    this.queue = this.queue.then(() => this.lock(() => {
-      if (generation !== this.generation) return;
-      try {
-        const latest = this.readSaved();
-        if (latest.revision !== this.baseRevision && !(overwrite && latest.revision === reviewed)) {
-          this.saved = latest;
-          this.conflict = true;
-          this.status = "unsaved";
-          this.notice = "Another tab changed this office. Use latest or keep your version.";
-          return;
-        }
-        if (this.conflict && !overwrite) {
-          this.status = "unsaved";
-          return;
-        }
-        const next = { schema: "office-design/v2", revision: this.revision(), design: snapshot };
-        this.local.setItem(designStorageKey, JSON.stringify(next));
-        this.saved = next;
-        this.baseRevision = next.revision;
-        this.approved = cloneDesign(snapshot);
-        this.conflict = false;
-        this.recovered = false;
-        this.shared = false;
-        this.leaveVisit();
-        this.status = "saved";
-        this.notice = "";
-      } catch {
-        this.approved = cloneDesign(snapshot);
-        this.status = "unsaved";
-        this.notice = "Not saved. Browser storage is unavailable; copy a design link to keep this office.";
-      }
-    })).catch(() => {
-      this.status = "unsaved";
-      this.notice = "Not saved. Your changes are still here; try again or copy a design link.";
-    }).finally(() => {
-      this.outstanding--;
-      this.saveDraft();
-      if (this.outstanding && this.status === "saved") this.status = "saving";
-      this.notify();
-    });
-    return this.queue;
-  }
-};
-
-// web/office-design.ts
-var storage = (kind) => ({ getItem: (key2) => window[kind].getItem(key2), setItem: (key2, value) => window[kind].setItem(key2, value), removeItem: (key2) => window[kind].removeItem(key2) });
-var officeDesign = new OfficeDesignStore(storage("localStorage"), storage("sessionStorage"), () => crypto.randomUUID(), new URL(location.href).searchParams.get("decor"), async (write) => {
-  if (navigator.locks) await navigator.locks.request("slopbuzz:office-design-write", write);
-  else write();
-});
-officeDesign.subscribe(() => {
-  officeIncidents.designEditing = officeDesign.editing;
-  document.body.dataset.designEditing = String(officeDesign.editing);
-  updateDesignAddress();
-  document.dispatchEvent(new Event("office-design-change"));
-});
-function updateDesignAddress() {
-  const url = new URL(location.href);
-  if (url.searchParams.has("decor") && !officeDesign.shared) {
-    url.searchParams.set("decor", designToken(officeDesign.approved));
-    history.replaceState(history.state, "", url);
-  }
-}
-window.addEventListener("storage", (event) => {
-  if (event.key === designStorageKey || event.key === null) officeDesign.receiveExternal(event.key === null ? null : event.newValue);
-});
-for (const name of ["site-page-change", "demo-desk-change"]) document.addEventListener(name, () => {
-  if (officeDesign.editing && (document.body.dataset.sitePage !== "demo" || document.body.dataset.desk !== "facilities")) officeDesign.close();
-});
-
 // web/office-custodial.ts
 var storageKey = "slopbuzz:custodial:v1";
 var local;
-var paused2 = false;
+var paused3 = false;
 var score;
 var listeners = /* @__PURE__ */ new Set();
 var emit = () => {
@@ -5135,7 +6115,14 @@ var officeCustodial = {
   },
   start() {
     if (liveOffice.connection) liveOffice.connection.command({ kind: "custodial-start" });
-    else if (!paused2 && !officeEstate.moving && !officeDesign.editing && local?.start("local", score?.runId)) score?.startCustodial(local.snapshot.serial);
+    else if (!paused3 && !officeEstate.moving && !officeDesign.editing) {
+      const ball = officePutting.snapshot?.round?.ball;
+      if (ball && ["resting", "rolling"].includes(ball.state)) local?.avoidFloorBall(ball);
+      if (local?.start("local", score?.runId)) {
+        officePutting.away();
+        score?.startCustodial(local.snapshot.serial);
+      }
+    }
   },
   steer(forward, turn, active) {
     const d = this.snapshot?.drive;
@@ -5150,7 +6137,7 @@ var officeCustodial = {
     else local?.end("local", d.id);
   },
   pause(value) {
-    paused2 = value;
+    paused3 = value;
   },
   stop() {
     if (!liveOffice.connection) local?.stop();
@@ -5184,7 +6171,7 @@ function initializeCustodial(scoring) {
     if (liveOffice.connection) return;
     local.environment(officeEstate.current, officeDesign.approved, officeEstate.moving);
     local.presence("local", !document.hidden && document.hasFocus());
-    local.advance(performance.now(), !paused2, officeEstate.moving);
+    local.advance(performance.now(), !paused3, officeEstate.moving);
   }, 50);
   addEventListener("pagehide", (event) => {
     officeCustodial.steer(0, 0, false);
@@ -5195,11 +6182,647 @@ function initializeCustodial(scoring) {
   });
 }
 
+// web/office-putting.ts
+var storageKey2 = "slopbuzz:putting:v1";
+var listeners2 = /* @__PURE__ */ new Set();
+var local2;
+var paused4 = false;
+var emit2 = () => {
+  for (const listener of listeners2) listener();
+};
+observeLiveOffice(emit2);
+var officePutting = {
+  get snapshot() {
+    return liveOffice.snapshot?.putting || local2?.snapshot;
+  },
+  get owner() {
+    return liveOffice.connection?.view || "local";
+  },
+  get playing() {
+    const r = this.snapshot?.round;
+    return r?.status === "active" && r.owner === this.owner;
+  },
+  subscribe(listener) {
+    listeners2.add(listener);
+    return () => listeners2.delete(listener);
+  },
+  command(action) {
+    if (liveOffice.connection) liveOffice.connection.command({ kind: "putting", action });
+    else {
+      if (action.method !== "away" && (paused4 || officeEstate.moving || officeDesign.editing || officeCustodial.snapshot?.drive)) return;
+      local2?.command(action, "local");
+      emit2();
+    }
+  },
+  away() {
+    const r = this.snapshot?.round;
+    if (r && r.owner === this.owner) this.command({ method: "away", round: r.id });
+  },
+  pause(value) {
+    paused4 = value;
+  },
+  stop() {
+    if (!liveOffice.connection) {
+      local2?.suspend();
+      emit2();
+    }
+  }
+};
+function initializePutting(scoring) {
+  if (liveOffice.connection) return;
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(storageKey2) || "null");
+  } catch {
+  }
+  local2 = new PuttingCoordinator(saved, officeEstate.current, officeDesign.approved);
+  const recovered = local2.snapshot.round?.loss;
+  if (recovered) scoring.equipmentLoss(recovered.id);
+  let before = incidentGroundActors(officeEstate.current, officeHeist.snapshot, officeRace.snapshot), robot = officeCustodial.snapshot, last = performance.now(), stored = "", lastSave = 0, lastRevision = "";
+  const save = () => {
+    const state = JSON.stringify(local2.saved());
+    if (state !== stored) {
+      try {
+        localStorage.setItem(storageKey2, state);
+        stored = state;
+        local2.storageAvailable(true);
+      } catch {
+        local2.storageAvailable(false);
+      }
+    }
+  };
+  const tick5 = () => {
+    if (liveOffice.connection) return;
+    const now = performance.now(), after = incidentGroundActors(officeEstate.current, officeHeist.snapshot, officeRace.snapshot), nextRobot = officeCustodial.snapshot;
+    local2.environment(officeEstate.current, officeDesign.approved);
+    local2.advance(now - last, golfMotions(before, after, robot, nextRobot), !paused4 && !officeEstate.moving && !officeDesign.editing);
+    last = now;
+    before = after;
+    robot = nextRobot;
+    const loss = local2.snapshot.round?.loss;
+    if (loss && scoring.equipmentLoss(loss.id)) local2.trophy();
+    emit2();
+    if (now - lastSave > 1e3 || lastRevision !== local2.revision) {
+      lastSave = now;
+      lastRevision = local2.revision;
+      save();
+    }
+  };
+  const timer = setInterval(tick5, 25);
+  addEventListener("pagehide", (e) => {
+    officePutting.away();
+    save();
+    if (!e.persisted) clearInterval(timer);
+  });
+  document.addEventListener("putting-yield", () => officePutting.away());
+}
+
+// web/sound-putting.ts
+function installPuttingSounds() {
+  let serial = officePutting.snapshot?.serial ?? 0, round = "";
+  const off = officePutting.subscribe(() => {
+    const s = officePutting.snapshot;
+    if (!s) return;
+    const r = s.round;
+    if (r?.id !== round) {
+      round = r?.id || "";
+      demoSound().preloadGroup("putting");
+    }
+    for (const e of s.events) if (e.id > serial && !liveOffice.synchronizing) {
+      const id = e.cue === "approval-stamp" ? "approval-stamp" : e.cue === "round-complete" ? "heist-caught" : e.cue === "golf-applause" ? e.cue : `golf-${e.cue}`;
+      soundCue(id, round + ":golf:" + e.id, "putting-effects");
+    }
+    serial = s.serial;
+    const rolling = r?.status === "active" && r.ball.state === "rolling" && !liveOffice.snapshot?.paused;
+    soundLoop(rolling ? golfMaterialAt(r.course, r.ball) === "wood" ? "golf-roll-wood-loop" : "golf-roll-felt-loop" : void 0, "putting-roll");
+    if (rolling) demoSound().mixScope("putting-roll", Math.min(0.45, Math.hypot(r.ball.vx, r.ball.vz) * 0.16));
+  });
+  addEventListener("pagehide", (e) => {
+    if (!e.persisted) off();
+  });
+}
+
+// web/office-putting-view.ts
+var radians = Math.PI / 180;
+var PuttingDesk = class {
+  constructor(ports) {
+    this.ports = ports;
+    for (const target of document.querySelectorAll(".live-tour-controls,.office-live-bar")) {
+      const button2 = node("button", "\u26F3 Play putting");
+      button2.type = "button";
+      button2.className = "putting-entry";
+      button2.id = this.buttons.length ? "office-play-putting" : "play-putting";
+      button2.addEventListener("click", () => void this.enter());
+      target.append(button2);
+      this.buttons.push(button2);
+    }
+    this.hud.id = "putting-controls";
+    this.hud.className = "putting-hud";
+    this.hud.setAttribute("aria-label", "Bureau of Mandatory Putting");
+    this.hud.hidden = true;
+    this.title.id = "putting-title";
+    const bar = node("div");
+    bar.className = "putting-toolbar";
+    const away = this.button("\u2197 Step away", () => {
+      officePutting.away();
+      this.open = false;
+      this.cancel();
+      this.render();
+    });
+    away.id = "putting-away";
+    const overview = this.button("\u2316 Course", () => this.ports.overview());
+    overview.setAttribute("aria-label", "Show the whole golf hole");
+    const map = this.button("\u25A6 2D", () => {
+      this.mapMode = !this.mapMode;
+      map.setAttribute("aria-pressed", String(this.mapMode));
+      this.render();
+    });
+    map.setAttribute("aria-pressed", "false");
+    bar.append(this.title, overview, map, away);
+    this.status.id = "putting-status";
+    this.status.setAttribute("role", "status");
+    this.status.className = "putting-status";
+    const controls = node("div");
+    controls.className = "putting-shot";
+    const left = this.button("\u21B6", () => this.turn(-5)), right = this.button("\u21B7", () => this.turn(5));
+    left.setAttribute("aria-label", "Aim five degrees left");
+    right.setAttribute("aria-label", "Aim five degrees right");
+    const label = node("label", "Power ");
+    label.htmlFor = "putting-power";
+    this.power.type = "range";
+    this.power.id = "putting-power";
+    this.power.min = "2";
+    this.power.max = "100";
+    this.power.step = "1";
+    this.power.value = "45";
+    this.power.addEventListener("input", () => {
+      this.strength = Number(this.power.value) / 100;
+      this.preview();
+    });
+    label.append(this.power, this.powerValue);
+    this.shoot.id = "putting-putt";
+    this.shoot.type = "button";
+    this.shoot.setAttribute("aria-describedby", "putting-help");
+    this.shoot.addEventListener("click", () => this.putt());
+    this.shoot.addEventListener("keydown", (e) => {
+      if (e.code === "Space" || e.code === "Enter") {
+        e.preventDefault();
+        if (!e.repeat) this.putt();
+        return;
+      }
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Escape"].includes(e.key)) {
+        e.preventDefault();
+        if (e.key === "Escape") {
+          this.cancel();
+          return;
+        }
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") this.turn(e.key === "ArrowLeft" ? -2 : 2);
+        else {
+          this.strength = Math.max(0.02, Math.min(1, this.strength + (e.key === "ArrowUp" ? 0.02 : -0.02)));
+          this.preview();
+        }
+      }
+    });
+    this.next.id = "putting-next";
+    this.next.type = "button";
+    this.next.addEventListener("click", () => this.action("next"));
+    controls.append(left, right, label, this.shoot, this.next);
+    const help = node("p", "Pull back from the ball and release. Empty space rotates; pinch zooms. On Putt: arrows aim / set power, Enter hits.");
+    help.id = "putting-help";
+    help.className = "putting-help";
+    try {
+      help.hidden = localStorage.getItem("slopbuzz:putting-help") === "dismissed";
+    } catch {
+    }
+    const hints = this.button("?", () => {
+      help.hidden = !help.hidden;
+      try {
+        localStorage.setItem("slopbuzz:putting-help", help.hidden ? "dismissed" : "open");
+      } catch {
+      }
+    });
+    hints.setAttribute("aria-label", "Show or hide putting instructions");
+    bar.append(hints);
+    const details = node("details"), summary = node("summary", "Scorecard & options"), options = node("div");
+    options.className = "putting-options";
+    const past = node("details");
+    past.append(node("summary", "Recent rounds"), this.history);
+    details.append(summary, this.score, this.best, options, past);
+    this.score.setAttribute("aria-label", "Golf scorecard");
+    options.append(this.button("Retry shot \xB7 practice", () => this.action("retry")), this.button("Pick up after 8", () => this.action("pickup")), this.button("Certificate", () => this.certificate()), this.button("Abandon round", () => {
+      this.action("abandon");
+      this.open = false;
+      this.render();
+    }), this.button("New round", () => this.restart()));
+    for (let hole = 0; hole < 3; hole++) options.append(this.button("Practice " + (hole + 1), () => this.restart(hole)));
+    this.map.width = 840;
+    this.map.height = 490;
+    this.map.className = "putting-map";
+    this.map.tabIndex = 0;
+    this.map.setAttribute("aria-label", "Top-down putting course. Pull back from the ball to putt, or use the Putt button and arrow keys.");
+    this.toast.className = "putting-toast";
+    this.toast.setAttribute("role", "status");
+    this.toast.hidden = true;
+    this.hud.append(bar, this.status, controls, help, details);
+    const stage = document.getElementById("office-stage");
+    stage.append(this.map, this.hud, this.toast);
+    this.map.hidden = true;
+    let hudFrame = 0;
+    new ResizeObserver(() => {
+      if (hudFrame) return;
+      hudFrame = requestAnimationFrame(() => {
+        hudFrame = 0;
+        if (this.hud.hidden) return;
+        const height = Math.ceil(this.hud.getBoundingClientRect().height) + "px";
+        if (stage.style.getPropertyValue("--putting-controls-height") !== height) stage.style.setProperty("--putting-controls-height", height);
+      });
+    }).observe(this.hud);
+    for (const canvas of [document.getElementById("office-canvas"), this.map]) {
+      let nativeScale = 1;
+      canvas.addEventListener("gesturestart", (e) => {
+        if (!this.eligible()) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.cancel();
+        this.gesture = true;
+        nativeScale = 1;
+        this.ports.gesture(true);
+      });
+      canvas.addEventListener("gesturechange", (e) => {
+        if (!this.eligible() || !this.gesture) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const scale = e.scale;
+        if (Number.isFinite(scale) && scale > 0) {
+          this.ports.zoom(nativeScale / scale);
+          nativeScale = scale;
+        }
+      });
+      canvas.addEventListener("gestureend", (e) => {
+        if (!this.gesture) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.cancel();
+      });
+      canvas.addEventListener("wheel", (e) => {
+        if (!this.eligible()) return;
+        e.preventDefault();
+        this.cancel();
+        this.ports.zoom(Math.exp(Math.max(-0.3, Math.min(0.3, e.deltaY * 2e-3))));
+      }, { passive: false });
+      canvas.addEventListener("pointerdown", (e) => this.down(e, canvas), true);
+      canvas.addEventListener("pointermove", (e) => this.move(e, canvas), true);
+      canvas.addEventListener("pointerup", (e) => this.up(e), true);
+      for (const name of ["pointercancel", "lostpointercapture"]) canvas.addEventListener(name, () => this.cancel(), true);
+    }
+    for (const name of ["visibilitychange", "demo-desk-change", "site-page-change", "score-dialog-change"]) document.addEventListener(name, () => {
+      this.cancel();
+      if (document.hidden || document.body.dataset.sitePage !== "demo" || document.body.dataset.desk !== "facilities") officePutting.away();
+    });
+    addEventListener("blur", () => this.cancel());
+    document.addEventListener("putting-open", () => void this.enter());
+    officePutting.subscribe(() => this.render());
+    officeCustodial.subscribe(() => {
+      if (officeCustodial.driving) {
+        this.open = false;
+        this.cancel();
+      }
+      this.render();
+    });
+    this.render();
+  }
+  ports;
+  buttons = [];
+  hud = node("section");
+  title = node("strong");
+  status = node("p");
+  power = node("input");
+  powerValue = node("output");
+  shoot = node("button", "Putt");
+  next = node("button", "Next hole");
+  map = node("canvas");
+  mapMode = false;
+  score = node("table");
+  best = node("p");
+  history = node("ul");
+  open = false;
+  roundId = "";
+  revision = -1;
+  event = -1;
+  angle = 0;
+  strength = 0.45;
+  pointers = /* @__PURE__ */ new Map();
+  armed;
+  pinch;
+  gesture = false;
+  pending = false;
+  toast = node("p");
+  lastToast = 0;
+  toastTimer;
+  courseKeys = [];
+  button(label, action) {
+    const b = node("button", label);
+    b.type = "button";
+    b.addEventListener("click", action);
+    return b;
+  }
+  eligible() {
+    return officePutting.playing && !liveOffice.snapshot?.paused && !officeCustodial.snapshot?.drive && !document.hidden && document.body.dataset.desk === "facilities" && !document.querySelector("dialog[open]:not(#office-fullscreen):not(#office-modal)");
+  }
+  action(method) {
+    const r = officePutting.snapshot?.round;
+    if (r) officePutting.command({ method, round: r.id });
+  }
+  async enter() {
+    if (this.pending) return;
+    this.pending = true;
+    this.render();
+    try {
+      await this.ports.open();
+      const r = officePutting.snapshot?.round;
+      if (r && ["lost", "completed"].includes(r.status)) {
+        this.open = true;
+        this.render();
+        return;
+      }
+      if (!makeGolfCourse(r && ["active", "suspended"].includes(r.status) ? r.hole : 0, officeEstate.current, officeDesign.approved)) {
+        this.toast.textContent = "The course needs clear floor space. Open Decorate this department to make room.";
+        this.toast.hidden = false;
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => {
+          this.toast.hidden = true;
+        }, 7500);
+        return;
+      }
+      this.open = true;
+      if (r && ["active", "suspended"].includes(r.status)) this.action("resume");
+      else officePutting.command({ method: "start" });
+      this.render();
+      this.shoot.focus({ preventScroll: true });
+    } finally {
+      this.pending = false;
+      this.render();
+    }
+  }
+  restart(practiceHole) {
+    const r = officePutting.snapshot?.round;
+    if (r && ["active", "suspended"].includes(r.status)) this.action("abandon");
+    officePutting.command({ method: "start", practiceHole });
+  }
+  turn(degrees) {
+    this.angle += degrees * radians;
+    this.preview();
+  }
+  preview() {
+    this.power.value = String(Math.round(this.strength * 100));
+    this.powerValue.textContent = Math.round(this.strength * 100) + "%";
+    this.ports.aim(this.eligible() ? { angle: this.angle, power: this.strength } : void 0);
+    this.renderMap();
+  }
+  putt(revision = officePutting.snapshot?.round?.ball.revision) {
+    const r = officePutting.snapshot?.round;
+    if (!r || !this.eligible() || revision === void 0) return;
+    officePutting.command({ method: "putt", round: r.id, revision, angle: this.angle, power: this.strength });
+    this.cancel();
+  }
+  point(e, canvas) {
+    const r = officePutting.snapshot?.round;
+    if (!r) return;
+    if (canvas !== this.map) return this.ports.point(e.clientX, e.clientY);
+    const box = canvas.getBoundingClientRect(), scale = Math.min(box.width / canvas.width, box.height / canvas.height), left = box.left + (box.width - canvas.width * scale) / 2, top = box.top + (box.height - canvas.height * scale) / 2, x = (e.clientX - left) / scale, z = (e.clientY - top) / scale;
+    return golfWorld(r.course, { x: (x - 420) / 230, z: (490 - z) / 230 + 0.6 });
+  }
+  down(e, canvas) {
+    if (!this.eligible() || e.pointerType === "mouse" && e.button !== 0) return;
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pointers.size === 2) {
+      this.armed = void 0;
+      this.gesture = true;
+      this.ports.gesture(true);
+      const [a, b] = [...this.pointers.values()];
+      this.pinch = Math.hypot(a.x - b.x, a.y - b.y);
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (this.gesture) return;
+    const r = officePutting.snapshot?.round, p = this.point(e, canvas);
+    if (!r || !p || r.ball.state !== "resting" || Math.hypot(p.x - r.ball.x, p.z - r.ball.z) > 0.3) return;
+    this.armed = { id: e.pointerId, revision: r.ball.revision, origin: { x: r.ball.x, z: r.ball.z }, moved: false };
+    this.ports.gesture(true);
+    canvas.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+  move(e, canvas) {
+    if (!this.pointers.has(e.pointerId)) return;
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pointers.size >= 2) {
+      const [a, b] = [...this.pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (this.pinch && d > 0) this.ports.zoom(this.pinch / d);
+      this.pinch = d;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (!this.armed || this.armed.id !== e.pointerId) return;
+    const p = this.point(e, canvas);
+    if (!p) return;
+    const dx = this.armed.origin.x - p.x, dz = this.armed.origin.z - p.z;
+    this.armed.moved = Math.hypot(dx, dz) > 0.04;
+    this.angle = Math.atan2(dx, dz);
+    this.strength = Math.max(0.02, Math.min(1, Math.hypot(dx, dz) / 1.6));
+    this.preview();
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+  up(e) {
+    const armed = this.armed;
+    this.pointers.delete(e.pointerId);
+    if (armed?.id === e.pointerId && !this.gesture) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.armed = void 0;
+      if (armed.moved) this.putt(armed.revision);
+      else this.shoot.focus({ preventScroll: true });
+    } else if (this.gesture) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+    if (!this.pointers.size) {
+      this.gesture = false;
+      this.pinch = void 0;
+      this.ports.gesture(false);
+    }
+  }
+  cancel() {
+    const held = !!this.armed || this.gesture;
+    this.armed = void 0;
+    this.pointers.clear();
+    this.pinch = void 0;
+    this.gesture = false;
+    if (held) this.ports.gesture(false);
+    this.ports.aim(void 0);
+  }
+  render() {
+    const s = officePutting.snapshot, r = s?.round, active = !!r && ["active", "suspended"].includes(r.status), own = officePutting.playing;
+    if (s && s.serial > this.lastToast) {
+      const event = s.events.filter((e) => e.id > this.lastToast && ["roomba-ball-ingestion", "hole-in-none"].includes(e.cue)).at(-1);
+      this.lastToast = s.serial;
+      if (event && !liveOffice.synchronizing) {
+        clearTimeout(this.toastTimer);
+        this.toast.textContent = event.message;
+        this.toast.hidden = false;
+        this.toastTimer = setTimeout(() => {
+          this.toast.hidden = true;
+        }, 7500);
+      }
+    }
+    for (const b of this.buttons) {
+      b.textContent = this.pending ? "Opening course\u2026" : active ? "\u26F3 Resume \xB7 " + (r.hole + 1) + "/3 \xB7 " + r.strokes + " strokes \xB7 " + r.ball.state : r && ["lost", "completed"].includes(r.status) ? "\u26F3 Golf scorecard" : "\u26F3 Play putting";
+      b.disabled = this.pending || !!liveOffice.snapshot?.paused || !!officeCustodial.snapshot?.drive || !!r?.owner && r.owner !== officePutting.owner;
+      b.title = r?.owner && r.owner !== officePutting.owner ? "The other view must step away to hand over putting." : r?.notice || "Three holes of mandatory recreation";
+    }
+    const terminal = !!r && ["completed", "lost", "abandoned"].includes(r.status);
+    this.hud.hidden = !this.open || !own && !terminal;
+    this.map.hidden = this.hud.hidden || terminal || !(this.mapMode || document.getElementById("office-canvas")?.dataset.renderer === "directory");
+    if (!r) return;
+    if (!own) this.cancel();
+    const identity = r.id + ":" + r.hole + ":" + r.course.key;
+    if (identity !== this.roundId) {
+      this.roundId = identity;
+      const cup = golfWorld(r.course, r.course.cup);
+      this.angle = Math.atan2(cup.x - r.ball.x, cup.z - r.ball.z);
+      this.strength = 0.45;
+      this.courseKeys = [0, 1, 2].map((h) => makeGolfCourse(h, officeEstate.current, officeDesign.approved)?.key);
+    }
+    if (this.revision !== r.ball.revision) {
+      this.revision = r.ball.revision;
+      if (this.armed) this.cancel();
+    }
+    this.title.textContent = (r.status === "lost" ? "Round ended" : r.status === "completed" ? "Round complete" : `Hole ${r.hole + 1}/3 \xB7 Par ${r.course.par} \xB7 ${r.strokes} strokes`) + (r.assisted ? " \xB7 Office-assisted" : "") + (r.practice ? " \xB7 Practice" : "");
+    if (this.event !== s.serial || this.status.dataset.round !== identity + "|" + r.notice + "|" + s.persistent) {
+      this.event = s.serial;
+      this.status.dataset.round = identity + "|" + r.notice + "|" + s.persistent;
+      this.status.textContent = r.course.name + " \xB7 " + r.course.variant + " \u2014 " + r.notice + (!s.persistent ? " \xB7 Unsaved" : "");
+    }
+    this.shoot.disabled = !this.eligible() || r.ball.state !== "resting";
+    this.next.hidden = r.ball.state !== "holed" || terminal;
+    this.next.textContent = r.hole === 2 ? "Finish round" : "Next hole";
+    this.next.disabled = !this.eligible();
+    const head = node("tr");
+    for (const text2 of ["Hole", "Par", "Strokes", "Result"]) head.append(node("th", text2));
+    const rows = [0, 1, 2].map((h) => {
+      const result = r.results.find((v) => v.hole === h), row = node("tr");
+      row.append(node("th", String(h + 1)), node("td", String(h + 2)), node("td", result ? String(result.strokes) + (result.pickedUp ? "+" : "") : h === r.hole ? String(r.strokes) : "\u2014"), node("td", result ? result.pickedUp ? "Picked up" : result.assisted ? "Office-assisted" : "Holed" : terminal ? "Unfinished" : h === r.hole ? "In play" : "Awaiting tee"));
+      return row;
+    });
+    this.score.replaceChildren(head, ...rows);
+    const courseKeys = [0, 1, 2].map((h) => r.results.find((v) => v.hole === h)?.course || this.courseKeys[h]), compatible = Object.entries(s.bests).filter(([key2]) => key2.split("|").slice(0, 3).every((key3, i) => key3 === courseKeys[i])), describe2 = (kind) => {
+      const values = compatible.filter(([key2]) => key2.endsWith("|" + kind)).map(([, n]) => n);
+      return values.length ? String(Math.min(...values)) : "\u2014";
+    };
+    this.best.textContent = "Recorded total: " + (r.results.reduce((sum2, h) => sum2 + h.strokes, 0) + (r.results.some((h) => h.hole === r.hole) ? 0 : r.strokes)) + " \xB7 Personal best for this course: clean " + describe2("clean") + " / assisted " + describe2("assisted");
+    this.history.replaceChildren(...s.history.slice().reverse().map((h) => node("li", h.status + " \xB7 " + h.results.length + "/3 holes \xB7 " + (h.results.reduce((n, v) => n + v.strokes, 0) + (h.unfinished?.strokes || 0)) + " recorded strokes" + (h.practice ? " \xB7 practice" : "") + " \xB7 " + new Date(h.at).toLocaleDateString())));
+    this.hud.dataset.state = r.status;
+    this.hud.dataset.ball = r.ball.state;
+    this.hud.dataset.round = r.id;
+    this.preview();
+  }
+  renderMap() {
+    if (this.map.hidden) return;
+    const r = officePutting.snapshot?.round;
+    if (!r) return;
+    const ctx = this.map.getContext("2d");
+    if (!ctx) return;
+    const c = r.course, px = (x) => 420 + x * 230, pz = (z) => 490 - (z - 0.6) * 230, b = c.bounds;
+    ctx.fillStyle = "#efdfbf";
+    ctx.fillRect(0, 0, 840, 490);
+    ctx.fillStyle = "#2b8055";
+    ctx.fillRect(px(b.minX), pz(b.maxZ), (b.maxX - b.minX) * 230, (b.maxZ - b.minZ) * 230);
+    for (const p of c.patches) {
+      ctx.fillStyle = p.material === "sand" ? "#dfc58c" : "#ae7045";
+      ctx.fillRect(px(p.x - p.width / 2), pz(p.z + p.depth / 2), p.width * 230, p.depth * 230);
+      if (p.material === "sand") {
+        ctx.fillStyle = "#352d1d";
+        ctx.font = "bold 13px sans-serif";
+        ctx.fillText("PENDING REVIEW", px(p.x - p.width / 2) + 3, pz(p.z));
+      }
+    }
+    ctx.lineWidth = 8;
+    for (const w of c.walls) {
+      ctx.strokeStyle = w.material === "rubber" ? "#e9b93e" : w.material === "metal" ? "#a7babc" : "#ae7045";
+      ctx.beginPath();
+      ctx.moveTo(px(w.a.x), pz(w.a.z));
+      ctx.lineTo(px(w.b.x), pz(w.b.z));
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#112a22";
+    ctx.beginPath();
+    ctx.arc(px(c.cup.x), pz(c.cup.z), 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ff7659";
+    ctx.font = "bold 24px sans-serif";
+    ctx.fillText("\u2691", px(c.cup.x) + 6, pz(c.cup.z) - 10);
+    if (c.arch) {
+      ctx.strokeStyle = "#ff7659";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(px(c.arch.x) - 5, pz(c.arch.z + 0.19), 10, 0.38 * 230);
+    }
+    for (const actor of incidentGroundActors(officeEstate.current, officeHeist.snapshot, officeRace.snapshot)) {
+      const p = golfLocal(c, actor);
+      ctx.fillStyle = actor.kind === "chair" ? "#b64f7b" : "#425b94";
+      ctx.beginPath();
+      ctx.arc(px(p.x), pz(p.z), actor.radius * 230, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const robot = officeCustodial.snapshot?.drive;
+    if (robot) {
+      const p = golfLocal(c, robot.pose);
+      ctx.fillStyle = "#b5b8ac";
+      ctx.strokeStyle = "#263c31";
+      ctx.beginPath();
+      ctx.arc(px(p.x), pz(p.z), 0.28 * 230, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    const ball = golfLocal(c, r.ball);
+    if (r.ball.state !== "holed" && r.ball.state !== "swallowed") {
+      ctx.fillStyle = "#fffde5";
+      ctx.strokeStyle = "#152c24";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px(ball.x), pz(ball.z), 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (r.ball.state === "resting") {
+        const end = golfLocal(c, golfAimEnd(c, r.ball, this.angle, this.strength));
+        ctx.strokeStyle = "#ffdf8a";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(px(ball.x), pz(ball.z));
+        ctx.lineTo(px(end.x), pz(end.z));
+        ctx.stroke();
+      }
+    }
+  }
+  certificate() {
+    const r = officePutting.snapshot?.round;
+    if (!r) return;
+    const total = r.results.reduce((n, h) => n + h.strokes, 0), verdict = r.status === "lost" ? "Hole in None" : r.status !== "completed" ? "Partial scorecard" : r.results.some((h) => h.strokes === 1 && !h.assisted) ? "Certificate of Excessive Efficiency" : total <= 9 ? "Procedural Compliance" : "Comprehensive Stakeholder Consultation", lines2 = ["BUREAU OF MANDATORY PUTTING", verdict, "", ...r.results.map((h) => `Hole ${h.hole + 1}: ${h.strokes}${h.pickedUp ? "+" : ""} strokes / par ${h.par}${h.assisted ? " \u2014 Office-assisted" : ""}`), "Unfinished-hole strokes: " + (r.results.some((h) => h.hole === r.hole) ? 0 : r.strokes), "Status: " + r.status, r.practice ? "Practice round" : "Official recreation", r.startedAt];
+    const url = URL.createObjectURL(new Blob([lines2.join("\n")], { type: "text/plain" })), a = document.createElement("a");
+    a.href = url;
+    a.download = "mandatory-putting-certificate.txt";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1e3);
+  }
+};
+
 // web/office-walking.ts
 var walkingCodes = /* @__PURE__ */ new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
 
 // web/playback-controls.ts
-var paths = {
+var paths2 = {
   pause: "M9 5v14M15 5v14",
   play: "M8 5l11 7-11 7V5Z",
   stop: "M6 6h12v12H6Z",
@@ -5228,7 +6851,7 @@ function playbackIcon(button2, icon, label) {
   svg2.setAttribute("stroke-linecap", "round");
   svg2.setAttribute("stroke-linejoin", "round");
   const path = document.createElementNS(svg2.namespaceURI, "path");
-  path.setAttribute("d", paths[icon]);
+  path.setAttribute("d", paths2[icon]);
   svg2.append(path);
   button2.dataset.icon = icon;
   button2.replaceChildren(svg2);
@@ -5498,6 +7121,19 @@ var CustodialDesk = class {
       ctx.fillStyle = "#b29b68";
       ctx.fillRect(px(scrap.x) - 3, pz(scrap.z) - 2, 6, 4);
     }
+    const golf = officePutting.snapshot?.round;
+    if (golf && ["active", "suspended"].includes(golf.status) && ["resting", "rolling"].includes(golf.ball.state)) {
+      ctx.fillStyle = "#fffde5";
+      ctx.strokeStyle = "#243a30";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px(golf.ball.x), pz(golf.ball.z), 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#243a30";
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillText("Golf ball", px(golf.ball.x) + 9, pz(golf.ball.z) - 5);
+    }
     ctx.save();
     ctx.translate(360, 180);
     ctx.rotate(-d.pose.yaw);
@@ -5515,389 +7151,6 @@ var CustodialDesk = class {
     ctx.lineTo(7, 10);
     ctx.fill();
     ctx.restore();
-  }
-};
-
-// web/office-race-model.ts
-var racePersonalities = [
-  { id: "snail", glyphs: ["\u{1F40C}"], name: "Advance-Permission Specialist", hint: "Slow rolling; preapproved handoffs. Prefer the smooth lane and a rolling exchange.", pace: 600, corner: 1100, paper: 0, mishap: 0, quip: "The snail submitted this application last Tuesday." },
-  { id: "cat", glyphs: ["\u{1F408}", "\u{1F431}"], name: "Discretionary Seating Inspector", hint: "Excellent corners; the smooth detour contains a suspiciously comfortable box. Stop to stamp.", pace: 0, corner: 0, paper: 100, mishap: 900, quip: "The cat is reassessing the box as a potential headquarters." },
-  { id: "dog", glyphs: ["\u{1F415}", "\u{1F436}", "\u{1F9AE}", "\u{1F429}"], name: "Director of Accelerated Fetch", hint: "Fast straights; rolling exchanges may become fetch contracts. Stop to stamp.", pace: 0, corner: 1e3, paper: 100, mishap: 1e3, quip: "The dog has retrieved the document it just handed over." },
-  { id: "penguin", glyphs: ["\u{1F427}"], name: "Seated Ice-Breaker", hint: "Polished detours suit the belly-slide. A rolling exchange keeps momentum.", pace: 100, corner: 1e3, paper: 100, mishap: 0, quip: "The penguin has delegated sitting to the chair." },
-  { id: "octopus", glyphs: ["\u{1F419}", "\u{1F991}"], name: "Eight-Way Steering Committee", hint: "Rapid handoffs, conflicting corners. Prefer the smooth lane and rolling exchange.", pace: 200, corner: 1e3, paper: 0, mishap: 100, quip: "Seven arms approve the turn. The eighth has filed an appeal." },
-  { id: "crab", glyphs: ["\u{1F980}", "\u{1F99E}"], name: "Lateral Velocity Consultant", hint: "Narrow turns are a specialty. Forward progress requires patience.", pace: 500, corner: 0, paper: 150, mishap: 300, quip: "Sideways remains a valid strategic direction." },
-  { id: "turtle", glyphs: ["\u{1F422}"], name: "Mobile Document Tray", hint: "Reliable turns; stop to keep the papers in their shell-approved order.", pace: 450, corner: 100, paper: 100, mishap: 700, quip: "The shell has retained all supporting documentation." },
-  { id: "fox", glyphs: ["\u{1F98A}"], name: "Shortcut Procurement Officer", hint: "Direct routes are fast, but rolling shortcuts invite an authorization check.", pace: 100, corner: 0, paper: 200, mishap: 750, quip: "The shortcut has acquired its own authorization desk." },
-  { id: "owl", glyphs: ["\u{1F989}"], name: "Peer-Reviewed Cornering Fellow", hint: "Careful corners and tidy rolling exchanges. The finish line has been cited.", pace: 300, corner: 200, paper: 0, mishap: 0, quip: "The owl requests the primary source for the finish line." },
-  { id: "bee", glyphs: ["\u{1F41D}"], name: "Buzz Mobility", hint: "Quick starts and rolling exchanges; wide turns accommodate six-sided inspection.", pace: 0, corner: 850, paper: 50, mishap: 100, quip: "The racing line has passed its hexagonal inspection." },
-  { id: "cautious", glyphs: [], name: "Cautious Clerk", hint: "Measured corners; stop-and-stamp preserves confidence.", pace: 400, corner: 200, paper: 150, mishap: 700, quip: "All four wheels have received written reassurance." },
-  { id: "novice", glyphs: [], name: "Enthusiastic Novice", hint: "Quick starts; smooth lanes and stopped exchanges help with the enthusiasm.", pace: 0, corner: 1e3, paper: 150, mishap: 800, quip: "The novice has exceeded expectations concerning direction." },
-  { id: "perfectionist", glyphs: [], name: "Procedural Perfectionist", hint: "Careful driving and faultless rolling paperwork.", pace: 350, corner: 300, paper: 0, mishap: 0, quip: "The receipt for the receipt is already prepared." }
-];
-function racePersonality(actor) {
-  return racePersonalities.find((p) => p.glyphs.some((g) => actor.emoji.includes(g))) || racePersonalities[10 + raceHash(actor.id) % 3];
-}
-function planRace(mandate, ordinal, actors) {
-  if (!/^[1-9][0-9]*$/.test(mandate) || !/^[1-9][0-9]*$/.test(ordinal) || BigInt(ordinal) > BigInt(mandate) || actors.length < 2 || actors.length > 3 || new Set(actors.map((a) => a.id)).size !== actors.length || actors.some((a) => !a.id || !a.name || !a.emoji || !["Common", "Uncommon", "Rare", "Legendary", "Mythic"].includes(a.rarity))) throw Error("A heat requires two or three distinct, actually appointed companions and a disclosed ordinal.");
-  const sealed = Object.freeze(actors.map((a) => Object.freeze({ ...a }))), key2 = [racePolicy.version, mandate, ordinal, ...actors.map((a) => a.id)].join("|");
-  return Object.freeze({ key: key2, mandate, ordinal, actors: sealed, host: sealed[0] });
-}
-function raceDurations(plan, index, route, handoff) {
-  const actor = plan.actors[index], p = racePersonality(actor), variation = raceHash(plan.key + "|" + actor.id) % 451;
-  return [4100 + p.pace + variation, 350 + p.paper, route === "direct" ? 4200 + p.corner : 4700 + (p.id === "cat" ? 700 : 0), handoff === "stop" ? 600 + p.paper : 300 + p.mishap, 4100 + p.pace + variation];
-}
-function racer(plan, index, elapsed, route, handoff) {
-  const actor = plan.actors[index], durations = raceDurations(plan, index, route, handoff), finishAt = racePolicy.startMs + durations.reduce((a, b) => a + b, 0);
-  let remaining = elapsed - racePolicy.startMs, legs = 0, handoffs = 0, signature = false, leg = 0, progress = 0, stage = remaining < 0 ? "waiting" : "rolling";
-  for (let i = 0; i < durations.length && remaining >= 0; i++) {
-    if (i === 2 && remaining >= durations[i] / 2) signature = true;
-    if (remaining >= durations[i]) {
-      if (i % 2 === 0) legs++;
-      else handoffs++;
-      remaining -= durations[i];
-      continue;
-    }
-    leg = Math.floor(i / 2);
-    progress = i % 2 === 0 ? remaining / durations[i] : 1;
-    stage = i % 2 === 0 ? "rolling" : "handoff";
-    break;
-  }
-  const finished = elapsed >= finishAt;
-  if (finished) {
-    leg = 2;
-    progress = 1;
-    stage = "finished";
-  }
-  return { index, actor, personality: racePersonality(actor).id, leg, progress, legs, handoffs, signature, finished, finishAt, stage };
-}
-var RaceCoordinator = class {
-  serial = 0;
-  lease;
-  last;
-  allowed = false;
-  listeners = /* @__PURE__ */ new Set();
-  pending;
-  records = [];
-  gate;
-  constructor(gate) {
-    this.gate = gate;
-    gate?.register("race", (reason) => this.finish(reason));
-  }
-  get active() {
-    return !!this.pending;
-  }
-  /** Display metadata supplied by the ledger; this never creates an award. */
-  recordPoints(id, points) {
-    const record2 = this.records.find((r) => r.id === id);
-    if (record2 && points >= 0n) record2.points = String(points);
-  }
-  subscribe(listener) {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  }
-  notify() {
-    for (const listener of this.listeners) listener();
-  }
-  get snapshot() {
-    const p = this.pending;
-    if (!p) return;
-    const racers = p.plan.actors.map((_, i) => racer(p.plan, i, p.elapsed, i === p.supported ? p.route : "direct", i === p.supported ? p.handoff : "stop"));
-    const endAt = Math.max(...racers.map((r) => r.finishAt)) + racePolicy.podiumMs;
-    const phase = p.elapsed < racePolicy.assemblyMs ? "assembly" : p.elapsed < racePolicy.startMs ? "countdown" : p.elapsed < endAt - racePolicy.podiumMs ? "racing" : "podium";
-    const order = racers.slice().sort((a, b) => a.finished && b.finished ? a.finishAt - b.finishAt || a.actor.id.localeCompare(b.actor.id) : Number(b.finished) - Number(a.finished) || b.legs + (b.stage === "rolling" ? b.progress * 0.8 : b.stage === "handoff" ? -0.05 : 0) - (a.legs + (a.stage === "rolling" ? a.progress * 0.8 : a.stage === "handoff" ? -0.05 : 0)) || a.index - b.index).map((r) => r.index);
-    const actual = raceDurations(p.plan, p.supported, p.route, p.handoff), baseline = raceDurations(p.plan, p.supported, "direct", "stop");
-    const routeUsed = racers[p.supported].legs >= 2 && p.route !== "direct", handoffUsed = racers[p.supported].handoffs >= 2 && p.handoff !== "stop";
-    const announcement2 = phase === "assembly" ? "Unscheduled Seated Mobility Exercise. Choose your entrant." : phase === "countdown" ? "PROPOSED \u2192 REVIEWED \u2192 REGRETTABLY APPROVED" : phase === "podium" ? p.plan.actors[order[0]].name + " receives the Golden Caster." : racePersonality(racers[order[0]].actor).quip;
-    return Object.freeze({ ...p, phase, racers, order, endAt, routeUsed, handoffUsed, clean: routeUsed && handoffUsed && actual[2] < baseline[2] && actual[3] < baseline[3], announcement: announcement2 });
-  }
-  start(plan) {
-    if (this.active) return false;
-    if (this.gate) {
-      this.lease = this.gate.acquire("race");
-      if (this.lease === void 0) return false;
-    }
-    this.pending = { id: ++this.serial, plan, elapsed: 0, supported: 0, route: "direct", handoff: "stop", resumed: false };
-    this.last = void 0;
-    this.allowed = false;
-    this.notify();
-    return true;
-  }
-  advance(now, allow, id = this.pending?.id) {
-    const p = this.pending;
-    if (!p || p.id !== id) return;
-    if (!Number.isFinite(now)) throw Error("Race clock must be finite.");
-    const delta = this.last === void 0 || !this.allowed || !allow ? 0 : Math.max(0, now - this.last);
-    this.last = Math.max(this.last ?? now, now);
-    this.allowed = allow;
-    if (!delta) return;
-    p.elapsed = Math.min(racePolicy.maxMs, p.elapsed + delta);
-    const end = this.snapshot.endAt;
-    if (p.elapsed >= end) {
-      p.elapsed = end;
-      this.finish("finished");
-    } else this.notify();
-  }
-  support(index, id = this.pending?.id) {
-    const p = this.pending;
-    if (!p || p.id !== id || p.elapsed >= racePolicy.startMs || !Number.isInteger(index) || !p.plan.actors[index]) return false;
-    p.supported = index;
-    this.notify();
-    return true;
-  }
-  chooseRoute(route, id = this.pending?.id) {
-    const p = this.pending;
-    if (!p || p.id !== id || p.elapsed >= racePolicy.routeLockMs || !["direct", "smooth"].includes(route)) return false;
-    p.route = route;
-    this.notify();
-    return true;
-  }
-  chooseHandoff(handoff, id = this.pending?.id) {
-    const p = this.pending;
-    if (!p || p.id !== id || p.elapsed >= racePolicy.handoffLockMs || !["stop", "rolling"].includes(handoff)) return false;
-    p.handoff = handoff;
-    this.notify();
-    return true;
-  }
-  relocated() {
-    if (this.pending) {
-      this.pending.resumed = true;
-      this.last = void 0;
-      this.allowed = false;
-      this.notify();
-    }
-  }
-  finish(resolution = "skipped") {
-    const s = this.snapshot;
-    if (!s) return;
-    const finding = resolution === "finished" ? s.plan.actors[s.order[0]].name + " won. The remaining chairs have been encouraged to pursue leadership opportunities." : "The remaining ceremony was waived. Completed race work retains its credit.";
-    this.records.push({ id: s.id, plan: s.plan, snapshot: s, resolution, finding });
-    if (this.records.length > 10) this.records.shift();
-    this.pending = void 0;
-    this.last = void 0;
-    this.allowed = false;
-    if (this.lease !== void 0) this.gate?.release("race", this.lease);
-    this.lease = void 0;
-    this.notify();
-  }
-};
-
-// web/office-race.ts
-var officeRace = liveIncident("race", new RaceCoordinator(officeIncidents));
-var paused3 = false;
-var visible = () => !document.hidden && document.body.dataset.sitePage === "demo" && !document.querySelector("dialog[open]:not(#office-fullscreen)") && [...document.querySelectorAll(".race-panel[data-active]")].some((p) => {
-  const r = p.getBoundingClientRect();
-  return !p.closest("[inert]") && r.width > 0 && r.bottom > 0 && r.top < innerHeight;
-});
-var scheduler3 = new PresentationScheduler(visible);
-function setRacePaused(value) {
-  officeRace.advance(performance.now(), false);
-  paused3 = value;
-  scheduler3.refresh();
-}
-function actOnRace(action) {
-  if (!officeEstate.moving && visible()) action();
-}
-function tick3(now) {
-  if (liveRunning()) return;
-  officeRace.advance(now, !paused3 && !officeEstate.moving);
-  if (officeRace.active) scheduler3.request(tick3);
-}
-officeRace.subscribe(() => {
-  if (officeRace.active) scheduler3.request(tick3);
-  else scheduler3.cancel();
-});
-officeEstate.subscribe((event) => {
-  if (event.kind === "staged") officeRace.advance(performance.now(), false);
-  if (event.kind === "committed") officeRace.relocated();
-});
-for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "office-fullscreen-change", "score-dialog-change"]) document.addEventListener(event, () => {
-  officeRace.advance(performance.now(), false);
-  scheduler3.refresh();
-});
-addEventListener("pagehide", () => {
-  scheduler3.cancel();
-  if (!liveRunning()) officeRace.finish("cancelled");
-}, { once: true });
-var ChairRaceDesk = class {
-  constructor(mayInterrupt) {
-    this.mayInterrupt = mayInterrupt;
-    try {
-      this.enabled = sessionStorage.getItem("slopbuzz:chair-races:v1") !== "off";
-    } catch {
-    }
-    for (const input of document.querySelectorAll("[data-race-enabled]")) {
-      input.checked = this.enabled;
-      input.addEventListener("change", () => {
-        this.enabled = input.checked;
-        for (const other of document.querySelectorAll("[data-race-enabled]")) other.checked = this.enabled;
-        try {
-          sessionStorage.setItem("slopbuzz:chair-races:v1", this.enabled ? "on" : "off");
-        } catch {
-        }
-        if (!this.enabled) {
-          this.pending = void 0;
-          officeIncidents.cancelRace();
-          officeRace.finish("disabled");
-        }
-      });
-    }
-    for (const prefix of ["office", "supervision"]) new RacePanel(prefix);
-    let key2 = "";
-    officeRace.subscribe(() => {
-      const signature = officeRace.records.map((r) => r.id + ":" + r.resolution + ":" + r.points).join("|");
-      if (signature === key2) return;
-      key2 = signature;
-      document.getElementById("race-records")?.replaceChildren(...officeRace.records.slice().reverse().map((r) => node("li", `Heat at ${r.plan.ordinal}: ${r.finding}${r.points === void 0 ? "" : " " + BigInt(r.points).toLocaleString() + " points earned."}`)));
-    });
-  }
-  mayInterrupt;
-  mandate = "";
-  active = false;
-  enabled = true;
-  latest = 0n;
-  appointments = 0n;
-  next = BigInt(racePolicy.firstAppointments);
-  sequence = 0n;
-  recent = [];
-  pending;
-  begin(mandate) {
-    this.cancel();
-    this.mandate = mandate;
-    this.active = true;
-    this.latest = 0n;
-    this.appointments = 0n;
-    this.next = BigInt(racePolicy.firstAppointments);
-    this.sequence = 0n;
-    this.recent = [];
-  }
-  complete() {
-    this.active = false;
-    this.pending = void 0;
-    officeIncidents.cancelRace();
-  }
-  cancel() {
-    this.complete();
-    officeRace.finish("cancelled");
-  }
-  clear() {
-    this.recent = [];
-    this.pending = void 0;
-    officeIncidents.cancelRace();
-    officeRace.finish("cancelled");
-  }
-  remember(d) {
-    if (!this.active || d.mandate !== this.mandate || BigInt(d.assignment.ordinal) <= this.latest) return;
-    this.latest = BigInt(d.assignment.ordinal);
-    this.appointments++;
-    this.recent.push(d);
-    if (this.recent.length > racePolicy.recentAppointments) this.recent.shift();
-    if (this.pending || !this.enabled || !this.mayInterrupt() || this.appointments < this.next) return;
-    const cast = [d, ...this.recent.slice().reverse()].filter((p, i, all) => p.strategy === d.strategy && all.findIndex((a) => a.companion.id === p.companion.id) === i).slice(0, 3).map((p) => p.companion);
-    if (cast.length < 2) return;
-    this.pending = cast;
-    officeIncidents.requestRace();
-  }
-  boundary(ordinal) {
-    if (!this.active || !this.enabled || !this.pending || !this.mayInterrupt() || officeEstate.moving || !officeIncidents.admits("race", ordinal)) return;
-    if (officeRace.start(planRace(this.mandate, ordinal, this.pending))) {
-      officeIncidents.record("race", ordinal);
-      this.pending = void 0;
-      this.sequence++;
-      this.next = this.appointments + raceInterval(this.mandate, this.sequence);
-    }
-  }
-};
-var RacePanel = class {
-  constructor(prefix) {
-    this.prefix = prefix;
-    this.root.id = prefix + "-race";
-    this.root.className = "flight-panel race-panel";
-    this.root.hidden = true;
-    this.root.setAttribute("aria-label", "Office Chair Grand Prix");
-    this.notice.setAttribute("role", "status");
-    this.notice.setAttribute("aria-live", "polite");
-    this.cast.className = "race-cast";
-    this.cast.setAttribute("role", "group");
-    this.cast.setAttribute("aria-label", "Support a racer");
-    this.hint.className = "race-hint";
-    this.standings.className = "race-standings";
-    const controls = node("div");
-    controls.className = "race-controls";
-    for (const [select, id, label, values] of [[this.route, "route", "Route", [["direct", "Direct \xB7 tight turns"], ["smooth", "Smooth \xB7 polished detour"]]], [this.handoff, "handoff", "Handoff", [["stop", "Stop and stamp"], ["rolling", "Rolling exchange"]]]]) {
-      select.id = prefix + "-race-" + id;
-      const caption = node("label", label);
-      caption.htmlFor = select.id;
-      for (const [value, text2] of values) {
-        const option = node("option", text2);
-        option.value = value;
-        select.append(option);
-      }
-      controls.append(caption, select);
-    }
-    this.route.addEventListener("change", () => actOnRace(() => officeRace.chooseRoute(this.route.value)));
-    this.handoff.addEventListener("change", () => actOnRace(() => officeRace.chooseHandoff(this.handoff.value)));
-    this.skip.type = "button";
-    this.skip.addEventListener("click", () => actOnRace(() => officeRace.finish("skipped")));
-    this.root.append(this.title, this.notice, this.cast, this.hint, this.standings, controls, this.skip);
-    document.getElementById(prefix + "-stage").append(this.root);
-    officeRace.subscribe(() => this.render());
-    officeEstate.subscribe((e) => {
-      if (e.kind !== "progress") this.render();
-    });
-  }
-  prefix;
-  root = node("section");
-  title = node("strong", "Office Chair Grand Prix");
-  notice = node("p");
-  cast = node("div");
-  standings = node("p");
-  hint = node("p");
-  route = node("select");
-  handoff = node("select");
-  skip = node("button", "Skip ceremony");
-  signature = 0;
-  render() {
-    const s = officeRace.snapshot;
-    if (!s) {
-      if (this.root.contains(document.activeElement)) document.getElementById(document.getElementById("office-fullscreen").open ? "office-fullscreen-exit" : this.prefix === "office" ? "office-close" : "supervision-pause")?.focus({ preventScroll: true });
-      this.root.hidden = true;
-      delete this.root.dataset.active;
-      return;
-    }
-    this.root.hidden = false;
-    this.root.dataset.active = "true";
-    this.root.dataset.raceId = String(s.id);
-    this.root.dataset.phase = s.phase;
-    this.root.dataset.elapsed = String(Math.floor(s.elapsed));
-    this.root.dataset.order = s.order.join(",");
-    this.title.textContent = "Office Chair Grand Prix \xB7 " + s.plan.ordinal;
-    const notice = officeEstate.moving ? "Chairs secured. Facilities is moving the course." : s.announcement;
-    if (this.notice.textContent !== notice) this.notice.textContent = notice;
-    if (this.signature !== s.id) {
-      this.signature = s.id;
-      this.cast.replaceChildren(...s.plan.actors.map((a, i) => {
-        const b = node("button", a.emoji);
-        b.type = "button";
-        b.title = a.name;
-        b.setAttribute("aria-label", "Support " + a.name);
-        b.dataset.racer = String(i);
-        b.addEventListener("click", () => actOnRace(() => officeRace.support(i, s.id)));
-        return b;
-      }));
-    }
-    for (const [i, b] of [...this.cast.querySelectorAll("button")].entries()) {
-      b.setAttribute("aria-pressed", String(i === s.supported));
-      b.setAttribute("aria-disabled", String(s.elapsed >= racePolicy.startMs || officeEstate.moving));
-    }
-    const p = racePersonality(s.plan.actors[s.supported]);
-    this.hint.textContent = p.name + " \xB7 " + p.hint;
-    const standings = s.order.map((i, place) => `${place + 1}. ${s.plan.actors[i].emoji} ${s.racers[i].finished ? "Finished" : s.racers[i].stage === "handoff" ? "Stamping" : "Leg " + (s.racers[i].leg + 1)}`).join(" \xB7 ");
-    if (this.standings.textContent !== standings) this.standings.textContent = standings;
-    this.route.value = s.route;
-    this.handoff.value = s.handoff;
-    this.route.disabled = s.elapsed >= racePolicy.routeLockMs || officeEstate.moving;
-    this.handoff.disabled = s.elapsed >= racePolicy.handoffLockMs || officeEstate.moving;
-    this.skip.disabled = officeEstate.moving;
   }
 };
 
@@ -5968,7 +7221,7 @@ var propSounds = {
 // web/sound-office.ts
 function installOfficeSounds() {
   let flight = officeFlight.snapshot, heist = officeHeist.snapshot, race = officeRace.snapshot, relocationPhase2 = "", sequence = 0;
-  const emit2 = (ids, scope2) => {
+  const emit3 = (ids, scope2) => {
     if (liveOffice.synchronizing) return;
     for (const id of ids) soundCue(id, `${scope2}:${++sequence}`, scope2);
   };
@@ -5976,12 +7229,12 @@ function installOfficeSounds() {
     const next = officeFlight.snapshot;
     if (next) {
       if (!flight || flight.id !== next.id) demoSound().preloadGroup("aviation");
-      emit2(flightSounds(flight, next), "flight");
+      emit3(flightSounds(flight, next), "flight");
     } else if (flight) {
       const record2 = officeFlight.records.at(-1);
       if (record2 && ["landed", "redirected", "expedited"].includes(record2.resolution)) {
         finishSoundScope("flight");
-        emit2(["flight-land"], "office-completion");
+        emit3(["flight-land"], "office-completion");
       } else stopSoundScope("flight");
     }
     flight = next;
@@ -5991,12 +7244,12 @@ function installOfficeSounds() {
     const next = officeHeist.snapshot;
     if (next) {
       if (!heist || heist.id !== next.id) demoSound().preloadGroup("heists");
-      emit2(heistSounds(heist, next), "heist");
+      emit3(heistSounds(heist, next), "heist");
     } else if (heist) {
       const record2 = officeHeist.records.at(-1);
       if (record2 && ["biscuit", "intercepted", "automatic"].includes(record2.resolution)) {
         finishSoundScope("heist");
-        emit2(["heist-stamp-returned"], "office-completion");
+        emit3(["heist-stamp-returned"], "office-completion");
       } else stopSoundScope("heist");
     }
     heist = next;
@@ -6006,7 +7259,7 @@ function installOfficeSounds() {
     const next = officeRace.snapshot;
     if (next) {
       if (!race || race.id !== next.id) demoSound().preloadGroup("racing");
-      emit2(raceSounds(race, next), "race");
+      emit3(raceSounds(race, next), "race");
     } else if (race) {
       if (officeRace.records.at(-1)?.resolution === "finished") finishSoundScope("race");
       else stopSoundScope("race");
@@ -6017,16 +7270,16 @@ function installOfficeSounds() {
   const remove = [officeFlight.subscribe(flightUpdate), officeHeist.subscribe(heistUpdate), officeRace.subscribe(raceUpdate), officeEstate.subscribe((event) => {
     if (event.kind === "staged") {
       demoSound().preloadGroup("facilities");
-      emit2(["relocation-announced"], "relocation");
+      emit3(["relocation-announced"], "relocation");
       relocationPhase2 = "";
     }
     if (event.kind === "progress" && relocationPhase2 !== event.relocation.phase) {
       relocationPhase2 = event.relocation.phase;
-      emit2([{ packing: "relocation-box-tape", moving: "relocation-furniture-slide", unpacking: "relocation-unpack", returning: "relocation-wall-click" }[relocationPhase2]], "relocation");
+      emit3([{ packing: "relocation-box-tape", moving: "relocation-furniture-slide", unpacking: "relocation-unpack", returning: "relocation-wall-click" }[relocationPhase2]], "relocation");
     }
     if (event.kind === "committed") {
       finishSoundScope("relocation");
-      emit2(["relocation-complete"], "relocation");
+      emit3(["relocation-complete"], "relocation");
     } else if (event.kind === "cancelled") stopSoundScope("relocation");
     if (event.kind !== "progress") {
       flightUpdate();
@@ -6042,7 +7295,7 @@ function installOfficeSounds() {
 // web/sound-custodial.ts
 function installCustodialSounds() {
   let previous = officeCustodial.snapshot?.drive, duckUntil = 0, lastTurn = 0;
-  const emit2 = (id, key2) => {
+  const emit3 = (id, key2) => {
     if (!liveOffice.synchronizing) soundCue(id, key2, "custodial-effects");
   };
   const off = officeCustodial.subscribe(() => {
@@ -6051,23 +7304,23 @@ function installCustodialSounds() {
       const same = previous?.id === next.id, key2 = "custodial:" + next.id;
       if (!same) {
         demoSound().preloadGroup("custodial");
-        emit2("robot-start", key2 + ":start");
+        emit3("robot-start", key2 + ":start");
       }
-      if (next.phase === "parking" && previous?.phase === "driving") emit2("robot-wind-down", key2 + ":wind-down");
-      if (next.bump && next.bump !== previous?.bump) emit2("robot-bumper", key2 + ":bump:" + next.bump);
+      if (next.phase === "parking" && previous?.phase === "driving") emit3("robot-wind-down", key2 + ":wind-down");
+      if (next.bump && next.bump !== previous?.bump) emit3("robot-bumper", key2 + ":bump:" + next.bump);
       if (same && Math.abs(next.pose.yaw - previous.pose.yaw) > 0.05 && now - lastTurn > 1500) {
         lastTurn = now;
-        emit2("robot-turn", key2 + ":turn:" + Math.floor(now));
+        emit3("robot-turn", key2 + ":turn:" + Math.floor(now));
       }
-      for (const scrap of next.scraps) if (scrap.cleaned && !previous?.scraps.find((s) => s.id === scrap.id)?.cleaned) emit2("robot-debris-pickup", key2 + ":scrap:" + scrap.id);
+      for (const scrap of next.scraps) if (scrap.cleaned && !previous?.scraps.find((s) => s.id === scrap.id)?.cleaned) emit3("robot-debris-pickup", key2 + ":scrap:" + scrap.id);
       for (const p of next.pests) {
         const before = same ? previous?.pests.find((v) => v.id === p.id) : void 0;
         if (!before) {
-          emit2(`pest-${p.species}-spawn`, key2 + ":spawn:" + p.id);
+          emit3(`pest-${p.species}-spawn`, key2 + ":spawn:" + p.id);
           duckUntil = now + 650;
         }
         if (p.state === "captured" && before?.state !== "captured") {
-          emit2(`pest-${p.species}-capture`, key2 + ":capture:" + p.id);
+          emit3(`pest-${p.species}-capture`, key2 + ":capture:" + p.id);
           duckUntil = now + 650;
         }
       }
@@ -6082,7 +7335,7 @@ function installCustodialSounds() {
     } else {
       soundLoop(void 0, "custodial-motor");
       soundLoop(void 0, "custodial-pest");
-      if (previous) emit2(previous.phase === "parking" ? "robot-dock" : "robot-stop", "custodial:" + previous.id + ":stop");
+      if (previous) emit3(previous.phase === "parking" ? "robot-dock" : "robot-stop", "custodial:" + previous.id + ":stop");
     }
     previous = next;
   });
@@ -6149,7 +7402,7 @@ var SoundRecognition = class {
   }
   points(event) {
     if (event.kind === "reset" || event.points === 0n) return;
-    const cue = { earned: "points-banked", pending: "points-pending", banked: "points-banked", stolen: "points-stolen", recovered: "points-recovered" };
+    const cue = { earned: "points-banked", pending: "points-pending", banked: "points-banked", stolen: "points-stolen", recovered: "points-recovered", penalty: "points-stolen" };
     soundCue(cue[event.kind], event.runId + ":points:" + event.id, "recognition");
   }
 };
@@ -6338,7 +7591,7 @@ function designThumbnail(item2) {
 }
 
 // web/office-design-icons.ts
-var paths2 = {
+var paths3 = {
   back: "M15 5l-7 7 7 7M8 12h13",
   undo: "M9 5L3 10l6 5M3 10h11a6 6 0 010 12",
   redo: "M15 5l6 5-6 5M21 10H10a6 6 0 000 12",
@@ -6369,7 +7622,7 @@ var paths2 = {
   zoomOut: "M6 10h8M16 16l6 6M18 10a8 8 0 11-16 0 8 8 0 0116 0"
 };
 function designIcon(name) {
-  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths2[name] || paths2.more}"/></svg>`;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths3[name] || paths3.more}"/></svg>`;
 }
 
 // web/office-design-editor.ts
@@ -7507,8 +8760,8 @@ async function saveOfficePack() {
   if (!reply.ok) throw new Error("The building could not be downloaded.");
   const bytes = await reply.arrayBuffer();
   await verifyOfficePackage(manifest, bytes);
-  const cache = await caches.open(key2);
-  await cache.put(url, new Response(bytes, { headers: { "Content-Type": "text/javascript; charset=UTF-8", "Cache-Control": "public, max-age=31536000, immutable" } }));
+  const cache2 = await caches.open(key2);
+  await cache2.put(url, new Response(bytes, { headers: { "Content-Type": "text/javascript; charset=UTF-8", "Cache-Control": "public, max-age=31536000, immutable" } }));
   return bytes.byteLength;
 }
 
@@ -7627,6 +8880,7 @@ var OfficeTourDesk = class {
         this.activity();
       });
     }, select: (room) => this.select(room), zoom: (direction) => this.renderer?.zoom(direction), point: (x, y, slot) => this.renderer?.designPoint?.(x, y, slot), hit: (x, y) => this.renderer?.designHit?.(x, y) });
+    officePutting.subscribe(() => this.syncRenderer());
     officeCustodial.subscribe(() => this.syncRenderer());
     officeHeist.subscribe(() => this.syncRenderer());
     officeRace.subscribe(() => this.syncRenderer());
@@ -7831,7 +9085,16 @@ var OfficeTourDesk = class {
     });
     const observer = new IntersectionObserver(() => this.activity(), { rootMargin: "100px" });
     observer.observe(byId2("office-stage"));
-    new ResizeObserver(() => this.renderer?.resize()).observe(byId2("office-stage"));
+    let resizeFrame = 0;
+    const sizeObserver = new ResizeObserver(() => {
+      if (resizeFrame) return;
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0;
+        this.renderer?.resize();
+      });
+    });
+    sizeObserver.observe(byId2("office-stage"));
+    sizeObserver.observe(this.canvas);
     for (const event of ["visibilitychange", "demo-desk-change", "score-dialog-change"]) document.addEventListener(event, () => this.activity());
     addEventListener("pagehide", (event) => {
       if (event.persisted) this.renderer?.active(false);
@@ -8016,6 +9279,7 @@ var OfficeTourDesk = class {
     else this.canvas.setAttribute("aria-hidden", "true");
   }
   close(target = this.enter) {
+    officePutting.away();
     if (officeCustodial.driving) officeCustodial.end();
     this.design.close(false);
     if (officeFullscreen().mode === "facilities") officeFullscreen().close(false);
@@ -8082,6 +9346,12 @@ var OfficeTourDesk = class {
       b.addEventListener("click", () => this.inspectProp(p));
       return b;
     }));
+    if (officeDesign.approved[this.room].carpet === "green") {
+      const play = node("button", "\u26F3 Play on the Executive Putting Green");
+      play.type = "button";
+      play.addEventListener("click", () => document.dispatchEvent(new Event("putting-open")));
+      byId2("office-props").append(play);
+    }
     if (selected) this.inspectProp(selected);
     else {
       byId2("office-story-title").textContent = "Welcome to " + room.short;
@@ -8216,15 +9486,30 @@ var OfficeTourDesk = class {
     byId2("office-pause").textContent = !this.renderer ? "Use recorded stops" : !this.motion.checked ? "Animation off" : this.paused ? "Resume route" : "Pause route";
     byId2("office-pause").setAttribute("aria-pressed", String(this.paused));
   }
+  puttingGesture(active) {
+    this.renderer?.puttingGesture?.(active);
+  }
+  puttingPoint(x, y) {
+    return this.renderer?.puttingPoint?.(x, y);
+  }
+  puttingAim(value) {
+    this.renderer?.puttingAim?.(value);
+  }
+  puttingZoom(factor) {
+    this.renderer?.puttingZoom?.(factor);
+  }
+  puttingOverview() {
+    this.renderer?.puttingOverview?.();
+  }
   sceneState() {
     const file = this.archive.current(), d = file ? this.archive.companions.get(file.ordinal) : void 0;
-    return { design: officeDesign.displayed, designEditing: this.design?.editingState, designReaction: this.designReaction, room: this.room, route: routeFor(file), ordinal: file?.ordinal || "", text: file?.text || "", emoji: d?.companion.emoji, companionName: d?.companion.name, paused: this.paused, followRoute: byId2("office-follow-route").checked, reducedMotion: !this.motion.checked, quality: byId2("office-quality").value, seed: tourSeed(this.archive.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot, custodial: officeCustodial.snapshot, custodialDriving: officeCustodial.driving };
+    return { putting: officePutting.snapshot, puttingPlaying: officePutting.playing, design: officeDesign.displayed, designEditing: this.design?.editingState, designReaction: this.designReaction, room: this.room, route: routeFor(file), ordinal: file?.ordinal || "", text: file?.text || "", emoji: d?.companion.emoji, companionName: d?.companion.name, paused: this.paused, followRoute: !officePutting.playing && byId2("office-follow-route").checked, reducedMotion: !this.motion.checked, quality: byId2("office-quality").value, seed: tourSeed(this.archive.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot, custodial: officeCustodial.snapshot, custodialDriving: officeCustodial.driving };
   }
   syncRenderer() {
     try {
       const state = this.sceneState();
       if (this.liveMode) {
-        state.cameraMode = this.followingActivity && !officeCustodial.driving ? "follow" : "free";
+        state.cameraMode = this.followingActivity && !officeCustodial.driving && !officePutting.playing ? "follow" : "free";
         state.route = [];
         state.ordinal = this.liveCue?.step.ordinal || "";
         state.text = this.liveCue?.step.text || "";
@@ -8267,6 +9552,7 @@ var OfficeTourDesk = class {
     this.syncRenderer();
   }
   async openDriving() {
+    officePutting.away();
     this.design.close(false);
     this.selectedMode = true;
     this.setLiveMode(true);
@@ -8401,8 +9687,8 @@ function planOfficeSteps(events, context, ensureDisclosure = false) {
     if (event.kind.startsWith("HR_") && hrIndex >= 0 && ["APPROVED", "REJECTED", "NOT_REACHED"].includes(status)) hrStates[hrIndex] = status;
     if (event.kind === "PREMISES_DISCOVERY") tenantCode = event.finding.match(/U\+[A-Fa-f0-9]{4,6}/)?.[0];
     const same = previous?.shot.room === room && previous.shot.anchor === anchor && (action !== "recruit" || previous.hrIndex === hrIndex);
-    const distance2 = previous ? Math.hypot(previous.shot.target.x - shot.target.x, previous.shot.target.z - shot.target.z) : 0;
-    const arriveMs = same ? 0 : previous?.shot.room === room ? 620 : 1350 + Math.round(distance2 * 15);
+    const distance3 = previous ? Math.hypot(previous.shot.target.x - shot.target.x, previous.shot.target.z - shot.target.z) : 0;
+    const arriveMs = same ? 0 : previous?.shot.room === room ? 620 : 1350 + Math.round(distance3 * 15);
     const [workMs, holdMs] = duration(action, event.kind);
     const step = { id: context.id + ":" + index, event, source: context.source || "recorded", ordinal: context.ordinal || event.ordinal || "", text: context.text || "", action, shot, hasFile: context.hasFile ?? !!context.ordinal, publication: event.kind === "PUBLICATION" || event.kind === "DISCLOSE_OBSERVED", arriveMs, workMs, holdMs, glyphs: [...glyphs], hrIndex, hrStates: [...hrStates], tenantCode };
     if (previous) step.origin = { room: previous.shot.room, station: previous.shot.anchor, hrIndex: previous.hrIndex };
@@ -8453,7 +9739,7 @@ var ObservationClock = class {
 };
 
 // web/office-direction.ts
-var lerp = (a, b, t) => a + (b - a) * t;
+var lerp2 = (a, b, t) => a + (b - a) * t;
 var angle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 var OfficeShotDirector = class {
   key = "";
@@ -8482,8 +9768,8 @@ var OfficeShotDirector = class {
     const step = cue.step, to = shotFor(step.shot.room, step.shot.anchor, step.hrIndex, layout), t = cue.travel;
     const from = step.origin ? shotFor(step.origin.room, step.origin.station, step.origin.hrIndex, layout) : { ...to, target: { x: 0, y: 0.2, z: 0 }, alpha: -Math.PI / 2.6, beta: 0.88, radius: 33 };
     const p = pointAlong(this.route(step, layout), t), cross = !!step.origin && step.origin.room !== step.shot.room;
-    const target = step.origin ? { x: p.x, y: lerp(from.target.y, to.target.y, t) + Math.sin(t * Math.PI) * 0.3, z: p.z } : { x: lerp(0, to.target.x, t), y: lerp(0.2, to.target.y, t), z: lerp(0, to.target.z, t) };
-    return { target, file: { x: p.x, y: 0, z: p.z }, alpha: angle(from.alpha, to.alpha, t), beta: lerp(from.beta, to.beta, t) - (cross ? Math.sin(t * Math.PI) * 0.12 : 0), radius: lerp(from.radius, to.radius, t) + (cross ? Math.sin(t * Math.PI) * 5 : 0) };
+    const target = step.origin ? { x: p.x, y: lerp2(from.target.y, to.target.y, t) + Math.sin(t * Math.PI) * 0.3, z: p.z } : { x: lerp2(0, to.target.x, t), y: lerp2(0.2, to.target.y, t), z: lerp2(0, to.target.z, t) };
+    return { target, file: { x: p.x, y: 0, z: p.z }, alpha: angle(from.alpha, to.alpha, t), beta: lerp2(from.beta, to.beta, t) - (cross ? Math.sin(t * Math.PI) * 0.12 : 0), radius: lerp2(from.radius, to.radius, t) + (cross ? Math.sin(t * Math.PI) * 5 : 0) };
   }
 };
 function rebaseObservation(elapsed, oldArrival, newArrival) {
@@ -8541,6 +9827,7 @@ var element = (id) => document.getElementById(id);
 var OfficeSupervisionDesk = class {
   constructor(authority) {
     this.authority = authority;
+    officePutting.subscribe(() => this.updateScene());
     officeCustodial.subscribe(() => this.updateScene());
     officeHeist.subscribe(() => this.updateScene());
     officeFlight.subscribe(() => this.updateScene());
@@ -8688,12 +9975,12 @@ var OfficeSupervisionDesk = class {
     if (user) this.authority.wake();
   }
   syncControls() {
-    const reading2 = this.authority.reading(), paused5 = this.authority.paused();
+    const reading2 = this.authority.reading(), paused6 = this.authority.paused();
     const button2 = element("supervision-pause");
-    playbackIcon(button2, paused5 ? "play" : "pause", paused5 ? "Resume" : "Pause");
+    playbackIcon(button2, paused6 ? "play" : "pause", paused6 ? "Resume" : "Pause");
     button2.setAttribute("aria-disabled", String(!reading2));
-    button2.setAttribute("aria-pressed", String(paused5));
-    element("supervision-next").setAttribute("aria-disabled", String(!reading2 || !paused5 || officeEstate.moving || officeIncidents.active));
+    button2.setAttribute("aria-pressed", String(paused6));
+    element("supervision-next").setAttribute("aria-disabled", String(!reading2 || !paused6 || officeEstate.moving || officeIncidents.active));
     if (officeEstate.moving && reading2) this.authority.notice("Facilities has suspended disclosure while all eight departments reconsider their addresses. Your pause and current decision are retained.");
     else if (officeIncidents.kind === "race" && reading2) this.authority.notice("The Grand Prix holds proceedings at this completed number. Your Pause setting is retained.");
     else if (officeIncidents.kind === "flight" && reading2) this.authority.notice("Paperwork is airborne. Proceedings will resume here after landing. Your Pause setting is retained.");
@@ -8825,7 +10112,7 @@ var OfficeSupervisionDesk = class {
     element("supervision-current").textContent = text2;
   }
   sceneState(step = this.activeStep || this.lastStep) {
-    return { design: liveOffice.snapshot?.design || officeDesign.approved, room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot, custodial: officeCustodial.snapshot };
+    return { putting: officePutting.snapshot, design: liveOffice.snapshot?.design || officeDesign.approved, room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot, custodial: officeCustodial.snapshot };
   }
   painted(frame) {
     this.paintedAt = frame.now;
@@ -9043,9 +10330,9 @@ var OfficeSupervisionDesk = class {
           this.updateScene(step);
         }
         this.activity();
-        const moving = officeEstate.moving || officeIncidents.active, paused5 = this.authority.paused();
+        const moving = officeEstate.moving || officeIncidents.active, paused6 = this.authority.paused();
         if (!shown) {
-          if (!moving && (!paused5 || this.credits > 0)) {
+          if (!moving && (!paused6 || this.credits > 0)) {
             shown = true;
             this.show(step, index, total);
           } else {
@@ -9053,11 +10340,11 @@ var OfficeSupervisionDesk = class {
             return;
           }
         }
-        if (!moving && paused5 && this.credits > 0) {
+        if (!moving && paused6 && this.credits > 0) {
           this.credits = 0;
           manual = true;
         }
-        const allow = !moving && (!paused5 || manual);
+        const allow = !moving && (!paused6 || manual);
         const painting = this.sceneActive && this.ready && !this.fallback;
         clockAt = Math.max(clockAt, painting ? this.paintedAt : now);
         const cue = clock.tick(clockAt, allow, manual, this.governor.budget(this.cadence.value, step, clock.elapsed, arrivalFrames, this.sceneActive, this.media.matches));
@@ -9440,6 +10727,7 @@ function prepareSharedEncounter(input) {
 // web/scoring-badges.ts
 var plane = '<path d="m12 28 42-16-15 37-7-15-20-6Zm20 6 22-22M32 34l-3 14 10-9"/>';
 var badgeArtwork = {
+  holeInNone: '<ellipse cx="32" cy="38" rx="25" ry="17"/><path d="M7 38v9c0 20 50 20 50 0v-9M17 32v12h30V32M21 51h22"/><circle cx="32" cy="27" r="10"/><path d="M28 23h1m7 2h1m-5 7h1M32 17V4m0 0 15 5-15 5"/>',
   raceLicense: '<path d="M19 8h23v22H19zM15 30h31v8H15zM30 38v12m-13 0h26M48 7v20m0-20h12v12H48m6-12v12M48 13h12"/><circle cx="17" cy="54" r="4"/><circle cx="43" cy="54" r="4"/>',
   raceLaurel: '<circle cx="32" cy="32" r="12"/><circle cx="32" cy="32" r="4"/><path d="M21 55C1 43 5 18 17 8M43 55c20-12 16-37 4-47M11 17l9 2M8 29l10 1M10 41l10-3m33-21-9 2m12 10-10 1m8 11-10-3M25 53h14"/>',
   raceUnderdog: '<circle cx="20" cy="43" r="12"/><circle cx="20" cy="43" r="4"/><path d="m34 29-3-17 9 6 7-13 6 13 8-6-3 17zM9 20h18m-23 7h18M35 48l15-10-10-3m10 3-2 12"/>',
@@ -9690,7 +10978,7 @@ var PortfolioDesk = class extends EnterpriseScoringService {
     set("portfolio-total", formatPoints(receipt ? netPoints(receipt) : old ? portfolioPoints(old) : 0n));
     set("portfolio-appearances", formatPoints(verification ? appointmentCount(verification) : 0n));
     set("portfolio-distinct", formatPoints(BigInt(verification?.seen.length || 0)));
-    set("score-reconciliation", receipt ? `${formatPoints(BigInt(receipt.gross))} earned \u2212 ${formatPoints(BigInt(receipt.stolen))} stolen + ${formatPoints(BigInt(receipt.recovered))} recovered + ${formatPoints(BigInt(receipt.dividend))} completion dividend = ${formatPoints(netPoints(receipt))} net points.` : old ? "This historical receipt retains its original companion-only rates." : "No work has been credited yet.");
+    set("score-reconciliation", receipt ? `${formatPoints(BigInt(receipt.gross))} earned \u2212 ${formatPoints(BigInt(receipt.stolen))} stolen + ${formatPoints(BigInt(receipt.recovered))} recovered + ${formatPoints(BigInt(receipt.dividend))} completion dividend \u2212 ${formatPoints(BigInt(receipt.equipmentDebits || "0"))} equipment fines = ${formatPoints(netPoints(receipt))} net points.` : old ? "This historical receipt retains its original companion-only rates." : "No work has been credited yet.");
     set("portfolio-coverage", `${formatPoints(BigInt(verification?.disabled || "0"))} appointments disclosed with companions disabled.` + (receipt?.partial ? " Some procedural or appointment evidence was unavailable; this is a partial score. Numerical output remains valid." : ""));
     for (const details of this.dialog.querySelectorAll("[data-score-category]")) {
       details.hidden = !!old;
@@ -9713,9 +11001,9 @@ var PortfolioDesk = class extends EnterpriseScoringService {
     }));
     const best = verification?.highest;
     set("portfolio-highest", best ? `Highest rarity appointed: ${best.emoji} ${best.name} \xB7 ${best.rarity} \xB7 ordinal ${formatPoints(BigInt(best.ordinal))}.` : "No appointed companion yet.");
-    set("portfolio-storage", persistent ? "The latest run, previous run and achievement cabinet are saved in this browser. New runs start at zero; ordinary refresh preserves the cabinet." : "Browser storage is unavailable. Accounting remains available until this page closes.");
+    set("portfolio-storage", (BigInt(this.snapshot().equipment?.pending || "0") > 0n ? formatPoints(BigInt(this.snapshot().equipment.pending)) + " equipment-fine points await future earnings. " : "") + (persistent ? "The latest run, previous run and achievement cabinet are saved in this browser. New runs start at zero; ordinary refresh preserves the cabinet." : "Browser storage is unavailable. Accounting remains available until this page closes."));
     set("portfolio-receipt", receipt ? JSON.stringify({ run: receipt.id, rules: receipt.rules, identity: receipt.identity, mandate: receipt.verification.mandate, through: receipt.verification.through, status: receipt.status, startedAt: receipt.startedAt, conditions: receipt.conditions, initialAuthority: receipt.verification.initialAuthority, lastAuthority: receipt.verification.lastAuthority, authorityChanges: receipt.verification.authorityChanges, warrants: receipt.warrants }, null, 2) : old ? JSON.stringify(old, null, 2) : "No run receipt yet.");
-    this.dialog.querySelector("#score-recent").replaceChildren(...(receipt?.recent || []).slice().reverse().map((r) => node("li", `${ruleById.get(r.rule)?.title || r.rule}: ${formatPoints(BigInt(r.quantity))} occurrence(s) \xB7 \xD7${formatPoints(BigInt(r.factor))} \xB7 +${formatPoints(BigInt(r.points))}${r.detail ? " \xB7 " + r.detail : ""}`)));
+    this.dialog.querySelector("#score-recent").replaceChildren(...(this.snapshot().equipment?.recent || []).filter((r) => !receipt || r.run === receipt.id).slice().reverse().map((r) => node("li", "Equipment loss: 500-point fine assessed \xB7 " + new Date(r.at).toLocaleString())), ...(receipt?.recent || []).slice().reverse().map((r) => node("li", `${ruleById.get(r.rule)?.title || r.rule}: ${formatPoints(BigInt(r.quantity))} occurrence(s) \xB7 \xD7${formatPoints(BigInt(r.factor))} \xB7 +${formatPoints(BigInt(r.points))}${r.detail ? " \xB7 " + r.detail : ""}`)));
     this.dialog.querySelector("#badges-run").setAttribute("aria-pressed", String(!this.cabinetMode));
     this.dialog.querySelector("#badges-cabinet").setAttribute("aria-pressed", String(this.cabinetMode));
     set("badges-help", this.cabinetMode ? "Your browser\u2019s cabinet retains first-earned dates and highest tiers. Locked badges remain visible." : "Progress in the selected run. Recognition-only badges add no hidden points.");
@@ -9766,13 +11054,13 @@ function isScoreboard(value) {
   return scoreboards.some((b) => b.id === value);
 }
 function scoreboardIcon(board) {
-  const paths3 = {
+  const paths4 = {
     daily: '<circle cx="22" cy="22" r="13"/><path d="M22 2v4m0 32v4M2 22h4m32 0h4M8 8l3 3m22 22 3 3M8 36l3-3m22-22 3-3"/>',
     weekly: '<path d="m4 7 8 31 10-19 10 19 8-31"/>',
     monthly: '<rect x="4" y="7" width="36" height="33" rx="4"/><path d="M4 15h36M13 3v8M31 3v8"/>',
     "all-time": '<path d="M10 5h24v13c0 8-5 13-12 13s-12-5-12-13V5Zm0 5H3v7c0 6 4 10 11 10m20-17h7v7c0 6-4 10-11 10M22 31v8m-8 2h16"/>'
   };
-  return `<svg viewBox="0 0 44 44" width="40" height="40" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths3[board]}</g></svg>`;
+  return `<svg viewBox="0 0 44 44" width="40" height="40" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths4[board]}</g></svg>`;
 }
 
 // web/leaderboard-client.ts
@@ -10956,8 +12244,8 @@ function parseStructuredWork(value) {
     return;
   }
 }
-function scoringEvidence(work, start, length, mandate) {
-  const end = String(BigInt(start) + BigInt(length) - 1n), global = {}, closing = {}, cycles = {};
+function scoringEvidence(work, start, length2, mandate) {
+  const end = String(BigInt(start) + BigInt(length2) - 1n), global = {}, closing = {}, cycles = {};
   const add = (target, id, count) => target[id] = String(BigInt(target[id] || "0") + BigInt(count));
   for (const [ordinal, counts] of Object.entries(work?.ordinals || {})) {
     if (ordinal === "global") {
@@ -12135,8 +13423,8 @@ var ExecutiveChronicle = class {
       this.note(this.language.write(packet.precedent.status === "APPROVED" ? "courtApproved" : "courtRejected", packet.precedent.status === "APPROVED" ? "Institutional Memory offered prior text. Five actual Java offices examined the current reuse petition." : "Institutional Memory offered an inadmissible precedent. The court refused reuse before a single fresh production run was authorized. The rejected text has not been disclosed as the answer."), "Prior Work Ratification and Institutional Memory Court");
       for (const step of packet.precedent.steps) this.note(this.language.write("office", `${step.state === "APPROVED" ? "Approved" : step.state === "REJECTED" ? "Rejected" : "Not reached"}. ${step.finding} ${step.document}`), step.office);
     }
-    const { engine, storage: storage2, cache } = packet.runtime;
-    if (engine) this.note(this.language.write("runtime", `The appointed implementation is ${String(engine)}. Its declared repository is ${String(storage2 || "unspecified")} and its cache adapter is ${String(cache || "unspecified")}. ${packet.cache === "HIT" ? "Institutional memory answered without convening a fresh production workforce." : "The following account distinguishes actual Java decisions from explanatory context."}`), "Execution arrangements");
+    const { engine, storage: storage2, cache: cache2 } = packet.runtime;
+    if (engine) this.note(this.language.write("runtime", `The appointed implementation is ${String(engine)}. Its declared repository is ${String(storage2 || "unspecified")} and its cache adapter is ${String(cache2 || "unspecified")}. ${packet.cache === "HIT" ? "Institutional memory answered without convening a fresh production workforce." : "The following account distinguishes actual Java decisions from explanatory context."}`), "Execution arrangements");
     if (packet.omitted) this.note(this.language.write("omitted", `${packet.omitted} observation entries exceeded the finite dossier allowance. Numerical output remains independently available.`), "Observation allowance");
   }
   folio(ordinal, text2) {
@@ -12404,13 +13692,13 @@ var PrecedentView = class {
     this.setBusy(false);
     this.clear(extended ? "Extended proceedings bypass retained institutional memory. No prior-work court is convened." : "Awaiting a repository result. The court convenes only if prior text is offered.");
   }
-  mandate(data, cache) {
+  mandate(data, cache2) {
     ++this.serial;
     this.setBusy(false);
     this.latest = data;
     this.el("precedent-latest").setAttribute("aria-disabled", String(!data));
     if (data) this.show(data);
-    else this.clear(cache === "HIT" ? "An earlier administration reused institutional memory without forwarding current court papers. Historical approvals are not reconstructed." : cache === "MISS" ? "The repository offered no prior text. Fresh production proceeded without convening a reuse court." : "The repository was bypassed. No prior-work license was required.");
+    else this.clear(cache2 === "HIT" ? "An earlier administration reused institutional memory without forwarding current court papers. Historical approvals are not reconstructed." : cache2 === "MISS" ? "The repository offered no prior text. Fresh production proceeded without convening a reuse court." : "The repository was bypassed. No prior-work license was required.");
   }
   clear(message) {
     this.text("precedent-source", message);
@@ -12893,9 +14181,9 @@ var DemoWorkspace = class {
       }
     }
   }
-  runActivity(active, paused5 = false, mode = "mandate", interruption = "") {
+  runActivity(active, paused6 = false, mode = "mandate", interruption = "") {
     this.running = active;
-    this.held = paused5;
+    this.held = paused6;
     this.activity = mode;
     this.interruption = interruption;
     const warning = byId("mandate-collision-warning");
@@ -13263,7 +14551,7 @@ var streaming = false;
 var followOutput = byId("follow-output");
 var reading = false;
 var productionActive = false;
-var paused4 = false;
+var paused5 = false;
 var revealAll = false;
 var wakeReading;
 var activityMode = "mandate";
@@ -13279,7 +14567,7 @@ var aviation;
 var races;
 if (liveConnection) attachLiveOffice(liveConnection);
 var office = new OfficeTourDesk();
-var supervision = new OfficeSupervisionDesk({ reading: () => reading, paused: () => paused4, pause: setReadingPaused, wake: () => {
+var supervision = new OfficeSupervisionDesk({ reading: () => reading, paused: () => paused5, pause: setReadingPaused, wake: () => {
   wakeReading?.();
   readingControls();
 }, notice: (text2) => setText("run-status", text2), worked: (step) => {
@@ -13321,6 +14609,7 @@ if (liveConnection) highScoreDesk().publicationAuthority(() => liveConnection.pu
 highScoreDesk().attach(portfolio);
 if (!liveConnection) new OfficeScoringAdapter(portfolio);
 initializeCustodial(portfolio);
+initializePutting(portfolio);
 var scoreFeedback = new ScoreFeedbackView(portfolio);
 var releasePointGains = portfolio.subscribePoints((event) => {
   recognition?.points(event);
@@ -13352,6 +14641,7 @@ workspace = new DemoWorkspace({ placeChronicle: (target) => chronicle.place(targ
 initializePointsPreference();
 installOfficeSounds();
 installCustodialSounds();
+installPuttingSounds();
 installControlSounds();
 officeIncidents.subscribe(() => {
   wakeReading?.();
@@ -13390,7 +14680,7 @@ async function observeLine(folio, sequence, publish) {
     if (generation === supervision.generation || !supervision.enabled) break;
   }
   if (sequence !== mandateSequence) return false;
-  while ((officeEstate.moving || officeIncidents.active || paused4 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
+  while ((officeEstate.moving || officeIncidents.active || paused5 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
   if (sequence !== mandateSequence) return false;
   release();
   await pendingPortfolio;
@@ -13400,15 +14690,15 @@ async function observeLine(folio, sequence, publish) {
   return sequence === mandateSequence;
 }
 function readingControls() {
-  demoSound().setPaused(reading && paused4);
-  workspace?.runActivity(productionActive || reading, reading && paused4, activityMode, officeIncidents.kind === "race" ? "Chair Grand Prix \xB7 proceedings held" : officeIncidents.kind === "flight" ? "Paperwork airborne \xB7 proceedings held" : officeIncidents.active ? "Approval stamp missing \xB7 proceedings held" : "");
+  demoSound().setPaused(reading && paused5);
+  workspace?.runActivity(productionActive || reading, reading && paused5, activityMode, officeIncidents.kind === "race" ? "Chair Grand Prix \xB7 proceedings held" : officeIncidents.kind === "flight" ? "Paperwork airborne \xB7 proceedings held" : officeIncidents.active ? "Approval stamp missing \xB7 proceedings held" : "");
   for (const panel of reorganizationPanels) panel.setReading(reading);
   stopButton.setAttribute("aria-disabled", String(!reading));
   revealButton.textContent = activityMode === "replay" ? "Reveal completed proceedings" : streaming ? "Waive disclosure delays" : "Reveal complete output";
   pauseButton.setAttribute("aria-disabled", String(!reading));
   revealButton.setAttribute("aria-disabled", String(!reading));
-  playbackIcon(pauseButton, paused4 ? "play" : "pause", paused4 ? "Resume run" : "Pause run");
-  pauseButton.setAttribute("aria-pressed", String(paused4));
+  playbackIcon(pauseButton, paused5 ? "play" : "pause", paused5 ? "Resume run" : "Pause run");
+  pauseButton.setAttribute("aria-pressed", String(paused5));
   if (supervision.enabled) revealButton.textContent = "Restore autonomy and reveal output";
   supervision.syncControls();
 }
@@ -13418,20 +14708,21 @@ function setReadingPaused(value) {
     return;
   }
   if (!reading) return;
-  if (paused4 === value) return;
-  paused4 = value;
+  if (paused5 === value) return;
+  paused5 = value;
   demoSound().setPaused(value);
   soundCue(value ? "mandate-paused" : "mandate-resumed", void 0, "ui");
   setHeistPaused(value);
   officeCustodial.pause(value);
+  officePutting.pause(value);
   setRacePaused(value);
   setFlightPaused(value);
   const office2 = supervision.enabled ? byId("supervision-current").querySelector("strong")?.textContent : void 0;
-  setText("run-status", office2 ? "Observation " + (paused4 ? "paused" : "resumed") + " \xB7 " + office2 : paused4 ? "Ceremonial reading paused. Resume or reveal the complete output when ready." : "Ceremonial reading resumed.");
+  setText("run-status", office2 ? "Observation " + (paused5 ? "paused" : "resumed") + " \xB7 " + office2 : paused5 ? "Ceremonial reading paused. Resume or reveal the complete output when ready." : "Ceremonial reading resumed.");
   readingControls();
   wakeReading?.();
 }
-pauseButton.addEventListener("click", () => setReadingPaused(!paused4));
+pauseButton.addEventListener("click", () => setReadingPaused(!paused5));
 revealButton.addEventListener("click", () => {
   if (liveConnection && liveRunning()) {
     liveConnection.command({ kind: "reveal" });
@@ -13441,7 +14732,7 @@ revealButton.addEventListener("click", () => {
   supervision.disable();
   demoSound().setPaused(false);
   revealAll = true;
-  paused4 = false;
+  paused5 = false;
   setHeistPaused(false);
   setRacePaused(false);
   setFlightPaused(false);
@@ -13454,6 +14745,8 @@ function followLatest() {
 followOutput.addEventListener("change", followLatest);
 readingControls();
 function finishProduction(status = "completed") {
+  officePutting.pause(false);
+  if (status !== "completed") officePutting.stop();
   officeCustodial.pause(false);
   if (status !== "completed") officeCustodial.stop();
   const wasActive = productionActive;
@@ -13534,7 +14827,7 @@ stopButton.addEventListener("click", () => {
   officeEstate.finish(), ++mandateSequence;
   reading = false;
   streaming = false;
-  paused4 = false;
+  paused5 = false;
   finishProduction("stopped");
   wakeReading?.();
   readingControls();
@@ -13582,7 +14875,7 @@ async function revealOutput(text2, sequence, serviceMillis) {
   if (supervision.enabled) await supervision.prelude(() => sequence === mandateSequence);
   for (let index = 0; index < lines2.length; index++) {
     if (sequence !== mandateSequence) return;
-    while ((officeEstate.moving || officeIncidents.active || paused4 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
+    while ((officeEstate.moving || officeIncidents.active || paused5 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
     if (sequence !== mandateSequence) return;
     if (immediate()) {
       discloseLines(String(index + 1), lines2.slice(index));
@@ -13623,7 +14916,7 @@ async function streamMandate(limit, sequence, started) {
   let first = true;
   streaming = true;
   reading = true;
-  paused4 = false;
+  paused5 = false;
   revealAll = false;
   readingControls();
   const output = byId("output");
@@ -13647,7 +14940,7 @@ async function streamMandate(limit, sequence, started) {
     setText("output-count", `${disclosed} of ${bound} lines \xB7 latest ${Math.min(1e3, output.childNodes.length)} retained`);
   }
   while (sequence === mandateSequence) {
-    while ((officeIncidents.active || officeEstate.moving || paused4 && (!supervision.enabled || !supervision.hasStepCredit)) && sequence === mandateSequence) await waitForPace();
+    while ((officeIncidents.active || officeEstate.moving || paused5 && (!supervision.enabled || !supervision.hasStepCredit)) && sequence === mandateSequence) await waitForPace();
     if (sequence !== mandateSequence) return;
     const count = windowCount(next, limit);
     const answer = await proclamation(`/fizzbuzz/window?start=${next}&count=${count}`);
@@ -13679,7 +14972,7 @@ async function streamMandate(limit, sequence, started) {
     }
     if (!answer.ok) throw new Error(`Extended proclamation desk returned ${answer.status}.`);
     for (let i = 0; i < lines2.length; ) {
-      while ((officeIncidents.active || officeEstate.moving || paused4 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
+      while ((officeIncidents.active || officeEstate.moving || paused5 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
       if (sequence !== mandateSequence) return;
       if (immediate()) {
         append(lines2.slice(i));
@@ -13795,7 +15088,7 @@ async function runMandate(event) {
     runButton.removeAttribute("aria-disabled");
     byId("output").removeAttribute("aria-busy");
     reading = true;
-    paused4 = false;
+    paused5 = false;
     revealAll = false;
     readingControls();
     const record2 = personnel2.responseRecord(answer);
@@ -13841,7 +15134,7 @@ function beginPersonnelActivity(mode) {
   manualStep = mode === "inspection";
   reading = mode !== "inspection";
   streaming = false;
-  paused4 = false;
+  paused5 = false;
   revealAll = false;
   runButton.removeAttribute("aria-disabled");
   byId("output").removeAttribute("aria-busy");
@@ -13870,7 +15163,7 @@ async function replayPersonnel() {
     if (supervision.enabled) await supervision.prelude(() => sequence === mandateSequence);
   }
   for (let i = 0; i < saved.folios.length; ) {
-    while ((officeIncidents.active || officeEstate.moving || paused4 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
+    while ((officeIncidents.active || officeEstate.moving || paused5 && !supervision.enabled) && sequence === mandateSequence) await waitForPace();
     if (sequence !== mandateSequence) return;
     const batch = immediate() ? saved.folios.slice(i) : saved.folios.slice(i, i + 1), shown = i + batch.length;
     const publish = () => {
@@ -13999,7 +15292,7 @@ function installLiveView() {
       }
       hydrate?.();
       reading = productionActive = ["running", "requesting"].includes(s.status);
-      paused4 = s.paused;
+      paused5 = s.paused;
       demoSound().setPaused(s.paused);
       streaming = BigInt(s.mandate) > 1000n;
       if (announceAudio && lastState !== s.status) {
@@ -14182,6 +15475,10 @@ function liveTourControls() {
     workspace.navigate("facilities");
     await office.openDriving();
   });
+  new PuttingDesk({ open: async () => {
+    workspace.navigate("facilities");
+    await office.openDriving();
+  }, point: (x, y) => office.puttingPoint(x, y), aim: (value) => office.puttingAim(value), zoom: (factor) => office.puttingZoom(factor), overview: () => office.puttingOverview(), gesture: (active) => office.puttingGesture(active) });
   const notice = liveConnection?.notice || document.documentElement.dataset.liveOfficeUnavailable;
   if (notice) {
     const message = document.createElement("p");

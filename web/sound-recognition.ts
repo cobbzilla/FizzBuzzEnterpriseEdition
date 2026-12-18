@@ -27,7 +27,7 @@ export class SoundRecognition {
  }
  points(event:PointsEvent){
   if(event.kind==='reset'||event.points===0n)return;
-  const cue:Record<Exclude<PointsEvent['kind'],'reset'>,SoundId>={earned:'points-banked',pending:'points-pending',banked:'points-banked',stolen:'points-stolen',recovered:'points-recovered'};
+  const cue:Record<Exclude<PointsEvent['kind'],'reset'>,SoundId>={earned:'points-banked',pending:'points-pending',banked:'points-banked',stolen:'points-stolen',recovered:'points-recovered',penalty:'points-stolen'};
   soundCue(cue[event.kind],event.runId+':points:'+event.id,'recognition');
  }
 }

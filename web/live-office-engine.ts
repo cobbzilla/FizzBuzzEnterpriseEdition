@@ -10,7 +10,7 @@ import {HeistCoordinator,heistEligible,planHeist} from './office-heist-model.ts'
 import {FlightCoordinator,flightEligible,planFlight} from './office-flight-model.ts';
 import {RaceCoordinator,planRace,racePolicy,raceInterval,type RaceActor} from './office-race-model.ts';
 import {RelocationCoordinator} from './office-relocation-model.ts';
-import {foundingEstate,type EstateLayout} from './office-layout.ts';
+import {foundingEstate,layoutToken,type EstateLayout} from './office-layout.ts';
 import {observationEnvelope,planOfficeSteps,planFolio,cueAt,stepDuration,type OfficeCue,type ObservedOfficeStep} from './office-supervision-model.ts';
 import {officeCadenceRate} from './office-cadence.ts';
 import {LiveCompanionEvidence} from './live-office-evidence.ts';
@@ -20,6 +20,8 @@ import type {LiveOfficeCommand,LiveOfficeEvent,LiveOfficePolicy,LiveOfficeSnapsh
 import type {PointsEvent} from './scoring-feedback.ts';
 import type {Usage} from './telemetry.ts';
 import {CustodialCoordinator} from './office-custodial-model.ts';
+import {PuttingCoordinator,golfMotions} from './office-putting-model.ts';
+import {incidentGroundActors} from './office-actor-paths.ts';
 import {bindCustodialRewards,earnedCustodialUnlock} from './office-custodial-rewards.ts';
 
 export interface LiveRuntime extends RuntimeClient {proclamation(path:string):Promise<Response>}
@@ -42,6 +44,8 @@ export class LiveOfficeEngine {
  readonly race=new RaceCoordinator(this.incidents);
  readonly estate:RelocationCoordinator;
  readonly custodial:CustodialCoordinator;
+ readonly putting:PuttingCoordinator;
+ private simulationRemainder=0;
  private evidence:LiveCompanionEvidence;
  private sequence=0;private generation=0;private status:LiveOfficeSnapshot['status']='idle';private paused=false;private reveal=false;private stepCredit=false;
  private policy={...defaultLivePolicy};private mandate='15';private cue?:OfficeCue;private previous?:ObservedOfficeStep;private stepIndex=0;private stepCount=0;private observed=0;private error?:string;private design?:OfficeDesign;
@@ -51,13 +55,15 @@ export class LiveOfficeEngine {
  private commands=new Map<string,string>();private listeners=new Set<(event:LiveOfficeEvent)=>void>();
  private runId?:string;private through='0';
  readonly session:string;private readonly runtime:LiveRuntime;readonly scoring:EnterpriseScoringService;readonly discoveries:LiveDiscoveryLedger;
- constructor(session:string,runtime:LiveRuntime,scoring:EnterpriseScoringService,layout:EstateLayout=foundingEstate,discoveries=new LiveDiscoveryLedger(),design?:OfficeDesign,policy?:unknown,custodialSaved?:unknown){
+ constructor(session:string,runtime:LiveRuntime,scoring:EnterpriseScoringService,layout:EstateLayout=foundingEstate,discoveries=new LiveDiscoveryLedger(),design?:OfficeDesign,policy?:unknown,custodialSaved?:unknown,puttingSaved?:unknown){
   this.discoveries=discoveries;this.session=session;this.runtime=runtime;this.scoring=scoring;
   const initial=scoring.snapshot();this.runId=initial.current?.id;this.through=initial.current?.verification.through||'0';this.mandate=initial.current?.verification.mandate||'15';this.design=design;
   this.policy=readLivePolicy(policy);
   if(initial.current){const status=initial.current.status;this.status=status==='active'?'interrupted':status==='replaced'?'stopped':status;if(this.status==='interrupted')this.error='The browser ended the live session. Saved evidence is retained; no numerical operation was resubmitted.';}
   this.estate=new RelocationCoordinator(layout);this.evidence=new LiveCompanionEvidence(runtime);
   this.custodial=new CustodialCoordinator(custodialSaved,earnedCustodialUnlock(initial),layout,(rule,drive,receipt,run)=>scoring.custodialAward(rule,drive,receipt,run));
+  this.putting=new PuttingCoordinator(puttingSaved,layout,design);
+  const loss=this.putting.snapshot.round?.loss;if(loss)scoring.equipmentLoss(loss.id);
   bindCustodialRewards(this.custodial,this.heist,this.flight);
   this.estate.subscribe(event=>{if(event.kind==='committed')this.race.relocated();});
   new OfficeScoringCore(scoring,this.flight,this.heist,this.race,this.estate);
@@ -66,9 +72,10 @@ export class LiveOfficeEngine {
   scoring.subscribe(publishScore);
  }
  subscribe(listener:(event:LiveOfficeEvent)=>void){this.listeners.add(listener);return()=>this.listeners.delete(listener);}
+ releaseView(view:string){this.putting.away(view);this.publish();}
  private emit(event:LiveOfficeEvent){for(const listener of this.listeners)listener(event);}
  private usage(detail:Usage){try{this.emit({kind:'usage',detail});}catch{/* Usage delivery cannot interrupt numerical work. */}}
- snapshot():LiveOfficeSnapshot{return {protocol:1,session:this.session,sequence:this.sequence,run:this.runId,mandate:this.mandate,through:this.through,status:this.status,paused:this.paused,policy:this.policy,cue:this.cue,stepIndex:this.stepIndex,stepCount:this.stepCount,observed:this.observed,error:this.error,heist:this.heist.snapshot,flight:this.flight.snapshot,race:this.race.snapshot,custodial:this.custodial.snapshot,heistRecords:this.heist.records,flightRecords:this.flight.records,raceRecords:this.race.records,layout:this.estate.current,relocation:this.estate.relocation,design:this.design};}
+ snapshot():LiveOfficeSnapshot{return {protocol:1,session:this.session,sequence:this.sequence,run:this.runId,mandate:this.mandate,through:this.through,status:this.status,paused:this.paused,policy:this.policy,cue:this.cue,stepIndex:this.stepIndex,stepCount:this.stepCount,observed:this.observed,error:this.error,heist:this.heist.snapshot,flight:this.flight.snapshot,race:this.race.snapshot,custodial:this.custodial.snapshot,putting:this.putting.snapshot,heistRecords:this.heist.records,flightRecords:this.flight.records,raceRecords:this.race.records,layout:this.estate.current,relocation:this.estate.relocation,design:this.design};}
  joined():Extract<LiveOfficeEvent,{kind:'joined'}>{return {kind:'joined',snapshot:this.snapshot(),score:this.scoring.snapshot(),pending:String(this.scoring.pendingPoints),discoveries:this.discoveries.snapshot(),folios:this.folios,finds:this.finds,packet:this.packet,headers:this.headers};}
  private publish(){this.sequence++;this.emit({kind:'snapshot',snapshot:this.snapshot()});}
  /** A late callback reconciles the same active incident once, without synthesizing old scenes. */
@@ -76,11 +83,23 @@ export class LiveOfficeEngine {
   this.advanceMs=this.lastNow===undefined?0:Math.max(0,now-this.lastNow);this.lastNow=now;this.now=now;
   const allow=!this.paused;
   const custodialWasActive=this.custodial.active;
-  this.estate.advance(now,allow);
-  this.custodial.environment(this.estate.current,this.design,this.estate.moving);this.custodial.advance(now,allow,this.estate.moving);
-  this.heist.advance(now,allow&&!this.estate.moving);this.flight.advance(now,allow&&!this.estate.moving);this.race.advance(now,allow&&!this.estate.moving);
+  const puttingWasActive=this.putting.active;
+  this.simulationRemainder+=Math.min(this.advanceMs,65000);
+  const slices=Math.floor(this.simulationRemainder/25);this.simulationRemainder-=slices*25;
+  // Physical contacts use one shared clock, including when all renderers are hidden.
+  for(let i=0;i<Math.max(1,slices);i++){
+   const at=slices?now-this.simulationRemainder-(slices-1-i)*25:now-this.simulationRemainder;
+   const before=incidentGroundActors(this.estate.current,this.heist.snapshot,this.race.snapshot),robot=this.custodial.snapshot,oldLayout=layoutToken(this.estate.current),moving=this.estate.moving;
+   this.estate.advance(at,allow);
+   this.custodial.environment(this.estate.current,this.design,this.estate.moving);this.custodial.advance(at,allow,this.estate.moving);
+   this.heist.advance(at,allow&&!this.estate.moving);this.flight.advance(at,allow&&!this.estate.moving);this.race.advance(at,allow&&!this.estate.moving);
+   this.putting.environment(this.estate.current,this.design);
+   const sameFloor=oldLayout===layoutToken(this.estate.current)&&!moving&&!this.estate.moving;
+   this.putting.advance(slices?25:0,sameFloor?golfMotions(before,incidentGroundActors(this.estate.current,this.heist.snapshot,this.race.snapshot),robot,this.custodial.snapshot):[],allow&&sameFloor&&!this.incidents.designEditing);
+  }
+  const loss=this.putting.snapshot.round?.loss;if(loss&&this.scoring.equipmentLoss(loss.id))this.putting.trophy();
   for(const resolve of this.waiters)resolve();this.waiters.clear();
-  if(this.status==='running'||this.status==='requesting'||this.incidents.active||this.estate.moving||this.custodial.active||custodialWasActive)this.publish();
+  if(this.status==='running'||this.status==='requesting'||this.incidents.active||this.estate.moving||this.custodial.active||custodialWasActive||this.putting.active||puttingWasActive)this.publish();
  }
  private wait(){return new Promise<void>(resolve=>this.waiters.add(resolve));}
  private current(generation:number){return generation===this.generation;}
@@ -94,7 +113,8 @@ export class LiveOfficeEngine {
   this.commands.set(command.id,'accepted');while(this.commands.size>2048)this.commands.delete(this.commands.keys().next().value!);
   try{
    switch(action.kind){
-    case 'custodial-start':if(this.paused||this.incidents.designEditing||this.estate.moving||!this.custodial.start(view,this.scoring.runId))throw Error('Roomba driving is not ready.');this.scoring.startCustodial(this.custodial.snapshot.serial);break;
+    case 'putting':if(action.action.method!=='away'&&(this.paused||this.incidents.designEditing||this.estate.moving||this.custodial.snapshot.drive))throw Error('Finish driving or editing, or resume the office before putting.');if(!this.putting.command(action.action,view))throw Error(this.putting.snapshot.notice||'That golf turn is no longer available.');break;
+    case 'custodial-start':{const ball=this.putting.snapshot.round?.ball;if(ball&&['resting','rolling'].includes(ball.state))this.custodial.avoidFloorBall(ball);}if(this.paused||this.incidents.designEditing||this.estate.moving||!this.custodial.start(view,this.scoring.runId))throw Error('Roomba driving is not ready.');this.putting.away();this.scoring.startCustodial(this.custodial.snapshot.serial);break;
     case 'custodial-input':if(!this.custodial.steer(view,action.drive,action.forward,action.turn,action.active))throw Error('This view does not own that drive.');break;
     case 'custodial-end':if(!this.custodial.end(view,action.drive))throw Error('This view does not own that drive.');break;
     case 'start':
@@ -114,12 +134,14 @@ export class LiveOfficeEngine {
      // rehearsal input into a scored encounter or change the current mandate.
      const plan=planHeist('111','33','security-rehearsal-v1',actors.map(({id,name,emoji})=>({id,name,emoji})),'rehearsal');
      if(!this.heist.start(plan))throw Error('The office cannot begin a security rehearsal while decorating.');
+     this.putting.away(view);
      break;
     }
     case 'incident':{
      const model=this[action.model];if(model.snapshot?.id!==action.incident)throw Error('That incident has already ended.');
      const allowed={heist:['intercept','follow','recover','finish'],flight:['turn','destination','land','finish'],race:['support','chooseRoute','chooseHandoff','finish']};
      if(!allowed[action.model].includes(action.method)||this.estate.moving)throw Error('This incident action is unavailable.');
+     this.putting.away(view);
      const method=(model as unknown as Record<string,(...args:unknown[])=>unknown>)[action.method],accepted=method.apply(model,action.args);
      // Land now is an explicit resolution even while the global clock is held.
      // Finish its receipt without advancing production or other incident time.
@@ -127,7 +149,7 @@ export class LiveOfficeEngine {
      break;
     }
     case 'estate':this.estate[action.method]();break;
-    case 'design':this.design=readDesign(action.design);this.incidents.designEditing=action.editing;break;
+    case 'design':this.design=readDesign(action.design);this.incidents.designEditing=action.editing;if(action.editing)this.putting.away(view);this.putting.environment(this.estate.current,this.design);break;
     case 'inspect':this.scoring.inspect(action.category,action.identity);break;
    }
    this.publish();return true;
@@ -135,6 +157,7 @@ export class LiveOfficeEngine {
  }
  private reject(command:LiveOfficeCommand,reason:string){this.commands.set(command.id,reason);while(this.commands.size>2048)this.commands.delete(this.commands.keys().next().value!);this.emit({kind:'rejected',id:command.id,reason});return false;}
  private stop(status:'stopped'|'interrupted'|'replaced'){
+  if(status!=='replaced')this.putting.suspend();
   ++this.generation;this.custodial.stop();this.incidents.finish('cancelled');this.estate.finish();this.scoring.finish(status);this.status=status==='replaced'?'stopped':status;this.paused=false;this.discoveries.finish(status==='replaced');this.emit({kind:'discoveries',state:this.discoveries.snapshot()});
   for(const resolve of this.waiters)resolve();this.waiters.clear();this.publish();
  }
