@@ -43,7 +43,7 @@ arrows or touch controls. Sweep up small pests for bonuses while the office keep
 working. A run normally ends with a twenty-second cooldown; another thief capture
 or airplane landing makes it ready immediately. If that incident began during a
 cooldown, its remaining time becomes the cooldown **after your next drive**,
-even if you wait before driving. See [custodial driving](docs/CUSTODIAL.md).
+even if you wait before driving. See [custodial driving](docs/CUSTODIAL.md) and [mandatory putting](docs/PUTTING.md).
 
 ## FizzBuzz
 
