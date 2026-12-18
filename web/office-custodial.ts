@@ -19,12 +19,12 @@ export const officeCustodial={
  start(){if(liveOffice.connection)liveOffice.connection.command({kind:'custodial-start'});else if(!paused&&!officeEstate.moving&&!officeDesign.editing){const ball=officePutting.snapshot?.round?.ball;if(ball&&['resting','rolling'].includes(ball.state))local?.avoidFloorBall(ball);if(local?.start('local',score?.runId)){officePutting.away();score?.startCustodial(local.snapshot.serial);}}},
  steer(forward:number,turn:number,active:boolean){const d=this.snapshot?.drive;if(!d||d.owner!==this.owner||d.phase!=='driving')return;if(liveOffice.connection)liveOffice.connection.command({kind:'custodial-input',drive:d.id,forward,turn,active});else local?.steer('local',d.id,forward,turn,active);},
  end(){const d=this.snapshot?.drive;if(!d||d.owner!==this.owner)return;if(liveOffice.connection)liveOffice.connection.command({kind:'custodial-end',drive:d.id});else local?.end('local',d.id);},
- pause(value:boolean){paused=value;},stop(){if(!liveOffice.connection)local?.stop();},
+ pause(value:boolean){paused=value;},stop(){if(!liveOffice.connection)local?.stop();},practice(){if(!liveOffice.connection)local?.practice();},
 };
 export function initializeCustodial(scoring:EnterpriseScoringService){
  score=scoring;if(liveOffice.connection)return;
  let saved:unknown;try{saved=JSON.parse(localStorage.getItem(storageKey)||'null');}catch{}
- local=new CustodialCoordinator(saved,earnedCustodialUnlock(scoring.snapshot()),officeEstate.current,(...args)=>scoring.custodialAward(...args));bindCustodialRewards(local,officeHeist,officeFlight);
+ local=new CustodialCoordinator(saved,earnedCustodialUnlock(scoring.snapshot()),officeEstate.current,(...args)=>scoring.custodialAward(...args),(...args)=>scoring.custodialCapture(...args));bindCustodialRewards(local,officeHeist,officeFlight);
  let stored='',lastSave=0;local.subscribe(()=>{emit();if(performance.now()-lastSave<1000&&local?.snapshot.drive)return;lastSave=performance.now();const value=JSON.stringify(local!.saved());if(value!==stored){stored=value;try{localStorage.setItem(storageKey,value);}catch{}}});
  const timer=setInterval(()=>{if(liveOffice.connection)return;local!.environment(officeEstate.current,officeDesign.approved,officeEstate.moving);local!.presence('local',!document.hidden&&document.hasFocus());local!.advance(performance.now(),!paused,officeEstate.moving);},50);
  addEventListener('pagehide',event=>{officeCustodial.steer(0,0,false);if(!(event as PageTransitionEvent).persisted){clearInterval(timer);local?.stop();}});

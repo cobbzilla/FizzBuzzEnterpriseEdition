@@ -1,5 +1,6 @@
 import {integer as n,field as v,operation as op,product as mul,sum,clamp,lookup,validateExpression,type Expression} from './scoring-language.ts';
 import {racePolicy} from './office-race-policy.ts';
+import {pestBadgeRules} from './office-pest-achievements.ts';
 export const scoringVersion='enterprise-v2';
 export type Category='Procedural work'|'Publication'|'Numerical distinctions'|'Companions'|'Extraordinary operations'|'Office literacy'|'Achievements'|'Completion dividend';
 export type Scope='cycle'|'incident'|'flat';
@@ -39,7 +40,7 @@ export const meritRules:readonly MeritRule[]=[
  ['heistCase','Heist case registered',100],['heistSuspect','Actual suspect registered',50,undefined,3],['heistTactic','Signature tactic identified',300,'Once at identification; waiting for escape earns nothing.'],['heistFootprints','Footprints inspected',200,'Once per case.'],['heistAlibi','Distinct innocent alibi',100,undefined,2],['heistCatch','Successful player interception or amnesty',1000,'No award for automatic return, skip, disable or cancellation.'],['heistReturn','Stamp returned',500],['heistReport','Case report filed',250],['heistResume','Heist continued after reorganization',500,'Once per case, after actual progress resumes.']
  ]),
  ...rates('Extraordinary operations','flat',[
- ['custodialClean','Paper scrap swept up',50,'One actual scrap, at most ten per earned drive.',10],['custodialComplete','Cleanliness certificate',500,'Once after an earned drive with at least five seconds of actual movement.',1],['custodialStandard','Small pest captured',1000,'One physically captured standard pest; at most three pests of all tiers per drive.',3],['custodialAgile','Agile pest captured',1500,'One physically captured agile pest; at most three pests of all tiers per drive.',3],['custodialExpert','Expert pest captured',2000,'One physically captured expert pest; at most three pests of all tiers per drive.',3],['custodialEscape','Rare escape intercepted',1000,'An additional award for a captured pest with an escape opportunity.',3],
+ ['custodialClean','Paper scrap swept up',50,'One actual scrap, at most ten per earned drive.',10],['custodialComplete','Cleanliness certificate',500,'Once after an earned drive with at least five seconds of actual movement.',1],['custodialStandard','Small pest captured',1000,'One physically captured standard pest; at most twelve pests of all tiers per drive.',12],['custodialAgile','Agile pest captured',1500,'One physically captured agile pest; at most twelve pests of all tiers per drive.',12],['custodialExpert','Expert pest captured',2000,'One physically captured expert pest; at most twelve pests of all tiers per drive.',12],['custodialEscape','Rare escape intercepted',1000,'An additional award for a captured pest with an escape opportunity.',12],
  ['moveCharter','Reorganization charter',100],['movePack','Room packed',25,undefined,8],['moveRoom','Room moved',50,undefined,8],['moveUnpack','Room unpacked',25,undefined,8],['moveAddress','Room address rebound',10,undefined,8],['movePartition','Room partition certified',25,undefined,8],['moveRoute','Directed route validated',1,undefined,56],['moveAmenity','Ninth amenity accommodated',100],['moveMinutes','Reorganization minutes filed',100],['moveResume','Interrupted work advanced afterward',250]
  ]),
  ...rates('Office literacy','flat',[
@@ -54,6 +55,7 @@ export const meritRules:readonly MeritRule[]=[
 export const ruleById=new Map(meritRules.map(rule=>[rule.id,rule]));
 export interface BadgeRule {id:string;title:string;counter:string;target:string;repeat:boolean;award?:string;description:string}
 export const badgeRules:readonly BadgeRule[]=[
+ ...pestBadgeRules,
  {id:'holeInNone',title:'Hole in None',counter:'golfBallsCollected',target:'1',repeat:false,description:'Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Recognition only; equipment-loss fine: 500 points.'},
  {id:'raceLicense',title:'Licensed to Sit',counter:'races',target:'1',repeat:false,description:'Complete a natural Grand Prix heat.'},
  {id:'raceLaurel',title:'No Standing Ovation',counter:'races',target:'5',repeat:false,description:'Complete five natural Grand Prix heats.'},

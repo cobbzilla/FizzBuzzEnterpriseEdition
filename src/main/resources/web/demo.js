@@ -529,7 +529,7 @@ var DesignHistory = class _DesignHistory {
 };
 
 // web/office-custodial-model.ts
-var custodialPolicy = { driveMs: 6e4, parkingMs: 5e3, cooldownMs: 2e4, inputLeaseMs: 350, disconnectMs: 5e3, radius: 0.28, speed: 1.9, turn: 2.5, maxPests: 3, spawnCutoffMs: 15e3 };
+var custodialPolicy = { driveMs: 6e4, parkingMs: 0, cooldownMs: 2e4, inputLeaseMs: 350, disconnectMs: 5e3, radius: 0.28, speed: 1.9, turn: 2.5, maxPests: 12, maxActivePests: 3, spawnCutoffMs: 5e3 };
 var pestCatalog = [
   { id: "cockroach", name: "Cockroach", color: "#69412b", legs: 6, size: 0.12, tier: "agile", motion: "wall" },
   { id: "ant", name: "Ant", color: "#8e3628", legs: 6, size: 0.07, tier: "standard", motion: "corners" },
@@ -601,9 +601,12 @@ var CustodialCoordinator = class {
   design;
   listeners = /* @__PURE__ */ new Set();
   award;
+  capture;
   constructor(saved, unlocked = false, layout = foundingEstate, award = () => {
+  }, capture = () => {
   }) {
     this.award = award;
+    this.capture = capture;
     this.layout = layout;
     const p = addresses(layout).local("reception", { x: 0, y: 0, z: 1.6 });
     this.pose = { x: p.x, z: p.z, yaw: 0 };
@@ -702,7 +705,12 @@ var CustodialCoordinator = class {
     this.randomState = this.serial * 2654435761 >>> 0;
     this.input = { forward: 0, turn: 0, active: false, at: this.clock };
     this.driverLastSeen = this.clock;
-    this.drive = { id: this.serial, owner, run, elapsed: 0, phase: "driving", pose: this.pose, moving: false, carpet: false, nextCooldownMs: this.bankMs ?? custodialPolicy.cooldownMs, pests: [], scraps: [], captures: 0, points: 0, nextSpawn: 3e3 + this.random() * 3e3, drivenMs: 0, bump: 0 };
+    const pestBudget = 1 + Math.floor(this.random() * custodialPolicy.maxPests), speciesOrder = pestCatalog.map((p) => p.id);
+    for (let i = speciesOrder.length - 1; i > 0; i--) {
+      const j = Math.floor(this.random() * (i + 1));
+      [speciesOrder[i], speciesOrder[j]] = [speciesOrder[j], speciesOrder[i]];
+    }
+    this.drive = { id: this.serial, owner, run, elapsed: 0, phase: "driving", pose: this.pose, moving: false, carpet: false, nextCooldownMs: this.bankMs ?? custodialPolicy.cooldownMs, pests: [], scraps: [], captures: 0, points: 0, nextSpawn: 1e3 + this.random() * 1e3, drivenMs: 0, bump: 0, pestBudget, speciesOrder };
     this.bankMs = void 0;
     for (let i = 0; i < 10; i++) {
       const yaw = this.random() * Math.PI * 2, r = 0.7 + this.random() * 2.5, p = { x: this.pose.x + Math.sin(yaw) * r, z: this.pose.z + Math.cos(yaw) * r };
@@ -737,8 +745,7 @@ var CustodialCoordinator = class {
   }
   end(owner, id) {
     if (this.drive?.owner !== owner || this.drive.id !== id) return false;
-    this.drive.elapsed = Math.max(this.drive.elapsed, custodialPolicy.driveMs - custodialPolicy.parkingMs);
-    this.park();
+    this.finish(false);
     this.changed();
     return true;
   }
@@ -747,12 +754,11 @@ var CustodialCoordinator = class {
     this.finish(false);
     this.changed();
   }
-  park() {
-    if (!this.drive) return;
-    this.drive.phase = "parking";
-    this.drive.moving = false;
-    this.input.active = false;
-    for (const p of this.drive.pests) p.moving = false;
+  practice() {
+    if (this.drive?.run) {
+      this.drive.run = void 0;
+      this.changed();
+    }
   }
   finish(completed) {
     const d = this.drive;
@@ -765,7 +771,7 @@ var CustodialCoordinator = class {
   }
   pay(rule, receipt, points) {
     const d = this.drive;
-    d.points += points;
+    if (d.run) d.points += points;
     this.award(rule, d.id, receipt, d.run);
   }
   random() {
@@ -793,7 +799,10 @@ var CustodialCoordinator = class {
     dt = Math.min(dt, custodialPolicy.driveMs + custodialPolicy.cooldownMs);
     const fresh = this.clock - this.input.at <= custodialPolicy.inputLeaseMs;
     if (moving || !fresh) this.input.active = false;
-    if (this.clock - this.driverLastSeen > custodialPolicy.disconnectMs) this.end(this.drive.owner, this.drive.id);
+    if (this.clock - this.driverLastSeen > custodialPolicy.disconnectMs) {
+      this.end(this.drive.owner, this.drive.id);
+      return;
+    }
     while (dt > 0) {
       const step = Math.min(25, dt);
       dt -= step;
@@ -805,10 +814,6 @@ var CustodialCoordinator = class {
       d.elapsed += step;
       if (d.elapsed >= custodialPolicy.driveMs) {
         this.finish(true);
-        continue;
-      }
-      if (d.elapsed >= custodialPolicy.driveMs - custodialPolicy.parkingMs) {
-        this.park();
         continue;
       }
       this.step(step, moving);
@@ -844,12 +849,13 @@ var CustodialCoordinator = class {
     if (!moving) {
       for (const pest of d.pests) if (pest.state === "chasing") this.movePest(pest, ms, before);
     }
-    if (d.moving && input.active && d.drivenMs >= d.nextSpawn && d.pests.length < custodialPolicy.maxPests && !d.pests.some((p) => p.state === "chasing") && custodialPolicy.driveMs - d.elapsed > custodialPolicy.spawnCutoffMs) this.spawn();
+    if (!moving && d.elapsed >= d.nextSpawn && d.pests.length < d.pestBudget && d.pests.filter((p) => p.state === "chasing").length < custodialPolicy.maxActivePests && custodialPolicy.driveMs - d.elapsed > custodialPolicy.spawnCutoffMs) this.spawn();
   }
   spawn() {
-    const d = this.drive, type = pestCatalog[Math.floor(this.random() * pestCatalog.length)];
-    for (let i = 0; i < 12; i++) {
-      const yaw = d.pose.yaw + (this.random() - 0.5) * 0.9, r = 1.1 + this.random() * 0.8, p = { x: d.pose.x + Math.sin(yaw) * r, z: d.pose.z + Math.cos(yaw) * r };
+    const d = this.drive, type = pestCatalog.find((p) => p.id === d.speciesOrder[d.pests.length]);
+    for (let i = 0; i < 40; i++) {
+      const yaw = d.pose.yaw + (this.random() - 0.5) * (i < 12 ? Math.PI : Math.PI * 2), r = 0.85 + this.random() * 1.25, p = { x: d.pose.x + Math.sin(yaw) * r, z: d.pose.z + Math.cos(yaw) * r };
+      if (d.pests.some((other) => other.state === "chasing" && distance2(other, p) < 0.5)) continue;
       if (!floorClear(p, 0.16, this.layout, this.design)) continue;
       let clear = true;
       for (let t = 0; t <= 1; t += 0.1) if (!floorClear({ x: d.pose.x + (p.x - d.pose.x) * t, z: d.pose.z + (p.z - d.pose.z) * t }, custodialPolicy.radius, this.layout, this.design)) {
@@ -858,11 +864,11 @@ var CustodialCoordinator = class {
       }
       if (!clear) continue;
       d.pests.push({ id: d.pests.length + 1, species: type.id, ...p, yaw, age: 0, state: "chasing", rare: this.random() < 0.05, hop: 0, moving: false, decisionAt: 0, pauseUntil: 0, escapeAt: 6500 + this.random() * 2500 });
-      d.nextSpawn = d.drivenMs + 7e3 + this.random() * 5e3;
-      this.announce(type.name + "! Sweep it up for a bonus.");
+      d.nextSpawn = d.elapsed + 1800 + this.random() * 1800;
+      this.announce(type.name + "! Sweep it up" + (d.run ? " for a bonus." : "."));
       return;
     }
-    d.nextSpawn = d.drivenMs + 750;
+    d.nextSpawn = d.elapsed + 500;
   }
   movePest(p, ms, previousFront) {
     const d = this.drive, type = pestCatalog.find((v) => v.id === p.species);
@@ -897,7 +903,8 @@ var CustodialCoordinator = class {
       const rule = type.tier === "expert" ? "custodialExpert" : type.tier === "agile" ? "custodialAgile" : "custodialStandard", points = type.tier === "expert" ? 2e3 : type.tier === "agile" ? 1500 : 1e3;
       this.pay(rule, p.id, points);
       if (p.rare) this.pay("custodialEscape", p.id, 1e3);
-      this.announce(type.name + " collected! +" + (points + (p.rare ? 1e3 : 0)) + " points.");
+      this.capture(d.id, p.id, p.species, d.captures, d.run);
+      this.announce(type.name + " collected!" + (d.run ? " +" + (points + (p.rare ? 1e3 : 0)) + " points." : " Practice capture."));
       return;
     }
     if (p.rare && p.age > p.escapeAt && !floorClear(p, custodialPolicy.radius, this.layout, this.design)) {
@@ -999,12 +1006,12 @@ function wallHit(p, v, a, b, maxTime) {
 }
 function golfAimEnd(course, ball, angle2, power) {
   const v = { x: Math.sin(angle2), z: Math.cos(angle2) };
-  let distance3 = 0.3 + power * 0.65;
+  let distance4 = 0.3 + power * 0.65;
   for (const wall of course.walls) {
-    const hit = wallHit(ball, v, golfWorld(course, wall.a), golfWorld(course, wall.b), distance3);
-    if (hit) distance3 = Math.min(distance3, hit.t);
+    const hit = wallHit(ball, v, golfWorld(course, wall.a), golfWorld(course, wall.b), distance4);
+    if (hit) distance4 = Math.min(distance4, hit.t);
   }
-  return { x: ball.x + v.x * distance3, z: ball.z + v.z * distance3 };
+  return { x: ball.x + v.x * distance4, z: ball.z + v.z * distance4 };
 }
 function golfMotions(before, after, oldRobot, newRobot) {
   const previous = new Map(before.map((a2) => [a2.key, a2]));
@@ -2216,6 +2223,23 @@ function raceInterval(mandate, sequence) {
   return BigInt(racePolicy.appointmentIntervals[raceHash(`${racePolicy.version}|${mandate}|${sequence}`) % racePolicy.appointmentIntervals.length]);
 }
 
+// web/office-pest-achievements.ts
+var titles2 = { cockroach: "Cockroach Offboarding", ant: "Antitrust Division", "house-spider": "Web Services Terminated", "house-centipede": "Headcount Reduction", cricket: "Silence Compliance", silverfish: "Archive Protection", earwig: "Listening Device Confiscated", woodlouse: "Pillbug Reassignment", "carpet-beetle": "Textile Audit Closed", millipede: "Thousand-Step Exit", weevil: "The Weevil Has Left the Building", "stink-bug": "Odor Complaint Resolved" };
+var pestBadgeId = (species) => "pest-" + species;
+var pestBadgeRules = [...pestCatalog.map((p) => ({ id: pestBadgeId(p.id), title: titles2[p.id], counter: "pest:" + p.id, target: "1", repeat: false, description: "Capture a " + p.name.toLowerCase() + " while driving the Roomba. Practice counts. Recognition only." })), { id: "pestTen", title: "Tenured Exterminator", counter: "pestTen", target: "1", repeat: false, description: "Capture at least ten pests in one Roomba drive. Practice counts. Recognition only." }];
+function pestBadgeArt(species) {
+  const p = pestCatalog.find((p2) => p2.id === species), long = p.legs > 8, segments = long ? 6 : species === "ant" ? 3 : 2;
+  const body = Array.from({ length: segments }, (_, i) => `<ellipse cx="32" cy="${20 + i * (long ? 4 : 10)}" rx="${long ? 5 : 8}" ry="${long ? 5 : 8}"/>`).join("");
+  const legs = Array.from({ length: Math.min(7, p.legs / 2) }, (_, i) => {
+    const y = 21 + i * (long ? 3 : 8);
+    return `<path d="M26 ${y}l-9 -4-5 5m26-1 9-4 5 5"/>`;
+  }).join("");
+  const details = { cockroach: '<path d="M27 26l5 15 5-15M32 23v19"/>', ant: '<path d="M25 30h14"/>', "house-spider": '<circle cx="29" cy="19" r="1"/><circle cx="35" cy="19" r="1"/>', "house-centipede": '<path d="m27 43-6 5m16-5 6 5"/>', cricket: '<path d="m25 30-9 12 8 5m15-17 9 12-8 5"/>', silverfish: '<path d="M32 39v12m-4-13-6 12m14-12 6 12"/>', earwig: '<path d="M27 37c-9 13 5 15 3 7m7-7c9 13-5 15-3 7"/>', woodlouse: '<path d="M24 27h16m-16 5h16m-14 5h12"/>', "carpet-beetle": '<circle cx="28" cy="28" r="2"/><circle cx="36" cy="32" r="2"/><circle cx="29" cy="36" r="2"/>', millipede: '<path d="M29 22h6m-6 4h6m-6 4h6m-6 4h6m-6 4h6m-6 4h6"/>', weevil: '<path d="M32 14V5m-3 3h6"/>', "stink-bug": '<path d="m23 25 9-5 9 5-3 13-6 6-6-6z"/>' };
+  return '<circle cx="32" cy="32" r="29"/>' + body + legs + (species !== "house-spider" ? '<path d="M29 15l-7-7m13 7 7-7"/>' : "") + details[species] + '<path d="m23 53 6 5 13-12"/>';
+}
+var pestBadgeArtwork = Object.fromEntries(pestCatalog.map((p) => [pestBadgeId(p.id), pestBadgeArt(p.id)]));
+pestBadgeArtwork.pestTen = '<path d="M13 8h38v25c0 25-38 25-38 0zM13 15H5v12c0 7 6 10 11 10m35-22h8v12c0 7-6 10-11 10M24 57h16M32 48v9M22 19v20m13-20h9v20h-9z"/>';
+
 // web/scoring-rules.ts
 var scoringVersion = "enterprise-v2";
 var rates = (category, scope2, items) => items.map(([id, title2, rate, eligibility, cap]) => ({ id, title: title2, category, scope: scope2, formula: product(integer(rate), field("quantity")), eligibility: eligibility || "Each actual completed occurrence, once per unique receipt.", ...cap === void 0 ? {} : { cap } }));
@@ -2342,10 +2366,10 @@ var meritRules = [
   ...rates("Extraordinary operations", "flat", [
     ["custodialClean", "Paper scrap swept up", 50, "One actual scrap, at most ten per earned drive.", 10],
     ["custodialComplete", "Cleanliness certificate", 500, "Once after an earned drive with at least five seconds of actual movement.", 1],
-    ["custodialStandard", "Small pest captured", 1e3, "One physically captured standard pest; at most three pests of all tiers per drive.", 3],
-    ["custodialAgile", "Agile pest captured", 1500, "One physically captured agile pest; at most three pests of all tiers per drive.", 3],
-    ["custodialExpert", "Expert pest captured", 2e3, "One physically captured expert pest; at most three pests of all tiers per drive.", 3],
-    ["custodialEscape", "Rare escape intercepted", 1e3, "An additional award for a captured pest with an escape opportunity.", 3],
+    ["custodialStandard", "Small pest captured", 1e3, "One physically captured standard pest; at most twelve pests of all tiers per drive.", 12],
+    ["custodialAgile", "Agile pest captured", 1500, "One physically captured agile pest; at most twelve pests of all tiers per drive.", 12],
+    ["custodialExpert", "Expert pest captured", 2e3, "One physically captured expert pest; at most twelve pests of all tiers per drive.", 12],
+    ["custodialEscape", "Rare escape intercepted", 1e3, "An additional award for a captured pest with an escape opportunity.", 12],
     ["moveCharter", "Reorganization charter", 100],
     ["movePack", "Room packed", 25, void 0, 8],
     ["moveRoom", "Room moved", 50, void 0, 8],
@@ -2379,6 +2403,7 @@ var meritRules = [
 ];
 var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
 var badgeRules = [
+  ...pestBadgeRules,
   { id: "holeInNone", title: "Hole in None", counter: "golfBallsCollected", target: "1", repeat: false, description: "Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Recognition only; equipment-loss fine: 500 points." },
   { id: "raceLicense", title: "Licensed to Sit", counter: "races", target: "1", repeat: false, description: "Complete a natural Grand Prix heat." },
   { id: "raceLaurel", title: "No Standing Ovation", counter: "races", target: "5", repeat: false, description: "Complete five natural Grand Prix heats." },
@@ -2801,7 +2826,7 @@ var soundEffects = soundDefinitions.map(([id, group, description, recipe, durati
 }));
 var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
 var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
-var audioPolicy = { maxVoices: 24, maxLoops: 3, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 12 * 1024 * 1024, defaultVolume: 0.35 };
+var audioPolicy = { maxVoices: 24, maxLoops: 5, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 12 * 1024 * 1024, defaultVolume: 0.35 };
 var soundSequences = {
   "Mandatory Putting": puttingSoundDefinitions.map((s) => s[0]),
   "Roomba drive": ["robot-start", "robot-idle-loop", "robot-hardfloor-loop", "robot-turn", "robot-carpet-loop", "robot-bumper", "robot-debris-pickup", "robot-wind-down", "robot-dock", "robot-stop"],
@@ -2897,6 +2922,8 @@ var DemoSound = class {
   loopStarting = /* @__PURE__ */ new Set();
   listeners = [];
   scopeMix = /* @__PURE__ */ new Map();
+  run;
+  runScopes = /* @__PURE__ */ new Set(["production", "output", "companions", "recognition", "ui", "flight", "heist", "race", "office-completion"]);
   constructor() {
     let stored = null;
     try {
@@ -2966,6 +2993,8 @@ var DemoSound = class {
     return document.body.dataset.liveAudio !== "false" && !this.disposed && !this.leaving && this.visible() && this.preference.enabled && this.preference.volume > 0;
   }
   sceneEligible(scope2) {
+    if (this.runScopes.has(scope2) && this.run && (!this.run.scored || !this.run.active)) return false;
+    if (scope2 === "run-completion") return !!this.run?.scored && ["observe", "facilities"].includes(document.body.dataset.desk || "") && !document.querySelector("dialog[open]:not(#office-fullscreen):not(#office-modal)");
     if (scope2 === "ui") return true;
     if (scope2.startsWith("putting") && !["observe", "facilities"].includes(document.body.dataset.desk || "")) return false;
     if (scope2.startsWith("custodial") && !["observe", "facilities"].includes(document.body.dataset.desk || "")) return false;
@@ -3118,6 +3147,10 @@ var DemoSound = class {
     const now = this.context.currentTime;
     let next = Infinity;
     for (const [key2, cue] of [...this.queued]) {
+      if (!this.sceneEligible(cue.scope)) {
+        this.queued.delete(key2);
+        continue;
+      }
       if ([...this.voices].filter((voice) => !voice.loop).length >= audioPolicy.maxVoices - audioPolicy.maxLoops) break;
       if (!cue.buffer || this.paused && cue.scope !== "ui") continue;
       const when = Math.max(now, (this.lastStart.get(cue.id) ?? -Infinity) + audioPolicy.retriggerGapMs / 1e3);
@@ -3236,6 +3269,22 @@ var DemoSound = class {
     this.epoch++;
     this.stopAll();
     this.loops.clear();
+  }
+  /** A terminated run cannot be revived by a late snapshot or decoded sound. */
+  setRun(id, scored, active) {
+    if (this.run?.id !== id) {
+      this.stopRun();
+      this.run = { id, scored, active: scored && active };
+      return;
+    }
+    const ending = this.run.active && (!scored || !active);
+    this.run.scored = scored;
+    if (ending) this.stopRun();
+  }
+  stopRun() {
+    if (this.run) this.run.active = false;
+    for (const scope2 of this.runScopes) this.stopScope(scope2);
+    this.stopScope("run-completion");
   }
   begin() {
     this.stop();
@@ -4010,7 +4059,7 @@ var EnterpriseScoringService = class {
     } catch {
       unavailable = true;
     }
-    if (run !== this.current && run !== this.saved || run.status === "completed") return;
+    if (run !== this.active || run.status !== "active") return;
     try {
       if (!verification.disclose(start, lines2, authority, finds, this.clock(), unavailable)) return;
     } catch {
@@ -4112,13 +4161,32 @@ var EnterpriseScoringService = class {
     this.publish();
     return true;
   }
+  /** Only the authoritative intake calls this. Cabinet-only practice is intentional. */
+  custodialCapture(drive, pest, species, captures, runId) {
+    if (this.presenting || !Number.isSafeInteger(drive) || drive < 1 || !Number.isInteger(pest) || pest < 1 || pest > 12 || !Number.isInteger(captures) || captures < 1 || captures > 12 || !pestCatalog.some((p) => p.id === species)) return false;
+    const ids = [pestBadgeId(species), ...captures >= 10 ? ["pestTen"] : []];
+    let fresh = false;
+    for (const id of ids) {
+      if (!this.cabinet[id]) {
+        this.cabinet[id] = { firstEarned: this.clock(), tier: "1" };
+        fresh = true;
+      }
+      const r = this.active;
+      if (r && r.id === runId) {
+        r.badges[id] = "1";
+        r.counters[id === "pestTen" ? id : "pest:" + species] = "1";
+      }
+    }
+    this.publish();
+    return fresh;
+  }
   custodialAward(rule, drive, receipt, runId) {
     const r = this.active, c = this.custodial;
-    if (!r || r.id !== runId || !c || c.id !== drive || c.run !== r.id || !Number.isSafeInteger(receipt) || receipt < 0 || receipt > 10) return false;
+    if (!r || r.id !== runId || !c || c.id !== drive || c.run !== r.id || !Number.isSafeInteger(receipt) || receipt < 0 || receipt > 12) return false;
     const key2 = rule + ":" + receipt;
     if (c.receipts.has(key2) || (c.counts[rule] || 0) >= (ruleById.get(rule)?.cap || 0)) return false;
     const capture = ["custodialStandard", "custodialAgile", "custodialExpert"].includes(rule);
-    if (capture && (c.pests.has(receipt) || c.pests.size >= 3) || rule === "custodialEscape" && !c.pests.has(receipt)) return false;
+    if (capture && (c.pests.has(receipt) || c.pests.size >= 12) || rule === "custodialEscape" && !c.pests.has(receipt)) return false;
     c.receipts.add(key2);
     c.counts[rule] = (c.counts[rule] || 0) + 1;
     if (capture) c.pests.add(receipt);
@@ -6141,6 +6209,9 @@ var officeCustodial = {
   },
   stop() {
     if (!liveOffice.connection) local?.stop();
+  },
+  practice() {
+    if (!liveOffice.connection) local?.practice();
   }
 };
 function initializeCustodial(scoring) {
@@ -6151,7 +6222,7 @@ function initializeCustodial(scoring) {
     saved = JSON.parse(localStorage.getItem(storageKey) || "null");
   } catch {
   }
-  local = new CustodialCoordinator(saved, earnedCustodialUnlock(scoring.snapshot()), officeEstate.current, (...args) => scoring.custodialAward(...args));
+  local = new CustodialCoordinator(saved, earnedCustodialUnlock(scoring.snapshot()), officeEstate.current, (...args) => scoring.custodialAward(...args), (...args) => scoring.custodialCapture(...args));
   bindCustodialRewards(local, officeHeist, officeFlight);
   let stored = "", lastSave = 0;
   local.subscribe(() => {
@@ -6857,20 +6928,127 @@ function playbackIcon(button2, icon, label) {
   button2.replaceChildren(svg2);
 }
 
+// web/office-custodial-guide.ts
+var distance3 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+var CustodialGuide = class {
+  key = "";
+  width = 0;
+  height = 0;
+  cell = 0.32;
+  minX = 0;
+  minZ = 0;
+  cells = new Int8Array();
+  latest;
+  next = 0;
+  roster = "";
+  update(d, layout, design, now) {
+    const pests = d.pests.filter((p) => p.state === "chasing"), roster = d.id + ":" + pests.map((p) => p.id).join(",");
+    if (now < this.next && roster === this.roster) return this.latest;
+    this.next = now + 250;
+    this.roster = roster;
+    if (!pests.length) return this.latest = void 0;
+    const key2 = layoutToken(layout) + "|" + (design ? designToken(design) : "");
+    if (key2 !== this.key) {
+      this.key = key2;
+      const b = layout.bounds;
+      this.cell = Math.max(0.32, Math.sqrt((b.maxX - b.minX) * (b.maxZ - b.minZ) / 6e3));
+      this.minX = b.minX;
+      this.minZ = b.minZ;
+      this.width = Math.ceil((b.maxX - b.minX) / this.cell);
+      this.height = Math.ceil((b.maxZ - b.minZ) / this.cell);
+      this.cells = new Int8Array(this.width * this.height);
+    }
+    const clear = (p) => floorClear(p, custodialPolicy.radius, layout, design);
+    const segment = (a, b) => {
+      const n = Math.ceil(distance3(a, b) / 0.14);
+      for (let i = 0; i <= n; i++) if (!clear({ x: a.x + (b.x - a.x) * i / Math.max(1, n), z: a.z + (b.z - a.z) * i / Math.max(1, n) })) return false;
+      return true;
+    };
+    const point = (index) => ({ x: this.minX + (index % this.width + 0.5) * this.cell, z: this.minZ + (Math.floor(index / this.width) + 0.5) * this.cell });
+    const walkable = (index) => {
+      if (!this.cells[index]) this.cells[index] = clear(point(index)) ? 1 : -1;
+      return this.cells[index] === 1;
+    };
+    const neighbors = (p) => {
+      const x = Math.floor((p.x - this.minX) / this.cell), z = Math.floor((p.z - this.minZ) / this.cell), found = [];
+      for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+        const nx = x + dx, nz = z + dz, index = nz * this.width + nx;
+        if (nx >= 0 && nx < this.width && nz >= 0 && nz < this.height && walkable(index) && segment(p, point(index))) found.push(index);
+      }
+      return found.sort((a, b) => distance3(p, point(a)) - distance3(p, point(b)));
+    };
+    let parents, steps;
+    const search = () => {
+      parents = new Int32Array(this.cells.length);
+      parents.fill(-1);
+      steps = new Int32Array(this.cells.length);
+      steps.fill(-1);
+      const queue = new Int32Array(this.cells.length), start = neighbors(d.pose)[0];
+      if (start === void 0) return;
+      let head = 0, tail = 0;
+      queue[tail++] = start;
+      parents[start] = start;
+      steps[start] = 0;
+      while (head < tail) {
+        const at = queue[head++], x = at % this.width, z = Math.floor(at / this.width);
+        for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+          const nx = x + dx, nz = z + dz, n = nz * this.width + nx;
+          if (nx < 0 || nx >= this.width || nz < 0 || nz >= this.height || steps[n] >= 0 || !walkable(n)) continue;
+          parents[n] = at;
+          steps[n] = steps[at] + 1;
+          queue[tail++] = n;
+        }
+      }
+    };
+    const candidates = [];
+    for (const pest of pests) {
+      if (segment(d.pose, pest)) {
+        candidates.push({ id: pest.id, species: pest.species, distance: distance3(d.pose, pest), target: pest, waypoint: pest });
+        continue;
+      }
+      if (!parents) search();
+      const ends = neighbors(pest).filter((n) => steps[n] >= 0).sort((a, b) => steps[a] - steps[b]);
+      let end = ends[0];
+      if (end === void 0) continue;
+      const path = [{ x: pest.x, z: pest.z }];
+      while (parents[end] !== end) {
+        path.push(point(end));
+        end = parents[end];
+      }
+      path.push(point(end));
+      path.reverse();
+      let total = 0, prior = d.pose;
+      for (const p of path) {
+        total += distance3(prior, p);
+        prior = p;
+      }
+      let waypoint = path[0];
+      for (const p of path) {
+        if (!segment(d.pose, p)) break;
+        waypoint = p;
+      }
+      candidates.push({ id: pest.id, species: pest.species, distance: total, target: pest, waypoint });
+    }
+    candidates.sort((a, b) => a.distance - b.distance);
+    const closest = candidates[0], previous = candidates.find((p) => p.id === this.latest?.id);
+    return this.latest = closest && previous && previous.distance <= closest.distance * 1.12 ? previous : closest;
+  }
+};
+
 // web/office-custodial-view.ts
 var CustodialDesk = class {
   constructor(openDriving) {
     this.openDriving = openDriving;
     for (const target of [document.querySelector(".live-tour-controls"), document.querySelector(".office-live-bar")]) {
       if (!target) continue;
-      const strip = node("span"), button2 = node("button"), label = node("small"), caption = node("span", "Drive Roomba");
+      const strip = node("span"), button2 = node("button"), label = node("small"), caption2 = node("span", "Drive Roomba");
       strip.className = "custodial-reward";
       button2.type = "button";
       button2.className = "custodial-drive";
       button2.id = this.buttons.length ? "office-drive-roomba" : "drive-roomba";
       playbackIcon(button2, "roomba", "Drive Roomba");
-      caption.className = "custodial-drive-label";
-      button2.append(caption);
+      caption2.className = "custodial-drive-label";
+      button2.append(caption2);
       label.className = "custodial-reward-status";
       label.id = button2.id + "-status";
       button2.setAttribute("aria-describedby", label.id);
@@ -6936,7 +7114,17 @@ var CustodialDesk = class {
     this.map.tabIndex = 0;
     this.map.setAttribute("aria-label", "Overhead driving map. Use WASD or arrow keys to sweep up the visible pest.");
     this.map.className = "custodial-map";
-    this.hud.append(bar, this.announcement, help, this.map, pad);
+    this.hologram.className = "custodial-guide";
+    this.hologram.id = "custodial-guide";
+    this.hologram.hidden = true;
+    this.hologram.setAttribute("role", "img");
+    this.hologram.innerHTML = '<svg class="custodial-guide-arrow" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43"/><g transform="translate(50 50)"><path/></g></svg>';
+    this.guideArrow = this.hologram.querySelector("g");
+    this.guideShape = this.hologram.querySelector("path");
+    const caption = node("div");
+    caption.append(this.guideIcon, this.guideName);
+    this.hologram.append(caption, this.guideDistance);
+    this.hud.append(bar, this.announcement, help, this.map, this.hologram, pad);
     document.getElementById("office-stage").append(this.hud);
     document.addEventListener("keydown", (e) => {
       if (!this.eligible() || !this.ownsFocus() || e.ctrlKey || e.metaKey) return;
@@ -6983,6 +7171,15 @@ var CustodialDesk = class {
   labels = [];
   keys = /* @__PURE__ */ new Set();
   touch = { forward: 0, turn: 0 };
+  guide = new CustodialGuide();
+  guidance;
+  hologram = node("div");
+  guideArrow;
+  guideShape;
+  guideName = node("span");
+  guideDistance = node("strong");
+  guideIcon = node("span");
+  guideSpecies = "";
   hud = node("section");
   title = node("strong");
   status = node("span");
@@ -7042,8 +7239,9 @@ var CustodialDesk = class {
       if (restoreFocus) document.getElementById("office-canvas")?.focus({ preventScroll: true });
       return;
     }
-    this.title.textContent = d.phase === "parking" ? "Parking\u2026" : "Roomba";
-    this.status.textContent = Math.ceil((6e4 - d.elapsed) / 1e3) + "s \xB7 " + d.captures + " caught \xB7 " + d.points + " pts" + (!d.run || liveOffice.snapshot && liveOffice.snapshot.status !== "running" ? " \xB7 Practice" : "");
+    this.title.textContent = "Roomba";
+    const practice = !d.run || liveOffice.snapshot && liveOffice.snapshot.status !== "running";
+    this.status.textContent = Math.ceil((6e4 - d.elapsed) / 1e3) + "s \xB7 " + d.captures + " caught \xB7 " + d.pests.filter((p) => p.state === "chasing").length + " loose" + (practice ? " \xB7 Practice" : " \xB7 " + d.points + " pts");
     if (s.event !== this.lastEvent) {
       this.lastEvent = s.event;
       this.announcement.textContent = s.notice;
@@ -7055,7 +7253,29 @@ var CustodialDesk = class {
       (fallback ? this.map : document.getElementById("office-canvas"))?.focus({ preventScroll: true });
     }
     this.hud.dataset.phase = d.phase;
+    this.hud.dataset.captures = String(d.captures);
+    this.renderGuide();
     this.renderMap();
+  }
+  renderGuide() {
+    const d = officeCustodial.snapshot?.drive;
+    if (!d) return;
+    const g = this.guidance = this.guide.update(d, officeEstate.current, officeDesign.approved, performance.now());
+    this.hologram.hidden = !g;
+    if (!g) return;
+    const angle2 = Math.atan2(g.waypoint.x - d.pose.x, g.waypoint.z - d.pose.z) - d.pose.yaw, near = 1 - Math.min(1, g.distance / 7), length2 = 37 - near * 12, width2 = 10 + near * 12;
+    this.guideArrow.setAttribute("transform", `translate(50 50) rotate(${angle2 * 180 / Math.PI})`);
+    this.guideShape.setAttribute("d", `M0 ${-length2} L${width2} ${length2 * 0.35} L0 ${length2 * 0.12} L${-width2} ${length2 * 0.35} Z`);
+    const species = pestCatalog.find((p) => p.id === g.species);
+    if (this.guideSpecies !== g.species) {
+      this.guideSpecies = g.species;
+      this.guideName.textContent = species.name;
+      this.guideIcon.innerHTML = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">' + pestBadgeArt(g.species) + "</svg>";
+    }
+    this.guideDistance.textContent = g.distance.toFixed(1) + " m";
+    this.hologram.dataset.pest = String(g.id);
+    this.hologram.dataset.distance = g.distance.toFixed(1);
+    this.hologram.setAttribute("aria-label", species.name + ", " + g.distance.toFixed(1) + " metres along the available floor route.");
   }
   renderMap() {
     if (this.map.hidden) return;
@@ -7116,6 +7336,22 @@ var CustodialDesk = class {
       ctx.fillStyle = "#182d28";
       ctx.font = "bold 13px sans-serif";
       ctx.fillText(type.name, px(p.x) + 12, pz(p.z));
+    }
+    if (this.guidance) {
+      const g = this.guidance;
+      ctx.save();
+      ctx.strokeStyle = "#087d72";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.moveTo(360, 180);
+      ctx.lineTo(px(g.waypoint.x), pz(g.waypoint.z));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(px(g.target.x), pz(g.target.z), 13, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
     for (const scrap of d.scraps) if (!scrap.cleaned) {
       ctx.fillStyle = "#b29b68";
@@ -7295,6 +7531,7 @@ function installOfficeSounds() {
 // web/sound-custodial.ts
 function installCustodialSounds() {
   let previous = officeCustodial.snapshot?.drive, duckUntil = 0, lastTurn = 0;
+  const pestScopes = /* @__PURE__ */ new Set();
   const emit3 = (id, key2) => {
     if (!liveOffice.synchronizing) soundCue(id, key2, "custodial-effects");
   };
@@ -7303,6 +7540,8 @@ function installCustodialSounds() {
     if (next) {
       const same = previous?.id === next.id, key2 = "custodial:" + next.id;
       if (!same) {
+        for (const scope2 of pestScopes) demoSound().stopScope(scope2);
+        pestScopes.clear();
         demoSound().preloadGroup("custodial");
         emit3("robot-start", key2 + ":start");
       }
@@ -7324,17 +7563,24 @@ function installCustodialSounds() {
           duckUntil = now + 650;
         }
       }
-      const pest = next.pests.find((p) => p.state === "chasing" && p.moving);
-      soundLoop(next.phase === "driving" ? next.moving ? next.carpet ? "robot-carpet-loop" : "robot-hardfloor-loop" : "robot-idle-loop" : void 0, "custodial-motor");
-      soundLoop(next.phase === "driving" && pest ? `pest-${pest.species}-move-loop` : void 0, "custodial-pest");
-      demoSound().mixScope("custodial-motor", now < duckUntil ? 0.22 : 1);
-      if (pest) {
-        const dx = pest.x - next.pose.x, dz = pest.z - next.pose.z, side = dx * Math.cos(next.pose.yaw) - dz * Math.sin(next.pose.yaw);
-        demoSound().mixScope("custodial-pest", Math.min(1, 2 / Math.max(1, Math.hypot(dx, dz))), side / 2);
+      const movingPests = next.pests.filter((p) => p.state === "chasing" && p.moving), activeScopes = new Set(movingPests.map((p) => "custodial-pest:" + p.id));
+      for (const scope2 of pestScopes) if (!activeScopes.has(scope2)) {
+        demoSound().stopScope(scope2);
+        pestScopes.delete(scope2);
       }
+      soundLoop(next.phase === "driving" ? next.moving ? next.carpet ? "robot-carpet-loop" : "robot-hardfloor-loop" : "robot-idle-loop" : void 0, "custodial-motor");
+      for (const pest of movingPests) {
+        const scope2 = "custodial-pest:" + pest.id;
+        pestScopes.add(scope2);
+        soundLoop(`pest-${pest.species}-move-loop`, scope2);
+        const dx = pest.x - next.pose.x, dz = pest.z - next.pose.z, side = dx * Math.cos(next.pose.yaw) - dz * Math.sin(next.pose.yaw);
+        demoSound().mixScope(scope2, Math.min(0.65, 1.2 / Math.max(1, Math.hypot(dx, dz))), side / 3);
+      }
+      demoSound().mixScope("custodial-motor", now < duckUntil ? 0.22 : 1);
     } else {
       soundLoop(void 0, "custodial-motor");
-      soundLoop(void 0, "custodial-pest");
+      for (const scope2 of pestScopes) demoSound().stopScope(scope2);
+      pestScopes.clear();
       if (previous) emit3(previous.phase === "parking" ? "robot-dock" : "robot-stop", "custodial:" + previous.id + ":stop");
     }
     previous = next;
@@ -8682,7 +8928,7 @@ var OfficeFullscreen = class {
       const invoker = this.invoker, position = this.position, serial = this.serial;
       void nativeExit.then(() => requestAnimationFrame(() => {
         if (serial !== this.serial || this.mode) return;
-        const target = invoker?.getClientRects().length ? invoker : observed && byId("executive-hovering").getClientRects().length ? byId("executive-hovering") : observed ? byId("watch-settings-toggle") : byId("office-enter");
+        const target = invoker?.getClientRects().length ? invoker : observed ? byId("watch-view") : byId("office-enter");
         target.focus({ preventScroll: true });
         window.scrollTo({ left: position.x, top: position.y, behavior: "instant" });
       }));
@@ -8816,6 +9062,7 @@ var OfficeTourDesk = class {
   directory = /* @__PURE__ */ new Map();
   routePlayback = byId2("office-pause").closest(".office-playback");
   constructor() {
+    document.addEventListener("demo-run-state", () => this.syncLiveTransport());
     this.liveBar.className = "office-live-bar";
     this.liveBar.setAttribute("role", "group");
     this.liveBar.setAttribute("aria-label", "Office viewing mode");
@@ -9525,6 +9772,12 @@ var OfficeTourDesk = class {
       this.fallback();
     }
   }
+  syncLiveTransport() {
+    const active = this.liveState ? ["running", "requesting"].includes(this.liveState.status) : !byId2("stop-reading").hidden;
+    this.livePause.hidden = !this.liveMode || !active;
+    this.livePause.disabled = !active;
+    this.liveBar.querySelector("#office-stop-run").hidden = !this.liveMode || !active;
+  }
   setLiveMode(value) {
     if (!value && officeCustodial.driving) officeCustodial.end();
     this.liveMode = value;
@@ -9532,8 +9785,7 @@ var OfficeTourDesk = class {
     this.modeLive.setAttribute("aria-pressed", String(value));
     this.modeRecorded.setAttribute("aria-pressed", String(!value));
     this.activityFollow.hidden = !value;
-    this.livePause.hidden = !value;
-    this.liveBar.querySelector("#office-stop-run").hidden = !value;
+    this.syncLiveTransport();
     this.liveStatus.hidden = !value;
     byId2("office-route").hidden = value;
     byId2("office-route-status").hidden = value;
@@ -9548,7 +9800,7 @@ var OfficeTourDesk = class {
     const text2 = (snapshot.paused ? "Paused" : snapshot.status === "running" ? "Live" : snapshot.status) + " \xB7 " + activity + " \xB7 " + snapshot.through + " / " + snapshot.mandate;
     if (this.liveStatus.textContent !== text2) this.liveStatus.textContent = text2;
     this.livePause.textContent = snapshot.paused ? "Resume run" : "Pause run";
-    this.livePause.disabled = !["running", "requesting"].includes(snapshot.status);
+    this.syncLiveTransport();
     this.syncRenderer();
   }
   async openDriving() {
@@ -9597,21 +9849,26 @@ var OfficeCameraOrbit = class {
   yaw = 0;
   tilt = 0;
   scale = 1;
+  maximum = 60;
+  standardDistance = 5.2;
+  extent(estateRadius) {
+    if (Number.isFinite(estateRadius)) this.maximum = clamp3(estateRadius * 1.8, 30, 150);
+  }
   rotate(x, y) {
     if (!Number.isFinite(x + y)) return;
     this.yaw = Math.atan2(Math.sin(this.yaw - x), Math.cos(this.yaw - x));
     this.tilt = clamp3(this.tilt - y, -1, 1);
   }
   zoom(factor) {
-    if (Number.isFinite(factor) && factor > 0) this.scale = clamp3(this.scale * factor, 0.5, 2.5);
+    if (Number.isFinite(factor) && factor > 0) this.scale = clamp3(this.scale * factor, 3.2 / this.standardDistance, this.maximum / this.standardDistance);
   }
   reset() {
     this.yaw = 0;
     this.tilt = 0;
     this.scale = 1;
   }
-  apply(base) {
-    return { alpha: base.alpha + this.yaw, beta: clamp3(base.beta + this.tilt, 0.28, 1.3), radius: clamp3(base.radius * this.scale, 4, 100) };
+  apply(base, tracking = true) {
+    return { alpha: base.alpha + this.yaw, beta: clamp3(base.beta + this.tilt, 0.28, 1.3), radius: clamp3((tracking ? this.standardDistance : base.radius) * this.scale, 3.2, this.maximum) };
   }
 };
 
@@ -9687,8 +9944,8 @@ function planOfficeSteps(events, context, ensureDisclosure = false) {
     if (event.kind.startsWith("HR_") && hrIndex >= 0 && ["APPROVED", "REJECTED", "NOT_REACHED"].includes(status)) hrStates[hrIndex] = status;
     if (event.kind === "PREMISES_DISCOVERY") tenantCode = event.finding.match(/U\+[A-Fa-f0-9]{4,6}/)?.[0];
     const same = previous?.shot.room === room && previous.shot.anchor === anchor && (action !== "recruit" || previous.hrIndex === hrIndex);
-    const distance3 = previous ? Math.hypot(previous.shot.target.x - shot.target.x, previous.shot.target.z - shot.target.z) : 0;
-    const arriveMs = same ? 0 : previous?.shot.room === room ? 620 : 1350 + Math.round(distance3 * 15);
+    const distance4 = previous ? Math.hypot(previous.shot.target.x - shot.target.x, previous.shot.target.z - shot.target.z) : 0;
+    const arriveMs = same ? 0 : previous?.shot.room === room ? 620 : 1350 + Math.round(distance4 * 15);
     const [workMs, holdMs] = duration(action, event.kind);
     const step = { id: context.id + ":" + index, event, source: context.source || "recorded", ordinal: context.ordinal || event.ordinal || "", text: context.text || "", action, shot, hasFile: context.hasFile ?? !!context.ordinal, publication: event.kind === "PUBLICATION" || event.kind === "DISCLOSE_OBSERVED", arriveMs, workMs, holdMs, glyphs: [...glyphs], hrIndex, hrStates: [...hrStates], tenantCode };
     if (previous) step.origin = { room: previous.shot.room, station: previous.shot.anchor, hrIndex: previous.hrIndex };
@@ -9852,10 +10109,6 @@ var OfficeSupervisionDesk = class {
     element("supervision-zoom-in").addEventListener("click", () => this.cameraOrbit.zoom(0.85));
     element("supervision-zoom-out").addEventListener("click", () => this.cameraOrbit.zoom(1 / 0.85));
     element("supervision-camera-reset").addEventListener("click", () => this.cameraOrbit.reset());
-    element("supervision-autonomy").addEventListener("click", () => {
-      this.disable();
-      this.checkbox.focus();
-    });
     element("supervision-pause").addEventListener("click", () => {
       if (this.authority.reading()) this.authority.pause(!this.authority.paused());
     });
@@ -9944,14 +10197,6 @@ var OfficeSupervisionDesk = class {
   }
   points(gain) {
     if (this.sceneActive) this.renderer?.points?.(gain);
-  }
-  disable() {
-    officeIncidents.finish("skipped");
-    officeEstate.finish();
-    if (!this.enabled) return;
-    this.checkbox.checked = false;
-    this.checkbox.dispatchEvent(new Event("change"));
-    this.authority.wake();
   }
   applyMode(user) {
     this.cadence.disabled = false;
@@ -10727,6 +10972,7 @@ function prepareSharedEncounter(input) {
 // web/scoring-badges.ts
 var plane = '<path d="m12 28 42-16-15 37-7-15-20-6Zm20 6 22-22M32 34l-3 14 10-9"/>';
 var badgeArtwork = {
+  ...pestBadgeArtwork,
   holeInNone: '<ellipse cx="32" cy="38" rx="25" ry="17"/><path d="M7 38v9c0 20 50 20 50 0v-9M17 32v12h30V32M21 51h22"/><circle cx="32" cy="27" r="10"/><path d="M28 23h1m7 2h1m-5 7h1M32 17V4m0 0 15 5-15 5"/>',
   raceLicense: '<path d="M19 8h23v22H19zM15 30h31v8H15zM30 38v12m-13 0h26M48 7v20m0-20h12v12H48m6-12v12M48 13h12"/><circle cx="17" cy="54" r="4"/><circle cx="43" cy="54" r="4"/>',
   raceLaurel: '<circle cx="32" cy="32" r="12"/><circle cx="32" cy="32" r="4"/><path d="M21 55C1 43 5 18 17 8M43 55c20-12 16-37 4-47M11 17l9 2M8 29l10 1M10 41l10-3m33-21-9 2m12 10-10 1m8 11-10-3M25 53h14"/>',
@@ -10853,6 +11099,7 @@ var PortfolioDesk = class extends EnterpriseScoringService {
     });
     this.selected.addEventListener("change", () => this.render());
     this.subscribe(() => this.schedule());
+    document.addEventListener("demo-run-mode", () => this.schedule());
     document.addEventListener("score-inspection", (event) => {
       const { kind, identity } = event.detail || {};
       if (["biography", "evidence", "department", "curiosity"].includes(kind) && typeof identity === "string") this.inspect(kind, identity);
@@ -10891,6 +11138,8 @@ var PortfolioDesk = class extends EnterpriseScoringService {
     document.dispatchEvent(new Event("score-dialog-change"));
   }
   render() {
+    const textOnly = document.body.dataset.runMode === "text";
+    for (const label of document.querySelectorAll(".score-enterprise-label")) label.textContent = textOnly ? "Banked " : "Enterprise ";
     const { current, saved, legacy, cabinet, persistent } = this.snapshot(), points = current ? netPoints(current) : legacy ? portfolioPoints(legacy) : 0n;
     for (const element5 of document.querySelectorAll("[data-portfolio-points]")) {
       const text2 = formatPoints(points);
@@ -10913,8 +11162,8 @@ var PortfolioDesk = class extends EnterpriseScoringService {
       activity = incident.settled ? `${formatPoints(stolen)} stolen \xB7 ${formatPoints(BigInt(incident.recovered))} recovered` : incident.elapsed < scoringPolicy.graceMs ? `Stamp heist \xB7 ${formatPoints(BigInt(Math.ceil((scoringPolicy.graceMs - incident.elapsed) / 1e3)))}s grace \xB7 ${formatPoints(BigInt(incident.budget))} at risk` : `${formatPoints(stolen)} stolen \xB7 Recover ${percent}: ${formatPoints(returned)} \xB7 ${formatPoints(BigInt(incident.budget) - stolen)} still at risk`;
     }
     for (const element5 of document.querySelectorAll("[data-score-activity]")) {
-      element5.textContent = activity;
-      element5.classList.toggle("score-theft", incident?.kind === "heist");
+      element5.textContent = textOnly ? "Text-only run \xB7 no points or production sound" : activity;
+      element5.classList.toggle("score-theft", !textOnly && incident?.kind === "heist");
     }
     let financialAnnouncer;
     const modal = [...document.querySelectorAll("dialog[open]")].at(-1);
@@ -13306,6 +13555,8 @@ var ExecutiveChronicle = class {
   entries = byId("chronicle-entries");
   follow = byId("follow-chronicle");
   selector = byId("chronicle-ordinal");
+  offered;
+  optionTimer;
   constructor() {
     const pause = () => {
       if (this.body.scrollHeight - this.body.clientHeight <= 4) return;
@@ -13339,12 +13590,21 @@ var ExecutiveChronicle = class {
     this.follow.addEventListener("change", () => {
       if (this.follow.checked) this.latest();
     });
+    this.selector.addEventListener("focus", () => {
+      this.offered = new Map(this.snapshots);
+      clearTimeout(this.optionTimer);
+      this.optionTimer = void 0;
+    });
+    this.selector.addEventListener("blur", () => {
+      this.offered = void 0;
+      this.syncOptions();
+    });
     this.selector.addEventListener("change", () => {
       if (this.selector.value === "latest") {
         this.latest();
         return;
       }
-      const folio = this.snapshots.get(this.selector.value);
+      const folio = this.offered?.get(this.selector.value) || this.snapshots.get(this.selector.value);
       if (!folio) return;
       this.follow.checked = false;
       this.inspected?.remove();
@@ -13385,7 +13645,27 @@ var ExecutiveChronicle = class {
   get records() {
     return [...this.snapshots.values()];
   }
+  syncOptions() {
+    if (this.offered) return;
+    const selected = this.selector.value;
+    for (const [ordinal, option] of this.options) if (!this.snapshots.has(ordinal) && ordinal !== selected) {
+      option.remove();
+      this.options.delete(ordinal);
+    }
+    const additions = document.createDocumentFragment();
+    for (const ordinal of this.snapshots.keys()) if (!this.options.has(ordinal)) {
+      const option = node2("option", `Ordinal ${ordinal}`);
+      option.value = ordinal;
+      this.options.set(ordinal, option);
+      additions.append(option);
+    }
+    this.selector.append(additions);
+    this.selector.value = selected;
+  }
   begin(limit, mode = "mandate") {
+    clearTimeout(this.optionTimer);
+    this.optionTimer = void 0;
+    this.offered = void 0;
     this.packet = void 0;
     this.groups.clear();
     this.snapshots.clear();
@@ -13443,21 +13723,12 @@ var ExecutiveChronicle = class {
   discloseFolios(folios) {
     for (const folio of folios) {
       this.snapshots.set(folio.ordinal, folio);
-      if (!this.options.has(folio.ordinal)) {
-        const option = node2("option", `Ordinal ${folio.ordinal}`);
-        option.value = folio.ordinal;
-        this.options.set(folio.ordinal, option);
-        this.selector.append(option);
-      }
-      while (this.snapshots.size > 1e3) {
-        const oldest = this.snapshots.keys().next().value;
-        this.snapshots.delete(oldest);
-        if (this.selector.value !== oldest) {
-          this.options.get(oldest)?.remove();
-          this.options.delete(oldest);
-        }
-      }
+      while (this.snapshots.size > 1e3) this.snapshots.delete(this.snapshots.keys().next().value);
     }
+    if (!this.offered && !this.optionTimer) this.optionTimer = setTimeout(() => {
+      this.optionTimer = void 0;
+      this.syncOptions();
+    }, 100);
     this.pauseIfReading();
     if (!this.isFollowing()) {
       this.pending = true;
@@ -13476,7 +13747,7 @@ var ExecutiveChronicle = class {
     this.trim();
     const last = folios.at(-1);
     if (last && !this.inspected) {
-      this.selector.value = "latest";
+      if (!this.offered) this.selector.value = "latest";
       setText("chronicle-current", `Ordinal ${last.ordinal}: ${title(last)}. Official output: ${last.text}.`);
     }
     this.followTop();
@@ -13611,10 +13882,7 @@ var ExecutiveChronicle = class {
     this.pinAfterResize = false;
     this.selector.value = "latest";
     this.followTop();
-    for (const [ordinal, option] of this.options) if (!this.snapshots.has(ordinal)) {
-      option.remove();
-      this.options.delete(ordinal);
-    }
+    this.syncOptions();
     if (this.pending) {
       this.pending = false;
       const notes = this.pendingNotes;
@@ -13987,7 +14255,8 @@ var DemoWorkspace = class {
       byId("watch-settings-toggle").focus({ preventScroll: true });
     });
     byId("watch-settings-toggle").before(byId("watch-waive"));
-    byId("watch-settings").append(byId("reveal-all"), byId("follow-output").closest("label"));
+    byId("watch-settings").append(byId("follow-output").closest("label"));
+    byId("evidence-chronicle-slot").prepend(byId("personnel-replay").closest(".personnel-actions"));
     const ticker = document.createElement("span");
     ticker.id = "watch-latest";
     byId("observed-mandate").after(ticker);
@@ -14182,10 +14451,23 @@ var DemoWorkspace = class {
     }
   }
   runActivity(active, paused6 = false, mode = "mandate", interruption = "") {
+    const changed = this.running !== active, ending = this.running && !active;
     this.running = active;
     this.held = paused6;
     this.activity = mode;
     this.interruption = interruption;
+    const settings = byId("watch-settings"), transport = byId("watch-settings-toggle");
+    const focused = ending && (settings.contains(document.activeElement) || transport === document.activeElement || byId("resume-current") === document.activeElement);
+    byId("resume-current").hidden = !active;
+    transport.hidden = !active;
+    for (const id of ["pause-reading", "stop-reading", "supervision-pause", "supervision-next"]) byId(id).hidden = !active;
+    if (!active) this.settings(false);
+    if (changed) document.dispatchEvent(new Event("demo-run-state"));
+    if (focused) {
+      const target = byId("desk-" + this.desk).querySelector("h1") || byId("run-status");
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+    }
     const warning = byId("mandate-collision-warning");
     if (warning.hidden !== !active) {
       warning.hidden = !active;
@@ -14231,6 +14513,8 @@ var DemoWorkspace = class {
     this.activeMandate = mandate;
     this.committed = true;
     this.applying = true;
+    document.body.dataset.runMode = policy.hovering ? "3d" : "text";
+    document.dispatchEvent(new Event("demo-run-mode"));
     this.select("display-speed").value = policy.cadence;
     this.select("companion-strategy").value = policy.authority;
     for (const [id, value] of [["emoji-companions", policy.companions], ["require-companion-roll-call", policy.roll], ["executive-hovering", policy.hovering], ["stamp-heists", policy.heists], ["paper-flights", policy.flights], ["chair-races", policy.races ?? true]]) {
@@ -14241,10 +14525,10 @@ var DemoWorkspace = class {
       }
     }
     this.applying = false;
-    byId("observed-mandate").textContent = "Mandate " + (mandate.length > 28 ? mandate.slice(0, 12) + "\u2026" : mandate);
+    byId("observed-mandate").textContent = "Mandate " + (mandate.length > 28 ? mandate.slice(0, 12) + "\u2026" : mandate) + (policy.hovering ? "" : " \xB7 Text-only \xB7 unscored");
     byId("observe-empty").hidden = true;
     this.stage.hidden = false;
-    byId("resume-current").hidden = false;
+    byId("resume-current").hidden = !this.running;
     this.layout();
   }
   copyLiveToDraft() {
@@ -14258,6 +14542,8 @@ var DemoWorkspace = class {
   commitDraft(mandate) {
     const policy = this.policy("authorize-");
     this.applying = true;
+    document.body.dataset.runMode = policy.hovering ? "3d" : "text";
+    document.dispatchEvent(new Event("demo-run-mode"));
     const hover = this.input("executive-hovering");
     this.select("display-speed").value = policy.cadence;
     this.select("display-speed").dispatchEvent(new Event("change"));
@@ -14351,6 +14637,7 @@ var DemoWorkspace = class {
     if (kind === "evidence" && this.desk === "evidence") this.placeChronicle(false);
   }
   settings(open) {
+    open &&= this.running;
     byId("watch-settings").hidden = !open;
     byId("watch-settings-toggle").setAttribute("aria-expanded", String(open));
   }
@@ -14545,14 +14832,12 @@ var speedControl = byId("display-speed");
 var runButton = byId("run-button");
 var mandateSequence = 0;
 var pauseButton = byId("pause-reading");
-var revealButton = byId("reveal-all");
 var stopButton = byId("stop-reading");
 var streaming = false;
 var followOutput = byId("follow-output");
 var reading = false;
 var productionActive = false;
 var paused5 = false;
-var revealAll = false;
 var wakeReading;
 var activityMode = "mandate";
 var manualStep = false;
@@ -14580,7 +14865,7 @@ officeEstate.subscribe((event) => {
 });
 var reorganizationPanels = [new ReorganizationPanel(byId("supervision-reorganization")), new ReorganizationPanel(byId("office-reorganization"))];
 var companions = new CompanionDesk({ remember: (discovery) => {
-  if (productionActive && activityMode === "mandate") recognition?.remember(discovery);
+  if (productionActive && supervision.enabled && activityMode === "mandate") recognition?.remember(discovery);
   office.remember(discovery);
   supervision.remember(discovery);
   workspace?.remember(discovery);
@@ -14631,12 +14916,12 @@ var inspection;
 var personnel2 = new PersonnelProceedings({ rehearse: () => {
 }, replay: () => void replayPersonnel(), step: stepPersonnel }, "");
 new PersonnelExperiment();
-heists = new StampHeistDesk(() => reading && productionActive && supervision.enabled && !revealAll, () => {
+heists = new StampHeistDesk(() => reading && productionActive && supervision.enabled, () => {
   wakeReading?.();
   readingControls();
 });
-aviation = new PaperAviationDesk(() => reading && productionActive && supervision.enabled && !revealAll);
-races = new ChairRaceDesk(() => reading && productionActive && supervision.enabled && !revealAll);
+aviation = new PaperAviationDesk(() => reading && productionActive && supervision.enabled);
+races = new ChairRaceDesk(() => reading && productionActive && supervision.enabled);
 workspace = new DemoWorkspace({ placeChronicle: (target) => chronicle.place(target) });
 initializePointsPreference();
 installOfficeSounds();
@@ -14651,10 +14936,10 @@ function discloseLines(start, lines2) {
   if (lines2.length === 1 && !immediate()) soundCue(lines2[0] === "Fizz" ? "output-fizz" : lines2[0] === "Buzz" ? "output-buzz" : lines2[0] === "FizzBuzz" ? "output-fizzbuzz" : "output-number", portfolio.runId + ":output:" + start, "output");
   const authority = companions.scoringAuthority(), mandate = currentLimit, owner = portfolio.runId;
   let finds = [];
-  pendingPortfolio = portfolio.disclose(start, lines2, authority, async () => {
+  pendingPortfolio = (supervision.enabled ? portfolio.disclose(start, lines2, authority, async () => {
     finds = await companions.scoringEvidence(start, lines2, mandate, authority);
     return finds;
-  }).then(() => {
+  }) : Promise.resolve()).then(() => {
     if (owner !== portfolio.runId || portfolio.partial) return;
     for (const d of finds) if (BigInt(d.assignment.ordinal) <= BigInt(portfolio.through)) races?.remember(d);
   });
@@ -14665,7 +14950,7 @@ function discloseLines(start, lines2) {
   lastPlayback = { kind: "mandate", folios: chronicle.records, limit: currentLimit, personnel: personnel2.record, packet: receivedPacket };
   personnel2.setPlaybackAvailable(true);
 }
-var immediate = () => revealAll || !supervision.enabled && Number(speedControl.value) === 0;
+var immediate = () => !supervision.enabled && Number(speedControl.value) === 0;
 async function observeLine(folio, sequence, publish) {
   let published = false;
   const release = () => {
@@ -14673,7 +14958,7 @@ async function observeLine(folio, sequence, publish) {
     published = true;
     publish();
   };
-  while (supervision.enabled && !revealAll) {
+  while (supervision.enabled) {
     const generation = supervision.generation;
     await supervision.observe(folio, () => sequence === mandateSequence, release);
     if (sequence !== mandateSequence) return false;
@@ -14694,12 +14979,9 @@ function readingControls() {
   workspace?.runActivity(productionActive || reading, reading && paused5, activityMode, officeIncidents.kind === "race" ? "Chair Grand Prix \xB7 proceedings held" : officeIncidents.kind === "flight" ? "Paperwork airborne \xB7 proceedings held" : officeIncidents.active ? "Approval stamp missing \xB7 proceedings held" : "");
   for (const panel of reorganizationPanels) panel.setReading(reading);
   stopButton.setAttribute("aria-disabled", String(!reading));
-  revealButton.textContent = activityMode === "replay" ? "Reveal completed proceedings" : streaming ? "Waive disclosure delays" : "Reveal complete output";
   pauseButton.setAttribute("aria-disabled", String(!reading));
-  revealButton.setAttribute("aria-disabled", String(!reading));
   playbackIcon(pauseButton, paused5 ? "play" : "pause", paused5 ? "Resume run" : "Pause run");
   pauseButton.setAttribute("aria-pressed", String(paused5));
-  if (supervision.enabled) revealButton.textContent = "Restore autonomy and reveal output";
   supervision.syncControls();
 }
 function setReadingPaused(value) {
@@ -14718,26 +15000,11 @@ function setReadingPaused(value) {
   setRacePaused(value);
   setFlightPaused(value);
   const office2 = supervision.enabled ? byId("supervision-current").querySelector("strong")?.textContent : void 0;
-  setText("run-status", office2 ? "Observation " + (paused5 ? "paused" : "resumed") + " \xB7 " + office2 : paused5 ? "Ceremonial reading paused. Resume or reveal the complete output when ready." : "Ceremonial reading resumed.");
+  setText("run-status", office2 ? "Observation " + (paused5 ? "paused" : "resumed") + " \xB7 " + office2 : paused5 ? "Ceremonial reading paused. Resume when ready." : "Ceremonial reading resumed.");
   readingControls();
   wakeReading?.();
 }
 pauseButton.addEventListener("click", () => setReadingPaused(!paused5));
-revealButton.addEventListener("click", () => {
-  if (liveConnection && liveRunning()) {
-    liveConnection.command({ kind: "reveal" });
-    return;
-  }
-  if (!reading) return;
-  supervision.disable();
-  demoSound().setPaused(false);
-  revealAll = true;
-  paused5 = false;
-  setHeistPaused(false);
-  setRacePaused(false);
-  setFlightPaused(false);
-  wakeReading?.();
-});
 speedControl.addEventListener("change", () => wakeReading?.());
 function followLatest() {
   if (followOutput.checked) byId("output").scrollTop = byId("output").scrollHeight;
@@ -14749,11 +15016,12 @@ function finishProduction(status = "completed") {
   if (status !== "completed") officePutting.stop();
   officeCustodial.pause(false);
   if (status !== "completed") officeCustodial.stop();
+  else officeCustodial.practice();
   const wasActive = productionActive;
+  demoSound().stopRun();
   demoSound().setPaused(false);
-  if (status !== "completed") demoSound().stop();
   productionActive = false;
-  if (wasActive) soundCue(status === "completed" ? currentLimit === "0" ? "mandate-zero-completed" : "mandate-completed" : status === "stopped" ? "mandate-stopped" : "runtime-request-failed", portfolio.runId + ":finish", "ui");
+  if (wasActive && supervision.enabled && status === "completed") soundCue(currentLimit === "0" ? "mandate-zero-completed" : "mandate-completed", portfolio.runId + ":finish", "run-completion");
   portfolio.finish(status);
   companions.completeRun();
   heists?.complete();
@@ -14817,6 +15085,7 @@ function validateLimit() {
 }
 stopButton.addEventListener("click", () => {
   if (liveConnection && liveRunning()) {
+    demoSound().stopRun();
     liveConnection.command({ kind: "stop" });
     return;
   }
@@ -14895,7 +15164,7 @@ async function revealOutput(text2, sequence, serviceMillis) {
       followLatest();
       setText("output-count", `${index + 1} of ${lines2.length} lines`);
     })) return;
-    if (index < lines2.length - 1 && !supervision.enabled && !revealAll) await waitForPace(Number(speedControl.value));
+    if (index < lines2.length - 1 && !supervision.enabled) await waitForPace(Number(speedControl.value));
   }
   if (supervision.enabled) await supervision.finishPacket(() => sequence === mandateSequence);
   while (officeIncidents.active && sequence === mandateSequence) await waitForPace();
@@ -14917,7 +15186,6 @@ async function streamMandate(limit, sequence, started) {
   streaming = true;
   reading = true;
   paused5 = false;
-  revealAll = false;
   readingControls();
   const output = byId("output");
   output.textContent = "";
@@ -14950,7 +15218,7 @@ async function streamMandate(limit, sequence, started) {
     if (answer.ok && lines2.length !== count) throw new Error("The response did not contain the authorized number of lines.");
     if (sequence !== mandateSequence) return;
     receivedPacket = packet;
-    portfolio.receive(scoringEvidence(packet.work, String(next), lines2.length, currentLimit));
+    if (supervision.enabled) portfolio.receive(scoringEvidence(packet.work, String(next), lines2.length, currentLimit));
     chronicle.receive(packet);
     office.receive(packet);
     supervision.receive(packet, String(next), lines2.length);
@@ -14983,7 +15251,7 @@ async function streamMandate(limit, sequence, started) {
         const ordinal = String(addOrdinals(disclosed, 1)), line = lines2[i];
         if (!await observeLine(chronicle.folio(ordinal, line), sequence, () => append([line]))) return;
         i++;
-        if (disclosed !== limit && !supervision.enabled && !revealAll) await waitForPace(Number(speedControl.value));
+        if (disclosed !== limit && !supervision.enabled) await waitForPace(Number(speedControl.value));
       }
     }
     if (supervision.enabled) await supervision.finishPacket(() => sequence === mandateSequence);
@@ -15011,6 +15279,7 @@ async function runMandate(event) {
   if (liveConnection) {
     if (!liveConnection.snapshot?.run) officeEstate.finish();
     workspace.commitDraft(String(limit));
+    demoSound().setRun("pending:" + crypto.randomUUID(), supervision.enabled, true);
     demoSound().begin();
     liveConnection.command({ kind: "start", mandate: String(limit), policy: { ...workspace.live(), runtime: config.mode, engine: config.engine || "auto" }, layout: officeEstate.current, design: officeDesign.approved });
     return;
@@ -15023,9 +15292,11 @@ async function runMandate(event) {
   officeEstate.finish();
   if (productionActive) companions.withdrawRun();
   workspace.commitDraft(String(limit));
+  demoSound().setRun("pending:" + crypto.randomUUID(), supervision.enabled, true);
   officeCustodial.stop();
   officeCustodial.pause(false);
-  portfolio.begin(String(limit), byId("companion-strategy").value || "factor-resonance-v1", { runtime: config.mode, engine: config.engine || "auto", companions: String(byId("emoji-companions").checked), flights: String(byId("paper-flights").checked), heists: String(byId("stamp-heists").checked), races: String(byId("chair-races").checked) });
+  portfolio.finish("replaced");
+  if (supervision.enabled) portfolio.begin(String(limit), byId("companion-strategy").value || "factor-resonance-v1", { runtime: config.mode, engine: config.engine || "auto", companions: String(byId("emoji-companions").checked), flights: String(byId("paper-flights").checked), heists: String(byId("stamp-heists").checked), races: String(byId("chair-races").checked) });
   pendingPortfolio = Promise.resolve();
   setHeistPaused(false);
   setRacePaused(false);
@@ -15076,7 +15347,7 @@ async function runMandate(event) {
     if (answer.ok) trackUsage({ event: "slopbuzz_demo_run", outcome: "success", runtime_mode: config.mode, duration_ms: elapsed, cache_outcome: answer.headers.get("X-SlopBuzz-Cache") || "UNKNOWN" });
     if (sequence !== mandateSequence) return;
     receivedPacket = packet;
-    portfolio.receive(scoringEvidence(packet.work, "1", text2 ? text2.trimEnd().split(/\r?\n/).length : 0, currentLimit));
+    if (supervision.enabled) portfolio.receive(scoringEvidence(packet.work, "1", text2 ? text2.trimEnd().split(/\r?\n/).length : 0, currentLimit));
     chronicle.receive(packet);
     office.receive(packet);
     supervision.receive(packet, "1", text2 ? text2.trimEnd().split(/\r?\n/).length : 0);
@@ -15089,7 +15360,6 @@ async function runMandate(event) {
     byId("output").removeAttribute("aria-busy");
     reading = true;
     paused5 = false;
-    revealAll = false;
     readingControls();
     const record2 = personnel2.responseRecord(answer);
     if (record2) {
@@ -15135,7 +15405,6 @@ function beginPersonnelActivity(mode) {
   reading = mode !== "inspection";
   streaming = false;
   paused5 = false;
-  revealAll = false;
   runButton.removeAttribute("aria-disabled");
   byId("output").removeAttribute("aria-busy");
   readingControls();
@@ -15179,7 +15448,7 @@ async function replayPersonnel() {
       if (!await observeLine(batch[0], sequence, publish)) return;
     } else publish();
     i += batch.length;
-    if (i < saved.folios.length && !supervision.enabled && !revealAll && Number(speedControl.value) > 0) await waitForPace(Number(speedControl.value));
+    if (i < saved.folios.length && !supervision.enabled && Number(speedControl.value) > 0) await waitForPace(Number(speedControl.value));
   }
   if (supervision.enabled) await supervision.finishPacket(() => sequence === mandateSequence);
   if (sequence === mandateSequence) {
@@ -15280,6 +15549,7 @@ function installLiveView() {
         lastState = "";
         lastSound = "";
         lastPaused = void 0;
+        demoSound().setRun(run, s.policy.hovering, ["running", "requesting"].includes(s.status));
         if (announceAudio) {
           demoSound().begin();
           soundCue("mandate-authorized", run + ":start", "ui");
@@ -15292,14 +15562,11 @@ function installLiveView() {
       }
       hydrate?.();
       reading = productionActive = ["running", "requesting"].includes(s.status);
+      demoSound().setRun(s.run, s.policy.hovering, reading);
       paused5 = s.paused;
       demoSound().setPaused(s.paused);
       streaming = BigInt(s.mandate) > 1000n;
-      if (announceAudio && lastState !== s.status) {
-        if (s.status === "completed") soundCue(s.mandate === "0" ? "mandate-zero-completed" : "mandate-completed", s.run + ":finish", "ui");
-        else if (s.status === "stopped") soundCue("mandate-stopped", s.run + ":finish", "ui");
-        else if (s.status === "interrupted") soundCue("runtime-request-failed", s.run + ":finish", "ui");
-      }
+      if (announceAudio && lastState !== s.status && s.status === "completed" && s.policy.hovering) soundCue(s.mandate === "0" ? "mandate-zero-completed" : "mandate-completed", s.run + ":finish", "run-completion");
       const stateChanged = lastState !== s.status, pauseChanged = lastPaused !== s.paused;
       if (stateChanged) {
         lastState = s.status;
@@ -15317,7 +15584,7 @@ function installLiveView() {
       supervision.presentLive(s);
       readingControls();
       if (reading && (stateChanged || pauseChanged)) {
-        const notice = s.paused ? "Proceedings paused. Resume or reveal the complete output when ready." : lastPaused === true ? "Proceedings resumed." : s.status === "requesting" ? "The company is considering your mandate." : "Mandate in progress.";
+        const notice = s.paused ? "Proceedings paused. Resume when ready." : lastPaused === true ? "Proceedings resumed." : s.status === "requesting" ? "The company is considering your mandate." : "Mandate in progress.";
         const observation = s.policy.hovering && s.cue ? " \xB7 " + (s.stepIndex + 1) + " / " + s.stepCount + " \xB7 " + s.cue.step.event.office : "";
         setText("run-status", notice + observation);
       }
@@ -15329,7 +15596,7 @@ function installLiveView() {
         byId("output").removeAttribute("aria-busy");
       }
       const cue = s.cue;
-      if (cue && cue.work === 1 && lastSound !== cue.step.id) {
+      if (reading && s.policy.hovering && cue && cue.work === 1 && lastSound !== cue.step.id) {
         lastSound = cue.step.id;
         if (announceAudio) soundCue(productionSound(cue.step), s.run + ":" + cue.step.id, "production");
       }
@@ -15351,7 +15618,7 @@ function installLiveView() {
   const mirrorScore = () => {
     if (connection.publisher) try {
       const state = portfolio.snapshot();
-      localStorage.setItem(scoringStorageKey, JSON.stringify({ current: state.current, saved: state.saved }));
+      localStorage.setItem(scoringStorageKey, JSON.stringify({ current: state.current, saved: state.saved, equipment: state.equipment }));
       localStorage.setItem(cabinetStorageKey, JSON.stringify(state.cabinet));
     } catch {
     }
@@ -15400,7 +15667,7 @@ function installLiveView() {
       return;
     }
     if (event.kind === "score") {
-      portfolio.present(event.state, event.points, BigInt(event.pending));
+      portfolio.present(event.state, lastSnapshot?.policy.hovering && ["running", "requesting"].includes(lastSnapshot.status) ? event.points : [], BigInt(event.pending));
       mirrorScore();
     } else if (event.kind === "packet" && event.run === run) {
       showPacket(event.packet, event.headers, event.latency);
@@ -15408,13 +15675,13 @@ function installLiveView() {
     } else if (event.kind === "disclosed" && event.run === run) {
       showFolios(event.folios, event.finds);
       const last = event.folios.at(-1);
-      if (last && event.folios.length === 1 && (lastSnapshot?.policy.hovering || Number(lastSnapshot?.policy.cadence) > 0)) soundCue(last.text === "Fizz" ? "output-fizz" : last.text === "Buzz" ? "output-buzz" : last.text === "FizzBuzz" ? "output-fizzbuzz" : "output-number", run + ":output:" + last.ordinal, "output");
+      if (last && event.folios.length === 1 && lastSnapshot?.policy.hovering) soundCue(last.text === "Fizz" ? "output-fizz" : last.text === "Buzz" ? "output-buzz" : last.text === "FizzBuzz" ? "output-fizzbuzz" : "output-number", run + ":output:" + last.ordinal, "output");
     } else if (event.kind === "rejected") setText("run-status", event.reason);
   });
   const updatePolicy = () => {
     if (!applyingLive && liveRunning()) connection.command({ kind: "policy", policy: workspace.live() });
   };
-  for (const id of ["display-speed", "executive-hovering", "emoji-companions", "companion-strategy", "stamp-heists", "paper-flights", "chair-races"]) byId(id).addEventListener("change", updatePolicy);
+  for (const id of ["display-speed", "emoji-companions", "companion-strategy", "stamp-heists", "paper-flights", "chair-races"]) byId(id).addEventListener("change", updatePolicy);
   byId("supervision-next").addEventListener("click", () => {
     if (liveRunning()) connection.command({ kind: "step" });
   });

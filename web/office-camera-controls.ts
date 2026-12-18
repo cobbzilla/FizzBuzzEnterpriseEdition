@@ -1,13 +1,15 @@
 export interface CameraAngles {alpha:number;beta:number;radius:number}
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
 
-/** Visitor preferences relative to the director; the moving target stays authoritative. */
+/** Track the director's target at a stable visitor-selected distance. */
 export class OfficeCameraOrbit {
  yaw=0;tilt=0;scale=1;
+ private maximum=60;private readonly standardDistance=5.2;
+ extent(estateRadius:number){if(Number.isFinite(estateRadius))this.maximum=clamp(estateRadius*1.8,30,150);}
  rotate(x:number,y:number){if(!Number.isFinite(x+y))return;this.yaw=Math.atan2(Math.sin(this.yaw-x),Math.cos(this.yaw-x));this.tilt=clamp(this.tilt-y,-1,1);}
- zoom(factor:number){if(Number.isFinite(factor)&&factor>0)this.scale=clamp(this.scale*factor,.5,2.5);}
+ zoom(factor:number){if(Number.isFinite(factor)&&factor>0)this.scale=clamp(this.scale*factor,3.2/this.standardDistance,this.maximum/this.standardDistance);}
  reset(){this.yaw=0;this.tilt=0;this.scale=1;}
- apply(base:CameraAngles):CameraAngles{return {alpha:base.alpha+this.yaw,beta:clamp(base.beta+this.tilt,.28,1.3),radius:clamp(base.radius*this.scale,4,100)};}
+ apply(base:CameraAngles,tracking=true):CameraAngles{return {alpha:base.alpha+this.yaw,beta:clamp(base.beta+this.tilt,.28,1.3),radius:clamp((tracking?this.standardDistance:base.radius)*this.scale,3.2,this.maximum)};}
 }
 
 /** Scope gestures to the canvas, and keep drags/pinches out of incident picking. */

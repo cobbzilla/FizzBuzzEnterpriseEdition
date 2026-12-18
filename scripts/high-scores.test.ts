@@ -7,6 +7,8 @@ import {LeaderboardStore} from '../deploy/leaderboard-store.ts';
 import {highScores} from '../deploy/high-scores.ts';
 import {localLeaderboard} from './high-scores-local.ts';
 import {preCustodialEdition} from '../deploy/scoring-pre-custodial.ts';
+import {prePestPatrolEdition} from '../deploy/scoring-pre-pest-patrol.ts';
+import {pestCatalog} from '../web/office-custodial-model.ts';
 
 const policy='factor-resonance-v1',stamp='2026-11-23T12:00:00.000Z';
 export async function scoreFixture(count=15,mandate=String(count),id=crypto.randomUUID()){
@@ -25,6 +27,13 @@ test('custodial bonuses audit alongside production and cannot exceed per-drive c
 test('pre-custodial receipts retain their original rules identity and remain publishable',async()=>{
  const service=await scoreFixture(15),r=receipt(service);r.run.identity=preCustodialEdition.identity;
  assert.equal(auditLeaderboardReceipt(r).run.identity,preCustodialEdition.identity);
+});
+test('twelve pest captures audit under the new edition while older editions retain their three-capture limit',async()=>{
+ const service=await scoreFixture(15,'100'),run=service.runId!;service.startCustodial(1);
+ for(let i=1;i<=12;i++){assert(service.custodialAward('custodialExpert',1,i,run));service.custodialCapture(1,i,pestCatalog[i-1].id,i,run);}
+ assert.equal(service.custodialAward('custodialExpert',1,13,run),false);assert.equal(auditLeaderboardReceipt(receipt(service)).run.buckets['custodialExpert|1'].quantity,'12');
+ const older=receipt(service);older.run.identity=prePestPatrolEdition.identity;assert.throws(()=>auditLeaderboardReceipt(older));
+ const historical=await scoreFixture(15,'100');historical.startCustodial(1);for(let i=1;i<=3;i++)historical.custodialAward('custodialStandard',1,i,historical.runId!);const old=receipt(historical);old.run.identity=prePestPatrolEdition.identity;assert.equal(auditLeaderboardReceipt(old).run.identity,prePestPatrolEdition.identity);
 });
 test('names enforce the exact public alphabet and length',()=>{
  for(const name of ['A','Jane Doe','R2-D2','clerk_47','  Space Cadet  '])assert.equal(leaderboardName(name),name.trim());

@@ -58,6 +58,7 @@ export class ExecutiveChronicle {
  private entries=byId('chronicle-entries');
  private follow=byId<HTMLInputElement>('follow-chronicle');
  private selector=byId<HTMLSelectElement>('chronicle-ordinal');
+ private offered?:Map<string,Folio>;private optionTimer?:ReturnType<typeof setTimeout>;
  constructor(){
   const pause=()=>{if(this.body.scrollHeight-this.body.clientHeight<=4)return;this.pinned=false;this.pinAfterResize=false;};
   this.body.addEventListener('scroll',()=>{
@@ -72,7 +73,9 @@ export class ExecutiveChronicle {
   this.body.addEventListener('touchmove',event=>{const next=event.touches[0]?.clientY;if(next!==undefined&&touchY!==undefined&&next<touchY)pause();touchY=next;},{passive:true});
   this.body.addEventListener('pointerdown',event=>{const bounds=this.body.getBoundingClientRect();if(this.body.offsetWidth-this.body.clientWidth>2&&event.clientX>=bounds.left+this.body.clientWidth)pause();},{passive:true});
   this.follow.addEventListener('change',()=>{if(this.follow.checked)this.latest();});
-  this.selector.addEventListener('change',()=>{if(this.selector.value==='latest'){this.latest();return;}const folio=this.snapshots.get(this.selector.value);if(!folio)return;this.follow.checked=false;this.inspected?.remove();this.inspected=this.render(folio);this.inspected.prepend(node('p','Archive inspection · original completed record','chronicle-source'));this.inspected.classList.add('chronicle-inspection');this.body.prepend(this.inspected);this.body.scrollTop=0;setText('chronicle-current',`Inspecting recorded ordinal ${folio.ordinal}. New output can continue without moving this reading position.`);});
+  this.selector.addEventListener('focus',()=>{this.offered=new Map(this.snapshots);clearTimeout(this.optionTimer);this.optionTimer=undefined;});
+  this.selector.addEventListener('blur',()=>{this.offered=undefined;this.syncOptions();});
+  this.selector.addEventListener('change',()=>{if(this.selector.value==='latest'){this.latest();return;}const folio=this.offered?.get(this.selector.value)||this.snapshots.get(this.selector.value);if(!folio)return;this.follow.checked=false;this.inspected?.remove();this.inspected=this.render(folio);this.inspected.prepend(node('p','Archive inspection · original completed record','chronicle-source'));this.inspected.classList.add('chronicle-inspection');this.body.prepend(this.inspected);this.body.scrollTop=0;setText('chronicle-current',`Inspecting recorded ordinal ${folio.ordinal}. New output can continue without moving this reading position.`);});
   const layout=()=>{if(this.pinAfterResize){this.pinAfterResize=false;this.followTop();}const panel=byId('mandate-output');panel.dataset.viewportFit=String(innerHeight>600&&panel.getBoundingClientRect().height<=innerHeight-24-(document.querySelector('#discovery-register')?.getBoundingClientRect().height||0));};
   let frame=0;const schedule=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;layout();});};
   const resize=new ResizeObserver(schedule);
@@ -81,7 +84,14 @@ export class ExecutiveChronicle {
   window.addEventListener('resize',()=>{this.pinAfterResize=this.isFollowing();schedule();});
  }
  get records():Folio[]{return [...this.snapshots.values()];}
+ private syncOptions(){
+  if(this.offered)return;const selected=this.selector.value;
+  for(const [ordinal,option]of this.options)if(!this.snapshots.has(ordinal)&&ordinal!==selected){option.remove();this.options.delete(ordinal);}
+  const additions=document.createDocumentFragment();for(const ordinal of this.snapshots.keys())if(!this.options.has(ordinal)){const option=node('option',`Ordinal ${ordinal}`);option.value=ordinal;this.options.set(ordinal,option);additions.append(option);}
+  this.selector.append(additions);this.selector.value=selected;
+ }
  begin(limit:string,mode='mandate'){
+  clearTimeout(this.optionTimer);this.optionTimer=undefined;this.offered=undefined;
   this.packet=undefined;this.groups.clear();this.snapshots.clear();this.options.clear();this.rendered.clear();this.collapsed=0;this.serial++;this.pending=false;this.pendingNotes=[];this.follow.checked=true;this.pinned=true;this.pinAfterResize=false;
   this.inspected?.remove();this.inspected=undefined;this.entries.replaceChildren();this.selector.replaceChildren(node('option','Latest proceedings'));this.selector.options[0].value='latest';
   this.followTop();
@@ -106,12 +116,13 @@ export class ExecutiveChronicle {
   this.discloseFolios(folios);return folios;
  }
  discloseFolios(folios:readonly Folio[]){
-  for(const folio of folios){this.snapshots.set(folio.ordinal,folio);if(!this.options.has(folio.ordinal)){const option=node('option',`Ordinal ${folio.ordinal}`);option.value=folio.ordinal;this.options.set(folio.ordinal,option);this.selector.append(option);}
-   while(this.snapshots.size>1000){const oldest=this.snapshots.keys().next().value!;this.snapshots.delete(oldest);if(this.selector.value!==oldest){this.options.get(oldest)?.remove();this.options.delete(oldest);}}
+  for(const folio of folios){this.snapshots.set(folio.ordinal,folio);
+   while(this.snapshots.size>1000)this.snapshots.delete(this.snapshots.keys().next().value!);
   }
+  if(!this.offered&&!this.optionTimer)this.optionTimer=setTimeout(()=>{this.optionTimer=undefined;this.syncOptions();},100);
   this.pauseIfReading();if(!this.isFollowing()){this.pending=true;return;}
   for(const folio of folios.slice(-24)){const old=this.rendered.get(folio.ordinal);if(old){old.remove();this.rendered.delete(folio.ordinal);}const article=this.render(folio);this.rendered.set(folio.ordinal,article);this.entries.prepend(article);}
-  this.trim();const last=folios.at(-1);if(last&&!this.inspected){this.selector.value='latest';setText('chronicle-current',`Ordinal ${last.ordinal}: ${title(last)}. Official output: ${last.text}.`);}this.followTop();
+  this.trim();const last=folios.at(-1);if(last&&!this.inspected){if(!this.offered)this.selector.value='latest';setText('chronicle-current',`Ordinal ${last.ordinal}: ${title(last)}. Official output: ${last.text}.`);}this.followTop();
  }
  resynchronize(folios:readonly Folio[]){this.discloseFolios(folios.map(folio=>this.snapshots.get(folio.ordinal)||folio));}
  private render(folio:Folio){
@@ -172,7 +183,7 @@ export class ExecutiveChronicle {
   // Restore the position before rendering: pauseIfReading must not mistake the
   // previous archive/reading offset for a new request to pause following.
   this.followTop();
-  for(const [ordinal,option]of this.options)if(!this.snapshots.has(ordinal)){option.remove();this.options.delete(ordinal);}
+  this.syncOptions();
   if(this.pending){this.pending=false;const notes=this.pendingNotes;this.pendingNotes=[];this.entries.replaceChildren();this.rendered.clear();this.note(this.language.write('resume','Following has resumed at the latest retained minutes. No business operation was submitted again.'),'Reading position restored');this.discloseFolios(this.records.slice(-24));for(const entry of notes)this.note(entry.text,entry.heading);}
   const last=this.records.at(-1);if(last)setText('chronicle-current',`Ordinal ${last.ordinal}: ${title(last)}. Official output: ${last.text}.`);this.followTop();
  }

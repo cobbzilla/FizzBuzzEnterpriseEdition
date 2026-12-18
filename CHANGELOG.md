@@ -5,6 +5,29 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-17 — `fix/demo-run-lifecycle-and-pest-patrol`
+
+**Production Mode Integrity and Expanded Custodial Recognition Initiative.**
+Established immutable authorization for scored 3D and silent, unscored text
+mandates. Retired disclosure-waiver and autonomy-restoration controls. Separated
+numerical progress from the points ledger; termination now cancels pending sound
+and refuses late awards. Completed mandates withdraw live controls across views,
+while recorded evidence remains inspectable without a changing ordinal menu.
+
+Standardized the tracking camera's selected distance across departmental transit
+and expanded its estate-wide zoom range. Restored all sixty seconds of Roomba
+driving authority, preserving earned access and previously banked cooldowns.
+
+Authorized a randomized one-to-twelve pest allocation with three concurrent
+chases, route-aware holographic guidance and separate movement recordings.
+Introduced twelve species trophies and **Tenured Exterminator** for ten captures
+in one session. Practice may earn these cosmetic distinctions without points.
+Expanded current receipt limits while preserving historical scoring editions.
+
+Validation uses focused model, audio, scoring-audit, rendering and guarded serial
+browser checks. The full regression suite remains intentionally outside this
+follow-up's scope, as directed by the user.
+
 ## 2026-12-17 — `feature/mandatory-putting`
 
 **Bureau of Mandatory Putting and Cross-Departmental Ball Custody Programme.**

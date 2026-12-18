@@ -6,6 +6,8 @@ import type {Rarity} from '../catalog/bestiary.ts';
 import {meritPoints,PendingWorkPoints,type PointsEvent} from './scoring-feedback.ts';
 import type {ExecutionEvent} from './chronicle.ts';
 import type {CustodialRule} from './office-custodial-model.ts';
+import {pestCatalog,type PestId} from './office-custodial-model.ts';
+import {pestBadgeId} from './office-pest-achievements.ts';
 
 export const scoringStorageKey='slopbuzz:enterprise-score:v2',cabinetStorageKey='slopbuzz:badge-cabinet:v2';
 /** Notification cadence; the elapsed-time theft formula remains authoritative. */
@@ -178,7 +180,7 @@ export class EnterpriseScoringService {
   const run=this.active,verification=this.verification,packet=this.evidence;if(!run||!verification)return;
   let finds:readonly Discovery[]=[];let unavailable=false;
   try{finds=authority?await load():[];}catch{unavailable=true;}
-  if(run!==this.current&&run!==this.saved||run.status==='completed')return;
+  if(run!==this.active||run.status!=='active')return;
   try{if(!verification.disclose(start,lines,authority,finds,this.clock(),unavailable))return;}
   catch{unavailable=true;finds=[];if(!verification.disclose(start,lines,authority,[],this.clock(),true))return;}
   const byOrdinal=new Map(finds.map(d=>[d.assignment.ordinal,d]));this.adjudicating=run;
@@ -224,11 +226,18 @@ export class EnterpriseScoringService {
   const r=this.active;if(!r||r.id!==runId||!Number.isSafeInteger(id)||id<=Number(r.lastIncidents.custodial||0))return false;
   r.lastIncidents.custodial=String(id);this.custodial={id,run:r.id,receipts:new Set(),pests:new Set(),counts:{}};this.count('custodialDrives');this.publish();return true;
  }
+ /** Only the authoritative intake calls this. Cabinet-only practice is intentional. */
+ custodialCapture(drive:number,pest:number,species:PestId,captures:number,runId?:string){
+  if(this.presenting||!Number.isSafeInteger(drive)||drive<1||!Number.isInteger(pest)||pest<1||pest>12||!Number.isInteger(captures)||captures<1||captures>12||!pestCatalog.some(p=>p.id===species))return false;
+  const ids=[pestBadgeId(species),...(captures>=10?['pestTen']:[])];let fresh=false;
+  for(const id of ids){if(!this.cabinet[id]){this.cabinet[id]={firstEarned:this.clock(),tier:'1'};fresh=true;}const r=this.active;if(r&&r.id===runId){r.badges[id]='1';r.counters[id==='pestTen'?id:'pest:'+species]='1';}}
+  this.publish();return fresh;
+ }
  custodialAward(rule:CustodialRule,drive:number,receipt:number,runId?:string){
-  const r=this.active,c=this.custodial;if(!r||r.id!==runId||!c||c.id!==drive||c.run!==r.id||!Number.isSafeInteger(receipt)||receipt<0||receipt>10)return false;
+  const r=this.active,c=this.custodial;if(!r||r.id!==runId||!c||c.id!==drive||c.run!==r.id||!Number.isSafeInteger(receipt)||receipt<0||receipt>12)return false;
   const key=rule+':'+receipt;if(c.receipts.has(key)||(c.counts[rule]||0)>=(ruleById.get(rule)?.cap||0))return false;
   const capture=['custodialStandard','custodialAgile','custodialExpert'].includes(rule);
-  if(capture&&(c.pests.has(receipt)||c.pests.size>=3)||rule==='custodialEscape'&&!c.pests.has(receipt))return false;
+  if(capture&&(c.pests.has(receipt)||c.pests.size>=12)||rule==='custodialEscape'&&!c.pests.has(receipt))return false;
   c.receipts.add(key);c.counts[rule]=(c.counts[rule]||0)+1;if(capture)c.pests.add(receipt);this.award(rule);this.publish();return true;
  }
  startIncident(kind:'flight'|'heist'|'race',id:string,ordinal:string,rarity:Rarity,runId=this.runId){
