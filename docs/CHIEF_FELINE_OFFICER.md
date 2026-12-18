@@ -1,0 +1,119 @@
+# Chief Feline Officer
+
+An orange tabby occasionally inspects the live office. The **Office cat** option
+is on by default and is available in Office mischief and run preferences. Visits
+do not take control of a camera, open a modal, or hold an incident. The first
+visit begins after 30–60 active seconds; visits last 45–90 seconds, separated by
+3–5 active minutes. A scored 3D run or explicit golf/Roomba practice advances the
+cat clock. Pause freezes it, Stop suspends it, and a closed browser earns no time.
+
+## Deposits and housekeeping
+
+After Roomba privileges have been unlocked, each visit has one mess opportunity:
+60% any mess, then 66% defecation or 34% hairball. Outcomes and visit timing are
+saved. The cat favors plants, corners, carpets, and usable floor under tables
+and chairs. It searches for the nearest open, reachable location and never
+stacks a new pile on an old footprint. Physically full floor space delays a
+deposit instead of deleting or merging existing messes.
+
+There is **no gameplay count cap** on uncleared messes. They survive departures,
+new runs, reloads, and disabling visits. Positions belong to departments and move
+with those rooms. Later decoration cannot silently clean or delete a pile.
+The Roomba fits beneath raised surfaces while individual supports and low
+furniture remain obstacles. Sweep the intake or side brush across a pile to
+remove it once. Each cleanup awards **5,000 flat points** in an active scored 3D
+run; practice awards no points.
+
+Tablet travel pays **150 ms per poop crossing** and **75 ms per hairball
+crossing**, in real active time, including Executive Fiat. Crossing entries are
+computed against the same projected route the renderer follows. A continuous
+overlap is charged once, and a later separate crossing is charged again.
+Cleaning removes future delay and any unspent delay associated with that pile.
+Other activities keep their normal clock. Neither waiting nor mess creation
+awards points or changes numerical output.
+
+## Golf and the spray bottle
+
+An approaching cat crouches for at least three seconds before a short physical
+batting episode, at most once per hole. Its taps use the actual ball collision
+geometry. Displacement invalidates an armed putt without spending a stroke.
+External out-of-bounds movement receives a free return. A cat that sinks an
+untouched tee ball causes a free tee reset, not a zero-stroke award. After at
+least one player stroke, a cat-assisted hole keeps its usual under-par bonus.
+A cat at the cup steps aside before a rolling ball arrives.
+
+The contextual **spray bottle** button, or **Q** while golfing, automatically
+sprays an approaching or interfering cat. There is no ammunition or aiming
+minigame. A successful squirt cancels a held charge, makes the cat flee, and
+protects the **whole current round**, through later holes, activity switches,
+visits, and reloads. A rolling ball continues normally. Protection ends with the
+completed, abandoned, or lost round. Spraying awards no points.
+
+## Driving, passengers, and competing pest control
+
+A nearby cat can request a lift when at least 20 seconds of driving remain and
+the destination is reachable in time. Stop beside it for one second to accept.
+It rides behind the camera, leaving steering and cleanup available. Deliver it
+to the sunny resting spot for **2,500 flat points**, once per visit, in an active
+scored run. Timeout, disconnection, and ending the drive dismount it without a
+fine. The normal full 60-second drive and cooldown banking are unchanged.
+
+The single holographic guide cycles between pests, messes, and a passenger's
+destination. It defaults to pests, or messes when no catchable pest is available.
+Accepting a passenger selects its destination. Maps show the cat and other messes
+in both driving and golf, including fullscreen and the 2D fallback.
+
+The cat competes for **existing** live Roomba pests. An atomic claim makes one
+pest unavailable to the intake and guide, while keeping its active spawn slot.
+After playing, the cat may eat it; otherwise it escapes unscored. Neither outcome
+earns points, a species trophy, capture count, or ten-capture progress. It still
+consumes the original 1–12 pest budget. Its departure frees a slot for an already
+budgeted spawn, within the existing maximum of three active pests.
+
+The cat cannot be vacuumed. The separate **500-point Roomba golf-ball fine** and
+Hole in None trophy remain unchanged.
+
+## Recognition and sound review
+
+Five cosmetic trophies can also be earned in practice: **Call of Duty** (first
+cleanup), **Senior Sanitation Officer** (ten lifetime cleanups), **Motion to
+Dismiss** (spray), **Executive Chauffeur** (delivery), and **Unauthorized Caddie**
+(a played hole finished with cat assistance). Cleanup and delivery points belong
+only to the active scored run when the work finishes. Closed receipts reject
+late credit; physical mess and visit identities prevent repeat awards.
+
+The 27 individually reviewable files live in `sound-effects/feline/`. The gallery
+supports `?group=feline`. Four gentle meows, five protests, four deposit actions,
+and four hairball actions use separate recorded performances or documented Foley
+sequences, selected authoritatively without immediate repeats. Arrival and
+occasional walking meows are gentle; attacks, genuine impacts, and spraying use
+the protest pool. Sustained contact does not emit a new complaint each frame.
+Boarding is not an impact. The source manifest explicitly distinguishes real cat
+recordings from human performances and mud/cloth Foley.
+
+All nine new source recordings carry CC0 licenses; original URLs, creators,
+download checksums, pinned PCM checksums, and editing instructions are recorded
+in `sound-effects/SOURCES.md` and `sources.json`. Existing mute, one audio
+presenter, positional mixing, and complete overlapping one-shots apply. The
+download pack is bounded at 16 MiB; decoded audio remains separately bounded at
+16 MiB. Menus and tab navigation remain silent.
+
+## Authority, persistence, and rendering
+
+`FelineCoordinator` owns visits and interactions. `FelineFloor` keeps immutable
+room-relative records with a spatial index, cached reachable floor, and small
+addition/removal deltas. `TabletMessTravel` separates presentation progression
+from real-time travel debt. Shared-worker joins include the current collection;
+ordinary snapshots carry only its revision/count, while changes travel as deltas.
+Slow or hidden views receive a fresh authoritative collection when resynchronized.
+IndexedDB writes only changed keys, with one key per persistent mess. The local
+fallback reuses the golf ticker and saves individual mess changes.
+
+Two instanced mesh batches render piles; a growing mess collection does not
+allocate one scene graph per pile. Rendering and camera visibility do not decide
+cleanup, visits, pest ownership, golf outcomes, or rewards. Storage failures leave
+the in-memory office usable and display an unsaved-progress notice.
+
+The prior scoring edition `50c39284` remains immutable and accepted by the public
+receipt audit. Current prose and tables describe the new rates and cosmetic
+recognition without reinterpreting old scores.

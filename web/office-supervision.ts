@@ -1,3 +1,5 @@
+import {TabletMessTravel} from './office-feline-floor.ts';
+import {officeFeline} from './office-feline.ts';
 import {officePutting} from './office-putting.ts';
 import {officeCustodial} from './office-custodial.ts';
 import {OfficeCameraOrbit} from './office-camera-controls.ts';
@@ -15,7 +17,7 @@ import {officeFlight} from './office-flight';
 import {officeIncidents} from './office-incidents';
 import {node} from './companion-story';
 import {tourSeed} from './office-model';
-import {observationEnvelope,planOfficeSteps,planFolio,ObservationClock,type ObservedOfficeStep,type OfficeCue,type ObservationEnvelope} from './office-supervision-model';
+import {observationEnvelope,planOfficeSteps,planFolio,ObservationClock,stepDuration,type ObservedOfficeStep,type OfficeCue,type ObservationEnvelope} from './office-supervision-model';
 import {OfficeCadenceGovernor} from './office-cadence';
 import type {ExecutionPacket,Folio,ExecutionEvent} from './chronicle';
 import {officeDesign} from './office-design.ts';
@@ -142,7 +144,7 @@ export class OfficeSupervisionDesk {
   this.pane.dataset.state=snapshot.paused?'paused':snapshot.status;this.syncControls();this.activity();if(this.enabled)void this.ensureScene();
  }
  private current(text:string){element('supervision-current').textContent=text;}
- private sceneState(step=this.activeStep||this.lastStep):OfficeSceneState{return {putting:officePutting.snapshot,design:liveOffice.snapshot?.design||officeDesign.approved,room:step?.shot.room||'reception',route:[],ordinal:this.folio?.ordinal||'',text:this.published?this.folio?.text||'':'PENDING',emoji:this.companion?.companion.emoji,companionName:this.companion?.companion.name,paused:true,reducedMotion:this.media.matches,quality:this.governor.quality,seed:tourSeed(this.mandate),layout:officeEstate.displayed,relocation:officeEstate.relocation,heist:officeHeist.snapshot,flight:officeFlight.snapshot,race:officeRace.snapshot,custodial:officeCustodial.snapshot};}
+ private sceneState(step=this.activeStep||this.lastStep):OfficeSceneState{return {feline:officeFeline.snapshot,felineMesses:()=>officeFeline.messes(),putting:officePutting.snapshot,design:liveOffice.snapshot?.design||officeDesign.approved,room:step?.shot.room||'reception',route:[],ordinal:this.folio?.ordinal||'',text:this.published?this.folio?.text||'':'PENDING',emoji:this.companion?.companion.emoji,companionName:this.companion?.companion.name,paused:true,reducedMotion:this.media.matches,quality:this.governor.quality,seed:tourSeed(this.mandate),layout:officeEstate.displayed,relocation:officeEstate.relocation,heist:officeHeist.snapshot,flight:officeFlight.snapshot,race:officeRace.snapshot,custodial:officeCustodial.snapshot};}
  private painted(frame:OfficeRenderFrame){this.paintedAt=frame.now;this.paintedCue=frame.cue;if(this.governor.observeFrame(frame.intervalMs,frame.renderMs)){this.pane.dataset.renderQuality=this.governor.quality;this.updateScene();}this.paintCompletedAt=performance.now();}
  private updateScene(step=this.activeStep||this.lastStep){try{this.renderer?.update(this.sceneState(step));}catch(error){this.graphicsFailure(String(error));}}
  private visible(){
@@ -217,7 +219,7 @@ export class OfficeSupervisionDesk {
  private playOne(step:ObservedOfficeStep,index:number,total:number,epoch:number,current:()=>boolean,publish?:()=>void):Promise<boolean>{
   return new Promise(resolve=>{
    const director=new OfficeShotDirector();step={...step,arriveMs:director.duration(step,officeEstate.current)};let layoutKey=layoutToken(officeEstate.current),arrivalFrames=director.minimumFrames(step,officeEstate.current);
-   const clock=new ObservationClock(step);let shown=false,published=false,worked=false,manual=false,settled=false,clockAt=0;
+   let travel:TabletMessTravel|undefined;const clock=new ObservationClock(step,(elapsed,requested,delta)=>{const floor=officeFeline.floor;if(!floor)return elapsed+requested;travel??=new TabletMessTravel(floor,director.route(step,officeEstate.current),step.arriveMs,stepDuration(step));travel.elapsed=elapsed;travel.route(director.route(step,officeEstate.current),step.arriveMs,stepDuration(step));return delta>0?travel.advance(delta,requested/delta):elapsed;});let shown=false,published=false,worked=false,manual=false,settled=false,clockAt=0;
    const reportWork=()=>{if(worked)return;worked=true;soundCue(productionSound(step),this.epoch+':'+step.id,'production');if(this.mode==='mandate'&&step.source==='recorded')this.authority.worked?.(step);};
    const finish=(ok:boolean)=>{if(settled)return;settled=true;this.scheduler.cancel();if(this.cancelFrame===cancel)this.cancelFrame=undefined;resolve(ok);};
    const cancel=()=>finish(false);this.cancelFrame=cancel;

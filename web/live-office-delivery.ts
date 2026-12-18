@@ -10,6 +10,7 @@ export class LiveOfficeDelivery {
  private readonly send:(message:LiveOfficeReply)=>void;private readonly joined:()=>Joined;private readonly now:()=>number;
  constructor(send:(message:LiveOfficeReply)=>void,joined:()=>Joined,now=Date.now){this.send=send;this.joined=joined;this.now=now;}
  post(message:LiveOfficeReply){
+  if(message.kind==='feline-messes'&&(!this.visible||this.dirty||this.awaiting&&this.now()-this.sentAt>250)){this.dirty=true;return;}
   if(message.kind==='score'||message.kind==='packet'||message.kind==='disclosed'||message.kind==='discoveries'){
    const run=message.kind==='score'?message.state.current?.id:message.kind==='discoveries'?message.state.run??this.run:message.run;
    if(this.dirty||run!==this.run||!this.visible||this.awaiting&&this.now()-this.sentAt>250){this.dirty=true;return;}

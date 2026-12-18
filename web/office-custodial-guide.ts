@@ -2,15 +2,16 @@ import {floorClear,custodialPolicy,type CustodialDrive,type PestId} from './offi
 import {layoutToken,type EstateLayout} from './office-layout.ts';
 import {designToken,type OfficeDesign} from './office-design-model.ts';
 type Point={x:number;z:number};
-export interface PestGuide {id:number;species:PestId;distance:number;target:Point;waypoint:Point}
+export interface GuideTarget extends Point {id:number;species?:PestId;kind?:'pest'|'mess'|'passenger';name?:string}
+export interface PestGuide {id:number;species?:PestId;kind?:GuideTarget['kind'];name?:string;distance:number;target:Point;waypoint:Point}
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 
 /** A bounded floor grid is reused between guide updates, never part of the frame loop. */
 export class CustodialGuide {
  private key='';private width=0;private height=0;private cell=.32;private minX=0;private minZ=0;private cells=new Int8Array();
  private latest?:PestGuide;private next=0;private roster='';
- update(d:CustodialDrive,layout:EstateLayout,design:OfficeDesign|undefined,now:number):PestGuide|undefined{
-  const pests=d.pests.filter(p=>p.state==='chasing'),roster=d.id+':'+pests.map(p=>p.id).join(',');
+ update(d:CustodialDrive,layout:EstateLayout,design:OfficeDesign|undefined,now:number,targets?:readonly GuideTarget[]):PestGuide|undefined{
+  const pests:readonly GuideTarget[]=targets??d.pests.filter(p=>p.state==='chasing'),roster=d.id+':'+pests.map(p=>(p.kind||'pest')+':'+p.id).join(',');
   if(now<this.next&&roster===this.roster)return this.latest;
   this.next=now+250;this.roster=roster;
   if(!pests.length)return this.latest=undefined;
@@ -27,12 +28,12 @@ export class CustodialGuide {
   };
   const candidates:PestGuide[]=[];
   for(const pest of pests){
-   if(segment(d.pose,pest)){candidates.push({id:pest.id,species:pest.species,distance:distance(d.pose,pest),target:pest,waypoint:pest});continue;}
+   if(segment(d.pose,pest)){candidates.push({id:pest.id,species:pest.species,kind:pest.kind,name:pest.name,distance:distance(d.pose,pest),target:pest,waypoint:pest});continue;}
    if(!parents)search();const ends=neighbors(pest).filter(n=>steps![n]>=0).sort((a,b)=>steps![a]-steps![b]);let end=ends[0];if(end===undefined)continue;
    const path:Point[]=[{x:pest.x,z:pest.z}];while(parents![end]!==end){path.push(point(end));end=parents![end];}path.push(point(end));path.reverse();
    let total=0,prior:Point=d.pose;for(const p of path){total+=distance(prior,p);prior=p;}
    let waypoint=path[0];for(const p of path){if(!segment(d.pose,p))break;waypoint=p;}
-   candidates.push({id:pest.id,species:pest.species,distance:total,target:pest,waypoint});
+   candidates.push({id:pest.id,species:pest.species,kind:pest.kind,name:pest.name,distance:total,target:pest,waypoint});
   }
   candidates.sort((a,b)=>a.distance-b.distance);const closest=candidates[0],previous=candidates.find(p=>p.id===this.latest?.id);
   return this.latest=closest&&previous&&previous.distance<=closest.distance*1.12?previous:closest;

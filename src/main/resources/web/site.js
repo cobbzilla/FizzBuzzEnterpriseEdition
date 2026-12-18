@@ -310,54 +310,91 @@ function estate(seed, edition2) {
 }
 var foundingEstate = estate("00000000000000000000000000000000", 0);
 
-// web/office-design-catalog.ts
-var item = (category, id, name, description, colors, motif = id, action, answer, sound) => ({ category, id, name, description, colors, motif, action, answer, sound });
-var designCatalog = [
-  item("finish", "peach", "Procurement Peach", "A warm welcome for a second, separately requisitioned z.", ["#c5795d", "#f2d4bb", "#534034"]),
-  item("finish", "sage", "Institutional Sage", "Calm has been adopted as a mandatory operating principle.", ["#55745b", "#d5dfc5", "#354638"]),
-  item("finish", "burgundy", "Executive Burgundy", "The furniture has acquired signing authority.", ["#753c52", "#dfc19d", "#bd9445"]),
-  item("finish", "yellow", "Motivational Yellow", "Every surface is very pleased about your deadline.", ["#be8429", "#f5df8f", "#564327"]),
-  item("finish", "blue", "Archive Blue", "The future is filed beside the former future.", ["#42677d", "#c3dce1", "#354752"]),
-  item("finish", "grey", "Budget Freeze", "Management has deferred the remaining wavelengths.", ["#686d70", "#d3d3ce", "#45494a"]),
-  item("finish", "mint", "Compulsory Freshness", "A refreshing change from the last refreshing change.", ["#338878", "#c4eadb", "#315e55"]),
-  item("finish", "violet", "Visionary Violet", "An expensive-looking commitment to an unspecified future.", ["#77578c", "#e2cfe8", "#4f3b58"]),
-  item("carpet", "swirl", "Conference Hotel Swirl", "An original looping pattern designed to conceal strategic uncertainty.", ["#863f51", "#ebc986", "#324f69"]),
-  item("carpet", "grid", "Quarterly Grid", "Every square has a measurable target.", ["#415865", "#d2bc87", "#71918c"]),
-  item("carpet", "green", "Executive Putting Green", "A hole in the strategy has become an amenity.", ["#427b4c", "#95b269", "#eee2bb"]),
-  item("carpet", "runner", "Permanent Temporary Runner", "Temporary boundaries renewed until further permanence.", ["#b29067", "#653e36", "#e7d5b2"]),
-  item("carpet", "beige", "Accountancy Beige", "A subtle herringbone tribute to the approved minimum.", ["#b8a88e", "#ddcfb7", "#8e806b"]),
-  item("carpet", "marble", "Marble of Questionable Provenance", "Printed stone. Authentic confidence.", ["#e4ded1", "#a49686", "#706d69"]),
-  ...[
-    ["milestone", "EVERY LINE A MILESTONE", "mountain"],
-    ["alignment", "ALIGNMENT IS A DIRECTION", "arrows"],
-    ["template", "PLEASE INNOVATE WITHIN THE TEMPLATE", "grid"],
-    ["meeting", "THIS MEETING HAS BEEN A ROOM", "circles"],
-    ["growth", "GROWTH IS A DESK PLANT", "leaf"],
-    ["urgent", "URGENT IS A COLOUR", "sun"],
-    ["synergy", "TOGETHER WE CAN SCHEDULE MORE", "circles"],
-    ["nothing", "CERTIFIED TO CONTAIN NOTHING", "frame"],
-    ["temporary", "PERMANENTLY READY FOR TEMPORARY CHANGE", "arrows"],
-    ["potential", "YOUR POTENTIAL REQUIRES A FORM", "mountain"],
-    ["wellness", "RELAX WITH GREATER URGENCY", "sun"],
-    ["archive", "REMEMBER TO FILE THIS MEMORY", "grid"]
-  ].map(([id, name, motif], index) => item("poster", id, name, "An original departmental composition. The slogan has passed its own approval process.", [["#f4dcaf", "#683d47"], ["#dce7d1", "#315447"], ["#e8d4e9", "#553c65"]][index % 3], motif, "Read the fine print", "Facilities confirms that this message applies even when its meaning does not.", "ui-paper-inspect")),
-  item("plant", "fern", "Director of Photosynthesis", "Six fronds, six direct reports.", ["#426c48", "#8bab63", "#e2d6b9"], "fern", "Request a growth forecast", "The fern produces a new leaf. Management schedules a meeting to establish how it happened.", "prop-whiteboard-scribble"),
-  item("plant", "cactus", "Boundary-Setting Cactus", "Maintains a clear stakeholder engagement perimeter.", ["#59866a", "#b9ce86", "#c47a56"], "cactus", "Offer constructive feedback", "The cactus maintains its position. Human Resources records exemplary consistency.", "ui-button-click"),
-  item("plant", "bonsai", "Strategic Downsizing Bonsai", "A deliberately small tree with an exceptionally large remit.", ["#476941", "#83674b", "#445d6e"], "bonsai", "Approve the next branch", "The tree gains one branch. Two committees immediately claim oversight.", "approval-stamp"),
-  item("plant", "plastic", "Artificial Growth Initiative", "Guaranteed evergreen projections.", ["#4e9781", "#b0dfac", "#797979"], "plastic", "Inspect its performance", "The plant has achieved another quarter of exactly zero organic growth. Its forecast remains excellent.", "prop-gavel-tap"),
-  item("plant", "vine", "Scope Creep", "It began as a modest request for one leaf.", ["#4f774b", "#9db75d", "#b18e65"], "vine", "Clarify the remit", "A tendril reaches beyond the agreed scope. The amended scope now includes the tendril.", "prop-drawer-open"),
-  item("plant", "flowers", "Executive Bouquet", "A cross-functional arrangement of individually accountable petals.", ["#bd637e", "#f3c763", "#ece2c5"], "flowers", "Convene the petals", "The petals open in different directions. Leadership celebrates a diversity of alignment.", "ui-panel-open"),
-  item("object", "duck", "Executive Rubber Duck", "An advisor with a documented listening strategy.", ["#e4b43f", "#d87939", "#273e43"], "duck", "Squeeze the executive duck", "The duck nods. Its advisory opinion is to consider the implications of considering the implications.", "heist-stamp-snatch"),
-  item("object", "stapler", "Golden Stapler", "A capital asset capable of joining two opinions.", ["#bc9448", "#e6cf83", "#37464b"], "stapler", "Staple an approval", "An approval is attached to an otherwise empty sheet. The sheet is now substantially more accountable.", "approval-stamp"),
-  item("object", "boardroom", "Miniature Boardroom", "A meeting small enough to fit inside the meeting about it.", ["#896d50", "#4a736b", "#e6d8b8"], "boardroom", "Rearrange the tiny chairs", "The chairs convene another meeting to discuss the disruption caused by their previous meeting.", "prop-chair-squeak"),
-  item("object", "button", "Emergency Approval Button", "For urgent authorizations of the authorization process.", ["#ae4845", "#e1c079", "#465357"], "button", "Press the emergency button", "A request for permission to press this button has been printed. Please attach evidence that it was necessary.", "prop-ticket-dispenser"),
-  item("object", "garden", "Desk Sand Garden", "Small grains working toward a larger absence of deliverables.", ["#d8c196", "#6e5943", "#898c7d"], "garden", "Rake the strategic sand", "The sand is aligned. A single pebble has requested an exception.", "prop-whiteboard-scribble"),
-  item("object", "trophy", "Trophy for Modesty", "A disproportionately large recognition of understated achievement.", ["#c19b45", "#f1d68d", "#4d4139"], "trophy", "Accept the modest distinction", "The trophy rises slightly to ensure nobody overlooks your humility.", "prop-gavel-tap"),
-  item("object", "cradle", "Executive Consequence Machine", "A pendulum-powered illustration of forwarding responsibility.", ["#657580", "#d6dfe1", "#754f3d"], "cradle", "Forward responsibility", "Responsibility reaches the final sphere and is immediately returned to the originating department.", "ui-toggle-on"),
-  item("object", "inbox", "Bottomless In-Tray", "A finite model of an infinite expectation.", ["#4c756e", "#e7dfc7", "#b76850"], "inbox", "Process one item", "One memo has been processed. A second memo certifies that processing took place.", "glyph-delivery"),
-  item("object", "globe", "Global Alignment Globe", "A world of opportunities to rearrange the same desk.", ["#507e98", "#b5c87e", "#c49d59"], "globe", "Rotate the global strategy", "The strategy has changed direction. The planet remains approximately where it was.", "prop-clock-wind"),
-  item("object", "hourglass", "Deadline Extension Hourglass", "Time divided into upper management and lower management.", ["#d2ae6e", "#89705c", "#cfdfde"], "hourglass", "Extend the deadline", "The hourglass turns over. The deadline is now equally urgent from the opposite direction.", "relocation-wall-click")
-];
+// web/office-partition-model.ts
+function partitionParts(style, width2) {
+  if (!Number.isFinite(width2) || width2 < 1 || width2 > 6) throw new Error("A partition requires a comprehensible width.");
+  const parts = [], add = (shape, color, size, position, angle = 0) => parts.push({ shape, color, size, position, angle });
+  const box = (color, w, h, d, x, y, z = 0, angle = 0) => add("box", color, [w, h, d], [x, y, z], angle);
+  const spread = (spacing, callback) => {
+    const count = Math.max(1, Math.floor(width2 / spacing));
+    for (let i = 0; i < count; i++) callback((i - (count - 1) / 2) * (width2 / count), i);
+  };
+  if (style === "hearts") {
+    spread(1.7, (x) => {
+      add("heart", "pink", [Math.min(1.65, width2 - 0.12), 1.8, 0.14], [x, 1.12, 0]);
+      box("brass", 0.07, 0.8, 0.07, x, 0.4);
+    });
+  }
+  if (style === "bars") {
+    spread(0.25, (x) => add("cylinder", "steel", [0.065, 1.85, 0.065], [x, 0.95, 0]));
+    for (const y of [0.15, 1.8]) box("black", width2, 0.09, 0.1, 0, y);
+  }
+  if (style === "picket") {
+    spread(0.26, (x) => {
+      box("white", 0.16, 1.05, 0.1, x, 0.55);
+      add("cone", "white", [0.2, 0.18, 0.14], [x, 1.165, 0]);
+    });
+    for (const y of [0.3, 0.82]) box("white", width2, 0.09, 0.08, 0, y, 0.07);
+  }
+  if (style === "cheese") {
+    const count = Math.max(1, Math.floor(width2 / 1.5));
+    for (let i = 0; i < count; i++) add("cheese", "yellow", [width2 / count - 0.035, 1.8, 0.18], [(i - (count - 1) / 2) * (width2 / count), 1, 0]);
+  }
+  if (style === "blinds") {
+    for (let i = 0; i < 9; i++) box("wood", width2, 0.13, 0.16, 0, 0.25 + i * 0.19, 0, 0.06);
+    for (const x of [-width2 * 0.3, width2 * 0.3]) box("white", 0.025, 1.9, 0.025, x, 1, 0.1);
+  }
+  if (style === "tape") {
+    for (const x of [-width2 / 2 + 0.08, width2 / 2 - 0.08]) add("cylinder", "brass", [0.07, 1.8, 0.07], [x, 0.9, 0]);
+    const length = Math.hypot(width2 - 0.16, 0.8), angle = Math.atan2(0.8, width2 - 0.16);
+    for (const y of [0.65, 1.1]) for (const sign of [-1, 1]) box("red", length, 0.075, 0.045, 0, y, sign * 0.03, sign * angle);
+  }
+  if (style === "hedges") {
+    box("green", width2, 1.35, 0.22, 0, 0.76);
+    spread(0.5, (x) => add("sphere", "green", [0.55, 0.6, 0.34], [x, 1.48, 0]));
+    box("wood", width2, 0.16, 0.32, 0, 0.15);
+  }
+  if (style === "cardboard") {
+    spread(0.8, (x, i) => {
+      for (let row = 0; row < 2; row++) {
+        box("cardboard", width2 / Math.max(1, Math.floor(width2 / 0.8)) - 0.04, 0.73, 0.24, x, 0.43 + row * 0.76);
+        box("white", 0.08, 0.69, 0.025, x, 0.43 + row * 0.76, -0.135);
+      }
+      box("wood", 0.35, 0.035, 0.03, x, 0.7, -0.15, i % 2 ? 0.08 : -0.08);
+    });
+  }
+  if (style === "cabinets") {
+    spread(0.85, (x) => {
+      box("steel", 0.7, 1.8, 0.25, x, 0.94);
+      for (let i = 0; i < 4; i++) {
+        box("black", 0.63, 0.025, 0.03, x, 0.35 + i * 0.4, -0.14);
+        box("brass", 0.17, 0.04, 0.065, x, 0.45 + i * 0.4, -0.18);
+      }
+    });
+  }
+  if (style === "bubbles") {
+    for (let y = 0; y < 4; y++) spread(0.38, (x) => add("sphere", "bubble", [0.33, 0.33, 0.2], [x, 0.35 + y * 0.38, 0]));
+    for (const y of [0.15, 1.7]) box("white", width2, 0.045, 0.05, 0, y, 0.06);
+  }
+  if (style === "dominoes") {
+    spread(0.9, (x, i) => {
+      box("white", 0.72, 1.8, 0.18, x, 0.95);
+      box("black", 0.63, 0.035, 0.025, x, 0.95, -0.105);
+      for (const y of [0.4, 0.65, 1.25, 1.5]) for (const dx of [-0.17, 0.17]) add("sphere", "black", [0.08, 0.08, 0.035], [x + dx, y, -0.11]);
+      if (i % 2 === 0) add("sphere", "black", [0.08, 0.08, 0.035], [x, 1.1, -0.11]);
+    });
+  }
+  if (style === "waffles") {
+    spread(0.3, (x) => box("waffle", 0.11, 1.75, 0.17, x, 0.95));
+    for (let i = 0; i < 6; i++) box("waffle", width2, 0.11, 0.17, 0, 0.2 + i * 0.3);
+  }
+  return parts;
+}
+var strategy = (style) => ({ parts: (width2) => partitionParts(style, width2) });
+var partitionStrategies = { hearts: strategy("hearts"), bars: strategy("bars"), picket: strategy("picket"), cheese: strategy("cheese"), blinds: strategy("blinds"), tape: strategy("tape"), hedges: strategy("hedges"), cardboard: strategy("cardboard"), cabinets: strategy("cabinets"), bubbles: strategy("bubbles"), dominoes: strategy("dominoes"), waffles: strategy("waffles") };
+
+// web/office-putting-geometry.ts
+var deskLegPositions = [-0.95, 0.95].flatMap((x) => [-0.38, 0.38].map((z) => ({ x: x * 0.76, z })));
 
 // web/office-custodial-model.ts
 var pestCatalog = [
@@ -516,6 +553,8 @@ var meritRules = [
     ["heistResume", "Heist continued after reorganization", 500, "Once per case, after actual progress resumes."]
   ]),
   ...rates("Extraordinary operations", "flat", [
+    ["felineClean", "Feline mess cleaned", 5e3, "One physical defecation or hairball removed by a manually driven Roomba during an active scored 3D run. No multiplier; practice earns trophies only."],
+    ["felineDelivery", "Executive passenger delivered", 2500, "One voluntary cat delivery per visit, completed during an active scored 3D run. Boarding alone awards nothing."],
     ["golfUnderPar", "Golf strokes under par", 1e4, "Each completed non-practice hole: max(0, par \u2212 strokes) \xD7 10,000 during its active scored 3D run. No multiplier or deductions."],
     ["custodialClean", "Paper scrap swept up", 50, "One actual scrap, at most ten per earned drive.", 10],
     ["custodialComplete", "Cleanliness certificate", 500, "Once after an earned drive with at least five seconds of actual movement.", 1],
@@ -556,6 +595,13 @@ var meritRules = [
 ];
 var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
 var badgeRules = [
+  ...[
+    ["felineCleanup", "Call of Duty", "Clean your first feline mess."],
+    ["felineCleanupTen", "Senior Sanitation Officer", "Clean ten feline messes across visits and practice drives."],
+    ["felineDismissal", "Motion to Dismiss", "Spray an approaching cat to protect the entire golf round."],
+    ["felineChauffeur", "Executive Chauffeur", "Deliver a voluntary feline passenger to a sunny resting spot."],
+    ["felineCaddie", "Unauthorized Caddie", "Finish a cat-assisted hole after at least one player stroke."]
+  ].map(([id, title, description]) => ({ id, title, counter: id, target: "1", repeat: false, description: description + " Cosmetic trophy; practice is eligible." })),
   ...pestBadgeRules,
   { id: "holeInNone", title: "Hole in None", counter: "golfBallsCollected", target: "1", repeat: false, description: "Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Roomba equipment-loss fine: 500 points. The trophy itself awards no points." },
   { id: "raceLicense", title: "Licensed to Sit", counter: "races", target: "1", repeat: false, description: "Complete a natural Grand Prix heat." },
@@ -610,7 +656,7 @@ var cabinetStorageKey = "slopbuzz:badge-cabinet:v2";
 var scoreCategories = [...new Set(meritRules.map((r) => r.category))];
 
 // web/live-office-storage.ts
-var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1", "slopbuzz:putting:v1"];
+var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1", "slopbuzz:putting:v1", "slopbuzz:feline:v1"];
 
 // web/live-office-connection.ts
 var LiveOfficeConnection = class {
@@ -666,6 +712,12 @@ var LiveOfficeConnection = class {
       this.snapshot = message.snapshot;
     }
     if (this.joined) {
+      if (message.kind === "feline-messes") {
+        const records = new Map((this.joined.messes || []).map((m) => [m.id, m]));
+        for (const m of message.delta.added) records.set(m.id, m);
+        for (const id of message.delta.removed) records.delete(id);
+        this.joined.messes = [...records.values()];
+      }
       if (message.kind === "snapshot") {
         if (this.joined.snapshot.run !== message.snapshot.run) {
           this.joined.folios = [];
@@ -747,7 +799,12 @@ var LiveOfficeConnection = class {
   async connect(config2, scope2) {
     const legacy = {};
     try {
-      for (const key of liveLegacyKeys) {
+      const keys = [...liveLegacyKeys];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && /^slopbuzz:feline:v1:mess:[1-9][0-9]*$/.test(key)) keys.push(key);
+      }
+      for (const key of keys) {
         const value = localStorage.getItem(key);
         if (value) legacy[key] = value;
       }
@@ -1059,12 +1116,12 @@ procurementForm.addEventListener("submit", async (event) => {
     if (!response.ok) throw new Error(`The purchasing authority returned HTTP ${response.status}.`);
     const dossier = await response.json();
     setText("procurement-summary", `${dossier.text} \xB7 ${dossier.assembly} \xB7 ${dossier.lineItems.length} individually received allocations`);
-    const items = dossier.lineItems.map((item2) => {
+    const items = dossier.lineItems.map((item) => {
       const li = document.createElement("li");
       const glyph = document.createElement("strong");
-      glyph.textContent = item2.character;
+      glyph.textContent = item.character;
       const receipt = document.createElement("span");
-      receipt.textContent = `${item2.sku} \xB7 quantity ${item2.quantity} \xB7 ${item2.inspection}`;
+      receipt.textContent = `${item.sku} \xB7 quantity ${item.quantity} \xB7 ${item.inspection}`;
       li.append(glyph, receipt);
       return li;
     });

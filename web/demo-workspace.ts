@@ -22,7 +22,7 @@ export class DemoWorkspace {
  private readonly watch=byId<HTMLSelectElement>('watch-view');
  private readonly mainLinks=document.querySelectorAll<HTMLAnchorElement>('[data-site-main-link]');
  private readonly stage=byId('mandate-output');
- private readonly policyIds=['display-speed','emoji-companions','companion-strategy','require-companion-roll-call','executive-hovering','stamp-heists','paper-flights','chair-races','points-animations'];
+ private readonly policyIds=['display-speed','emoji-companions','companion-strategy','require-companion-roll-call','executive-hovering','stamp-heists','paper-flights','chair-races','office-cat','points-animations'];
  private activeMandate='';private readonly recent=new RecentAppointments();
  private committed=false;private applying=false;private manualView=false;
  private running=false;private held=false;private activity='mandate';private interruption='';private latestValue?:{ordinal:string;text:string};private bannerAnnouncement='';
@@ -102,7 +102,7 @@ export class DemoWorkspace {
   addEventListener('resize',()=>{if(!this.manualView&&this.committed){this.watch.value=initialWatchView(matchMedia('(max-width: 700px), (max-height: 500px)').matches,this.live().hovering);this.layout();}else this.fit();});
   visualViewport?.addEventListener('resize',()=>this.fit());
   const hash=location.hash;if(hash.startsWith('#precedent'))this.select('evidence-view').value='precedent';if(hash.startsWith('#personnel'))this.select('evidence-view').value='personnel';if(hash.startsWith('#premises'))this.select('experiment-view').value='premises';
-  for(const id of ['stamp-heists','paper-flights','chair-races'])this.input('authorize-'+id).checked=this.input(id).checked;
+  for(const id of ['stamp-heists','paper-flights','chair-races','office-cat'])this.input('authorize-'+id).checked=this.input(id).checked;
   this.restoreDraft();this.draftSummary();this.sections('experiment');this.sections('evidence');
   this.show(readDesk(new URL(location.href)),false,false);
  }
@@ -164,12 +164,12 @@ export class DemoWorkspace {
  }
  private input(id:string){return byId<HTMLInputElement>(id);}
  private select(id:string){return byId<HTMLSelectElement>(id);}
- private policy(prefix=''):PresentationPolicy{return {cadence:this.select(prefix+'display-speed').value,companions:this.input(prefix+'emoji-companions').checked,authority:this.select(prefix+'companion-strategy').value,roll:this.input(prefix+'require-companion-roll-call').checked,hovering:this.input(prefix+'executive-hovering').checked,heists:this.input(prefix+'stamp-heists').checked,flights:this.input(prefix+'paper-flights').checked,races:this.input(prefix+'chair-races').checked,pointsAnimations:this.input(prefix+'points-animations').checked};}
+ private policy(prefix=''):PresentationPolicy{return {cadence:this.select(prefix+'display-speed').value,companions:this.input(prefix+'emoji-companions').checked,authority:this.select(prefix+'companion-strategy').value,roll:this.input(prefix+'require-companion-roll-call').checked,hovering:this.input(prefix+'executive-hovering').checked,heists:this.input(prefix+'stamp-heists').checked,flights:this.input(prefix+'paper-flights').checked,races:this.input(prefix+'chair-races').checked,cat:this.input(prefix+'office-cat').checked,pointsAnimations:this.input(prefix+'points-animations').checked};}
  live(){return this.policy();}
  presentRun(mandate:string,policy:PresentationPolicy){
   this.activeMandate=mandate;this.committed=true;this.applying=true;document.body.dataset.runMode=policy.hovering?'3d':'text';document.dispatchEvent(new Event('demo-run-mode'));
   this.select('display-speed').value=policy.cadence;this.select('companion-strategy').value=policy.authority;
-  for(const [id,value]of [['emoji-companions',policy.companions],['require-companion-roll-call',policy.roll],['executive-hovering',policy.hovering],['stamp-heists',policy.heists],['paper-flights',policy.flights],['chair-races',policy.races??true]] as const){const input=this.input(id);if(input.checked!==value){input.checked=value;input.dispatchEvent(new Event('change'));}}
+  for(const [id,value]of [['emoji-companions',policy.companions],['require-companion-roll-call',policy.roll],['executive-hovering',policy.hovering],['stamp-heists',policy.heists],['paper-flights',policy.flights],['chair-races',policy.races??true],['office-cat',policy.cat??true]] as const){const input=this.input(id);if(input.checked!==value){input.checked=value;input.dispatchEvent(new Event('change'));}}
   this.applying=false;byId('observed-mandate').textContent='Mandate '+(mandate.length>28?mandate.slice(0,12)+'…':mandate)+(policy.hovering?'':' · Text-only · unscored');byId('observe-empty').hidden=true;this.stage.hidden=false;byId('resume-current').hidden=!this.running;this.layout();
  }
  private copyLiveToDraft(){for(const id of this.policyIds){const source=byId<HTMLInputElement|HTMLSelectElement>(id),draft=byId<HTMLInputElement|HTMLSelectElement>('authorize-'+id);if(source instanceof HTMLInputElement)(draft as HTMLInputElement).checked=source.checked;else draft.value=source.value;}this.draftSummary();}
@@ -177,7 +177,7 @@ export class DemoWorkspace {
   const policy=this.policy('authorize-');this.applying=true;document.body.dataset.runMode=policy.hovering?'3d':'text';document.dispatchEvent(new Event('demo-run-mode'));
   const hover=this.input('executive-hovering');
   this.select('display-speed').value=policy.cadence;this.select('display-speed').dispatchEvent(new Event('change'));
-  for(const [id,value]of [['emoji-companions',policy.companions],['require-companion-roll-call',policy.roll],['stamp-heists',policy.heists],['paper-flights',policy.flights],['chair-races',policy.races??true],['points-animations',policy.pointsAnimations??true]] as const){const input=this.input(id);if(input.checked!==value){input.checked=value;input.dispatchEvent(new Event('change'));}}
+  for(const [id,value]of [['emoji-companions',policy.companions],['require-companion-roll-call',policy.roll],['stamp-heists',policy.heists],['paper-flights',policy.flights],['chair-races',policy.races??true],['office-cat',policy.cat??true],['points-animations',policy.pointsAnimations??true]] as const){const input=this.input(id);if(input.checked!==value){input.checked=value;input.dispatchEvent(new Event('change'));}}
   const authority=this.select('companion-strategy');if(authority.value!==policy.authority){authority.value=policy.authority;authority.dispatchEvent(new Event('change'));}
   if(hover.checked!==policy.hovering){hover.checked=policy.hovering;hover.dispatchEvent(new Event('change'));}this.applying=false;
   this.activeMandate=mandate;this.recent.clear();this.committed=true;this.manualView=false;
@@ -272,7 +272,7 @@ export class DemoWorkspace {
   try{
    const current=sessionStorage.getItem('slopbuzz:authorization-draft:v3')||sessionStorage.getItem('slopbuzz:authorization-draft:v2');
    const p=JSON.parse(current||sessionStorage.getItem('slopbuzz:authorization-draft:v1')||'null') as PresentationPolicy|null;if(!p)return;
-   for(const [id,value]of [['emoji-companions',p.companions],['require-companion-roll-call',p.roll],['executive-hovering',current?p.hovering:true],['stamp-heists',p.heists],['paper-flights',p.flights],['chair-races',p.races??true],['points-animations',p.pointsAnimations??true]] as const)if(typeof value==='boolean')this.input('authorize-'+id).checked=value;
+   for(const [id,value]of [['emoji-companions',p.companions],['require-companion-roll-call',p.roll],['executive-hovering',current?p.hovering:true],['stamp-heists',p.heists],['paper-flights',p.flights],['chair-races',p.races??true],['office-cat',p.cat??true],['points-animations',p.pointsAnimations??true]] as const)if(typeof value==='boolean')this.input('authorize-'+id).checked=value;
    if(['1800','800','225','0'].includes(p.cadence))this.select('authorize-display-speed').value=p.cadence;
    if(!this.preferredAuthority&&typeof p.authority==='string')this.preferredAuthority=p.authority;
   }catch{/* Invalid preferences are discarded, never executed. */}

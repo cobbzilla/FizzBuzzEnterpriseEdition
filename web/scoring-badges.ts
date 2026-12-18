@@ -4,6 +4,11 @@ const plane='<path d="m12 28 42-16-15 37-7-15-20-6Zm20 6 22-22M32 34l-3 14 10-9"
 /** Original, script-free line art. All badges share an ink-and-paper 64-unit plate. */
 export const badgeArtwork:Readonly<Record<string,string>>={
  ...pestBadgeArtwork,
+ felineCleanup:'<ellipse cx="32" cy="45" rx="23" ry="12"/><path d="M9 45v7c0 12 46 12 46 0v-7M20 42h24M30 31V14m-8 9 8-9 8 9"/><path d="m43 6 3 5 6 1-4 4 1 6-6-3-5 3 1-6-4-4 6-1z"/>',
+ felineCleanupTen:'<path d="M18 8h28v23c0 16-28 16-28 0zM18 13H7v9c0 10 11 10 11 10m28-19h11v9c0 10-11 10-11 10M32 43v12M21 57h22M24 18v14m9-14h8v14h-8z"/>',
+ felineDismissal:'<path d="M12 26h23l4 30H8l4-30Zm5-2V13h14v11M17 13V7h21l7 7H31m2 3 6 8M47 8h10m-12-4 8-3m-5 14 10 4"/><path d="m44 39 4-8 5 8 7-3v12c0 9-17 9-17 0z"/>',
+ felineChauffeur:'<ellipse cx="32" cy="47" rx="24" ry="11"/><path d="M8 47v6c0 10 48 10 48 0v-6M22 36V15l8 6h5l8-6v20c0 10-21 10-21 1M28 29h1m8 0h1m-6 5h2M10 15V5m-5 5h10M49 10l7-4m-2 14h8"/>',
+ felineCaddie:'<path d="M8 47V16l10 7h12l10-7v29c0 14-32 14-32 2M16 34h1m14 0h1m-9 8h2M46 7v34m0-34 13 5-13 6"/><circle cx="49" cy="51" r="9"/><path d="M46 48h1m6 4h1M4 43h12m-12 6 12-3m16-3h10"/>',
  holeInNone:'<ellipse cx="32" cy="38" rx="25" ry="17"/><path d="M7 38v9c0 20 50 20 50 0v-9M17 32v12h30V32M21 51h22"/><circle cx="32" cy="27" r="10"/><path d="M28 23h1m7 2h1m-5 7h1M32 17V4m0 0 15 5-15 5"/>',
  raceLicense:'<path d="M19 8h23v22H19zM15 30h31v8H15zM30 38v12m-13 0h26M48 7v20m0-20h12v12H48m6-12v12M48 13h12"/><circle cx="17" cy="54" r="4"/><circle cx="43" cy="54" r="4"/>',
  raceLaurel:'<circle cx="32" cy="32" r="12"/><circle cx="32" cy="32" r="4"/><path d="M21 55C1 43 5 18 17 8M43 55c20-12 16-37 4-47M11 17l9 2M8 29l10 1M10 41l10-3m33-21-9 2m12 10-10 1m8 11-10-3M25 53h14"/>',

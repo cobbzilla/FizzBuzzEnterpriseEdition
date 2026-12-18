@@ -98,7 +98,7 @@ cues. No sound is attached to navigation or collapsing panels.
 
 46 new sample-based effects are reviewable in `/sound-effects/`, with individual
 downloads, species sequences, a mixed chase and pinned CC0 provenance. The full
-pack remains below 12 MiB; decoded buffers remain bounded at 16 MiB. Geometry is
+pack remains below 16 MiB; decoded buffers remain bounded at 16 MiB. Geometry is
 limited to one robot, twelve pest records (three active) and ten scraps per scene,
 disposed on teardown.
 

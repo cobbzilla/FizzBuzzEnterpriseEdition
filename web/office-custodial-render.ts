@@ -47,7 +47,7 @@ export function createCustodialStage(scene:Scene){
  return {root,camera,update(state:OfficeSceneState,now:number){
   const s=state.custodial,d=s?.drive;root.setEnabled(!!s?.unlocked&&!state.relocation);if(s){root.position.set(s.pose.x,0,s.pose.z);root.rotation.y=s.pose.yaw;}if(d?.moving&&!state.reducedMotion)brush.rotation.y=now/45;
   if(driveId!==(d?.id||0)){clear();driveId=d?.id||0;}
-  if(d){for(const p of d.pests){const a=actors.get(p.id)||pest(p);a.root.setEnabled(p.state!=='escaped'&&!state.relocation);a.root.position.set(p.x,.063+p.hop,p.z);a.root.rotation.y=p.yaw;
+  if(d){for(const p of d.pests){const a=actors.get(p.id)||pest(p);a.root.setEnabled(p.state!=='escaped'&&p.state!=='eaten'&&!state.relocation);a.root.position.set(p.x,.063+p.hop,p.z);a.root.rotation.y=p.yaw;
     if(p.state==='captured'){a.captureAt??=now;const t=Math.min(1,(now-a.captureAt)/250);a.root.position.x+=(d.pose.x-p.x)*t;a.root.position.z+=(d.pose.z-p.z)*t;a.root.scaling.setAll(1-t);a.root.setEnabled(t<1);}else{a.body.rotation.z=p.moving&&!state.reducedMotion?Math.sin(now/65)*.04:0;for(let i=0;i<a.legs.length;i++)a.legs[i].rotation.y=p.moving&&!state.reducedMotion?Math.sin(now/50+i*Math.PI)*.3:0;}
    }
    for(const s of d.scraps){let mesh=scraps.get(s.id);if(!mesh){mesh=box('protected historical paper scrap',.12,.006,.08,ivory,s.x,.065,s.z,root);mesh.parent=null;scraps.set(s.id,mesh);}mesh.setEnabled(!s.cleaned&&!state.relocation);mesh.position.set(s.x,.065,s.z);}

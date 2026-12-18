@@ -8,6 +8,7 @@ import type {ExecutionEvent} from './chronicle.ts';
 import type {CustodialRule} from './office-custodial-model.ts';
 import {pestCatalog,type PestId} from './office-custodial-model.ts';
 import {pestBadgeId} from './office-pest-achievements.ts';
+import type {FelineReward} from './office-feline-model.ts';
 
 export const scoringStorageKey='slopbuzz:enterprise-score:v2',cabinetStorageKey='slopbuzz:badge-cabinet:v2';
 /** Notification cadence; the elapsed-time theft formula remains authoritative. */
@@ -82,6 +83,7 @@ export class EnterpriseScoringService {
  private pointActor?:number;private pointSequence=0;private pointQueue:Omit<PointsEvent,'id'>[]=[];
  private custodial?:{id:number;run:string;receipts:Set<string>;pests:Set<number>;counts:Partial<Record<CustodialRule,number>>};
  private equipment=emptyFines();
+ private felineClaims=new Set<string>();
  constructor(storage?:Pick<Storage,'getItem'|'setItem'>,clock=()=>new Date().toISOString(),id=()=>crypto.randomUUID(),recover=true){
   this.storage=storage;this.clock=clock;this.id=id;this.persistent=!!storage;
   try{
@@ -145,7 +147,7 @@ export class EnterpriseScoringService {
   const now=this.clock(),verification=newPortfolio(this.id(),mandate,authority,now);this.verification=new PortfolioRun(verification);
   this.current=this.active={publicationProtocol:1,revision:0,closedHeists:[],rules:scoringVersion,identity:rulesIdentity,id:verification.id,status:'active',startedAt:now,updatedAt:now,verification,conditions,gross:'0',stolen:'0',recovered:'0',dividend:'0',categories:{},buckets:{},recent:[],counters:{},badges:{},identities:{},rarities:[],pilots:[],partitions:[],departments:[],inspections:[],bingo:[],warrants:scoringPolicy.initialWarrants,pendingResume:'0',lastIncidents:{},partial:false};
   this.evidence=undefined;this.evidenceThrough='0';this.lastEvidenceStart='0';
-  this.pendingWork.clear();this.emitPoints({runId:this.current.id,kind:'reset',points:0n});
+  this.felineClaims.clear();this.pendingWork.clear();this.emitPoints({runId:this.current.id,kind:'reset',points:0n});
   this.award('mandate');this.award('bounds');this.award('boundDigit',{quantity:mandate.length});this.publish();
  }
  /** A loss receipt is idempotent; the cabinet can be earned outside a numerical run. */
@@ -229,6 +231,15 @@ export class EnterpriseScoringService {
  startCustodial(id:number,runId=this.runId){
   const r=this.active;if(!r||r.id!==runId||!Number.isSafeInteger(id)||id<=Number(r.lastIncidents.custodial||0))return false;
   r.lastIncidents.custodial=String(id);this.custodial={id,run:r.id,receipts:new Set(),pests:new Set(),counts:{}};this.count('custodialDrives');this.publish();return true;
+ }
+ /** Physical identities are consumed by the world before this accounting callback. */
+ felineAward(kind:FelineReward,id:string,runId?:string){
+  if(this.presenting||!id||id.length>150)return false;
+  const badge={cleanup:'felineCleanup',cleanupTen:'felineCleanupTen',dismissal:'felineDismissal',chauffeur:'felineChauffeur',caddie:'felineCaddie'}[kind];if(!badge)return false;
+  const r=this.active,key=(r?.id||'practice')+':'+kind+':'+id;if(this.felineClaims.has(key))return false;
+  // Only a live numerical run needs monetary receipt identities. Practice trophies are idempotent.
+  if(r&&r.id===runId){this.felineClaims.add(key);if(kind==='cleanup'){this.count('felineCleanups');this.award('felineClean');}if(kind==='chauffeur'){this.count('felineDeliveries');this.award('felineDelivery');}r.badges[badge]='1';r.counters[badge]='1';}
+  if(!this.cabinet[badge])this.cabinet[badge]={firstEarned:this.clock(),tier:'1'};this.publish();return true;
  }
  /** Only the authoritative intake calls this. Cabinet-only practice is intentional. */
  custodialCapture(drive:number,pest:number,species:PestId,captures:number,runId?:string){

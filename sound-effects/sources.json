@@ -549,6 +549,186 @@
       },
       "sha256": "6ae9679de0c82bbf434dadb1e8b259b29ea58d731ad475fd72e86fe29fbb78f0",
       "bytes": 969156
+    },
+    {
+      "id": "cat-meow-short",
+      "title": "Cat Meowing",
+      "author": "lextrack",
+      "url": "https://freesound.org/people/lextrack/sounds/333916/",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://cdn.freesound.org/previews/333/333916_4930786-hq.mp3",
+      "downloadFormat": "Public high-quality MP3 preview",
+      "downloadSha256": "989a24e97b73c2b1fe0a08c86b3bbebb4cb7ff525d45f110e1601c238fd55fd6",
+      "retrieved": "2026-12-18",
+      "file": "cat-meow-short.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 1.3725,
+        "gain": 2.8565745851650135
+      },
+      "sha256": "f82f5aab4c5515d9bbebf7da2df38fb659be52db89b35cdbfc7f36a772ea2532",
+      "bytes": 131804
+    },
+    {
+      "id": "cat-azul",
+      "title": "Cat (Gato) Meowing",
+      "author": "bagenzo",
+      "url": "https://freesound.org/people/bagenzo/sounds/714179/",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://cdn.freesound.org/previews/714/714179_12865696-hq.mp3",
+      "downloadFormat": "Public high-quality MP3 preview",
+      "downloadSha256": "c55aa05fea756cef557fd5b0fe9eee3fc7ac2bfcae27d80f4cf1b7752613972e",
+      "retrieved": "2026-12-18",
+      "file": "cat-azul.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 1.0046666666666666,
+        "gain": 4.244892506445566
+      },
+      "sha256": "f56478cf6704922fe0d351b51b548569f759042a44457e1fe345a00160ce66f9",
+      "bytes": 96492
+    },
+    {
+      "id": "cat-various",
+      "title": "Cat meowing cute various.wav",
+      "author": "felipeborges",
+      "url": "https://freesound.org/people/felipeborges/sounds/559362/",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://cdn.freesound.org/previews/559/559362_4706989-hq.mp3",
+      "downloadFormat": "Public high-quality MP3 preview",
+      "downloadSha256": "2871056e1f4cee19d4c6046513c3a2fd0d1d1e2bb33b635ad2a772a095f2aee8",
+      "retrieved": "2026-12-18",
+      "file": "cat-various.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 36.08022916666667,
+        "gain": 1.0900697609350947
+      },
+      "sha256": "6e953746d6f909b9cf88f7aa4f31c820207af2f58511d36944affdbb808fa85f",
+      "bytes": 3463746
+    },
+    {
+      "id": "cat-angry",
+      "title": "Angry Cat",
+      "author": "Kinoton",
+      "url": "https://freesound.org/people/Kinoton/sounds/656619/",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://cdn.freesound.org/previews/656/656619_2247456-hq.mp3",
+      "downloadFormat": "Public high-quality MP3 preview",
+      "downloadSha256": "6d4dadeff35c0d66e63ed1b4de34fdcd6d84e1edffc81c721b4eb9b9046b76a5",
+      "retrieved": "2026-12-18",
+      "file": "cat-angry.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 12.9235625,
+        "gain": 0.7972800540225485
+      },
+      "sha256": "b6f552dce552c3ad12ffab18337252fe91ff2554e2983d4d34111c190911653a",
+      "bytes": 1240706
+    },
+    {
+      "id": "cat-purr",
+      "title": "Cat Purring",
+      "author": "aunrea",
+      "url": "https://freesound.org/people/aunrea/sounds/485373/",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://cdn.freesound.org/previews/485/485373_7932944-hq.mp3",
+      "downloadFormat": "Public high-quality MP3 preview",
+      "downloadSha256": "9e8305dd8a0fd4e13e530d4639c1f0cd27ac8425781f9873ec5cbc256b662ba8",
+      "retrieved": "2026-12-18",
+      "file": "cat-purr.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 8.490458333333333,
+        "gain": 7.625108831281882
+      },
+      "sha256": "cfe8f51bf1a61db69dbe2eb0e1a6651106322d0bd9501cb9177492dd42f28b9c",
+      "bytes": 815128
+    },
+    {
+      "id": "feline-mud",
+      "title": "Squelch.flac",
+      "author": "billox30",
+      "url": "https://freesound.org/people/billox30/sounds/167927/",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://cdn.freesound.org/previews/167/167927_350703-hq.mp3",
+      "downloadFormat": "Public high-quality MP3 preview",
+      "downloadSha256": "b224f7701712b6f154fdab8bba5717c8a2384254160ae3fd2fab195b21757b45",
+      "retrieved": "2026-12-18",
+      "file": "feline-mud.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 13.196,
+        "gain": 0.7165637841187729
+      },
+      "sha256": "9c15aad7bfd926749e125b14aed5044e37f1ca6f8dc6fc359e98d144433caccb",
+      "bytes": 1266860
+    },
+    {
+      "id": "feline-cough",
+      "title": "Person coughing",
+      "author": "Sadiquecat",
+      "url": "https://freesound.org/people/Sadiquecat/sounds/806703/",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://cdn.freesound.org/previews/806/806703_5287430-hq.mp3",
+      "downloadFormat": "Public high-quality MP3 preview",
+      "downloadSha256": "9bfe4eb1b3385810e738275c8f5ea460bad1c644870f1077c21ae0f1822e1151",
+      "retrieved": "2026-12-18",
+      "file": "feline-cough.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 20.567666666666668,
+        "gain": 8.9232730956219
+      },
+      "sha256": "18bd02c9d8a0b26392f724a40dfcaf1702703fe4de365ffa2cc1f5e760359642",
+      "bytes": 1974540
+    },
+    {
+      "id": "feline-spray",
+      "title": "Spray Bottle",
+      "author": "OwlStorm",
+      "url": "https://freesound.org/people/OwlStorm/sounds/212178/",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://cdn.freesound.org/previews/212/212178_140737-hq.mp3",
+      "downloadFormat": "Public high-quality MP3 preview",
+      "downloadSha256": "338cb47d02951aa78e7dbf08e56704f942233eb8181712c99f647f329a938455",
+      "retrieved": "2026-12-18",
+      "file": "feline-spray.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 7.541604166666667,
+        "gain": 1.0637818473199132
+      },
+      "sha256": "95b33b6fdae7e901457d1b4eb7a6a9e1bd0212b7acb8c096314c9df04b851a2c",
+      "bytes": 724038
+    },
+    {
+      "id": "cat-protest",
+      "title": "Angry Cat Meow",
+      "author": "bevibeldesign",
+      "url": "https://freesound.org/people/bevibeldesign/sounds/350411/",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadUrl": "https://cdn.freesound.org/previews/350/350411_4557960-hq.mp3",
+      "downloadFormat": "Public high-quality MP3 preview",
+      "downloadSha256": "1e5b460804ce05e45196d8c0900479b6c4ae153e6781b410e55c28cc42d2c29b",
+      "retrieved": "2026-12-18",
+      "file": "cat-protest.wav",
+      "sourceExcerpt": {
+        "start": 0,
+        "duration": 1.5083125,
+        "gain": 0.8313103201038666
+      },
+      "sha256": "11416045e5ddc4b0d049f7850c0e9f3e926cb85e37deab1c6be99c527d8738c5",
+      "bytes": 144842
     }
   ],
   "edits": {
@@ -1678,6 +1858,364 @@
         }
       ],
       "note": "A real spring twang followed by sheepish claps; first-time trophy only."
+    },
+    "cat-gentle-01": {
+      "layers": [
+        {
+          "source": "cat-meow-short",
+          "start": 0.01,
+          "length": 1.35
+        }
+      ],
+      "note": "A real short cat meow, natural speed."
+    },
+    "cat-gentle-02": {
+      "layers": [
+        {
+          "source": "cat-azul",
+          "start": 0.005,
+          "length": 0.99
+        }
+      ],
+      "note": "Azul, an orange cat, in a separate natural recording."
+    },
+    "cat-gentle-03": {
+      "layers": [
+        {
+          "source": "cat-various",
+          "start": 1.95,
+          "length": 1.1
+        }
+      ],
+      "note": "A distinct chirping performance from the cat-meow series, natural speed."
+    },
+    "cat-gentle-04": {
+      "layers": [
+        {
+          "source": "cat-various",
+          "start": 18.6,
+          "length": 1.1
+        }
+      ],
+      "note": "Another separate cat call, not a pitch-shifted duplicate."
+    },
+    "cat-aggressive-01": {
+      "layers": [
+        {
+          "source": "cat-angry",
+          "start": 0.3,
+          "length": 2.1
+        }
+      ],
+      "note": "First growling meow from the actual angry-cat recording, natural speed."
+    },
+    "cat-aggressive-02": {
+      "layers": [
+        {
+          "source": "cat-angry",
+          "start": 2.9,
+          "length": 1.9
+        }
+      ],
+      "note": "Second independent growling cat performance, natural speed."
+    },
+    "cat-aggressive-03": {
+      "layers": [
+        {
+          "source": "cat-angry",
+          "start": 7.05,
+          "length": 1.5
+        }
+      ],
+      "note": "Third independent cat complaint, natural speed."
+    },
+    "cat-aggressive-04": {
+      "layers": [
+        {
+          "source": "cat-angry",
+          "start": 9.4,
+          "length": 2.1
+        }
+      ],
+      "note": "Fourth independent growling meow, natural speed."
+    },
+    "cat-aggressive-05": {
+      "layers": [
+        {
+          "source": "cat-protest",
+          "start": 0.005,
+          "length": 1.49
+        }
+      ],
+      "note": "The source author performed and pitch-bent a human cat impression. Used as a comic fifth protest, not represented as an animal recording."
+    },
+    "cat-defecate-01": {
+      "layers": [
+        {
+          "source": "feline-mud",
+          "start": 2.6,
+          "length": 0.7
+        },
+        {
+          "source": "pest-cloth",
+          "start": 0.72,
+          "length": 0.25,
+          "at": 0.8,
+          "gain": 0.2
+        }
+      ],
+      "note": "Wet muddy boot plop and a paw-like cloth shuffle, used as defecation Foley."
+    },
+    "cat-defecate-02": {
+      "layers": [
+        {
+          "source": "feline-mud",
+          "start": 7.2,
+          "length": 1.2
+        }
+      ],
+      "note": "Two separate boot contacts in a muddy puddle; natural-speed deposit Foley."
+    },
+    "cat-defecate-03": {
+      "layers": [
+        {
+          "source": "feline-mud",
+          "start": 8.6,
+          "length": 0.9
+        },
+        {
+          "source": "drawer-close",
+          "start": 0.7,
+          "length": 0.18,
+          "at": 0.9,
+          "gain": 0.2,
+          "lowpassHz": 800
+        }
+      ],
+      "note": "A third muddy squelch and softened wooden thump, used as deposit Foley."
+    },
+    "cat-defecate-04": {
+      "layers": [
+        {
+          "source": "feline-mud",
+          "start": 10.4,
+          "length": 1.5
+        }
+      ],
+      "note": "A different, longer muddy contact; no synthesized noise or pitched duplicates."
+    },
+    "cat-hairball-01": {
+      "layers": [
+        {
+          "source": "feline-cough",
+          "start": 1.95,
+          "length": 1.1,
+          "rate": 1.2
+        },
+        {
+          "source": "feline-mud",
+          "start": 2.8,
+          "length": 0.4,
+          "at": 1.05,
+          "gain": 0.3
+        }
+      ],
+      "note": "A performed human cough sped up 20% and a soft muddy landing, explicitly hairball Foley."
+    },
+    "cat-hairball-02": {
+      "layers": [
+        {
+          "source": "feline-cough",
+          "start": 4.8,
+          "length": 1.45,
+          "rate": 1.2
+        },
+        {
+          "source": "pest-cloth",
+          "start": 4.7,
+          "length": 0.25,
+          "at": 1.3,
+          "gain": 0.3
+        }
+      ],
+      "note": "A separate double-cough performance and soft cloth flop; human Foley, not a distressed animal."
+    },
+    "cat-hairball-03": {
+      "layers": [
+        {
+          "source": "feline-cough",
+          "start": 8.1,
+          "length": 1.3,
+          "rate": 1.2
+        },
+        {
+          "source": "feline-mud",
+          "start": 7.9,
+          "length": 0.35,
+          "at": 1.2,
+          "gain": 0.25
+        }
+      ],
+      "note": "A third performed cough sequence with a distinct landing."
+    },
+    "cat-hairball-04": {
+      "layers": [
+        {
+          "source": "feline-cough",
+          "start": 16.15,
+          "length": 1.4,
+          "rate": 1.2
+        },
+        {
+          "source": "pest-cloth",
+          "start": 0.72,
+          "length": 0.25,
+          "at": 1.25,
+          "gain": 0.35
+        }
+      ],
+      "note": "A fourth separate cough performance and dry cloth drop."
+    },
+    "cat-purr-loop": {
+      "layers": [
+        {
+          "source": "cat-purr",
+          "start": 2,
+          "length": 2
+        }
+      ],
+      "note": "Actual close-recorded purring, natural speed, quiet crossfaded loop."
+    },
+    "cat-paw-ball": {
+      "layers": [
+        {
+          "source": "golf-hit",
+          "start": 2.28,
+          "length": 0.23,
+          "lowpassHz": 1800
+        }
+      ],
+      "note": "The existing recorded golf contact, softened for a small paw tap."
+    },
+    "cat-hop": {
+      "layers": [
+        {
+          "source": "pest-cloth",
+          "start": 4.7,
+          "length": 0.3,
+          "lowpassHz": 1500
+        }
+      ],
+      "note": "A short cloth landing used as soft-paw Foley."
+    },
+    "cat-scamper": {
+      "layers": [
+        {
+          "source": "pest-cloth",
+          "start": 0.72,
+          "length": 0.2
+        },
+        {
+          "source": "pest-cloth",
+          "start": 4.7,
+          "length": 0.22,
+          "at": 0.24
+        },
+        {
+          "source": "pest-cloth",
+          "start": 0.72,
+          "length": 0.2,
+          "at": 0.52,
+          "gain": 0.6
+        }
+      ],
+      "note": "Alternating recorded cloth footfalls; a short, dry scamper."
+    },
+    "cat-pest-play": {
+      "layers": [
+        {
+          "source": "pest-paper",
+          "start": 0,
+          "length": 0.2
+        },
+        {
+          "source": "golf-hit",
+          "start": 2.28,
+          "length": 0.14,
+          "at": 0.24,
+          "gain": 0.25
+        }
+      ],
+      "note": "Tiny paper flick and soft physical tap used for pawing a pest."
+    },
+    "cat-pest-eat": {
+      "layers": [
+        {
+          "source": "pest-mouth",
+          "start": 0.45,
+          "length": 0.3
+        },
+        {
+          "source": "pest-paper",
+          "start": 0.2,
+          "length": 0.2,
+          "at": 0.28,
+          "gain": 0.2
+        }
+      ],
+      "note": "Recorded mouth contact and tiny dry crunch, deliberately understated eating Foley."
+    },
+    "spray-trigger": {
+      "layers": [
+        {
+          "source": "feline-spray",
+          "start": 0.56,
+          "length": 0.16
+        }
+      ],
+      "note": "Mechanical onset from a real hand-pumped spray bottle."
+    },
+    "spray-water": {
+      "layers": [
+        {
+          "source": "feline-spray",
+          "start": 1.55,
+          "length": 0.55
+        }
+      ],
+      "note": "One actual water-mist spray, natural speed."
+    },
+    "roomba-defecation-clean": {
+      "layers": [
+        {
+          "source": "feline-mud",
+          "start": 7.7,
+          "length": 0.55
+        },
+        {
+          "source": "robot-vacuum",
+          "start": 40,
+          "length": 0.68,
+          "gain": 0.08
+        }
+      ],
+      "note": "Physical wet pickup Foley over a recorded Roomba motor."
+    },
+    "roomba-hairball-clean": {
+      "layers": [
+        {
+          "source": "pest-paper",
+          "start": 0,
+          "length": 0.55
+        },
+        {
+          "source": "robot-vacuum",
+          "start": 40,
+          "length": 0.63,
+          "gain": 0.1
+        }
+      ],
+      "note": "Dry paper-fiber pickup Foley over a recorded Roomba motor."
     },
     "flight-launch": {
       "layers": [

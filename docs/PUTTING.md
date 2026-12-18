@@ -38,7 +38,7 @@ Stepping away keeps the shared office clock running. A ball in motion continues;
 chair racers and thieves may still nudge it. Completed holes advance without a
 renderer acknowledgement, even with nobody watching. A finished scorecard waits
 for the player's return. Driving over the ball with the Roomba still ends the
-round without deducting points, and earns Hole in None.
+round, incurs the separate 500-point Roomba equipment-loss fine, and earns Hole in None.
 
 Golf uses swept contacts against visible bumpers, room partitions and ball-height
 furniture shapes, including individual legs rather than a solid table footprint.

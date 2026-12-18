@@ -59,7 +59,7 @@ test('explicit pause freezes both drive and cooldown without replaying held move
 });
 for(const layout of [foundingEstate,nextEstate(foundingEstate)])test(`ground navigation respects doors, furniture and decorations in estate ${layout.edition}`,()=>{
  const b=addresses(layout),point=(x:number,z:number)=>b.local('reception',{x,y:0,z});
- assert.equal(floorClear(point(0,2.75),.28,layout),true);assert.equal(floorClear(point(1.8,2.75),.28,layout),false);assert.equal(floorClear(point(0,0),.28,layout),false);
+ assert.equal(floorClear(point(0,2.75),.28,layout),true);assert.equal(floorClear(point(1.8,2.75),.28,layout),false);assert.equal(floorClear(point(0,0),.28,layout),true);assert.equal(floorClear(point(.722,.38),.28,layout),false);
  const d=originalDesign();d.reception.items.push({id:1,item:'fern',slot:'plant',x:-1.5,z:1,rotation:0});assert.equal(floorClear(point(-1.5,1),.28,layout,d),false);assert.equal(floorClear(point(0,1.6),.28,layout,d),true);
 });
 test('capture sweep sees targets crossed between samples',()=>{assert.equal(sweptDistance({x:.5,z:0},{x:0,z:0},{x:1,z:0}),0);assert.equal(sweptDistance({x:2,z:0},{x:0,z:0},{x:1,z:0}),1);});

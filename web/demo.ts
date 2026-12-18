@@ -1,3 +1,5 @@
+import {installFelineSounds} from './sound-feline.ts';
+import {installFelineSettings} from './office-feline-view.ts';
 import {installPuttingSounds} from './sound-putting.ts';
 import {initializePutting,officePutting} from './office-putting.ts';
 import {PuttingDesk} from './office-putting-view.ts';
@@ -98,7 +100,7 @@ aviation=new PaperAviationDesk(()=>reading&&productionActive&&supervision.enable
 races=new ChairRaceDesk(()=>reading&&productionActive&&supervision.enabled);
 workspace=new DemoWorkspace({placeChronicle:target=>chronicle.place(target)});
 initializePointsPreference();
-installOfficeSounds();installCustodialSounds();installPuttingSounds();installControlSounds();
+installFelineSettings();installFelineSounds();installOfficeSounds();installCustodialSounds();installPuttingSounds();installControlSounds();
 officeIncidents.subscribe(()=>{wakeReading?.();readingControls();});
 function discloseLines(start:string,lines:readonly string[]){
  if(lines.length===1&&!immediate())soundCue(lines[0]==='Fizz'?'output-fizz':lines[0]==='Buzz'?'output-buzz':lines[0]==='FizzBuzz'?'output-fizzbuzz':'output-number',portfolio.runId+':output:'+start,'output');
@@ -505,7 +507,7 @@ function installLiveView(){
   else if(event.kind==='rejected')setText('run-status',event.reason);
  });
  const updatePolicy=()=>{if(!applyingLive&&liveRunning())connection.command({kind:'policy',policy:workspace!.live()});};
- for(const id of ['display-speed','emoji-companions','companion-strategy','stamp-heists','paper-flights','chair-races'])byId(id).addEventListener('change',updatePolicy);
+ for(const id of ['display-speed','emoji-companions','companion-strategy','stamp-heists','paper-flights','chair-races','office-cat'])byId(id).addEventListener('change',updatePolicy);
  byId('supervision-next').addEventListener('click',()=>{if(liveRunning())connection.command({kind:'step'});});
  let designKey='';officeDesign.subscribe(()=>{if(applyingLive||!connection.snapshot?.run)return;const key=JSON.stringify([officeDesign.approved,officeDesign.editing]);if(key===designKey)return;designKey=key;connection.command({kind:'design',design:officeDesign.approved,editing:officeDesign.editing});});
  connection.presenterReady();

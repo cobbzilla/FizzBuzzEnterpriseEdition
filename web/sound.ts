@@ -45,6 +45,7 @@ export class DemoSound {
   if(this.runScopes.has(scope)&&this.run&&(!this.run.scored||!this.run.active))return false;
   if(scope==='run-completion')return !!this.run?.scored&&['observe','facilities'].includes(document.body.dataset.desk||'')&&!document.querySelector('dialog[open]:not(#office-fullscreen):not(#office-modal)');
   if(scope==='ui')return true;
+  if(scope.startsWith('feline')&&!['observe','facilities'].includes(document.body.dataset.desk||''))return false;
   if(scope.startsWith('putting')&&!['observe','facilities'].includes(document.body.dataset.desk||''))return false;
   if(scope.startsWith('custodial')&&!['observe','facilities'].includes(document.body.dataset.desk||''))return false;
   if([...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].some(dialog=>!['office-fullscreen','office-modal'].includes(dialog.id)))return false;

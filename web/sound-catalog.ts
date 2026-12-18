@@ -1,9 +1,10 @@
+import {felineSoundDefinitions} from './sound-feline-catalog.ts';
 import {puttingSoundDefinitions} from './sound-putting-catalog.ts';
 import {custodialSoundDefinitions,custodialSoundFile} from './sound-custodial-catalog.ts';
 import {pestCatalog} from './office-custodial-model.ts';
 /** The Procurement Catalogue of Deliberately Audible Business. See sound-recordings.ts for CC0 sources. */
 export const soundDefinitions = [
- ...custodialSoundDefinitions,...puttingSoundDefinitions,
+ ...custodialSoundDefinitions,...puttingSoundDefinitions,...felineSoundDefinitions,
  ['ui-button-click','controls','Accepted action: recorded typewriter key click','key',.12],
  ['ui-toggle-on','controls','Enable an option: upward switch','switch-up',.16],
  ['ui-toggle-off','controls','Disable an option: downward switch','switch-down',.16],
@@ -112,14 +113,15 @@ export type SoundRecipe = typeof soundDefinitions[number][3];
 export interface SoundEffect {id:SoundId;group:SoundGroup;description:string;recipe:SoundRecipe;duration:number;file:string;gain:number;loop:boolean}
 const quietGroups:readonly SoundGroup[]=['production','output'];
 export const soundEffects:readonly SoundEffect[]=soundDefinitions.map(([id,group,description,recipe,duration])=>({
- id,group,description,recipe,duration,file:group==='putting'?`putting/${id.replace(/^golf-/, '')}.wav`:group==='custodial'?custodialSoundFile(id):`${group}/${id}.wav`,
- gain:group==='putting'?(id.endsWith('-loop')?.08:.5):id.startsWith('robot-')?.13:id.startsWith('pest-')?(id.endsWith('-loop')?.13:.6):id.endsWith('-loop')?.18:quietGroups.includes(group)?.38:group==='controls'?.4:.65,
+ id,group,description,recipe,duration,file:group==='feline'?`feline/${id}.wav`:group==='putting'?`putting/${id.replace(/^golf-/, '')}.wav`:group==='custodial'?custodialSoundFile(id):`${group}/${id}.wav`,
+ gain:group==='feline'?(id==='cat-purr-loop'?.08:id.includes('aggressive')?.36:.5):group==='putting'?(id.endsWith('-loop')?.08:.5):id.startsWith('robot-')?.13:id.startsWith('pest-')?(id.endsWith('-loop')?.13:.6):id.endsWith('-loop')?.18:quietGroups.includes(group)?.38:group==='controls'?.4:.65,
  loop:id.endsWith('-loop'),
 }));
 export const soundById=new Map<SoundId,SoundEffect>(soundEffects.map(effect=>[effect.id,effect]));
 export const soundGroups=[...new Set(soundEffects.map(effect=>effect.group))];
-export const audioPolicy={maxVoices:24,maxLoops:5,retriggerGapMs:60,maxBufferBytes:16*1024*1024,maxPackBytes:12*1024*1024,defaultVolume:.35} as const;
+export const audioPolicy={maxVoices:24,maxLoops:5,retriggerGapMs:60,maxBufferBytes:16*1024*1024,maxPackBytes:16*1024*1024,defaultVolume:.35} as const;
 export const soundSequences:Record<string,readonly SoundId[]>={
+ 'Chief Feline Officer':felineSoundDefinitions.map(s=>s[0]),
  'Mandatory Putting':puttingSoundDefinitions.map(s=>s[0]),
  'Roomba drive':['robot-start','robot-idle-loop','robot-hardfloor-loop','robot-turn','robot-carpet-loop','robot-bumper','robot-debris-pickup','robot-wind-down','robot-dock','robot-stop'],
  ...Object.fromEntries(pestCatalog.map(p=>[p.name+' chase',[`pest-${p.id}-spawn`,`pest-${p.id}-move-loop`,`pest-${p.id}-capture`] as SoundId[]])),

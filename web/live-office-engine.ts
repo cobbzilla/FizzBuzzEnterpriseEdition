@@ -24,12 +24,16 @@ import {PuttingCoordinator,golfMotions} from './office-putting-model.ts';
 import {incidentGroundActors} from './office-actor-paths.ts';
 import {bindCustodialRewards,earnedCustodialUnlock} from './office-custodial-rewards.ts';
 
+import {FelineCoordinator} from './office-feline-model.ts';
+import {TabletMessTravel} from './office-feline-floor.ts';
+import {OfficeShotDirector} from './office-direction.ts';
+
 export interface LiveRuntime extends RuntimeClient {proclamation(path:string):Promise<Response>}
-export const defaultLivePolicy:LiveOfficePolicy={cadence:'800',companions:true,authority:'factor-resonance-v1',roll:false,hovering:true,heists:true,flights:true,races:true,runtime:'browser',engine:'auto'};
+export const defaultLivePolicy:LiveOfficePolicy={cadence:'800',companions:true,authority:'factor-resonance-v1',roll:false,hovering:true,heists:true,flights:true,races:true,cat:true,runtime:'browser',engine:'auto'};
 /** Recover presentation preferences only; saved policy never restarts execution. */
 export function readLivePolicy(value:unknown):LiveOfficePolicy{
  const policy={...defaultLivePolicy};if(!value||typeof value!=='object')return policy;const saved=value as Record<string,unknown>;
- for(const key of ['companions','roll','hovering','heists','flights','races','pointsAnimations'] as const)if(typeof saved[key]==='boolean')policy[key]=saved[key];
+ for(const key of ['companions','roll','hovering','heists','flights','races','cat','pointsAnimations'] as const)if(typeof saved[key]==='boolean')policy[key]=saved[key];
  if(typeof saved.cadence==='string'&&['1800','800','225','0'].includes(saved.cadence))policy.cadence=saved.cadence;
  if(typeof saved.authority==='string'&&/^[a-z][a-z0-9-]{0,99}$/.test(saved.authority))policy.authority=saved.authority;
  if(saved.runtime==='browser'||saved.runtime==='server')policy.runtime=saved.runtime;
@@ -45,6 +49,7 @@ export class LiveOfficeEngine {
  readonly estate:RelocationCoordinator;
  readonly custodial:CustodialCoordinator;
  readonly putting:PuttingCoordinator;
+ readonly feline:FelineCoordinator;private director=new OfficeShotDirector();
  private simulationRemainder=0;
  private evidence:LiveCompanionEvidence;
  private sequence=0;private generation=0;private status:LiveOfficeSnapshot['status']='idle';private paused=false;private stepCredit=false;
@@ -55,7 +60,7 @@ export class LiveOfficeEngine {
  private commands=new Map<string,string>();private listeners=new Set<(event:LiveOfficeEvent)=>void>();
  private runId?:string;private through='0';
  readonly session:string;private readonly runtime:LiveRuntime;readonly scoring:EnterpriseScoringService;readonly discoveries:LiveDiscoveryLedger;
- constructor(session:string,runtime:LiveRuntime,scoring:EnterpriseScoringService,layout:EstateLayout=foundingEstate,discoveries=new LiveDiscoveryLedger(),design?:OfficeDesign,policy?:unknown,custodialSaved?:unknown,puttingSaved?:unknown,savedRun?:unknown){
+ constructor(session:string,runtime:LiveRuntime,scoring:EnterpriseScoringService,layout:EstateLayout=foundingEstate,discoveries=new LiveDiscoveryLedger(),design?:OfficeDesign,policy?:unknown,custodialSaved?:unknown,puttingSaved?:unknown,savedRun?:unknown,felineSaved?:unknown,felineMesses?:unknown){
   this.discoveries=discoveries;this.session=session;this.runtime=runtime;this.scoring=scoring;
   const initial=scoring.snapshot();this.runId=initial.current?.id;this.through=initial.current?.verification.through||'0';this.mandate=initial.current?.verification.mandate||'15';this.design=design;
   this.policy=readLivePolicy(policy);
@@ -70,7 +75,10 @@ export class LiveOfficeEngine {
   this.estate=new RelocationCoordinator(layout);this.evidence=new LiveCompanionEvidence(runtime);
   this.custodial=new CustodialCoordinator(custodialSaved,earnedCustodialUnlock(initial),layout,(rule,drive,receipt,run)=>scoring.custodialAward(rule,drive,receipt,run),(...args)=>scoring.custodialCapture(...args));
   this.putting=new PuttingCoordinator(puttingSaved,layout,design);
-  this.putting.bindScoring({runId:()=>this.policy.hovering?scoring.runId:undefined,award:(...args)=>scoring.golfHole(...args)});
+  this.feline=new FelineCoordinator(felineSaved,felineMesses,layout,design,(...args)=>scoring.felineAward(...args));
+  if((felineSaved as {version?:number}|undefined)?.version===1)this.policy.cat=this.feline.snapshot.enabled;
+  else if(this.policy.cat===false)this.feline.configure(false,this.custodial);
+  this.putting.bindScoring({catHole:(id,run)=>scoring.felineAward('caddie',id,run),runId:()=>this.policy.hovering?scoring.runId:undefined,award:(...args)=>scoring.golfHole(...args)});
   const loss=this.putting.snapshot.round?.loss;if(loss)scoring.equipmentLoss(loss.id,loss.fine);
   bindCustodialRewards(this.custodial,this.heist,this.flight);
   this.estate.subscribe(event=>{if(event.kind==='committed')this.race.relocated();});
@@ -83,15 +91,16 @@ export class LiveOfficeEngine {
  releaseView(view:string){this.putting.away(view);this.publish();}
  private emit(event:LiveOfficeEvent){for(const listener of this.listeners)listener(event);}
  private usage(detail:Usage){try{this.emit({kind:'usage',detail});}catch{/* Usage delivery cannot interrupt numerical work. */}}
- snapshot():LiveOfficeSnapshot{return {protocol:1,session:this.session,sequence:this.sequence,run:this.runId,mandate:this.mandate,through:this.through,status:this.status,paused:this.paused,policy:this.policy,cue:this.cue,stepIndex:this.stepIndex,stepCount:this.stepCount,observed:this.observed,error:this.error,heist:this.heist.snapshot,flight:this.flight.snapshot,race:this.race.snapshot,custodial:this.custodial.snapshot,putting:this.putting.snapshot,heistRecords:this.heist.records,flightRecords:this.flight.records,raceRecords:this.race.records,layout:this.estate.current,relocation:this.estate.relocation,design:this.design};}
- joined():Extract<LiveOfficeEvent,{kind:'joined'}>{return {kind:'joined',snapshot:this.snapshot(),score:this.scoring.snapshot(),pending:String(this.scoring.pendingPoints),discoveries:this.discoveries.snapshot(),folios:this.folios,finds:this.finds,packet:this.packet,headers:this.headers};}
- private publish(){this.sequence++;this.emit({kind:'snapshot',snapshot:this.snapshot()});}
+ snapshot():LiveOfficeSnapshot{return {protocol:1,session:this.session,sequence:this.sequence,run:this.runId,mandate:this.mandate,through:this.through,status:this.status,paused:this.paused,policy:this.policy,cue:this.cue,stepIndex:this.stepIndex,stepCount:this.stepCount,observed:this.observed,error:this.error,heist:this.heist.snapshot,flight:this.flight.snapshot,race:this.race.snapshot,custodial:this.custodial.snapshot,putting:this.putting.snapshot,feline:this.feline.snapshot,heistRecords:this.heist.records,flightRecords:this.flight.records,raceRecords:this.race.records,layout:this.estate.current,relocation:this.estate.relocation,design:this.design};}
+ joined():Extract<LiveOfficeEvent,{kind:'joined'}>{return {kind:'joined',messes:this.feline.floor.all(),snapshot:this.snapshot(),score:this.scoring.snapshot(),pending:String(this.scoring.pendingPoints),discoveries:this.discoveries.snapshot(),folios:this.folios,finds:this.finds,packet:this.packet,headers:this.headers};}
+ private publish(){const delta=this.feline.floor.drain();if(delta.added.length||delta.removed.length)this.emit({kind:'feline-messes',delta});this.sequence++;this.emit({kind:'snapshot',snapshot:this.snapshot()});}
  /** A late callback reconciles the same active incident once, without synthesizing old scenes. */
  tick(now:number){
   this.advanceMs=this.lastNow===undefined?0:Math.max(0,now-this.lastNow);this.lastNow=now;this.now=now;
   const allow=!this.paused;
   const custodialWasActive=this.custodial.active;
-  const puttingWasActive=this.putting.active;
+  const puttingWasActive=this.putting.active;const catWasActive=this.feline.active;
+  const catActive=this.policy.hovering&&['running','requesting'].includes(this.status)||!!this.custodial.snapshot.drive||this.putting.active;
   this.simulationRemainder+=Math.min(this.advanceMs,65000);
   const slices=Math.floor(this.simulationRemainder/25);this.simulationRemainder-=slices*25;
   // Physical contacts use one shared clock, including when all renderers are hidden.
@@ -103,11 +112,13 @@ export class LiveOfficeEngine {
    this.heist.advance(at,allow&&!this.estate.moving);this.flight.advance(at,allow&&!this.estate.moving);this.race.advance(at,allow&&!this.estate.moving);
    this.putting.environment(this.estate.current,this.design);
    const sameFloor=oldLayout===layoutToken(this.estate.current)&&!moving&&!this.estate.moving;
-   this.putting.advance(slices?25:0,sameFloor?golfMotions(before,incidentGroundActors(this.estate.current,this.heist.snapshot,this.race.snapshot),robot,this.custodial.snapshot):[],allow&&sameFloor&&!this.incidents.designEditing);
+   this.feline.environment(this.estate.current,this.design);
+   const catMotions=this.feline.advance(slices?25:0,{active:catActive,allow:allow&&sameFloor&&!this.incidents.designEditing,unlocked:this.custodial.snapshot.unlocked,run:this.policy.hovering?this.scoring.runId:undefined,robot:this.custodial,putting:this.putting,actors:before,plane:!!this.flight.snapshot});
+   this.putting.advance(slices?25:0,sameFloor?[...golfMotions(before,incidentGroundActors(this.estate.current,this.heist.snapshot,this.race.snapshot),robot,this.custodial.snapshot),...catMotions]:[],allow&&sameFloor&&!this.incidents.designEditing);
   }
   const loss=this.putting.snapshot.round?.loss;if(loss&&this.scoring.equipmentLoss(loss.id,loss.fine))this.putting.trophy();
   for(const resolve of this.waiters)resolve();this.waiters.clear();
-  if(this.status==='running'||this.status==='requesting'||this.incidents.active||this.estate.moving||this.custodial.active||custodialWasActive||this.putting.active||puttingWasActive)this.publish();
+  if(this.status==='running'||this.status==='requesting'||this.incidents.active||this.estate.moving||this.custodial.active||custodialWasActive||this.putting.active||puttingWasActive||catWasActive||this.feline.active)this.publish();
  }
  private wait(){return new Promise<void>(resolve=>this.waiters.add(resolve));}
  private current(generation:number){return generation===this.generation;}
@@ -121,6 +132,8 @@ export class LiveOfficeEngine {
   this.commands.set(command.id,'accepted');while(this.commands.size>2048)this.commands.delete(this.commands.keys().next().value!);
   try{
    switch(action.kind){
+    case 'feline-spray':if(this.paused||!this.feline.spray(action.round,view,this.putting,this.policy.hovering?this.scoring.runId:undefined))throw Error('No feline golf approach is available to dismiss.');break;
+    case 'feline-target':if(this.custodial.snapshot.drive?.owner!==view)throw Error('Only the driver may choose the guide target.');this.feline.cycleTarget();break;
     case 'putting':if(action.action.method!=='away'&&(this.paused||this.incidents.designEditing||this.estate.moving||this.custodial.snapshot.drive))throw Error('Finish driving or editing, or resume the office before putting.');if(!this.putting.command(action.action,view))throw Error(this.putting.snapshot.notice||'That golf turn is no longer available.');break;
     case 'custodial-start':{const ball=this.putting.snapshot.round?.ball;if(ball&&['resting','rolling'].includes(ball.state))this.custodial.avoidFloorBall(ball);}if(this.paused||this.incidents.designEditing||this.estate.moving||!this.custodial.start(view,this.scoring.runId))throw Error('Roomba driving is not ready.');this.putting.away();this.scoring.startCustodial(this.custodial.snapshot.serial);break;
     case 'custodial-input':if(!this.custodial.steer(view,action.drive,action.forward,action.turn,action.active))throw Error('This view does not own that drive.');break;
@@ -132,7 +145,7 @@ export class LiveOfficeEngine {
     case 'stop':this.stop('stopped');break;
     case 'reveal':throw Error('Reveal and waive-disclosure controls have been retired. Use the playback speed or Stop.');
     case 'step':if(this.paused&&!this.incidents.active&&!this.estate.moving)this.stepCredit=true;break;
-    case 'policy':if(action.policy.hovering!==undefined&&action.policy.hovering!==this.policy.hovering)throw Error('Choose 3D or text-only on Authorize for the next run. This run’s mode is fixed.');this.policy={...this.policy,...action.policy};if(!this.policy.flights)this.flight.finish('disabled');if(!this.policy.heists)this.heist.finish('disabled');if(!this.policy.races)this.race.finish('disabled');break;
+    case 'policy':if(action.policy.hovering!==undefined&&action.policy.hovering!==this.policy.hovering)throw Error('Choose 3D or text-only on Authorize for the next run. This run’s mode is fixed.');this.policy={...this.policy,...action.policy};if(action.policy.cat!==undefined)this.feline.configure(action.policy.cat,this.custodial);if(!this.policy.flights)this.flight.finish('disabled');if(!this.policy.heists)this.heist.finish('disabled');if(!this.policy.races)this.race.finish('disabled');break;
     case 'heist-rehearsal':{
      if(!['running','requesting'].includes(this.status))throw Error('The run ended before the security rehearsal arrived.');
      if(this.incidents.active||this.estate.moving)throw Error('Finish the current incident or room move before rehearsing.');
@@ -170,7 +183,7 @@ export class LiveOfficeEngine {
   for(const resolve of this.waiters)resolve();this.waiters.clear();this.publish();
  }
  private start(mandate:string,policy:LiveOfficePolicy,design:OfficeDesign){
-  this.stop('replaced');const generation=++this.generation;this.mandate=mandate;this.policy={...policy};this.design=design;this.paused=false;this.stepCredit=false;this.cue=undefined;this.previous=undefined;this.error=undefined;this.packet=undefined;this.folios=[];this.finds=[];this.recent=[];this.observed=0;this.appointments=0n;this.nextRace=BigInt(racePolicy.firstAppointments);this.pendingRace=undefined;this.raceSequence=0n;
+  this.stop('replaced');const generation=++this.generation;this.mandate=mandate;this.policy={...policy};if(this.feline.snapshot.enabled!==(policy.cat!==false))this.feline.configure(policy.cat!==false,this.custodial);this.design=design;this.paused=false;this.stepCredit=false;this.cue=undefined;this.previous=undefined;this.error=undefined;this.packet=undefined;this.folios=[];this.finds=[];this.recent=[];this.observed=0;this.appointments=0n;this.nextRace=BigInt(racePolicy.firstAppointments);this.pendingRace=undefined;this.raceSequence=0n;
   this.incidents.begin(mandate);this.through='0';if(policy.hovering){this.scoring.begin(mandate,policy.authority,{runtime:policy.runtime,engine:policy.engine,companions:String(policy.companions),flights:String(policy.flights),heists:String(policy.heists),races:String(policy.races)});this.runId=this.scoring.runId;}else this.runId=crypto.randomUUID();this.discoveries.begin(this.runId!);this.status='requesting';this.publish();
   void this.produce(generation).catch(error=>{if(!this.current(generation))return;this.error=(error as Error).message;this.stop('interrupted');});
  }
@@ -245,14 +258,14 @@ export class LiveOfficeEngine {
   for(const [index,step]of steps.entries()){
    if(!this.current(generation))return false;
    if(!await this.unheld(generation))return false;
-   this.stepIndex=index;let elapsed=0,manual=false;this.cue=cueAt(step,0);this.publish();
+   this.stepIndex=index;let elapsed=0,manual=false;const travel=new TabletMessTravel(this.feline.floor,this.director.route(step,this.estate.current),step.arriveMs,stepDuration(step));this.cue=cueAt(step,0);this.publish();
    while(elapsed<stepDuration(step)){
     await this.wait();if(!this.current(generation))return false;
     if(this.incidents.active||this.estate.moving||this.paused&&!this.stepCredit)continue;
     const rate=officeCadenceRate(this.policy.cadence);
     manual||=this.stepCredit;
     // Fast mode remains legible, independent of the renderer's frame acknowledgements.
-    elapsed=this.stepCredit?stepDuration(step):Math.min(stepDuration(step),elapsed+this.advanceMs*(rate===Infinity?12:rate));
+    travel.route(this.director.route(step,this.estate.current));elapsed=travel.advance(this.advanceMs,this.stepCredit?1e6:rate===Infinity?12:rate);
     this.cue=cueAt(step,elapsed);
    }
    this.stepCredit=false;this.cue=cueAt(step,stepDuration(step));this.previous=step;

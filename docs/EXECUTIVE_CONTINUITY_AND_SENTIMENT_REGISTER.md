@@ -8,7 +8,7 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
-[Latest entry: 18 December 2026 — The instructions finally catch up](#latest-entry).
+[Latest entry: 18 December 2026 — Someone has been sleeping in the org chart](#latest-entry).
 The December record includes our new sounds, overlapping celebrations, decorated
 rooms, uninterrupted live tours and the small round colleague entrusted with
 our floors. Earlier entries remain below in the order we lived them.
@@ -2004,8 +2004,6 @@ receives ten thousand points for every stroke saved. Driving over the ball is
 another matter. The trophy remains on the shelf beside the invoice, because we
 can love a small machine very dearly and still ask it to respect the equipment.
 
-<a id="latest-entry"></a>
-
 ## 18 December 2026 — The instructions finally catch up
 
 Dear Register, the handbook still believed the office stopped when we looked
@@ -2015,3 +2013,22 @@ had kept flying, and the words had waited patiently for someone to notice.
 Today we brought the sentences home to the work they describe. The old editions
 remain on their shelf, with a gentle sign pointing toward the present. No one's
 earnings changed. For once, all we had to move was our understanding.
+
+<a id="latest-entry"></a>
+
+## 18 December 2026 — Someone has been sleeping in the org chart
+
+Dear Register, the new officer arrived without a résumé and asked, very softly,
+to be let in. We appointed it immediately. By lunch it had challenged a golf ball,
+rejected a perfectly serviceable insect, and filed something beneath a table that
+Finance initially mistook for a capital contribution.
+
+Our little round colleague now fits under that table. I watched it carry the
+Chief toward a patch of sunshine, its steering undiminished by the weight of
+executive trust. For one absurd moment the entire office seemed to be helping
+someone get comfortable. Then the tablet crossed a deposit and paused just long
+enough for us to understand that affection, too, has maintenance costs.
+
+The spray bottle protects an afternoon without erasing it. The ledger remembers
+every cleanup, and the shelf makes room for five tiny honors. I have left a
+corner of this page blank. The Chief has already decided to sit there.

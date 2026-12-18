@@ -27,6 +27,7 @@ export class LiveOfficeConnection {
   if(message.kind==='snapshot')this.snapshot=message.snapshot;
   if(message.kind==='joined'){this.joined=message;this.snapshot=message.snapshot;}
   if(this.joined){
+   if(message.kind==='feline-messes'){const records=new Map((this.joined.messes||[]).map(m=>[m.id,m]));for(const m of message.delta.added)records.set(m.id,m);for(const id of message.delta.removed)records.delete(id);this.joined.messes=[...records.values()];}
    if(message.kind==='snapshot'){if(this.joined.snapshot.run!==message.snapshot.run){this.joined.folios=[];this.joined.finds=[];this.joined.packet=undefined;this.joined.headers={};}this.joined.snapshot=message.snapshot;}
    if(message.kind==='score'){this.joined.score=message.state;this.joined.pending=message.pending;}
    if(message.kind==='discoveries')this.joined.discoveries=message.state;
@@ -47,7 +48,7 @@ export class LiveOfficeConnection {
   this.opening=opening;void opening.then(()=>{if(this.opening===opening){this.opening=undefined;this.presence();}},()=>{});return opening;
  }
  async connect(config:RuntimeConfig,scope:string){
-  const legacy:Record<string,string>={};try{for(const key of liveLegacyKeys){const value=localStorage.getItem(key);if(value)legacy[key]=value;}}catch{}
+  const legacy:Record<string,string>={};try{const keys=[...liveLegacyKeys];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&/^slopbuzz:feline:v1:mess:[1-9][0-9]*$/.test(key))keys.push(key);}for(const key of keys){const value=localStorage.getItem(key);if(value)legacy[key]=value;}}catch{}
   this.configuration={kind:'connect',id:'',protocol:liveOfficeProtocol,config,scope,session:new URL(location.href).searchParams.get('session')||undefined,legacy};await this.handshake();
   const presence=()=>this.presence();for(const event of ['visibilitychange','site-page-change','demo-desk-change'])document.addEventListener(event,presence);
   let beat=0;addEventListener('focus',presence);addEventListener('blur',presence);this.heartbeat=setInterval(()=>{if(++beat%5===0||this.snapshot?.custodial?.drive?.owner===this.view)presence();},1000);this.presence();
