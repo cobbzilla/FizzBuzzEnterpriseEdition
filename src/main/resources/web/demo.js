@@ -11706,7 +11706,7 @@ var PortfolioDesk = class extends EnterpriseScoringService {
     this.dialog.querySelector("#portfolio-record").hidden = this.tab !== "breakdown";
     this.dialog.querySelector("#score-badges").hidden = this.tab !== "badges";
     for (const button2 of this.dialog.querySelectorAll("[data-score-tab]")) button2.setAttribute("aria-pressed", String(button2.dataset.scoreTab === this.tab));
-    this.dialog.querySelector("#score-rules-link").href = new URL(old ? "scoring/companion-portfolio-v1/" : receipt ? `scoring/${receipt.rules}/${receipt.identity}/` : guidePath, scope).href;
+    this.dialog.querySelector("#score-rules-link").href = new URL(old ? "scoring/companion-portfolio-v1/" : receipt && receipt.identity !== rulesIdentity ? `scoring/${receipt.rules}/${receipt.identity}/` : "scoring/", scope).href;
     const set = (id, text2) => this.dialog.querySelector("#" + id).textContent = text2;
     const statuses = { active: "Earning points", completed: "Mandate complete \xB7 points banked", stopped: "Proceedings stopped \xB7 points banked", replaced: "Replaced mandate \xB7 points banked", interrupted: "Interrupted proceedings \xB7 points banked" };
     set("portfolio-status", verification ? (old ? "Legacy rules \xB7 " : "") + statuses[verification.status] : "Authorize a mandate to start earning.");

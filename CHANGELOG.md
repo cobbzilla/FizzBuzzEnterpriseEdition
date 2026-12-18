@@ -5,6 +5,15 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-18 — `docs/scoring-guidance`
+
+**Scoring Guidance and Operational Continuity Reconciliation.** Corrected current
+scoring explanations for immutable run modes, unattended incidents, explicit
+pauses, active-chase termination and auxiliary awards. Distinguished current
+guidance from preserved historical editions without changing rates or receipts.
+Current-edition score details now open the maintained guide; archived editions
+identify their original wording and provide a link to current guidance.
+
 ## 2026-12-18 — `fix/roomba-ball-penalty`
 
 **Custodial Equipment Accountability Clarification.** Restored the 500-point

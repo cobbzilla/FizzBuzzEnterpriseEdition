@@ -1,5 +1,5 @@
 import {EnterpriseScoringService,netPoints,cycleAuthority,heistFinancials,cabinetStorageKey,scoreCategories,type ScoringRun} from './scoring-service';
-import {badgeRules,guidePath,ruleById,rarityTables,scoringPolicy} from './scoring-rules';
+import {badgeRules,rulesIdentity,ruleById,rarityTables,scoringPolicy} from './scoring-rules';
 import {badgeSVG} from './scoring-badges';
 import {formatPoints as fmt} from './scoring-format';
 import {portfolioPoints,appointmentCount,pointRates,type PortfolioStatus} from './portfolio-model';
@@ -77,7 +77,7 @@ export class PortfolioDesk extends EnterpriseScoringService {
   this.selected.disabled=this.selected.options.length<2;
   this.dialog.querySelector<HTMLElement>('#portfolio-record')!.hidden=this.tab!=='breakdown';this.dialog.querySelector<HTMLElement>('#score-badges')!.hidden=this.tab!=='badges';
   for(const button of this.dialog.querySelectorAll<HTMLElement>('[data-score-tab]'))button.setAttribute('aria-pressed',String(button.dataset.scoreTab===this.tab));
-  this.dialog.querySelector<HTMLAnchorElement>('#score-rules-link')!.href=new URL(old?'scoring/companion-portfolio-v1/':receipt?`scoring/${receipt.rules}/${receipt.identity}/`:guidePath,scope).href;
+  this.dialog.querySelector<HTMLAnchorElement>('#score-rules-link')!.href=new URL(old?'scoring/companion-portfolio-v1/':receipt&&receipt.identity!==rulesIdentity?`scoring/${receipt.rules}/${receipt.identity}/`:'scoring/',scope).href;
   const set=(id:string,text:string)=>this.dialog.querySelector<HTMLElement>('#'+id)!.textContent=text;
   const statuses:Record<PortfolioStatus,string>={active:'Earning points',completed:'Mandate complete · points banked',stopped:'Proceedings stopped · points banked',replaced:'Replaced mandate · points banked',interrupted:'Interrupted proceedings · points banked'};
   set('portfolio-status',verification?(old?'Legacy rules · ':'')+statuses[verification.status]:'Authorize a mandate to start earning.');
