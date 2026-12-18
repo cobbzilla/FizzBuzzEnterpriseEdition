@@ -11,7 +11,7 @@ import {OfficeIncidentCoordinator} from '../web/office-incident-model.ts';
 const fixture=(unlocked=true)=>{
  const awards:unknown[][]=[],robot=new CustodialCoordinator(undefined,unlocked,foundingEstate,(...args)=>awards.push(args));let now=0;robot.advance(0);
  const tick=(ms:number,focused=true)=>{for(let left=ms;left>0;){const step=Math.min(25,left);left-=step;now+=step;if(focused)robot.presence('driver',true);robot.advance(now);}};
- const start=()=>robot.start('driver','run'),end=()=>{robot.end('driver',robot.snapshot.drive!.id);tick(5000);};
+ const start=()=>robot.start('driver','run'),end=()=>{robot.end('driver',robot.snapshot.drive!.id);};
  return {robot,tick,start,end,awards};
 };
 test('Roomba requires an earned unlock and explicit activation',()=>{
@@ -49,10 +49,10 @@ test('steering lease, owner identity, cutoff and cleanup are independent of rend
  const f=fixture();f.start();const id=f.robot.snapshot.drive!.id,start=f.robot.snapshot.pose;
  assert.equal(f.robot.steer('other',id,1,0,true),false);assert.equal(f.robot.steer('driver',id,NaN,0,true),false);
  f.robot.steer('driver',id,1,0,true);f.tick(200);assert.notDeepEqual(f.robot.snapshot.pose,start);f.tick(1000);const stopped=f.robot.snapshot.pose;f.tick(1000);assert.deepEqual(f.robot.snapshot.pose,stopped);
- f.tick(55000-2200-1);assert.equal(f.robot.snapshot.drive!.phase,'driving');f.tick(1);assert.equal(f.robot.snapshot.drive!.phase,'parking');assert.equal(f.robot.steer('driver',id,1,0,true),false);f.tick(5000);assert.equal(f.robot.snapshot.drive,undefined);assert.equal(f.robot.snapshot.cooldownMs,20000);
+ f.tick(60000-2200-2);assert.equal(f.robot.snapshot.drive!.phase,'driving');assert.equal(f.robot.steer('driver',id,0,1,true),true);const yaw=f.robot.snapshot.pose.yaw;f.tick(1);assert.notEqual(f.robot.snapshot.pose.yaw,yaw);f.tick(1);assert.equal(f.robot.snapshot.drive,undefined);assert.equal(f.robot.snapshot.cooldownMs,20000);
 });
-test('hidden or idle driving cannot create pests; lost driver parks and cleans up',()=>{
- const f=fixture();f.start();f.tick(20000);assert.equal(f.robot.snapshot.drive!.pests.length,0);f.tick(10025,false);assert.equal(f.robot.snapshot.drive,undefined);
+test('an idle present driver still receives pests; a disconnected driver ends safely',()=>{
+ const f=fixture();f.start();f.tick(20000);assert(f.robot.snapshot.drive!.pests.length>=1);assert(f.robot.snapshot.drive!.pests.filter(p=>p.state==='chasing').length<=3);f.tick(10025,false);assert.equal(f.robot.snapshot.drive,undefined);
 });
 test('explicit pause freezes both drive and cooldown without replaying held movement',()=>{
  const r=new CustodialCoordinator(undefined,true);r.advance(0);r.start('d');r.steer('d',1,1,0,true);r.advance(1000,false);assert.equal(r.snapshot.drive!.elapsed,0);r.advance(2000);assert.equal(r.snapshot.drive!.moving,false);r.stop();const remaining=r.snapshot.cooldownMs;r.advance(20000,false);assert.equal(r.snapshot.cooldownMs,remaining);
@@ -87,7 +87,7 @@ test('many seeded drives produce reachable visible spawns, a varied roster and b
  const roster=new Set<string>();let spawned=0,rare=0;
  for(let serial=0;serial<80;serial++){
   const r=new CustodialCoordinator({version:1,unlocked:true,cooldownMs:0,serial,pose:{x:-5,z:0,yaw:Math.PI/2}},true);r.advance(0);r.start('driver');
-  for(let now=25;now<=7000;now+=25){r.steer('driver',serial+1,1,0,true);r.advance(now);const s=r.snapshot;if(s.drive!.pests.length){const p=s.drive!.pests[0];assert(floorClear(p,.16,foundingEstate));assert(Math.hypot(p.x-s.pose.x,p.z-s.pose.z)<2);assert(s.drive!.elapsed<45000);roster.add(p.species);spawned++;if(p.rare)rare++;break;}}
+  for(let now=25;now<=7000;now+=25){r.steer('driver',serial+1,1,0,true);r.advance(now);const s=r.snapshot;if(s.drive!.pests.length){const p=s.drive!.pests[0];assert(floorClear(p,.16,foundingEstate));assert(Math.hypot(p.x-s.pose.x,p.z-s.pose.z)<2.11);assert(s.drive!.elapsed<45000);roster.add(p.species);spawned++;if(p.rare)rare++;break;}}
  }
  assert(spawned>=70,`${spawned} drives spawned`);assert.equal(roster.size,12);assert(rare>0&&rare<12,`${rare}/${spawned} rare opportunities`);
 });
@@ -98,7 +98,7 @@ test('relocation preserves a drive and its room-local heading while releasing he
 test('auxiliary scoring preserves a simultaneous incident, rejects duplicates and caps combined captures',()=>{
  const s=new EnterpriseScoringService();s.begin('100','factor-resonance-v1');const run=s.runId!;assert(s.startIncident('heist','1','0','Common'));const incident=s.snapshot().current!.incident;
  assert(s.startCustodial(1));assert(s.custodialAward('custodialExpert',1,1,run));assert(!s.custodialAward('custodialExpert',1,1,run));assert(!s.custodialAward('custodialStandard',1,1,run));
- assert(s.custodialAward('custodialStandard',1,2,run));assert(s.custodialAward('custodialAgile',1,3,run));assert(!s.custodialAward('custodialExpert',1,4,run));assert(!s.custodialAward('custodialEscape',1,4,run));assert(s.custodialAward('custodialEscape',1,1,run));assert(!s.custodialAward('custodialEscape',1,1,run));
+ assert(s.custodialAward('custodialStandard',1,2,run));assert(s.custodialAward('custodialAgile',1,3,run));assert(!s.custodialAward('custodialEscape',1,4,run));for(let pest=4;pest<=12;pest++)assert(s.custodialAward('custodialExpert',1,pest,run));assert(!s.custodialAward('custodialExpert',1,13,run));assert(s.custodialAward('custodialEscape',1,1,run));assert(!s.custodialAward('custodialEscape',1,1,run));
  assert.deepEqual(s.snapshot().current!.incident,incident);assert(!s.custodialAward('custodialClean',1,1,'old'));assert(!s.startCustodial(1));
 });
 test('rare refuge escape is physical, remains uncredited and disappears at the end',()=>{

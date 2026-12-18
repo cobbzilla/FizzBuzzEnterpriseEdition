@@ -1,7 +1,9 @@
 import {badgeRules} from './scoring-rules.ts';
+import {pestBadgeArtwork} from './office-pest-achievements.ts';
 const plane='<path d="m12 28 42-16-15 37-7-15-20-6Zm20 6 22-22M32 34l-3 14 10-9"/>';
 /** Original, script-free line art. All badges share an ink-and-paper 64-unit plate. */
 export const badgeArtwork:Readonly<Record<string,string>>={
+ ...pestBadgeArtwork,
  holeInNone:'<ellipse cx="32" cy="38" rx="25" ry="17"/><path d="M7 38v9c0 20 50 20 50 0v-9M17 32v12h30V32M21 51h22"/><circle cx="32" cy="27" r="10"/><path d="M28 23h1m7 2h1m-5 7h1M32 17V4m0 0 15 5-15 5"/>',
  raceLicense:'<path d="M19 8h23v22H19zM15 30h31v8H15zM30 38v12m-13 0h26M48 7v20m0-20h12v12H48m6-12v12M48 13h12"/><circle cx="17" cy="54" r="4"/><circle cx="43" cy="54" r="4"/>',
  raceLaurel:'<circle cx="32" cy="32" r="12"/><circle cx="32" cy="32" r="4"/><path d="M21 55C1 43 5 18 17 8M43 55c20-12 16-37 4-47M11 17l9 2M8 29l10 1M10 41l10-3m33-21-9 2m12 10-10 1m8 11-10-3M25 53h14"/>',

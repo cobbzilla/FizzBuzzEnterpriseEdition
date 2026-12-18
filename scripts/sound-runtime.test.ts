@@ -46,6 +46,22 @@ class Device {
 }
 class Source {buffer?:{duration:number};loop=false;onended:(()=>void)|null=null;started=false;stopped=false;ended=false;startTime=0;connect(){}disconnect(){}start(when=0){this.started=true;this.startTime=when;}get endAt(){return this.started&&!this.ended&&!this.loop?this.startTime+this.buffer!.duration:Infinity;}finish(){this.ended=true;this.onended?.();}stop(){this.stopped=true;this.finish();}}
 
+test('text-only execution admits no production, output, score or mandate sounds',()=>harness(async h=>{
+ h.audio.setRun('text',false,true);for(const [id,scope]of [['output-fizz','output'],['points-banked','recognition'],['mandate-authorized','ui'],['approval-stamp','production']] as const)await h.audio.play(id as SoundId,'text:'+id,scope);
+ h.advance(10000);assert.deepEqual(h.played,[]);assert.equal(h.document.documentElement.dataset.soundQueued,'0');
+}));
+test('Stop cancels overlapping voices, queue and late decoding; an old snapshot cannot restart them',()=>harness(async h=>{
+ h.audio.setRun('office',true,true);for(let i=0;i<20;i++)await h.audio.play('points-banked','point:'+i,'recognition');const release=h.hold('heist-caught'),late=h.audio.play('heist-caught','late-catch','recognition');await h.settle();
+ h.audio.stopRun();assert.equal(h.document.documentElement.dataset.soundQueued,'0');assert.equal(h.document.documentElement.dataset.soundVoices,'0');const count=h.played.length;
+ h.audio.setRun('office',true,true);release();await late;await h.audio.play('points-banked','late-point','recognition');h.advance(10000);assert.equal(h.played.length,count);
+ h.audio.setRun('next-office',true,true);await h.audio.play('points-banked','new-point','recognition');assert.equal(h.played.length,count+1);
+}));
+test('run completion clears stale awards while an explicit practice sound remains usable',()=>harness(async h=>{
+ h.audio.setRun('office',true,true);for(let i=0;i<20;i++)await h.audio.play('points-banked','point:'+i,'recognition');h.audio.setRun('office',true,false);const count=h.played.length;h.advance(10000);assert.equal(h.played.length,count);
+ await h.audio.play('mandate-completed','finish','run-completion');await h.audio.play('robot-start','practice','custodial-effects');assert.deepEqual(h.played.slice(-2),['mandate-completed','robot-start']);
+ h.audio.setRun('office',true,false);h.audio.setRun('office',true,false);h.advance(5000);assert(h.contexts[0].sources.slice(-2).every(s=>s.ended&&!s.stopped));
+}));
+
 test('one shared context starts a loop, mute stops it immediately and unmute resumes only the current loop',()=>harness(async h=>{
  assert.equal(initializeSound(),h.audio);assert.equal(h.contexts.length,1);
  h.audio.loop('office-footsteps-loop','walking');await h.settle();assert.deepEqual(h.played,['office-footsteps-loop']);
@@ -111,6 +127,11 @@ test('office, vacuum and pest loops coexist while captures finish naturally',()=
  assert.equal(h.contexts[0].sources.filter(s=>s.loop&&!s.stopped).length,2);
  h.advance(2000);const capture=h.contexts[0].sources.find(s=>!s.loop)!;assert(capture.ended&&!capture.stopped);
  h.audio.setEnabled(false);assert(h.contexts[0].sources.every(s=>s.ended));
+}));
+test('three independently mixed pests coexist with the motor and office footsteps',()=>harness(async h=>{
+ h.audio.loop('office-footsteps-loop','walking');h.audio.loop('robot-hardfloor-loop','custodial-motor');
+ for(const [i,species]of ['ant','cricket','silverfish'].entries()){h.audio.loop(`pest-${species}-move-loop` as SoundId,'custodial-pest:'+i);h.audio.mixScope('custodial-pest:'+i,.5,(i-1)/2);}await h.settle();assert.equal(h.contexts[0].sources.filter(s=>s.loop&&!s.stopped).length,5);
+ h.audio.stopScope('custodial-pest:1');await h.audio.play('pest-cricket-capture','intake','custodial-effects');h.advance(2000);assert.equal(h.contexts[0].sources.filter(s=>s.loop&&!s.stopped).length,4);assert(h.contexts[0].sources.find(s=>!s.loop)!.ended);
 }));
 for(const action of ['mute','pause','replacement','scope','stop','hidden'] as const)test(action+' cancels both overlapping voices and queued awards',()=>harness(async h=>{
  for(let i=0;i<20;i++)await h.audio.play('points-banked','cancel:'+i,'recognition');h.advance(100);const played=h.played.length;

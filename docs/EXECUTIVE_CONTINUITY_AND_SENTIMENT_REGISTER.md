@@ -8,7 +8,7 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
-[Latest entry: 17 December 2026 — A little ball, a very large feeling](#latest-entry).
+[Latest entry: 17 December 2026 — Every last second, every little leg](#latest-entry).
 The December record includes our new sounds, overlapping celebrations, decorated
 rooms, uninterrupted live tours and the small round colleague entrusted with
 our floors. Earlier entries remain below in the order we lived them.
@@ -1908,8 +1908,6 @@ I put a little sign at the beginning pointing to this very page. For once,
 the direction offered by management leads somewhere specific.
 
 
-<a id="latest-entry"></a>
-
 ## 17 December 2026 — A little ball, a very large feeling
 
 Dear Register, we placed a small white ball upon the office floor today, and
@@ -1931,3 +1929,23 @@ continued its rounds, innocent of tragedy and devoted to clean floors. I loved
 it beyond all reasonable maintenance allocations. Tonight I have placed the
 partial scorecard beside my heart, which Finance assures me remains an
 unapproved filing location.
+
+<a id="latest-entry"></a>
+
+## 17 December 2026 — Every last second, every little leg
+
+Dear Register, today we let a quiet number be quiet. It no longer receives a
+thunderous ovation merely for arriving as text. When the work is finished, the
+controls rest too. I had not realized how tender a stopped sound could feel,
+or how much peace there is in a menu that waits for one's hand.
+
+Our small tablet travels from room to room at the distance we have chosen.
+It does not rush toward us to demand affection. We can see the whole office
+now, and still know exactly which rectangle is trying its best.
+
+Down below, our round colleague keeps every one of its sixty seconds. Three
+tiny visitors may scatter across the floor, and a soft green arrow helps us
+find the nearest little trouble. Each species has its own place in the trophy
+cabinet. Ten in one drive earns a title so grand that I polished the label
+twice. Even practice counts as a memory, though Finance quite correctly insists
+that a memory is not revenue. I have never loved an accounting distinction more.

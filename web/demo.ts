@@ -51,14 +51,12 @@ const speedControl = byId<HTMLSelectElement>('display-speed');
 const runButton = byId<HTMLButtonElement>('run-button');
 let mandateSequence = 0;
 const pauseButton = byId<HTMLButtonElement>('pause-reading');
-const revealButton = byId<HTMLButtonElement>('reveal-all');
 const stopButton = byId<HTMLButtonElement>('stop-reading');
 let streaming = false;
 const followOutput = byId<HTMLInputElement>('follow-output');
 let reading = false;
 let productionActive=false;
 let paused = false;
-let revealAll = false;
 let wakeReading: (() => void) | undefined;
 let activityMode:'mandate'|'replay'|'inspection'='mandate';
 let manualStep=false;
@@ -76,7 +74,7 @@ const office=new OfficeTourDesk();
 const supervision=new OfficeSupervisionDesk({reading:()=>reading,paused:()=>paused,pause:setReadingPaused,wake:()=>{wakeReading?.();readingControls();},notice:text=>setText('run-status',text),worked:step=>{if(productionActive&&activityMode==='mandate')portfolio.observeWork(step.event,step.id);}});
 officeEstate.subscribe(event=>{if(event.kind!=='progress'){wakeReading?.();}});
 const reorganizationPanels=[new ReorganizationPanel(byId('supervision-reorganization')),new ReorganizationPanel(byId('office-reorganization'))];
-const companions=new CompanionDesk({remember:discovery=>{if(productionActive&&activityMode==='mandate')recognition?.remember(discovery);office.remember(discovery);supervision.remember(discovery);workspace?.remember(discovery);aviation?.remember(discovery);heists?.remember(discovery);},clearCompanions:()=>{office.clearCompanions();supervision.clearCompanions();workspace?.clearCompanions();heists?.clear();aviation?.clear();races?.clear();},authorityHeld:()=>officeIncidents.active||officeEstate.moving,subscribeAuthority:listener=>{officeIncidents.subscribe(listener);officeEstate.subscribe(event=>{if(event.kind!=='progress')listener();});}});
+const companions=new CompanionDesk({remember:discovery=>{if(productionActive&&supervision.enabled&&activityMode==='mandate')recognition?.remember(discovery);office.remember(discovery);supervision.remember(discovery);workspace?.remember(discovery);aviation?.remember(discovery);heists?.remember(discovery);},clearCompanions:()=>{office.clearCompanions();supervision.clearCompanions();workspace?.clearCompanions();heists?.clear();aviation?.clear();races?.clear();},authorityHeld:()=>officeIncidents.active||officeEstate.moving,subscribeAuthority:listener=>{officeIncidents.subscribe(listener);officeEstate.subscribe(event=>{if(event.kind!=='progress')listener();});}});
 const portfolio=new PortfolioDesk(!liveConnection);
 if(liveConnection){portfolio.presenter((category,identity)=>liveConnection!.command({kind:'inspect',category,identity}));if(liveConnection.joined)portfolio.present(liveConnection.joined.score);}
 recognition=new SoundRecognition(portfolio);
@@ -94,9 +92,9 @@ let lastPlayback:{kind:'mandate';folios:Folio[];limit:string;personnel?:Personne
 let inspection:{folios:Folio[];index:number}|undefined;
 const personnel=new PersonnelProceedings({rehearse:()=>{},replay:()=>void replayPersonnel(),step:stepPersonnel},'');
 new PersonnelExperiment();
-heists=new StampHeistDesk(()=>reading&&productionActive&&supervision.enabled&&!revealAll,()=>{wakeReading?.();readingControls();});
-aviation=new PaperAviationDesk(()=>reading&&productionActive&&supervision.enabled&&!revealAll);
-races=new ChairRaceDesk(()=>reading&&productionActive&&supervision.enabled&&!revealAll);
+heists=new StampHeistDesk(()=>reading&&productionActive&&supervision.enabled,()=>{wakeReading?.();readingControls();});
+aviation=new PaperAviationDesk(()=>reading&&productionActive&&supervision.enabled);
+races=new ChairRaceDesk(()=>reading&&productionActive&&supervision.enabled);
 workspace=new DemoWorkspace({placeChronicle:target=>chronicle.place(target)});
 initializePointsPreference();
 installOfficeSounds();installCustodialSounds();installPuttingSounds();installControlSounds();
@@ -105,16 +103,16 @@ function discloseLines(start:string,lines:readonly string[]){
  if(lines.length===1&&!immediate())soundCue(lines[0]==='Fizz'?'output-fizz':lines[0]==='Buzz'?'output-buzz':lines[0]==='FizzBuzz'?'output-fizzbuzz':'output-number',portfolio.runId+':output:'+start,'output');
  const authority=companions.scoringAuthority(),mandate=currentLimit,owner=portfolio.runId;
  let finds:Awaited<ReturnType<typeof companions.scoringEvidence>>=[];
- pendingPortfolio=portfolio.disclose(start,lines,authority,async()=>{finds=await companions.scoringEvidence(start,lines,mandate,authority!);return finds;}).then(()=>{
+ pendingPortfolio=(supervision.enabled?portfolio.disclose(start,lines,authority,async()=>{finds=await companions.scoringEvidence(start,lines,mandate,authority!);return finds;}):Promise.resolve()).then(()=>{
   if(owner!==portfolio.runId||portfolio.partial)return;
   for(const d of finds)if(BigInt(d.assignment.ordinal)<=BigInt(portfolio.through))races?.remember(d);
  });
  companions.disclose(start,lines);const folios=chronicle.disclose(start,lines);office.disclose(currentLimit,folios);workspace?.disclosed(folios.at(-1));lastPlayback={kind:'mandate',folios:chronicle.records,limit:currentLimit,personnel:personnel.record,packet:receivedPacket};personnel.setPlaybackAvailable(true);
 }
-const immediate=()=>revealAll||(!supervision.enabled&&Number(speedControl.value)===0);
+const immediate=()=>(!supervision.enabled&&Number(speedControl.value)===0);
 async function observeLine(folio:Folio,sequence:number,publish:()=>void){
  let published=false;const release=()=>{if(published||sequence!==mandateSequence)return;published=true;publish();};
- while(supervision.enabled&&!revealAll){const generation=supervision.generation;await supervision.observe(folio,()=>sequence===mandateSequence,release);if(sequence!==mandateSequence)return false;if(generation===supervision.generation||!supervision.enabled)break;}
+ while(supervision.enabled){const generation=supervision.generation;await supervision.observe(folio,()=>sequence===mandateSequence,release);if(sequence!==mandateSequence)return false;if(generation===supervision.generation||!supervision.enabled)break;}
  if(sequence!==mandateSequence)return false;
  while((officeEstate.moving||officeIncidents.active||paused&&!supervision.enabled)&&sequence===mandateSequence)await waitForPace();
  if(sequence!==mandateSequence)return false;release();await pendingPortfolio;
@@ -127,12 +125,9 @@ function readingControls() {
   workspace?.runActivity(productionActive||reading,reading&&paused,activityMode,officeIncidents.kind==='race'?'Chair Grand Prix · proceedings held':officeIncidents.kind==='flight'?'Paperwork airborne · proceedings held':officeIncidents.active?'Approval stamp missing · proceedings held':'');
   for(const panel of reorganizationPanels)panel.setReading(reading);
   stopButton.setAttribute('aria-disabled', String(!reading));
-  revealButton.textContent = activityMode==='replay'?'Reveal completed proceedings':streaming ? 'Waive disclosure delays' : 'Reveal complete output';
   pauseButton.setAttribute('aria-disabled', String(!reading));
-  revealButton.setAttribute('aria-disabled', String(!reading));
   playbackIcon(pauseButton,paused?'play':'pause',paused?'Resume run':'Pause run');
   pauseButton.setAttribute('aria-pressed',String(paused));
-  if(supervision.enabled)revealButton.textContent='Restore autonomy and reveal output';
   supervision.syncControls();
 }
 function setReadingPaused(value:boolean){
@@ -145,23 +140,16 @@ function setReadingPaused(value:boolean){
   setRacePaused(value);
   setFlightPaused(value);
   const office=supervision.enabled?byId('supervision-current').querySelector('strong')?.textContent:undefined;
-  setText('run-status', office?'Observation '+(paused?'paused':'resumed')+' · '+office:paused ? 'Ceremonial reading paused. Resume or reveal the complete output when ready.' : 'Ceremonial reading resumed.');
+  setText('run-status', office?'Observation '+(paused?'paused':'resumed')+' · '+office:paused ? 'Ceremonial reading paused. Resume when ready.' : 'Ceremonial reading resumed.');
   readingControls();
   wakeReading?.();
 }
 pauseButton.addEventListener('click',()=>setReadingPaused(!paused));
-revealButton.addEventListener('click', () => {
-  if(liveConnection&&liveRunning()){liveConnection.command({kind:'reveal'});return;}
-  if (!reading) return;
-  supervision.disable();
-  demoSound().setPaused(false);
-  revealAll = true; paused = false;setHeistPaused(false);setRacePaused(false);setFlightPaused(false); wakeReading?.();
-});
 speedControl.addEventListener('change', () => wakeReading?.());
 function followLatest() { if (followOutput.checked) byId('output').scrollTop = byId('output').scrollHeight; }
 followOutput.addEventListener('change', followLatest);
 readingControls();
-function finishProduction(status:'completed'|'stopped'|'interrupted'='completed'){officePutting.pause(false);if(status!=='completed')officePutting.stop();officeCustodial.pause(false);if(status!=='completed')officeCustodial.stop();const wasActive=productionActive;demoSound().setPaused(false);if(status!=='completed')demoSound().stop();productionActive=false;if(wasActive)soundCue(status==='completed'?(currentLimit==='0'?'mandate-zero-completed':'mandate-completed'):status==='stopped'?'mandate-stopped':'runtime-request-failed',portfolio.runId+':finish','ui');portfolio.finish(status);companions.completeRun();heists?.complete();aviation?.complete();races?.complete();}
+function finishProduction(status:'completed'|'stopped'|'interrupted'='completed'){officePutting.pause(false);if(status!=='completed')officePutting.stop();officeCustodial.pause(false);if(status!=='completed')officeCustodial.stop();else officeCustodial.practice();const wasActive=productionActive;demoSound().stopRun();demoSound().setPaused(false);productionActive=false;if(wasActive&&supervision.enabled&&status==='completed')soundCue(currentLimit==='0'?'mandate-zero-completed':'mandate-completed',portfolio.runId+':finish','run-completion');portfolio.finish(status);companions.completeRun();heists?.complete();aviation?.complete();races?.complete();}
 
 
 const autocorrect = byId<HTMLInputElement>('numeric-autocorrect');
@@ -195,7 +183,7 @@ function validateLimit() {
  limitInput.removeAttribute('aria-invalid');setText('limit-error','');return limit;
 }
 stopButton.addEventListener('click',()=>{
- if(liveConnection&&liveRunning()){liveConnection.command({kind:'stop'});return;}
+ if(liveConnection&&liveRunning()){demoSound().stopRun();liveConnection.command({kind:'stop'});return;}
  if(!reading)return;
  heists?.cancel();aviation?.cancel();races?.cancel();
  (officeEstate.finish(),++mandateSequence);reading=false;streaming=false;paused=false;finishProduction('stopped');wakeReading?.();readingControls();
@@ -261,7 +249,7 @@ async function revealOutput(text: string, sequence: number, serviceMillis: numbe
     if(!await observeLine(chronicle.folio(ordinal,lines[index]),sequence,()=>{
      output.append(document.createTextNode(`${lines[index]}\n`));discloseLines(ordinal,[lines[index]]);followLatest();setText('output-count',`${index+1} of ${lines.length} lines`);
     }))return;
-    if (index < lines.length - 1 && !supervision.enabled && !revealAll) await waitForPace(Number(speedControl.value));
+    if (index < lines.length - 1 && !supervision.enabled) await waitForPace(Number(speedControl.value));
   }
   if(supervision.enabled)await supervision.finishPacket(()=>sequence===mandateSequence);
   while(officeIncidents.active&&sequence===mandateSequence)await waitForPace();
@@ -278,7 +266,7 @@ async function streamMandate(limit: MandateInteger, sequence: number, started: n
  let next: MandateInteger=typeof limit==='bigint'?1n:1;
  let disclosed: MandateInteger=typeof limit==='bigint'?0n:0;
  let first=true;
- streaming=true;reading=true;paused=false;revealAll=false;readingControls();
+ streaming=true;reading=true;paused=false;readingControls();
  const output=byId('output');output.textContent='';
  function append(lines:string[]) {
   discloseLines(String(addOrdinals(disclosed,1)),lines);
@@ -299,7 +287,7 @@ async function streamMandate(limit: MandateInteger, sequence: number, started: n
   const lines=answer.ok?text.trimEnd().split('\n'):[];
   if(answer.ok&&lines.length!==count)throw new Error('The response did not contain the authorized number of lines.');
   if(sequence!==mandateSequence)return;
-  receivedPacket=packet;portfolio.receive(scoringEvidence(packet.work,String(next),lines.length,currentLimit));chronicle.receive(packet);office.receive(packet);supervision.receive(packet,String(next),lines.length);
+  receivedPacket=packet;if(supervision.enabled)portfolio.receive(scoringEvidence(packet.work,String(next),lines.length,currentLimit));chronicle.receive(packet);office.receive(packet);supervision.receive(packet,String(next),lines.length);
   setText('trace-result',answer.headers.get('X-SlopBuzz-Trace-Id')||'UNAVAILABLE');
   if(first) {
    first=false;const elapsed=Math.round(performance.now()-started);
@@ -317,7 +305,7 @@ async function streamMandate(limit: MandateInteger, sequence: number, started: n
    else {
     const ordinal=String(addOrdinals(disclosed,1)),line=lines[i];
     if(!await observeLine(chronicle.folio(ordinal,line),sequence,()=>append([line])))return;i++;
-    if(disclosed!==limit&&!supervision.enabled&&!revealAll)await waitForPace(Number(speedControl.value));
+    if(disclosed!==limit&&!supervision.enabled)await waitForPace(Number(speedControl.value));
    }
   }
   if(supervision.enabled)await supervision.finishPacket(()=>sequence===mandateSequence);
@@ -345,14 +333,14 @@ async function runMandate(event: Event) {
    // Settle any idle, local ceremony before handing its layout to the owner.
    // Once a run exists, the owner settles its own move when replacing a mandate.
    if(!liveConnection.snapshot?.run)officeEstate.finish();
-   workspace!.commitDraft(String(limit));demoSound().begin();liveConnection.command({kind:'start',mandate:String(limit),policy:{...workspace!.live(),runtime:config.mode,engine:config.engine||'auto'},layout:officeEstate.current,design:officeDesign.approved});return;
+   workspace!.commitDraft(String(limit));demoSound().setRun('pending:'+crypto.randomUUID(),supervision.enabled,true);demoSound().begin();liveConnection.command({kind:'start',mandate:String(limit),policy:{...workspace!.live(),runtime:config.mode,engine:config.engine||'auto'},layout:officeEstate.current,design:officeDesign.approved});return;
   }
   const sequence = ++mandateSequence;
   demoSound().begin();
   heists?.cancel();aviation?.cancel();races?.cancel();officeEstate.finish();
   if(productionActive)companions.withdrawRun();
-  workspace!.commitDraft(String(limit));
-  officeCustodial.stop();officeCustodial.pause(false);portfolio.begin(String(limit),byId<HTMLSelectElement>('companion-strategy').value||'factor-resonance-v1',{runtime:config.mode,engine:config.engine||'auto',companions:String(byId<HTMLInputElement>('emoji-companions').checked),flights:String(byId<HTMLInputElement>('paper-flights').checked),heists:String(byId<HTMLInputElement>('stamp-heists').checked),races:String(byId<HTMLInputElement>('chair-races').checked)});pendingPortfolio=Promise.resolve();setHeistPaused(false);setRacePaused(false);
+  workspace!.commitDraft(String(limit));demoSound().setRun('pending:'+crypto.randomUUID(),supervision.enabled,true);
+  officeCustodial.stop();officeCustodial.pause(false);portfolio.finish('replaced');if(supervision.enabled)portfolio.begin(String(limit),byId<HTMLSelectElement>('companion-strategy').value||'factor-resonance-v1',{runtime:config.mode,engine:config.engine||'auto',companions:String(byId<HTMLInputElement>('emoji-companions').checked),flights:String(byId<HTMLInputElement>('paper-flights').checked),heists:String(byId<HTMLInputElement>('stamp-heists').checked),races:String(byId<HTMLInputElement>('chair-races').checked)});pendingPortfolio=Promise.resolve();setHeistPaused(false);setRacePaused(false);
   companions.beginRun(String(limit));productionActive=true;
   officeIncidents.begin(String(limit));heists?.begin(String(limit));aviation?.begin(String(limit));races?.begin(String(limit));
   wakeReading?.(); reading = false; streaming=false;activityMode='mandate';manualStep=false;inspection=undefined;lastPlayback=undefined;receivedPacket=undefined;currentLimit=String(limit);supervision.begin(currentLimit);readingControls();personnel.setPlaybackAvailable(false);personnel.loading();chronicle.begin(currentLimit);office.begin(currentLimit);
@@ -375,7 +363,7 @@ async function runMandate(event: Event) {
     const packet=await readProclamation(answer);const text=packet.text;
     if(answer.ok)trackUsage({event:'slopbuzz_demo_run',outcome:'success',runtime_mode:config.mode,duration_ms:elapsed,cache_outcome:answer.headers.get('X-SlopBuzz-Cache')||'UNKNOWN'});
     if (sequence !== mandateSequence) return;
-    receivedPacket=packet;portfolio.receive(scoringEvidence(packet.work,'1',text?text.trimEnd().split(/\r?\n/).length:0,currentLimit));chronicle.receive(packet);office.receive(packet);supervision.receive(packet,'1',text?text.trimEnd().split(/\r?\n/).length:0);
+    receivedPacket=packet;if(supervision.enabled)portfolio.receive(scoringEvidence(packet.work,'1',text?text.trimEnd().split(/\r?\n/).length:0,currentLimit));chronicle.receive(packet);office.receive(packet);supervision.receive(packet,'1',text?text.trimEnd().split(/\r?\n/).length:0);
     precedent.mandate(packet.precedent,packet.cache);
     if(packet.cache==='HIT')soundCue('runtime-cache-hit',portfolio.runId+':cache','production');
     setText('latency', `${Math.round(elapsed)} ms`);
@@ -383,7 +371,7 @@ async function runMandate(event: Event) {
     setText('trace-result', answer.headers.get('X-SlopBuzz-Trace-Id') || 'UNAVAILABLE');
     runButton.removeAttribute('aria-disabled');
     byId('output').removeAttribute('aria-busy');
-    reading=true;paused=false;revealAll=false;readingControls();
+    reading=true;paused=false;readingControls();
     const record=personnel.responseRecord(answer);
     if(record){personnel.prepare(record);personnel.disclose(7);}
     lastPlayback={kind:'mandate',folios:[],limit:currentLimit,personnel:record,packet};personnel.setPlaybackAvailable(true);
@@ -414,7 +402,7 @@ function beginPersonnelActivity(mode:'replay'|'inspection'){
  heists?.cancel();aviation?.cancel();races?.cancel();
  finishProduction('stopped');
  workspace?.beginDisclosure();
- const sequence=++mandateSequence;wakeReading?.();supervision.interrupt();activityMode=mode;manualStep=mode==='inspection';reading=mode!=='inspection';streaming=false;paused=false;revealAll=false;
+ const sequence=++mandateSequence;wakeReading?.();supervision.interrupt();activityMode=mode;manualStep=mode==='inspection';reading=mode!=='inspection';streaming=false;paused=false;
  runButton.removeAttribute('aria-disabled');byId('output').removeAttribute('aria-busy');readingControls();
  if(supervision.enabled&&mode!=='inspection'){byId('supervision-title').focus({preventScroll:true});byId('mandate-output').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
  return sequence;
@@ -431,7 +419,7 @@ async function replayPersonnel(){
   const batch=immediate()?saved.folios.slice(i):saved.folios.slice(i,i+1),shown=i+batch.length;
   const publish=()=>{for(const folio of batch)companions.disclose(folio.ordinal,[folio.text]);chronicle.discloseFolios(batch);workspace!.disclosed(batch.at(-1));office.disclose(saved.limit,batch);output.append(document.createTextNode(batch.map(f=>f.text+'\n').join('')));followLatest();setText('output-count',shown+' of '+saved.folios.length+' retained lines');};
   if(batch.length===1){if(!await observeLine(batch[0],sequence,publish))return;}else publish();i+=batch.length;
-  if(i<saved.folios.length&&!supervision.enabled&&!revealAll&&Number(speedControl.value)>0)await waitForPace(Number(speedControl.value));
+  if(i<saved.folios.length&&!supervision.enabled&&Number(speedControl.value)>0)await waitForPace(Number(speedControl.value));
  }
  if(supervision.enabled)await supervision.finishPacket(()=>sequence===mandateSequence);
  if(sequence===mandateSequence){if(!saved.folios.length)output.textContent='The zero-number mandate produces no lines.';chronicle.finish(saved.limit==='0');office.complete(saved.limit==='0');reading=false;readingControls();supervision.complete();setText('run-status','Execution replay complete. No business operation was executed again.');}
@@ -465,13 +453,13 @@ function installLiveView(){
   if(!s.run)return;
   applyingLive=true;
   try{
-   if(run!==s.run){run=s.run;++mandateSequence;wakeReading?.();currentLimit=s.mandate;activityMode='mandate';lastPlayback=undefined;receivedPacket=undefined;chronicle.begin(currentLimit);office.begin(currentLimit);supervision.begin(currentLimit);companions.reset(currentLimit);byId('output').textContent='';byId('output').dataset.liveRun=run;policyKey='';lastState='';lastSound='';lastPaused=undefined;if(announceAudio){demoSound().begin();soundCue('mandate-authorized',run+':start','ui');}}
+   if(run!==s.run){run=s.run;++mandateSequence;wakeReading?.();currentLimit=s.mandate;activityMode='mandate';lastPlayback=undefined;receivedPacket=undefined;chronicle.begin(currentLimit);office.begin(currentLimit);supervision.begin(currentLimit);companions.reset(currentLimit);byId('output').textContent='';byId('output').dataset.liveRun=run;policyKey='';lastState='';lastSound='';lastPaused=undefined;demoSound().setRun(run,s.policy.hovering,['running','requesting'].includes(s.status));if(announceAudio){demoSound().begin();soundCue('mandate-authorized',run+':start','ui');}}
    const nextPolicy=JSON.stringify(s.policy);if(nextPolicy!==policyKey){policyKey=nextPolicy;workspace!.presentRun(s.mandate,s.policy);}
    // A catch-up may introduce an already completed run. Install its evidence
    // after initializing that run and before writing its completion narrative.
    hydrate?.();
-   reading=productionActive=['running','requesting'].includes(s.status);paused=s.paused;demoSound().setPaused(s.paused);streaming=BigInt(s.mandate)>1000n;
-   if(announceAudio&&lastState!==s.status){if(s.status==='completed')soundCue(s.mandate==='0'?'mandate-zero-completed':'mandate-completed',s.run+':finish','ui');else if(s.status==='stopped')soundCue('mandate-stopped',s.run+':finish','ui');else if(s.status==='interrupted')soundCue('runtime-request-failed',s.run+':finish','ui');}
+   reading=productionActive=['running','requesting'].includes(s.status);demoSound().setRun(s.run,s.policy.hovering,reading);paused=s.paused;demoSound().setPaused(s.paused);streaming=BigInt(s.mandate)>1000n;
+   if(announceAudio&&lastState!==s.status&&s.status==='completed'&&s.policy.hovering)soundCue(s.mandate==='0'?'mandate-zero-completed':'mandate-completed',s.run+':finish','run-completion');
    const stateChanged=lastState!==s.status,pauseChanged=lastPaused!==s.paused;
    if(stateChanged){lastState=s.status;if(s.status==='completed'){chronicle.finish(s.mandate==='0');office.complete(s.mandate==='0');setText('run-status','Mandate complete. '+(streaming?s.through+' lines disclosed.':'All '+s.through+' lines are visible.'));if(s.mandate==='0')byId('output').textContent='The zero-number mandate produces no lines.';}if(s.status==='stopped')setText('run-status','Proceedings stopped. Already disclosed lines remain visible.');if(s.status==='interrupted')setText('run-status',s.error?'The mandate could not be completed: '+s.error:'The live run was interrupted. Its saved evidence is retained.');}
    if(s.status==='completed'&&s.mandate==='0')byId('output').textContent='The zero-number mandate produces no lines.';
@@ -479,20 +467,20 @@ function installLiveView(){
    // Announce acknowledged transitions once, not every shared clock snapshot.
    // Present this after the office cue so a simultaneous step cannot hide Pause.
    if(reading&&(stateChanged||pauseChanged)){
-    const notice=s.paused?'Proceedings paused. Resume or reveal the complete output when ready.':lastPaused===true?'Proceedings resumed.':s.status==='requesting'?'The company is considering your mandate.':'Mandate in progress.';
+    const notice=s.paused?'Proceedings paused. Resume when ready.':lastPaused===true?'Proceedings resumed.':s.status==='requesting'?'The company is considering your mandate.':'Mandate in progress.';
     const observation=s.policy.hovering&&s.cue?' · '+(s.stepIndex+1)+' / '+s.stepCount+' · '+s.cue.step.event.office:'';
     setText('run-status',notice+observation);
    }
    lastPaused=s.paused;
    playbackIcon(pauseButton,s.paused?'play':'pause',s.paused?'Resume run':'Pause run');playbackIcon(stopButton,'stop','Stop run');
    if(s.status!=='requesting'){runButton.removeAttribute('aria-disabled');byId('output').removeAttribute('aria-busy');}
-   const cue=s.cue;if(cue&&cue.work===1&&lastSound!==cue.step.id){lastSound=cue.step.id;if(announceAudio)soundCue(productionSound(cue.step),s.run+':'+cue.step.id,'production');}
+   const cue=s.cue;if(reading&&s.policy.hovering&&cue&&cue.work===1&&lastSound!==cue.step.id){lastSound=cue.step.id;if(announceAudio)soundCue(productionSound(cue.step),s.run+':'+cue.step.id,'production');}
   }finally{applyingLive=false;}
  };
  let latestDiscoveries:LiveDiscoveries|undefined,presentedDiscoveryRun:string|undefined;
  const discoveryKey=provisionalDiscoveryPrefix+'live:'+encodeURIComponent(scope);
  const showDiscoveries=(state:LiveDiscoveries)=>{latestDiscoveries=state;if(!connection.publisher)return;try{presentLiveDiscoveries(state,localStorage,discoveryStore(),discoveryKey,state.run!==presentedDiscoveryRun);presentedDiscoveryRun=state.run;}catch{}};
- const mirrorScore=()=>{if(connection.publisher)try{const state=portfolio.snapshot();localStorage.setItem(scoringStorageKey,JSON.stringify({current:state.current,saved:state.saved}));localStorage.setItem(cabinetStorageKey,JSON.stringify(state.cabinet));}catch{}};
+ const mirrorScore=()=>{if(connection.publisher)try{const state=portfolio.snapshot();localStorage.setItem(scoringStorageKey,JSON.stringify({current:state.current,saved:state.saved,equipment:state.equipment}));localStorage.setItem(cabinetStorageKey,JSON.stringify(state.cabinet));}catch{}};
  const publisher=()=>{document.body.dataset.liveAudio=String(connection.audio);document.body.dataset.livePublisher=String(connection.publisher);highScoreDesk().publicationAuthority(()=>connection.publisher);mirrorScore();if(latestDiscoveries)showDiscoveries(latestDiscoveries);document.dispatchEvent(new Event('live-audio-change'));};
  publisher();
  connection.subscribe(event=>{
@@ -509,14 +497,14 @@ function installLiveView(){
   if(event.kind==='discoveries'){showDiscoveries(event.state);return;}
   if(event.kind==='snapshot'){showSnapshot(event.snapshot);return;}
   if(event.kind==='score'){
-   portfolio.present(event.state,event.points,BigInt(event.pending));
+   portfolio.present(event.state,lastSnapshot?.policy.hovering&&['running','requesting'].includes(lastSnapshot.status)?event.points:[],BigInt(event.pending));
    mirrorScore();
   }else if(event.kind==='packet'&&event.run===run){showPacket(event.packet,event.headers,event.latency);if(event.packet.cache==='HIT')soundCue('runtime-cache-hit',run+':cache','production');}
-  else if(event.kind==='disclosed'&&event.run===run){showFolios(event.folios,event.finds);const last=event.folios.at(-1);if(last&&event.folios.length===1&&(lastSnapshot?.policy.hovering||Number(lastSnapshot?.policy.cadence)>0))soundCue(last.text==='Fizz'?'output-fizz':last.text==='Buzz'?'output-buzz':last.text==='FizzBuzz'?'output-fizzbuzz':'output-number',run+':output:'+last.ordinal,'output');}
+  else if(event.kind==='disclosed'&&event.run===run){showFolios(event.folios,event.finds);const last=event.folios.at(-1);if(last&&event.folios.length===1&&lastSnapshot?.policy.hovering)soundCue(last.text==='Fizz'?'output-fizz':last.text==='Buzz'?'output-buzz':last.text==='FizzBuzz'?'output-fizzbuzz':'output-number',run+':output:'+last.ordinal,'output');}
   else if(event.kind==='rejected')setText('run-status',event.reason);
  });
  const updatePolicy=()=>{if(!applyingLive&&liveRunning())connection.command({kind:'policy',policy:workspace!.live()});};
- for(const id of ['display-speed','executive-hovering','emoji-companions','companion-strategy','stamp-heists','paper-flights','chair-races'])byId(id).addEventListener('change',updatePolicy);
+ for(const id of ['display-speed','emoji-companions','companion-strategy','stamp-heists','paper-flights','chair-races'])byId(id).addEventListener('change',updatePolicy);
  byId('supervision-next').addEventListener('click',()=>{if(liveRunning())connection.command({kind:'step'});});
  let designKey='';officeDesign.subscribe(()=>{if(applyingLive||!connection.snapshot?.run)return;const key=JSON.stringify([officeDesign.approved,officeDesign.editing]);if(key===designKey)return;designKey=key;connection.command({kind:'design',design:officeDesign.approved,editing:officeDesign.editing});});
  connection.presenterReady();

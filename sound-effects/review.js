@@ -343,7 +343,7 @@ var soundEffects = soundDefinitions.map(([id, group2, description, recipe, durat
 }));
 var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
 var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
-var audioPolicy = { maxVoices: 24, maxLoops: 3, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 12 * 1024 * 1024, defaultVolume: 0.35 };
+var audioPolicy = { maxVoices: 24, maxLoops: 5, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 12 * 1024 * 1024, defaultVolume: 0.35 };
 var soundSequences = {
   "Mandatory Putting": puttingSoundDefinitions.map((s) => s[0]),
   "Roomba drive": ["robot-start", "robot-idle-loop", "robot-hardfloor-loop", "robot-turn", "robot-carpet-loop", "robot-bumper", "robot-debris-pickup", "robot-wind-down", "robot-dock", "robot-stop"],

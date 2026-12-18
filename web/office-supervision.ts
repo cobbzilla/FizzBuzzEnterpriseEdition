@@ -58,7 +58,6 @@ export class OfficeSupervisionDesk {
   element('supervision-zoom-in').addEventListener('click',()=>this.cameraOrbit.zoom(.85));
   element('supervision-zoom-out').addEventListener('click',()=>this.cameraOrbit.zoom(1/.85));
   element('supervision-camera-reset').addEventListener('click',()=>this.cameraOrbit.reset());
-  element('supervision-autonomy').addEventListener('click',()=>{this.disable();this.checkbox.focus();});
   element('supervision-pause').addEventListener('click',()=>{if(this.authority.reading())this.authority.pause(!this.authority.paused());});
   element('supervision-next').addEventListener('click',()=>{if(!this.authority.reading()||!this.authority.paused()||officeEstate.moving||officeIncidents.active)return;if(!element<HTMLDialogElement>('office-fullscreen').open)element('mandate-output').scrollIntoView({block:'start',behavior:'instant'});if(!liveRunning())this.credits=1;this.authority.wake();});
   const resize=new ResizeObserver(()=>{this.renderer?.resize();this.activity();});resize.observe(element('supervision-stage'));
@@ -77,7 +76,6 @@ export class OfficeSupervisionDesk {
  get generation(){return this.epoch;}
  get hasStepCredit(){return this.credits>0;}
  points(gain:PointGain){if(this.sceneActive)this.renderer?.points?.(gain);}
- disable(){officeIncidents.finish('skipped');officeEstate.finish();if(!this.enabled)return;this.checkbox.checked=false;this.checkbox.dispatchEvent(new Event('change'));this.authority.wake();}
  private applyMode(user:boolean){
   this.cadence.disabled=false;this.pane.dataset.cadence=this.cadence.value;this.pane.dataset.renderQuality=this.governor.quality;
   if(this.enabled){

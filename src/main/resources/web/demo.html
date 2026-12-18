@@ -47,11 +47,11 @@
                   <option value="225">Emergency Delegated Authority</option>
                   <option value="0">Executive Fiat</option>
                 </select>
-                <p id="authorize-pace-help">Every office decision and numerical line must clear its assigned disclosure queue. Executive Fiat waives the queue for real-time reading. Change authority mid-proclamation and the next disclosure obeys. The completed Java proceedings and service response are timed separately from this reading.</p>
+                <p id="authorize-pace-help">Every office decision and numerical line must clear its assigned disclosure queue. Executive Fiat uses the fastest animated pace in a 3D demo and immediate batches in text-only mode. Change speed during a run; its 3D or text-only mode stays fixed. The completed Java proceedings and service response are timed separately from this reading.</p>
               </div><div class="chronicle-preferences" role="group" aria-label="Executive disclosure preferences">
                   <label><input type="checkbox" id="authorize-require-companion-roll-call" checked=""> Require Companion Roll Call</label>
                   <label><input type="checkbox" id="authorize-executive-hovering" checked aria-describedby="authorize-supervision-help"> Executive Hovering: Trust Has Been Suspended</label>
-                </div><p id="authorize-supervision-help" class="field-help">Executive Hovering lets every recorded office decision govern disclosure. Companions and Roll Call are independently optional.</p><fieldset class="companion-controls"><legend>Optional Companion Appointments</legend>
+                </div><p id="authorize-supervision-help" class="field-help">Checked: a 3D demo with points and sound. Unchecked: silent, unscored text-only output. This choice stays fixed for the run. Companions and Roll Call are independently optional.</p><fieldset class="companion-controls"><legend>Optional Companion Appointments</legend>
                 <label class="check-label"><input type="checkbox" id="authorize-emoji-companions" checked="" aria-describedby="authorize-companion-help"> Commission emoji companions</label>
                 <label for="authorize-companion-strategy">Companion allocation authority</label>
                 <select id="authorize-companion-strategy" disabled="" aria-describedby="authorize-companion-authority-help"><option value="factor-resonance-v1">Prime Factor Affinity Directorate</option></select><p id="authorize-companion-authority-help" class="field-help">Choose the companion appointment policy for the next run.</p>
@@ -100,7 +100,6 @@
         </section>
         <div class="watch-transport" role="group" aria-label="Presentation controls"><div class="reading-controls" role="group" aria-label="Proceedings and output reading controls">
                 <button class="button button-secondary" id="pause-reading" type="button" aria-controls="chronicle-entries output" aria-disabled="true">Pause reading</button>
-                <button class="button button-secondary" id="reveal-all" type="button" aria-controls="chronicle-entries output" aria-disabled="true">Reveal complete output</button>
                 <button class="button button-secondary" id="stop-reading" type="button" aria-controls="chronicle-entries output" aria-disabled="true">Stop proceedings</button>
                 <label><input type="checkbox" id="follow-output" checked=""> Follow new output</label>
               </div><div class="supervision-controls" role="group" aria-label="Executive observation playback"><button type="button" id="supervision-pause" aria-disabled="true">Pause</button><button type="button" id="supervision-next" aria-disabled="true">Next step</button><progress id="supervision-progress" value="0" max="1" aria-label="Observed decisions in the current sequence"></progress></div><button type="button" id="watch-settings-toggle" aria-expanded="false" aria-controls="watch-settings">Options</button><button type="button" data-evidence="chronicle">Evidence</button></div>
@@ -112,11 +111,11 @@
                   <option value="225">Emergency Delegated Authority</option>
                   <option value="0">Executive Fiat</option>
                 </select>
-                <p id="pace-help">Every office decision and numerical line must clear its assigned disclosure queue. Executive Fiat waives the queue for real-time reading. Change authority mid-proclamation and the next disclosure obeys. The completed Java proceedings and service response are timed separately from this reading.</p>
+                <p id="pace-help">Every office decision and numerical line must clear its assigned disclosure queue. Executive Fiat uses the fastest animated pace in a 3D demo and immediate batches in text-only mode. Change speed during a run; its 3D or text-only mode stays fixed. The completed Java proceedings and service response are timed separately from this reading.</p>
               </div><div class="chronicle-preferences" role="group" aria-label="Executive disclosure preferences">
                   <label><input type="checkbox" id="require-companion-roll-call" checked="" aria-controls="companion-roll"> Require Companion Roll Call</label>
-                  <label><input type="checkbox" id="executive-hovering" aria-controls="supervision-pane" aria-describedby="supervision-help"> Executive Hovering: Trust Has Been Suspended</label>
-                </div><p id="supervision-help" class="field-help">The office's recorded steps control disclosure at your chosen cadence. Faster authority preserves every decision and adapts to the screen's capabilities. Reduced motion uses stationary shots. Restore autonomy to return to ordinary reading.</p><fieldset class="companion-controls"><legend>Optional Companion Appointments</legend>
+                  <input type="checkbox" id="executive-hovering" hidden aria-hidden="true">
+                </div><p id="supervision-help" class="field-help">The office's recorded steps control disclosure at your chosen cadence. Faster authority preserves every decision and adapts to the screen's capabilities. Reduced motion uses stationary shots. Choose 3D or text-only on Authorize before starting the next run.</p><fieldset class="companion-controls"><legend>Optional Companion Appointments</legend>
                 <label class="check-label"><input type="checkbox" id="emoji-companions" checked="" aria-describedby="companion-help"> Commission emoji companions</label>
                 <label for="companion-strategy">Companion allocation authority</label>
                 <select id="companion-strategy" disabled="" aria-describedby="companion-authority-help"><option value="factor-resonance-v1">Prime Factor Affinity Directorate</option></select><p id="companion-authority-help" class="field-help">Reassign companions on disclosed and subsequent lines. Numerical output and its audit remain unchanged.</p>
@@ -125,7 +124,7 @@
                   <button class="button button-secondary" id="personnel-replay" type="button" aria-controls="chronicle-entries output" aria-disabled="true">Replay proceedings</button>
                   <button class="button button-secondary" id="personnel-step" type="button" aria-controls="chronicle-entries output" aria-disabled="true">Step through</button>
                   <button class="button button-secondary" id="personnel-documents" type="button" aria-controls="personnel-dialog" aria-haspopup="dialog" aria-disabled="true">Inspect paperwork</button>
-                </div><button type="button" id="supervision-autonomy">Restore autonomy</button><div class="live-estate-actions"><button type="button" id="watch-reorganize">Announce Another Reorganization</button><button type="button" id="watch-waive" hidden>Waive the Moving Ceremony</button><button type="button" data-go-desk="facilities">Explore facilities</button></div></section>
+                </div><div class="live-estate-actions"><button type="button" id="watch-reorganize">Announce Another Reorganization</button><button type="button" id="watch-waive" hidden>Waive the Moving Ceremony</button><button type="button" data-go-desk="facilities">Explore facilities</button></div></section>
       </section>
       <section id="desk-experiment" class="demo-desk" aria-labelledby="experiment-title" hidden>
         <header class="desk-heading"><p class="eyebrow">Bureau of Controlled Interference</p><h1 id="experiment-title" tabindex="-1">Experiment with consequences</h1><p>Read-only specimens use the actual Java offices. Your mandate and its production records remain intact.</p></header>

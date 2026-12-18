@@ -58,7 +58,8 @@ export class DemoWorkspace {
   byId('watch-reorganize').addEventListener('click',()=>{this.settings(false);requestReorganization();byId('watch-waive').focus({preventScroll:true});});
   byId('watch-waive').addEventListener('click',()=>{finishReorganization();byId('watch-settings-toggle').focus({preventScroll:true});});
   byId('watch-settings-toggle').before(byId('watch-waive'));
-  byId('watch-settings').append(byId('reveal-all'),byId('follow-output').closest('label')!);
+  byId('watch-settings').append(byId('follow-output').closest('label')!);
+  byId('evidence-chronicle-slot').prepend(byId('personnel-replay').closest('.personnel-actions')!);
   const ticker=document.createElement('span');ticker.id='watch-latest';byId('observed-mandate').after(ticker);
   playbackIcon(byId<HTMLButtonElement>('watch-waive'),'waive','Waive the Moving Ceremony');
   playbackIcon(byId<HTMLButtonElement>('supervision-next'),'next','Next recorded decision');
@@ -139,7 +140,13 @@ export class DemoWorkspace {
   }
  }
  runActivity(active:boolean,paused=false,mode='mandate',interruption=''){
-  this.running=active;this.held=paused;this.activity=mode;this.interruption=interruption;
+  const changed=this.running!==active,ending=this.running&&!active;this.running=active;this.held=paused;this.activity=mode;this.interruption=interruption;
+  const settings=byId('watch-settings'),transport=byId('watch-settings-toggle');
+  const focused=ending&&(settings.contains(document.activeElement)||transport===document.activeElement||byId('resume-current')===document.activeElement);
+  byId('resume-current').hidden=!active;transport.hidden=!active;
+  for(const id of ['pause-reading','stop-reading','supervision-pause','supervision-next'])byId(id).hidden=!active;
+  if(!active)this.settings(false);if(changed)document.dispatchEvent(new Event('demo-run-state'));
+  if(focused){const target=byId('desk-'+this.desk).querySelector<HTMLElement>('h1')||byId('run-status');target.tabIndex=-1;target.focus({preventScroll:true});}
   const warning=byId('mandate-collision-warning');
   if(warning.hidden!==!active){warning.hidden=!active;byId('run-button').setAttribute('aria-describedby',active?'mandate-collision-copy':'authorization-summary');}
   this.updateRunBanner();
@@ -160,14 +167,14 @@ export class DemoWorkspace {
  private policy(prefix=''):PresentationPolicy{return {cadence:this.select(prefix+'display-speed').value,companions:this.input(prefix+'emoji-companions').checked,authority:this.select(prefix+'companion-strategy').value,roll:this.input(prefix+'require-companion-roll-call').checked,hovering:this.input(prefix+'executive-hovering').checked,heists:this.input(prefix+'stamp-heists').checked,flights:this.input(prefix+'paper-flights').checked,races:this.input(prefix+'chair-races').checked,pointsAnimations:this.input(prefix+'points-animations').checked};}
  live(){return this.policy();}
  presentRun(mandate:string,policy:PresentationPolicy){
-  this.activeMandate=mandate;this.committed=true;this.applying=true;
+  this.activeMandate=mandate;this.committed=true;this.applying=true;document.body.dataset.runMode=policy.hovering?'3d':'text';document.dispatchEvent(new Event('demo-run-mode'));
   this.select('display-speed').value=policy.cadence;this.select('companion-strategy').value=policy.authority;
   for(const [id,value]of [['emoji-companions',policy.companions],['require-companion-roll-call',policy.roll],['executive-hovering',policy.hovering],['stamp-heists',policy.heists],['paper-flights',policy.flights],['chair-races',policy.races??true]] as const){const input=this.input(id);if(input.checked!==value){input.checked=value;input.dispatchEvent(new Event('change'));}}
-  this.applying=false;byId('observed-mandate').textContent='Mandate '+(mandate.length>28?mandate.slice(0,12)+'…':mandate);byId('observe-empty').hidden=true;this.stage.hidden=false;byId('resume-current').hidden=false;this.layout();
+  this.applying=false;byId('observed-mandate').textContent='Mandate '+(mandate.length>28?mandate.slice(0,12)+'…':mandate)+(policy.hovering?'':' · Text-only · unscored');byId('observe-empty').hidden=true;this.stage.hidden=false;byId('resume-current').hidden=!this.running;this.layout();
  }
  private copyLiveToDraft(){for(const id of this.policyIds){const source=byId<HTMLInputElement|HTMLSelectElement>(id),draft=byId<HTMLInputElement|HTMLSelectElement>('authorize-'+id);if(source instanceof HTMLInputElement)(draft as HTMLInputElement).checked=source.checked;else draft.value=source.value;}this.draftSummary();}
  commitDraft(mandate:string){
-  const policy=this.policy('authorize-');this.applying=true;
+  const policy=this.policy('authorize-');this.applying=true;document.body.dataset.runMode=policy.hovering?'3d':'text';document.dispatchEvent(new Event('demo-run-mode'));
   const hover=this.input('executive-hovering');
   this.select('display-speed').value=policy.cadence;this.select('display-speed').dispatchEvent(new Event('change'));
   for(const [id,value]of [['emoji-companions',policy.companions],['require-companion-roll-call',policy.roll],['stamp-heists',policy.heists],['paper-flights',policy.flights],['chair-races',policy.races??true],['points-animations',policy.pointsAnimations??true]] as const){const input=this.input(id);if(input.checked!==value){input.checked=value;input.dispatchEvent(new Event('change'));}}
@@ -221,7 +228,7 @@ export class DemoWorkspace {
   document.querySelectorAll<HTMLElement>('[data-'+attribute+']').forEach(section=>section.hidden=section.dataset[attribute]!==value);
   if(kind==='evidence'&&this.desk==='evidence')this.placeChronicle(false);
  }
- private settings(open:boolean){byId('watch-settings').hidden=!open;byId('watch-settings-toggle').setAttribute('aria-expanded',String(open));}
+ private settings(open:boolean){open&&=this.running;byId('watch-settings').hidden=!open;byId('watch-settings-toggle').setAttribute('aria-expanded',String(open));}
  private placeChronicle(watch:boolean){
   this.run.placeChronicle(byId(officeFullscreen().mode==='observe'?'office-fullscreen-log-slot':watch?'watch-chronicle-slot':'evidence-chronicle-slot'));
  }

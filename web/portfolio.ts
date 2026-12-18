@@ -32,7 +32,7 @@ export class PortfolioDesk extends EnterpriseScoringService {
   this.dialog.addEventListener('close',()=>{document.dispatchEvent(new Event('score-dialog-change'));if(this.restoreFocus&&this.invoker?.getClientRects().length)this.invoker.focus({preventScroll:true});});
   for(const button of this.dialog.querySelectorAll<HTMLElement>('[data-score-tab]'))button.addEventListener('click',()=>{this.tab=button.dataset.scoreTab!;this.render();});
   this.dialog.querySelector('#badges-run')!.addEventListener('click',()=>{this.cabinetMode=false;this.render();});this.dialog.querySelector('#badges-cabinet')!.addEventListener('click',()=>{this.cabinetMode=true;this.render();});
-  this.selected.addEventListener('change',()=>this.render());this.subscribe(()=>this.schedule());
+  this.selected.addEventListener('change',()=>this.render());this.subscribe(()=>this.schedule());document.addEventListener('demo-run-mode',()=>this.schedule());
   document.addEventListener('score-inspection',event=>{const {kind,identity}=(event as CustomEvent<{kind:string;identity:string}>).detail||{};if(['biography','evidence','department','curiosity'].includes(kind)&&typeof identity==='string')this.inspect(kind as 'biography'|'evidence'|'department'|'curiosity',identity);});
   window.addEventListener('storage',event=>{if(event.key===cabinetStorageKey)try{this.mergeCabinet(JSON.parse(event.newValue||'{}'));}catch{}});
   addEventListener('pagehide',()=>{clearTimeout(this.timer);this.finish('interrupted');});
@@ -42,6 +42,7 @@ export class PortfolioDesk extends EnterpriseScoringService {
  private schedule(){if(this.timer)return;this.timer=setTimeout(()=>{this.timer=undefined;this.render();},250);}
  private open(tab:string,invoker:HTMLElement){this.tab=tab;this.invoker=invoker;this.restoreFocus=true;if(!this.dialog.open)this.dialog.showModal();this.render();this.dialog.querySelector<HTMLElement>('#score-title')!.focus();document.dispatchEvent(new Event('score-dialog-change'));}
  private render(){
+  const textOnly=document.body.dataset.runMode==='text';for(const label of document.querySelectorAll<HTMLElement>('.score-enterprise-label'))label.textContent=textOnly?'Banked ':'Enterprise ';
   const {current,saved,legacy,cabinet,persistent}=this.snapshot(),points=current?netPoints(current):legacy?portfolioPoints(legacy):0n;
   for(const element of document.querySelectorAll<HTMLElement>('[data-portfolio-points]')){const text=fmt(points);if(element.textContent!==text)element.textContent=text;element.title=text+' Enterprise Points';element.dataset.exact=String(points);}
   const boost=cycleAuthority(BigInt(current?.verification.through||'0')+1n);
@@ -54,7 +55,7 @@ export class PortfolioDesk extends EnterpriseScoringService {
    const percent=new Intl.NumberFormat(undefined,{style:'percent',maximumFractionDigits:2}).format(Number(incident.recoveryBasisPoints)/10000);
    activity=incident.settled?`${fmt(stolen)} stolen · ${fmt(BigInt(incident.recovered))} recovered`:incident.elapsed<scoringPolicy.graceMs?`Stamp heist · ${fmt(BigInt(Math.ceil((scoringPolicy.graceMs-incident.elapsed)/1000)))}s grace · ${fmt(BigInt(incident.budget))} at risk`:`${fmt(stolen)} stolen · Recover ${percent}: ${fmt(returned)} · ${fmt(BigInt(incident.budget)-stolen)} still at risk`;
   }
-  for(const element of document.querySelectorAll<HTMLElement>('[data-score-activity]')){element.textContent=activity;element.classList.toggle('score-theft',incident?.kind==='heist');}
+  for(const element of document.querySelectorAll<HTMLElement>('[data-score-activity]')){element.textContent=textOnly?'Text-only run · no points or production sound':activity;element.classList.toggle('score-theft',!textOnly&&incident?.kind==='heist');}
   let financialAnnouncer:HTMLElement|undefined;
   const modal=[...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1);
   for(const panel of document.querySelectorAll<HTMLElement>('.heist-panel')){

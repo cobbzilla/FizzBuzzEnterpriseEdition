@@ -34,8 +34,23 @@ function fixture(policy:Partial<LiveOfficePolicy>={}){
  const until=async(predicate:(s:LiveOfficeSnapshot)=>boolean,max=12000)=>{for(let i=0;i<max&&!predicate(engine.snapshot());i++)await tick();assert.ok(predicate(engine.snapshot()),JSON.stringify({status:engine.snapshot().status,through:engine.snapshot().through,error:engine.snapshot().error}));};
  return {engine,scoring,runtime,requests,command,start,tick,until,storage};
 }
+test('run mode is immutable and retired reveal commands cannot bypass 3D playback',async()=>{
+ const f=fixture({companions:false});f.start('15');await f.until(s=>s.through==='1');const before=f.engine.snapshot();
+ assert.equal(f.command({kind:'reveal'}),false);assert.equal(f.command({kind:'policy',policy:{hovering:false}}),false);assert.equal(f.engine.snapshot().policy.hovering,true);
+ assert(f.command({kind:'policy',policy:{cadence:'225'}}));assert.equal(f.engine.snapshot().through,before.through);await f.until(s=>BigInt(s.through)>1n);assert(f.engine.snapshot().cue);assert(netPoints(f.scoring.snapshot().current!)>0n);
+});
+test('text-only output owns its progress without a score account, including incidental cabinet updates',async()=>{
+ const f=fixture({hovering:false,companions:false,cadence:'225'}),points:unknown[]=[];f.engine.subscribe(e=>{if(e.kind==='score')points.push(...e.points);});f.start('15');await f.until(s=>s.through==='3');
+ const before=f.engine.snapshot();f.command({kind:'pause',value:true});f.scoring.custodialCapture(1,1,'ant',1);assert.equal(f.engine.snapshot().run,before.run);assert.equal(f.engine.snapshot().through,'3');assert.equal(f.scoring.snapshot().current,undefined);
+ assert.equal(f.command({kind:'policy',policy:{hovering:true}}),false);f.command({kind:'pause',value:false});await f.until(s=>s.status==='completed');assert.deepEqual(f.engine.joined().folios.map(x=>x.text),Array.from({length:15},(_,i)=>text(i+1)));assert.deepEqual(points,[]);
+ const restored=new LiveOfficeEngine('recovered',f.runtime,f.scoring,foundingEstate,undefined,undefined,undefined,undefined,undefined,f.engine.snapshot());assert.equal(restored.snapshot().run,before.run);assert.equal(restored.snapshot().through,'15');assert.equal(restored.snapshot().status,'completed');assert.equal(restored.snapshot().policy.hovering,false);
+});
+test('a silent text run retains an earlier banked score without changing it',async()=>{
+ const f=fixture({companions:false});f.start('3');await f.until(s=>s.status==='completed');const banked=f.scoring.snapshot();
+ f.command({kind:'start',mandate:'15',policy:{...defaultLivePolicy,hovering:false,companions:false,cadence:'0'},layout:foundingEstate,design:originalDesign()});await f.until(s=>s.status==='completed');assert.deepEqual(f.scoring.snapshot(),banked);assert.notEqual(f.engine.snapshot().run,banked.current!.id);assert.equal(f.engine.snapshot().through,'15');
+});
 test('earned auxiliary driving keeps production running and rejects commands from another view',async()=>{
- const f=fixture({hovering:false,companions:false,cadence:'225'});f.start('100');await f.until(s=>s.through==='1');f.engine.custodial.unlock();
+ const f=fixture({hovering:true,companions:false,cadence:'0'});f.start('100');await f.until(s=>s.through==='1');f.engine.custodial.unlock();
  const command=(action:LiveOfficeAction,owner:string)=>f.engine.command({id:crypto.randomUUID(),session:f.engine.session,run:f.engine.snapshot().run,action},owner);
  assert(command({kind:'custodial-start'},'driver'));const d=f.engine.snapshot().custodial!.drive!;assert.equal(f.engine.incidents.active,false);
  assert(!command({kind:'custodial-input',drive:d.id,forward:1,turn:0,active:true},'observer'));assert(!command({kind:'custodial-end',drive:d.id},'observer'));
@@ -56,12 +71,12 @@ for(const incident of ['heist','flight','race','roomba'] as const)test(`putting 
  f.command({kind:'pause',value:true});const frozen=f.engine.snapshot().putting!.round!.ball;await f.tick(1000);assert.deepEqual(f.engine.snapshot().putting!.round!.ball,frozen);f.command({kind:'stop'});assert.equal(f.engine.snapshot().putting!.round!.status,'suspended');
 });
 test('natural numerical completion preserves a current drive and freezes its completed account',async()=>{
- const f=fixture({hovering:false,companions:false,cadence:'225'});f.start('3');await f.until(s=>s.through==='1');f.engine.custodial.unlock();f.command({kind:'custodial-start'});const d=f.engine.snapshot().custodial!.drive!;
+ const f=fixture({hovering:true,companions:false,cadence:'0'});f.start('3');await f.until(s=>s.through==='1');f.engine.custodial.unlock();f.command({kind:'custodial-start'});const d=f.engine.snapshot().custodial!.drive!;
  await f.until(s=>s.status==='completed');assert(f.engine.snapshot().custodial!.drive);const before=f.scoring.snapshot().current!;
  assert.equal(f.scoring.custodialAward('custodialExpert',d.id,1,before.id),false);await f.tick(250);assert.deepEqual(f.scoring.snapshot().current,before);
 });
 for(const completed of [false,true])test(`a replacement owner retains a ${completed?'completed':'browser-interrupted'} receipt without restarting its mandate`,async()=>{
- const f=fixture({hovering:false,companions:false,cadence:completed?'0':'225'});f.start('15');await f.until(s=>completed?s.status==='completed':s.through==='1');const before=f.scoring.snapshot().current!;
+ const f=fixture({hovering:true,companions:false,cadence:completed?'0':'225'});f.start('15');await f.until(s=>completed?s.status==='completed':s.through==='1');const before=f.scoring.snapshot().current!;
  const scoring=new EnterpriseScoringService({getItem:key=>f.storage.get(key)||null,setItem:(key,value)=>{f.storage.set(key,value);}});
  const policy={...f.engine.snapshot().policy,flights:false,heists:false,races:false};const replacement=new LiveOfficeEngine('replacement',f.runtime,scoring,undefined,undefined,undefined,policy);replacement.tick(10000);await Promise.resolve();assert.deepEqual(replacement.snapshot().policy,policy);
  assert.equal(replacement.snapshot().status,completed?'completed':'interrupted');assert.equal(replacement.snapshot().run,before.id);assert.equal(replacement.snapshot().through,before.verification.through);assert.equal(netPoints(scoring.snapshot().current!),netPoints(before));assert.equal(f.requests.length,1);
@@ -70,7 +85,7 @@ test('malformed saved presentation settings retain safe defaults without losing 
  assert.deepEqual(readLivePolicy(null),defaultLivePolicy);assert.deepEqual(readLivePolicy({flights:false,heists:'false',cadence:'-1',authority:[],runtime:'other',engine:'untrusted',hovering:false}),{...defaultLivePolicy,flights:false,hovering:false});
 });
 test('a shared rehearsal holds disclosure, respects Pause and finishes without points or appointments',async()=>{
- const f=fixture({hovering:false,companions:false,cadence:'225'});f.start('100');await f.until(s=>s.through==='1');
+ const f=fixture({hovering:true,companions:false,cadence:'0'});f.start('100');await f.until(s=>s.through==='1');
  const before=f.engine.joined();assert.equal(f.command({kind:'heist-rehearsal',actors:rehearsalCast}),true);
  assert.equal(f.engine.snapshot().heist!.plan.source,'rehearsal');assert.equal(f.engine.snapshot().mandate,'100');
  await f.tick(500);await f.tick(1000);assert.equal(f.engine.snapshot().through,'1');assert.deepEqual(f.scoring.snapshot(),before.score);assert.deepEqual(f.engine.joined().discoveries,before.discoveries);
@@ -79,7 +94,7 @@ test('a shared rehearsal holds disclosure, respects Pause and finishes without p
  await f.until(s=>BigInt(s.through)>1n);assert.equal(f.scoring.snapshot().current!.counters.heists,undefined);assert.equal(f.scoring.snapshot().current!.stolen,'0');assert.equal(f.requests.length,1);
 });
 for(const ending of ['stop','replace'] as const)test(`${ending} cancels a shared rehearsal without releasing stale output`,async()=>{
- const f=fixture({hovering:false,companions:false,cadence:'225'});f.start('100');await f.until(s=>s.through==='1');f.command({kind:'heist-rehearsal',actors:rehearsalCast});await f.tick(1000);
+ const f=fixture({hovering:true,companions:false,cadence:'0'});f.start('100');await f.until(s=>s.through==='1');f.command({kind:'heist-rehearsal',actors:rehearsalCast});await f.tick(1000);
  const before=f.scoring.snapshot().current!;
  if(ending==='stop')f.command({kind:'stop'});else f.start('1');
  for(let i=0;i<20;i++)await f.tick(1000);assert.equal(f.engine.snapshot().heist,undefined);assert.equal(f.engine.snapshot().heistRecords.at(-1)!.resolution,'cancelled');
@@ -121,7 +136,7 @@ for(const mandate of ['0','15'])test(`Pause retains a late ${mandate}-line numer
  f.command({kind:'pause',value:false});await f.until(s=>s.status==='completed');assert.equal(f.engine.snapshot().through,mandate);assert.equal(f.requests.length,1);
 });
 for(const action of ['stop','replace'] as const)test(`${action} discards late companion evidence without awarding an obsolete run`,async()=>{
- const f=fixture({hovering:false,cadence:'225'}),request=f.runtime.request;let release!:(response:Response)=>void,pending:Response|undefined;
+ const f=fixture({hovering:true,cadence:'0'}),request=f.runtime.request;let release!:(response:Response)=>void,pending:Response|undefined;
  f.runtime.request=async path=>{const response=await request(path);if(!path.startsWith('/companions/window'))return response;pending=response;return new Promise<Response>(resolve=>{release=resolve;});};
  f.start('15');await f.until(()=>!!release);const prior=f.scoring.snapshot().current!;
  if(action==='stop')f.command({kind:'stop'});else f.start('1');release(pending!);for(let i=0;i<20;i++)await f.tick(1000);
@@ -129,7 +144,7 @@ for(const action of ['stop','replace'] as const)test(`${action} discards late co
  if(action==='replace'){await f.until(s=>s.status==='completed');assert.equal(f.engine.snapshot().through,'1');}
 });
 test('one DOM-free owner completes exact numerical output and a bounded retained archive',async()=>{
- const f=fixture({hovering:false});f.start('1100');await f.until(s=>s.status==='completed');assert.equal(f.engine.snapshot().through,'1100');assert.equal(f.engine.joined().folios.length,1000);assert.equal(f.requests.length,11);assert.equal(f.scoring.snapshot().current!.verification.status,'completed');assert.ok(netPoints(f.scoring.snapshot().current!)>0n);
+ const f=fixture({hovering:false});f.start('1100');await f.until(s=>s.status==='completed');assert.equal(f.engine.snapshot().through,'1100');assert.equal(f.engine.joined().folios.length,1000);assert.equal(f.requests.length,11);assert.equal(f.scoring.snapshot().current,undefined);assert.equal(f.engine.snapshot().cue,undefined);
 });
 test('one sanitized usage event describes an extended run and catch-up never replays it',async()=>{
  const f=fixture({hovering:false,companions:false}),usage:Extract<LiveOfficeReply,{kind:'usage'}>[]=[];f.engine.subscribe(event=>{if(event.kind==='usage')usage.push(event);});
@@ -158,7 +173,7 @@ for(const mandate of ['0','15'])test(`a coalesced ${mandate}-line run delivers i
  assert.equal(received[0].kind,'joined');assert.ok(received.slice(1).every(event=>event.kind==='discoveries'&&!event.state.run));received.length=0;
  delivery.acknowledge(initial);assert.equal(received.length,1);
  const caughtUp=received[0];assert.equal(caughtUp.kind,'joined');if(caughtUp.kind!=='joined')return;
- assert.equal(caughtUp.snapshot.run,f.engine.snapshot().run);assert.equal(caughtUp.snapshot.status,'completed');assert.ok(caughtUp.packet);assert.equal(caughtUp.folios.length,Number(mandate));assert.equal(caughtUp.score.current?.id,caughtUp.snapshot.run);
+ assert.equal(caughtUp.snapshot.run,f.engine.snapshot().run);assert.equal(caughtUp.snapshot.status,'completed');assert.ok(caughtUp.packet);assert.equal(caughtUp.folios.length,Number(mandate));assert.equal(caughtUp.score.current,undefined);
  delivery.acknowledge(caughtUp.snapshot.sequence);delivery.flush();assert.equal(received.length,1);assert.equal(f.requests.length,1);
 });
 test('even an immediately responsive presenter sees a new run before its incremental evidence',async()=>{

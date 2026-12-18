@@ -1,5 +1,9 @@
 # Persistent high scores
 
+Only authorized 3D demo runs earn and publish production points. Text-only runs
+are silent and unscored; they retain any previously banked receipt. Roomba
+practice can earn cosmetic pest trophies without creating a score or entry.
+
 Four independent top-1,000 boards select each browser's best eligible full run:
 Daily (24 hours), Weekly (7 days), Monthly (30 days), and All-time. Rolling ages
 use server time, without midnight resets. First publication and genuine net-score

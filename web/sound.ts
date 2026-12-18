@@ -22,6 +22,8 @@ export class DemoSound {
  private downloads=new Set<AbortController>();private downloadGeneration=0;private leaving=false;
  private loops=new Map<string,SoundId>();private loopStarting=new Set<string>();private listeners:(()=>void)[]=[];
  private scopeMix=new Map<string,{level:number;pan:number}>();
+ private run?:{id:string;scored:boolean;active:boolean};
+ private readonly runScopes=new Set(['production','output','companions','recognition','ui','flight','heist','race','office-completion']);
  constructor(){
   let stored:string|null=null;try{stored=localStorage.getItem(soundPreferenceKey);}catch{}this.preference=readSoundPreference(stored);
   const listen=(target:EventTarget,name:string,fn:EventListener)=>{target.addEventListener(name,fn);this.listeners.push(()=>target.removeEventListener(name,fn));};
@@ -40,6 +42,8 @@ export class DemoSound {
  private visible(){return !document.hidden&&document.hasFocus()&&document.body.dataset.sitePage==='demo';}
  private eligible(){return document.body.dataset.liveAudio!=='false'&&!this.disposed&&!this.leaving&&this.visible()&&this.preference.enabled&&this.preference.volume>0;}
  private sceneEligible(scope:string){
+  if(this.runScopes.has(scope)&&this.run&&(!this.run.scored||!this.run.active))return false;
+  if(scope==='run-completion')return !!this.run?.scored&&['observe','facilities'].includes(document.body.dataset.desk||'')&&!document.querySelector('dialog[open]:not(#office-fullscreen):not(#office-modal)');
   if(scope==='ui')return true;
   if(scope.startsWith('putting')&&!['observe','facilities'].includes(document.body.dataset.desk||''))return false;
   if(scope.startsWith('custodial')&&!['observe','facilities'].includes(document.body.dataset.desk||''))return false;
@@ -112,6 +116,7 @@ export class DemoSound {
   if(!this.eligible()||this.context?.state!=='running')return;
   const now=this.context.currentTime;let next=Infinity;
   for(const [key,cue]of [...this.queued]){
+   if(!this.sceneEligible(cue.scope)){this.queued.delete(key);continue;}
    // Reserve bounded space for the office bed, robot motor and pest movement.
    if([...this.voices].filter(voice=>!voice.loop).length>=audioPolicy.maxVoices-audioPolicy.maxLoops)break;
    if(!cue.buffer||this.paused&&cue.scope!=='ui')continue;
@@ -154,6 +159,13 @@ export class DemoSound {
  private stopAll(){clearTimeout(this.drainTimer);this.drainTimer=undefined;this.queued.clear();this.lastStart.clear();for(const voice of [...this.voices])this.stopVoice(voice);this.syncDiagnostics();}
  setPaused(value:boolean){if(this.paused===value)return;this.paused=value;this.epoch++;this.stopAll();if(!value)this.refreshLoops();}
  stop(){this.epoch++;this.stopAll();this.loops.clear();}
+ /** A terminated run cannot be revived by a late snapshot or decoded sound. */
+ setRun(id:string,scored:boolean,active:boolean){
+  if(this.run?.id!==id){this.stopRun();this.run={id,scored,active:scored&&active};return;}
+  const ending=this.run.active&&(!scored||!active);this.run.scored=scored;
+  if(ending)this.stopRun();
+ }
+ stopRun(){if(this.run)this.run.active=false;for(const scope of this.runScopes)this.stopScope(scope);this.stopScope('run-completion');}
  begin(){this.stop();this.scopes.clear();this.admission.reset();this.paused=false;}
  setEnabled(enabled:boolean){this.preference.enabled=enabled;this.applyPreference();if(enabled)void this.unlock();}
  private applyPreference(save=true){

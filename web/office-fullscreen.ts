@@ -139,7 +139,7 @@ class OfficeFullscreen {
       const invoker = this.invoker, position = this.position, serial = this.serial;
       void nativeExit.then(() => requestAnimationFrame(() => {
         if (serial !== this.serial || this.mode) return;
-        const target = invoker?.getClientRects().length ? invoker : observed && byId('executive-hovering').getClientRects().length ? byId('executive-hovering') : observed ? byId('watch-settings-toggle') : byId('office-enter');
+        const target = invoker?.getClientRects().length ? invoker : observed ? byId('watch-view') : byId('office-enter');
         target.focus({preventScroll: true});
         window.scrollTo({left: position.x, top: position.y, behavior: 'instant'});
       }));

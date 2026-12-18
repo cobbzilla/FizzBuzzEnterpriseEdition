@@ -22,10 +22,27 @@ scroll to zoom. The target continues following the activity. With the canvas
 focused, arrows rotate, plus/minus zoom and Home resets; the visible zoom and
 reset buttons provide the same adjustments. These viewing preferences belong to
 the current tab and survive temporary display suspension.
+The chosen tracking distance stays fixed between rooms; zoom-out can frame the
+whole estate. Incident camera framing does not overwrite that distance.
 In fullscreen Facilities, the inspector contains the Live/Recorded controls and
 returns them to the ordinary view on exit, including after a failed graphics retry.
 
 ## Time and ownership
+
+Authorize chooses either a scored 3D demo or a silent, unscored text-only run.
+That mode is fixed for the mandate. Executive Fiat remains animated in 3D and
+uses immediate, interruptible batches in text mode. There is no Reveal, Waive
+disclosure delays or Restore autonomy action, nor a mid-run hovering checkbox.
+Numerical identity, progress and recovery are independent of the scoring ledger.
+Previous earnings remain banked when a text run starts. Explicit practice games
+remain available independently of production.
+
+Completed and stopped runs close live controls and remove Return to current run,
+including in newly attached tabs. Output and recorded Evidence remain available.
+Stop cancels queued and playing run audio and rejects late score/audio work;
+completion discards the backlog and may play one completion cue. Normal play
+still overlaps sounds. The Evidence ordinal menu freezes its choices while
+focused, then reconciles them after the visitor leaves it.
 
 Scores, biographies, other desks, background tabs and unavailable WebGL do not
 hold incident clocks. Each incident resolves unattended and releases its brief

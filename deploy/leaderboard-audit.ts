@@ -1,3 +1,4 @@
+import {prePestPatrolEdition} from './scoring-pre-pest-patrol.ts';
 import {preRaceEdition} from './scoring-pre-race.ts';
 import {preCustodialEdition} from './scoring-pre-custodial.ts';
 import {prePuttingEdition} from './scoring-pre-putting.ts';
@@ -8,7 +9,7 @@ import {rulesIdentity,rulesManifest,scoringPolicy,rarityTables} from '../web/sco
 import type {LeaderboardReceipt} from '../web/leaderboard-model.ts';
 
 // Retain old entries when adding an edition. Never reinterpret a receipt under new prices.
-export const acceptedEditions=new Map<string,Pick<typeof rulesManifest,'version'|'tables'|'rules'|'badges'>>([[preRaceEdition.identity,preRaceEdition.manifest],[preCustodialEdition.identity,preCustodialEdition.manifest],[prePuttingEdition.identity,prePuttingEdition.manifest],[rulesIdentity,rulesManifest]]);
+export const acceptedEditions=new Map<string,Pick<typeof rulesManifest,'version'|'tables'|'rules'|'badges'>>([[preRaceEdition.identity,preRaceEdition.manifest],[preCustodialEdition.identity,preCustodialEdition.manifest],[prePuttingEdition.identity,prePuttingEdition.manifest],[prePestPatrolEdition.identity,prePestPatrolEdition.manifest],[rulesIdentity,rulesManifest]]);
 export class ReceiptError extends Error {}
 const requireFact=(truth:unknown,message:string):void=>{if(!truth)throw new ReceiptError(message);};
 const boundedDecimal=(v:unknown):v is string=>typeof v==='string'&&v.length<=4096&&/^(0|[1-9][0-9]*)$/.test(v);
@@ -99,7 +100,7 @@ export function auditLeaderboardReceipt(value:unknown,previous?:LeaderboardRecei
  for(const rule of edition!.rules.filter(x=>x.scope==='incident'))requireFact(qty(rule.id)<=qty(rule.id.startsWith('race')?'raceCharter':rule.id.startsWith('flight')?'flightManifest':'heistCase')*BigInt(rule.cap??1),'Incident award exceeds its per-incident cap.');
  if(edition!.rules.some(rule=>rule.id==='custodialClean')){
   const drives=BigInt(r.counters.custodialDrives||'0'),captures=qty('custodialStandard')+qty('custodialAgile')+qty('custodialExpert');
-  requireFact(qty('custodialClean')<=drives*10n&&qty('custodialComplete')<=drives&&captures<=drives*3n&&qty('custodialEscape')<=captures,'Custodial awards exceed completed drive work.');
+  requireFact(qty('custodialClean')<=drives*10n&&qty('custodialComplete')<=drives&&captures<=drives*BigInt(edition!.rules.find(rule=>rule.id==='custodialStandard')?.cap||3)&&qty('custodialEscape')<=captures,'Custodial awards exceed completed drive work.');
  }
  const heats=qty('raceCharter');
  if(edition!.rules.some(rule=>rule.id==='raceCharter')){

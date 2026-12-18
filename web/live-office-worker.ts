@@ -46,10 +46,10 @@ self.onconnect=event=>{
      const storage=await LiveOfficeStorage.open('slopbuzz:live-office:'+message.scope,message.legacy);
      const scoreStorage={getItem:(key:string)=>storage.getItem(key),setItem:(key:string,value:string)=>{storage.setItem(key,value);if(!storage.persistent)throw Error('Persistent score storage is unavailable.');}};
      const scoring=new EnterpriseScoringService(scoreStorage);scoring.checkpoint();
-     let layout=foundingEstate,design:OfficeDesign|undefined,policy:unknown,puttingSaved:unknown;try{puttingSaved=JSON.parse(storage.getItem('slopbuzz:putting:v1')||'null');}catch{}
-     try{const saved=JSON.parse(storage.getItem('session')||'null');if(saved){layout=parseLayoutToken(layoutToken(saved.layout));if(saved.design)design=readDesign(saved.design);if(saved.run===scoring.snapshot().current?.id)policy=saved.policy;puttingSaved=saved.putting??puttingSaved;}}catch{}
+     let layout=foundingEstate,design:OfficeDesign|undefined,policy:unknown,puttingSaved:unknown,savedRun:unknown;try{puttingSaved=JSON.parse(storage.getItem('slopbuzz:putting:v1')||'null');}catch{}
+     try{const saved=JSON.parse(storage.getItem('session')||'null');if(saved){savedRun=saved;layout=parseLayoutToken(layoutToken(saved.layout));if(saved.design)design=readDesign(saved.design);if(saved.run===scoring.snapshot().current?.id)policy=saved.policy;puttingSaved=saved.putting??puttingSaved;}}catch{}
      let custodialSaved:unknown;try{custodialSaved=JSON.parse(storage.getItem('custodial')||storage.getItem('slopbuzz:custodial:v1')||'null');}catch{}
-     engine=new LiveOfficeEngine(crypto.randomUUID(),runtime,scoring,layout,new LiveDiscoveryLedger(storage),design,policy,custodialSaved,puttingSaved);
+     engine=new LiveOfficeEngine(crypto.randomUUID(),runtime,scoring,layout,new LiveDiscoveryLedger(storage),design,policy,custodialSaved,puttingSaved,savedRun);
      checkpoint=()=>{storage.setItem('session',JSON.stringify(engine!.snapshot()));storage.setItem('custodial',JSON.stringify(engine!.custodial.saved()));};
      let persistedAt=0,lastGolf='';engine.subscribe(event=>{
       // A run has one usage event even when several pages present it. Usage is

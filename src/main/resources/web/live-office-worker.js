@@ -814,6 +814,410 @@
     return BigInt(racePolicy.appointmentIntervals[raceHash(`${racePolicy.version}|${mandate}|${sequence}`) % racePolicy.appointmentIntervals.length]);
   }
 
+  // web/office-custodial-model.ts
+  var custodialPolicy = { driveMs: 6e4, parkingMs: 0, cooldownMs: 2e4, inputLeaseMs: 350, disconnectMs: 5e3, radius: 0.28, speed: 1.9, turn: 2.5, maxPests: 12, maxActivePests: 3, spawnCutoffMs: 5e3 };
+  var pestCatalog = [
+    { id: "cockroach", name: "Cockroach", color: "#69412b", legs: 6, size: 0.12, tier: "agile", motion: "wall" },
+    { id: "ant", name: "Ant", color: "#8e3628", legs: 6, size: 0.07, tier: "standard", motion: "corners" },
+    { id: "house-spider", name: "House spider", color: "#49334f", legs: 8, size: 0.11, tier: "agile", motion: "sideways" },
+    { id: "house-centipede", name: "House centipede", color: "#a87938", legs: 24, size: 0.13, tier: "expert", motion: "bursts" },
+    { id: "cricket", name: "Cricket", color: "#47713c", legs: 6, size: 0.11, tier: "expert", motion: "hops" },
+    { id: "silverfish", name: "Silverfish", color: "#71939f", legs: 6, size: 0.1, tier: "agile", motion: "curves" },
+    { id: "earwig", name: "Earwig", color: "#704e35", legs: 6, size: 0.1, tier: "standard", motion: "reverse" },
+    { id: "woodlouse", name: "Woodlouse", color: "#65777e", legs: 14, size: 0.09, tier: "standard", motion: "curl" },
+    { id: "carpet-beetle", name: "Carpet beetle", color: "#ad7047", legs: 6, size: 0.08, tier: "standard", motion: "arcs" },
+    { id: "millipede", name: "Millipede", color: "#8a5341", legs: 30, size: 0.13, tier: "standard", motion: "winding" },
+    { id: "weevil", name: "Weevil", color: "#94834e", legs: 6, size: 0.08, tier: "standard", motion: "stutter" },
+    { id: "stink-bug", name: "Stink bug", color: "#678047", legs: 6, size: 0.1, tier: "agile", motion: "shuffle" }
+  ];
+  var clamp2 = (n, min, max) => Math.max(min, Math.min(max, n));
+  var finite = (v) => typeof v === "number" && Number.isFinite(v);
+  var positive = (n) => finite(n) && n > 0 && n <= custodialPolicy.cooldownMs;
+  var distance2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  function floorLocal(p, room) {
+    const c = Math.cos(room.yaw), s = Math.sin(room.yaw), x = p.x - room.position.x, z = p.z - room.position.z;
+    return { x: x * c - z * s, z: x * s + z * c };
+  }
+  function floorRoom(p, layout) {
+    return layout.placements.find((room) => {
+      const a = floorLocal(p, room);
+      return Math.abs(a.x) < 3.2 && Math.abs(a.z) < 2.8;
+    })?.room;
+  }
+  function floorClear(p, radius, layout, design) {
+    if (!finite(p.x) || !finite(p.z) || p.x < layout.bounds.minX + radius || p.x > layout.bounds.maxX - radius || p.z < layout.bounds.minZ + radius || p.z > layout.bounds.maxZ - radius) return false;
+    for (const room of layout.placements) {
+      const q = floorLocal(p, room), box = (x, z, w, d) => Math.abs(q.x - x) < w + radius && Math.abs(q.z - z) < d + radius;
+      if (Math.abs(q.x) > 3.5 + radius || Math.abs(q.z) > 3 + radius) continue;
+      if (box(-1.925, 2.75, 1.275, 0.08) || box(1.925, 2.75, 1.275, 0.08) || box(-3.14, 0, 0.08, 2.8) || room.partition !== "classic" && box(3.14, 0, 0.08, 2.8)) return false;
+      if (box(0, 0, 0.874, 0.525) || box(0.53, -0.95, 0.35, 0.42) || box(2.7, 0.25, 0.3, 0.3)) return false;
+      for (const x of [-2.35, 2.35]) for (const z of [-1.6, 2.15]) if (box(x, z, 0.72, 0.48)) return false;
+      for (const item2 of design?.[room.room].items || []) if (item2.slot !== "object") {
+        const f = footprint(item2);
+        if (box(item2.x, item2.z, f.x, f.z)) return false;
+      }
+    }
+    const a = layout.amenity;
+    if (a && Math.abs(p.x - a.position.x) < (a.kind === "atrium" ? 0.4 : 0.85) + radius && Math.abs(p.z - a.position.z) < (a.kind === "atrium" ? 0.4 : 0.85) + radius) return false;
+    return true;
+  }
+  function sweptDistance(p, a, b) {
+    const dx = b.x - a.x, dz = b.z - a.z, d = dx * dx + dz * dz, t = d ? clamp2(((p.x - a.x) * dx + (p.z - a.z) * dz) / d, 0, 1) : 0;
+    return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
+  }
+  var front = (pose) => ({ x: pose.x + Math.sin(pose.yaw) * 0.19, z: pose.z + Math.cos(pose.yaw) * 0.19 });
+  var CustodialCoordinator = class {
+    unlocked = false;
+    cooldownMs = 0;
+    bankMs;
+    serial = 0;
+    generation = 0;
+    pose;
+    drive;
+    candidates = /* @__PURE__ */ new Map();
+    resolved = /* @__PURE__ */ new Set();
+    lastNow;
+    clock = 0;
+    input = { forward: 0, turn: 0, active: false, at: -Infinity };
+    driverLastSeen = 0;
+    randomState = 1;
+    notice = "Catch a stamp thief to unlock the Roomba.";
+    event = 0;
+    layout;
+    design;
+    listeners = /* @__PURE__ */ new Set();
+    award;
+    capture;
+    constructor(saved, unlocked = false, layout = foundingEstate, award = () => {
+    }, capture = () => {
+    }) {
+      this.award = award;
+      this.capture = capture;
+      this.layout = layout;
+      const p = addresses(layout).local("reception", { x: 0, y: 0, z: 1.6 });
+      this.pose = { x: p.x, z: p.z, yaw: 0 };
+      this.unlocked = unlocked;
+      if (saved && typeof saved === "object") {
+        const s = saved;
+        if (s.version === 1) {
+          this.unlocked ||= s.unlocked === true;
+          this.cooldownMs = positive(s.cooldownMs) ? s.cooldownMs : 0;
+          this.bankMs = positive(s.bankMs) ? s.bankMs : void 0;
+          this.serial = Number.isSafeInteger(s.serial) && s.serial >= 0 ? s.serial : 0;
+          if (s.pose && finite(s.pose.yaw) && floorClear(s.pose, custodialPolicy.radius, layout)) this.pose = { ...s.pose };
+        }
+      }
+      if (this.unlocked) this.notice = "Custodial driving privileges approved.";
+    }
+    subscribe(listener) {
+      this.listeners.add(listener);
+      return () => this.listeners.delete(listener);
+    }
+    changed() {
+      for (const listener of this.listeners) listener();
+    }
+    announce(message) {
+      this.notice = message;
+      this.event++;
+    }
+    get snapshot() {
+      return structuredClone({ unlocked: this.unlocked, cooldownMs: this.cooldownMs, bankMs: this.bankMs, serial: this.serial, pose: this.pose, drive: this.drive, notice: this.notice, event: this.event });
+    }
+    get active() {
+      return !!this.drive || this.cooldownMs > 0;
+    }
+    saved() {
+      return { version: 1, unlocked: this.unlocked, cooldownMs: this.drive?.nextCooldownMs ?? this.cooldownMs, bankMs: this.drive ? void 0 : this.bankMs, serial: this.serial, pose: { ...this.pose } };
+    }
+    unlock() {
+      if (this.unlocked) return;
+      this.unlocked = true;
+      this.announce("Thief captured. Roomba driving privileges approved!");
+      this.changed();
+    }
+    incidentStarted(kind, id) {
+      const key2 = kind + ":" + id;
+      if (this.candidates.has(key2) || this.resolved.has(key2)) return;
+      this.candidates.set(key2, { generation: this.generation, remaining: this.cooldownMs });
+      while (this.candidates.size > 16) this.candidates.delete(this.candidates.keys().next().value);
+    }
+    incidentFinished(kind, id, success) {
+      const key2 = kind + ":" + id;
+      if (this.resolved.has(key2)) return;
+      this.resolved.add(key2);
+      while (this.resolved.size > 128) this.resolved.delete(this.resolved.values().next().value);
+      const candidate = this.candidates.get(key2);
+      this.candidates.delete(key2);
+      if (!success) return;
+      if (kind === "heist") this.unlock();
+      if (!this.unlocked || this.drive) return;
+      const bank = candidate?.generation === this.generation && candidate.remaining > 0 ? candidate.remaining : void 0;
+      if (bank !== void 0) this.bankMs = this.bankMs === void 0 ? bank : Math.min(bank, this.bankMs);
+      this.cooldownMs = 0;
+      this.announce("Roomba ready. Press Drive whenever you like.");
+      this.changed();
+    }
+    environment(layout, design, moving = false) {
+      if (layout.seed !== this.layout.seed || layout.edition !== this.layout.edition) {
+        const oldRoom = floorRoom(this.pose, this.layout) || "reception", local = floorLocal(this.pose, addresses(this.layout).placement(oldRoom)), oldYaw = addresses(this.layout).placement(oldRoom).yaw, p = addresses(layout).local(oldRoom, { ...local, y: 0 });
+        this.pose = { x: p.x, z: p.z, yaw: this.pose.yaw + addresses(layout).placement(oldRoom).yaw - oldYaw };
+        this.input.active = false;
+        if (this.drive) {
+          this.drive.pose = this.pose;
+          for (const pest of this.drive.pests) {
+            const room = floorRoom(pest, this.layout) || oldRoom, q = floorLocal(pest, addresses(this.layout).placement(room)), next = addresses(layout).local(room, { ...q, y: 0 });
+            Object.assign(pest, { x: next.x, z: next.z });
+          }
+          for (const scrap of this.drive.scraps) {
+            const room = floorRoom(scrap, this.layout) || oldRoom, q = floorLocal(scrap, addresses(this.layout).placement(room)), next = addresses(layout).local(room, { ...q, y: 0 });
+            Object.assign(scrap, { x: next.x, z: next.z });
+          }
+        }
+      }
+      this.layout = layout;
+      this.design = design;
+      if (moving) this.input.active = false;
+      if (!floorClear(this.pose, custodialPolicy.radius, layout, design)) {
+        const room = floorRoom(this.pose, layout) || "reception", p = addresses(layout).local(room, { x: 0, y: 0, z: 1.6 });
+        this.pose = { x: p.x, z: p.z, yaw: addresses(layout).placement(room).yaw };
+        if (this.drive) this.drive.pose = this.pose;
+      }
+    }
+    start(owner, run) {
+      if (!owner || !this.unlocked || this.drive || this.cooldownMs > 0) return false;
+      this.serial++;
+      this.generation++;
+      this.candidates.clear();
+      this.randomState = this.serial * 2654435761 >>> 0;
+      this.input = { forward: 0, turn: 0, active: false, at: this.clock };
+      this.driverLastSeen = this.clock;
+      const pestBudget = 1 + Math.floor(this.random() * custodialPolicy.maxPests), speciesOrder = pestCatalog.map((p) => p.id);
+      for (let i = speciesOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(this.random() * (i + 1));
+        [speciesOrder[i], speciesOrder[j]] = [speciesOrder[j], speciesOrder[i]];
+      }
+      this.drive = { id: this.serial, owner, run, elapsed: 0, phase: "driving", pose: this.pose, moving: false, carpet: false, nextCooldownMs: this.bankMs ?? custodialPolicy.cooldownMs, pests: [], scraps: [], captures: 0, points: 0, nextSpawn: 1e3 + this.random() * 1e3, drivenMs: 0, bump: 0, pestBudget, speciesOrder };
+      this.bankMs = void 0;
+      for (let i = 0; i < 10; i++) {
+        const yaw = this.random() * Math.PI * 2, r = 0.7 + this.random() * 2.5, p = { x: this.pose.x + Math.sin(yaw) * r, z: this.pose.z + Math.cos(yaw) * r };
+        if (floorClear(p, 0.08, this.layout, this.design)) this.drive.scraps.push({ id: i, ...p, cleaned: false });
+      }
+      this.announce("Floor-level authority granted. WASD or arrows to drive.");
+      this.changed();
+      return true;
+    }
+    /** A newly activated robot must not materialize over a live golf ball. */
+    avoidFloorBall(ball) {
+      if (this.drive || distance2(this.pose, ball) > 0.4) return;
+      for (const radius of [0.5, 0.8, 1.2]) for (let i = 0; i < 12; i++) {
+        const yaw = i * Math.PI / 6, p = { x: this.pose.x + Math.sin(yaw) * radius, z: this.pose.z + Math.cos(yaw) * radius };
+        if (distance2(p, ball) > 0.4 && floorClear(p, custodialPolicy.radius, this.layout, this.design)) {
+          this.pose = { ...p, yaw: this.pose.yaw };
+          return;
+        }
+      }
+    }
+    steer(owner, id, forward, turn, active) {
+      const d = this.drive;
+      if (!d || d.id !== id || d.owner !== owner || d.phase !== "driving" || ![forward, turn].every(finite)) return false;
+      this.input = { forward: clamp2(forward, -1, 1), turn: clamp2(turn, -1, 1), active: active === true, at: this.clock };
+      this.driverLastSeen = this.clock;
+      return true;
+    }
+    presence(owner, active) {
+      if (this.drive?.owner !== owner) return;
+      this.driverLastSeen = this.clock;
+      if (!active) this.input.active = false;
+    }
+    end(owner, id) {
+      if (this.drive?.owner !== owner || this.drive.id !== id) return false;
+      this.finish(false);
+      this.changed();
+      return true;
+    }
+    stop() {
+      if (!this.drive) return;
+      this.finish(false);
+      this.changed();
+    }
+    practice() {
+      if (this.drive?.run) {
+        this.drive.run = void 0;
+        this.changed();
+      }
+    }
+    finish(completed) {
+      const d = this.drive;
+      if (!d) return;
+      if (completed && d.drivenMs >= 5e3) this.pay("custodialComplete", 0, 500);
+      this.cooldownMs = d.nextCooldownMs;
+      this.drive = void 0;
+      this.input.active = false;
+      this.announce("Cleanliness certified. " + d.captures + " pests collected.");
+    }
+    pay(rule, receipt, points) {
+      const d = this.drive;
+      if (d.run) d.points += points;
+      this.award(rule, d.id, receipt, d.run);
+    }
+    random() {
+      let t = this.randomState += 1831565813;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    }
+    advance(now, allow = true, moving = false) {
+      if (!finite(now)) return;
+      let dt = this.lastNow === void 0 ? 0 : Math.max(0, now - this.lastNow);
+      this.lastNow = now;
+      if (!allow) {
+        this.input.active = false;
+        return;
+      }
+      this.clock += dt;
+      if (!this.drive) {
+        if (this.cooldownMs > 0) {
+          this.cooldownMs = Math.max(0, this.cooldownMs - dt);
+          this.changed();
+        }
+        return;
+      }
+      dt = Math.min(dt, custodialPolicy.driveMs + custodialPolicy.cooldownMs);
+      const fresh = this.clock - this.input.at <= custodialPolicy.inputLeaseMs;
+      if (moving || !fresh) this.input.active = false;
+      if (this.clock - this.driverLastSeen > custodialPolicy.disconnectMs) {
+        this.end(this.drive.owner, this.drive.id);
+        return;
+      }
+      while (dt > 0) {
+        const step = Math.min(25, dt);
+        dt -= step;
+        const d = this.drive;
+        if (!d) {
+          this.cooldownMs = Math.max(0, this.cooldownMs - step);
+          continue;
+        }
+        d.elapsed += step;
+        if (d.elapsed >= custodialPolicy.driveMs) {
+          this.finish(true);
+          continue;
+        }
+        this.step(step, moving);
+      }
+      this.changed();
+    }
+    step(ms, moving) {
+      const d = this.drive, before = { ...front(d.pose) }, input = this.input, seconds = ms / 1e3;
+      d.moving = false;
+      if (input.active && !moving) {
+        d.pose.yaw += input.turn * custodialPolicy.turn * seconds;
+        const dx = Math.sin(d.pose.yaw) * input.forward * custodialPolicy.speed * seconds, dz = Math.cos(d.pose.yaw) * input.forward * custodialPolicy.speed * seconds;
+        if (dx || dz) {
+          const p = { x: d.pose.x + dx, z: d.pose.z + dz };
+          if (floorClear(p, custodialPolicy.radius, this.layout, this.design)) {
+            d.pose.x = p.x;
+            d.pose.z = p.z;
+            d.moving = true;
+            d.drivenMs += ms;
+          } else if (d.elapsed - d.bump > 500) {
+            d.bump = d.elapsed;
+          }
+        }
+      }
+      const room = floorRoom(d.pose, this.layout);
+      d.carpet = !!room && !!this.design?.[room].carpet && this.design[room].carpet !== "marble";
+      if (d.moving) {
+        for (const scrap of d.scraps) if (!scrap.cleaned && sweptDistance(scrap, before, front(d.pose)) < 0.35) {
+          scrap.cleaned = true;
+          this.pay("custodialClean", scrap.id, 50);
+        }
+      }
+      if (!moving) {
+        for (const pest of d.pests) if (pest.state === "chasing") this.movePest(pest, ms, before);
+      }
+      if (!moving && d.elapsed >= d.nextSpawn && d.pests.length < d.pestBudget && d.pests.filter((p) => p.state === "chasing").length < custodialPolicy.maxActivePests && custodialPolicy.driveMs - d.elapsed > custodialPolicy.spawnCutoffMs) this.spawn();
+    }
+    spawn() {
+      const d = this.drive, type = pestCatalog.find((p) => p.id === d.speciesOrder[d.pests.length]);
+      for (let i = 0; i < 40; i++) {
+        const yaw = d.pose.yaw + (this.random() - 0.5) * (i < 12 ? Math.PI : Math.PI * 2), r = 0.85 + this.random() * 1.25, p = { x: d.pose.x + Math.sin(yaw) * r, z: d.pose.z + Math.cos(yaw) * r };
+        if (d.pests.some((other) => other.state === "chasing" && distance2(other, p) < 0.5)) continue;
+        if (!floorClear(p, 0.16, this.layout, this.design)) continue;
+        let clear = true;
+        for (let t = 0; t <= 1; t += 0.1) if (!floorClear({ x: d.pose.x + (p.x - d.pose.x) * t, z: d.pose.z + (p.z - d.pose.z) * t }, custodialPolicy.radius, this.layout, this.design)) {
+          clear = false;
+          break;
+        }
+        if (!clear) continue;
+        d.pests.push({ id: d.pests.length + 1, species: type.id, ...p, yaw, age: 0, state: "chasing", rare: this.random() < 0.05, hop: 0, moving: false, decisionAt: 0, pauseUntil: 0, escapeAt: 6500 + this.random() * 2500 });
+        d.nextSpawn = d.elapsed + 1800 + this.random() * 1800;
+        this.announce(type.name + "! Sweep it up" + (d.run ? " for a bonus." : "."));
+        return;
+      }
+      d.nextSpawn = d.elapsed + 500;
+    }
+    movePest(p, ms, previousFront) {
+      const d = this.drive, type = pestCatalog.find((v) => v.id === p.species);
+      p.age += ms;
+      if (p.age >= p.decisionAt) {
+        p.decisionAt = p.age + 500 + this.random() * 600;
+        p.yaw += (this.random() - 0.5) * (type.motion === "corners" ? 2.2 : 1.3);
+        if (this.random() < 0.45) p.pauseUntil = p.age + 250 + this.random() * 450;
+      }
+      const wave = Math.sin(p.age / 320), hopping = type.motion === "hops";
+      p.hop = hopping ? Math.max(0, Math.sin(p.age / 260)) * 0.13 : 0;
+      let speed = type.tier === "expert" ? 1.48 : type.tier === "agile" ? 1.4 : 1.28;
+      if (p.age % 2e3 < 300) speed = 2.35;
+      if (p.age < p.pauseUntil) speed = 0;
+      if (["curves", "winding", "arcs"].includes(type.motion)) p.yaw += wave * ms / 900;
+      if (type.motion === "reverse" && p.age % 2100 < ms) p.yaw += Math.PI;
+      if (type.motion === "stutter" && p.age % 500 < 180 || type.motion === "curl" && p.age % 2400 < 500) speed = 0;
+      const angle = p.yaw + (type.motion === "sideways" ? 0.6 : 0), next = { x: p.x + Math.sin(angle) * speed * ms / 1e3, z: p.z + Math.cos(angle) * speed * ms / 1e3 };
+      p.moving = speed > 0;
+      if (floorClear(next, p.rare ? type.size : custodialPolicy.radius, this.layout, this.design)) {
+        p.x = next.x;
+        p.z = next.z;
+      } else {
+        p.yaw += Math.PI * 0.65;
+        p.pauseUntil = p.age + 180;
+        p.moving = false;
+      }
+      if (p.hop < 0.04 && d.moving && sweptDistance(p, previousFront, front(d.pose)) < 0.35 + type.size) {
+        p.state = "captured";
+        p.moving = false;
+        d.captures++;
+        const rule = type.tier === "expert" ? "custodialExpert" : type.tier === "agile" ? "custodialAgile" : "custodialStandard", points = type.tier === "expert" ? 2e3 : type.tier === "agile" ? 1500 : 1e3;
+        this.pay(rule, p.id, points);
+        if (p.rare) this.pay("custodialEscape", p.id, 1e3);
+        this.capture(d.id, p.id, p.species, d.captures, d.run);
+        this.announce(type.name + " collected!" + (d.run ? " +" + (points + (p.rare ? 1e3 : 0)) + " points." : " Practice capture."));
+        return;
+      }
+      if (p.rare && p.age > p.escapeAt && !floorClear(p, custodialPolicy.radius, this.layout, this.design)) {
+        p.state = "escaped";
+        p.moving = false;
+        this.announce(type.name + " slipped into a narrow refuge.");
+      }
+    }
+  };
+
+  // web/office-pest-achievements.ts
+  var titles = { cockroach: "Cockroach Offboarding", ant: "Antitrust Division", "house-spider": "Web Services Terminated", "house-centipede": "Headcount Reduction", cricket: "Silence Compliance", silverfish: "Archive Protection", earwig: "Listening Device Confiscated", woodlouse: "Pillbug Reassignment", "carpet-beetle": "Textile Audit Closed", millipede: "Thousand-Step Exit", weevil: "The Weevil Has Left the Building", "stink-bug": "Odor Complaint Resolved" };
+  var pestBadgeId = (species) => "pest-" + species;
+  var pestBadgeRules = [...pestCatalog.map((p) => ({ id: pestBadgeId(p.id), title: titles[p.id], counter: "pest:" + p.id, target: "1", repeat: false, description: "Capture a " + p.name.toLowerCase() + " while driving the Roomba. Practice counts. Recognition only." })), { id: "pestTen", title: "Tenured Exterminator", counter: "pestTen", target: "1", repeat: false, description: "Capture at least ten pests in one Roomba drive. Practice counts. Recognition only." }];
+  function pestBadgeArt(species) {
+    const p = pestCatalog.find((p2) => p2.id === species), long = p.legs > 8, segments = long ? 6 : species === "ant" ? 3 : 2;
+    const body = Array.from({ length: segments }, (_, i) => `<ellipse cx="32" cy="${20 + i * (long ? 4 : 10)}" rx="${long ? 5 : 8}" ry="${long ? 5 : 8}"/>`).join("");
+    const legs = Array.from({ length: Math.min(7, p.legs / 2) }, (_, i) => {
+      const y = 21 + i * (long ? 3 : 8);
+      return `<path d="M26 ${y}l-9 -4-5 5m26-1 9-4 5 5"/>`;
+    }).join("");
+    const details = { cockroach: '<path d="M27 26l5 15 5-15M32 23v19"/>', ant: '<path d="M25 30h14"/>', "house-spider": '<circle cx="29" cy="19" r="1"/><circle cx="35" cy="19" r="1"/>', "house-centipede": '<path d="m27 43-6 5m16-5 6 5"/>', cricket: '<path d="m25 30-9 12 8 5m15-17 9 12-8 5"/>', silverfish: '<path d="M32 39v12m-4-13-6 12m14-12 6 12"/>', earwig: '<path d="M27 37c-9 13 5 15 3 7m7-7c9 13-5 15-3 7"/>', woodlouse: '<path d="M24 27h16m-16 5h16m-14 5h12"/>', "carpet-beetle": '<circle cx="28" cy="28" r="2"/><circle cx="36" cy="32" r="2"/><circle cx="29" cy="36" r="2"/>', millipede: '<path d="M29 22h6m-6 4h6m-6 4h6m-6 4h6m-6 4h6m-6 4h6"/>', weevil: '<path d="M32 14V5m-3 3h6"/>', "stink-bug": '<path d="m23 25 9-5 9 5-3 13-6 6-6-6z"/>' };
+    return '<circle cx="32" cy="32" r="29"/>' + body + legs + (species !== "house-spider" ? '<path d="M29 15l-7-7m13 7 7-7"/>' : "") + details[species] + '<path d="m23 53 6 5 13-12"/>';
+  }
+  var pestBadgeArtwork = Object.fromEntries(pestCatalog.map((p) => [pestBadgeId(p.id), pestBadgeArt(p.id)]));
+  pestBadgeArtwork.pestTen = '<path d="M13 8h38v25c0 25-38 25-38 0zM13 15H5v12c0 7 6 10 11 10m35-22h8v12c0 7-6 10-11 10M24 57h16M32 48v9M22 19v20m13-20h9v20h-9z"/>';
+
   // web/scoring-rules.ts
   var scoringVersion = "enterprise-v2";
   var rates = (category, scope, items) => items.map(([id, title, rate, eligibility, cap]) => ({ id, title, category, scope, formula: product(integer(rate), field("quantity")), eligibility: eligibility || "Each actual completed occurrence, once per unique receipt.", ...cap === void 0 ? {} : { cap } }));
@@ -940,10 +1344,10 @@
     ...rates("Extraordinary operations", "flat", [
       ["custodialClean", "Paper scrap swept up", 50, "One actual scrap, at most ten per earned drive.", 10],
       ["custodialComplete", "Cleanliness certificate", 500, "Once after an earned drive with at least five seconds of actual movement.", 1],
-      ["custodialStandard", "Small pest captured", 1e3, "One physically captured standard pest; at most three pests of all tiers per drive.", 3],
-      ["custodialAgile", "Agile pest captured", 1500, "One physically captured agile pest; at most three pests of all tiers per drive.", 3],
-      ["custodialExpert", "Expert pest captured", 2e3, "One physically captured expert pest; at most three pests of all tiers per drive.", 3],
-      ["custodialEscape", "Rare escape intercepted", 1e3, "An additional award for a captured pest with an escape opportunity.", 3],
+      ["custodialStandard", "Small pest captured", 1e3, "One physically captured standard pest; at most twelve pests of all tiers per drive.", 12],
+      ["custodialAgile", "Agile pest captured", 1500, "One physically captured agile pest; at most twelve pests of all tiers per drive.", 12],
+      ["custodialExpert", "Expert pest captured", 2e3, "One physically captured expert pest; at most twelve pests of all tiers per drive.", 12],
+      ["custodialEscape", "Rare escape intercepted", 1e3, "An additional award for a captured pest with an escape opportunity.", 12],
       ["moveCharter", "Reorganization charter", 100],
       ["movePack", "Room packed", 25, void 0, 8],
       ["moveRoom", "Room moved", 50, void 0, 8],
@@ -977,6 +1381,7 @@
   ];
   var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
   var badgeRules = [
+    ...pestBadgeRules,
     { id: "holeInNone", title: "Hole in None", counter: "golfBallsCollected", target: "1", repeat: false, description: "Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Recognition only; equipment-loss fine: 500 points." },
     { id: "raceLicense", title: "Licensed to Sit", counter: "races", target: "1", repeat: false, description: "Complete a natural Grand Prix heat." },
     { id: "raceLaurel", title: "No Standing Ovation", counter: "races", target: "5", repeat: false, description: "Complete five natural Grand Prix heats." },
@@ -1895,7 +2300,7 @@
       } catch {
         unavailable = true;
       }
-      if (run !== this.current && run !== this.saved || run.status === "completed") return;
+      if (run !== this.active || run.status !== "active") return;
       try {
         if (!verification.disclose(start, lines, authority, finds, this.clock(), unavailable)) return;
       } catch {
@@ -1997,13 +2402,32 @@
       this.publish();
       return true;
     }
+    /** Only the authoritative intake calls this. Cabinet-only practice is intentional. */
+    custodialCapture(drive, pest, species, captures, runId) {
+      if (this.presenting || !Number.isSafeInteger(drive) || drive < 1 || !Number.isInteger(pest) || pest < 1 || pest > 12 || !Number.isInteger(captures) || captures < 1 || captures > 12 || !pestCatalog.some((p) => p.id === species)) return false;
+      const ids = [pestBadgeId(species), ...captures >= 10 ? ["pestTen"] : []];
+      let fresh = false;
+      for (const id of ids) {
+        if (!this.cabinet[id]) {
+          this.cabinet[id] = { firstEarned: this.clock(), tier: "1" };
+          fresh = true;
+        }
+        const r = this.active;
+        if (r && r.id === runId) {
+          r.badges[id] = "1";
+          r.counters[id === "pestTen" ? id : "pest:" + species] = "1";
+        }
+      }
+      this.publish();
+      return fresh;
+    }
     custodialAward(rule, drive, receipt, runId) {
       const r = this.active, c = this.custodial;
-      if (!r || r.id !== runId || !c || c.id !== drive || c.run !== r.id || !Number.isSafeInteger(receipt) || receipt < 0 || receipt > 10) return false;
+      if (!r || r.id !== runId || !c || c.id !== drive || c.run !== r.id || !Number.isSafeInteger(receipt) || receipt < 0 || receipt > 12) return false;
       const key2 = rule + ":" + receipt;
       if (c.receipts.has(key2) || (c.counts[rule] || 0) >= (ruleById.get(rule)?.cap || 0)) return false;
       const capture = ["custodialStandard", "custodialAgile", "custodialExpert"].includes(rule);
-      if (capture && (c.pests.has(receipt) || c.pests.size >= 3) || rule === "custodialEscape" && !c.pests.has(receipt)) return false;
+      if (capture && (c.pests.has(receipt) || c.pests.size >= 12) || rule === "custodialEscape" && !c.pests.has(receipt)) return false;
       c.receipts.add(key2);
       c.counts[rule] = (c.counts[rule] || 0) + 1;
       if (capture) c.pests.add(receipt);
@@ -2817,386 +3241,6 @@
     }
   };
 
-  // web/office-custodial-model.ts
-  var custodialPolicy = { driveMs: 6e4, parkingMs: 5e3, cooldownMs: 2e4, inputLeaseMs: 350, disconnectMs: 5e3, radius: 0.28, speed: 1.9, turn: 2.5, maxPests: 3, spawnCutoffMs: 15e3 };
-  var pestCatalog = [
-    { id: "cockroach", name: "Cockroach", color: "#69412b", legs: 6, size: 0.12, tier: "agile", motion: "wall" },
-    { id: "ant", name: "Ant", color: "#8e3628", legs: 6, size: 0.07, tier: "standard", motion: "corners" },
-    { id: "house-spider", name: "House spider", color: "#49334f", legs: 8, size: 0.11, tier: "agile", motion: "sideways" },
-    { id: "house-centipede", name: "House centipede", color: "#a87938", legs: 24, size: 0.13, tier: "expert", motion: "bursts" },
-    { id: "cricket", name: "Cricket", color: "#47713c", legs: 6, size: 0.11, tier: "expert", motion: "hops" },
-    { id: "silverfish", name: "Silverfish", color: "#71939f", legs: 6, size: 0.1, tier: "agile", motion: "curves" },
-    { id: "earwig", name: "Earwig", color: "#704e35", legs: 6, size: 0.1, tier: "standard", motion: "reverse" },
-    { id: "woodlouse", name: "Woodlouse", color: "#65777e", legs: 14, size: 0.09, tier: "standard", motion: "curl" },
-    { id: "carpet-beetle", name: "Carpet beetle", color: "#ad7047", legs: 6, size: 0.08, tier: "standard", motion: "arcs" },
-    { id: "millipede", name: "Millipede", color: "#8a5341", legs: 30, size: 0.13, tier: "standard", motion: "winding" },
-    { id: "weevil", name: "Weevil", color: "#94834e", legs: 6, size: 0.08, tier: "standard", motion: "stutter" },
-    { id: "stink-bug", name: "Stink bug", color: "#678047", legs: 6, size: 0.1, tier: "agile", motion: "shuffle" }
-  ];
-  var clamp2 = (n, min, max) => Math.max(min, Math.min(max, n));
-  var finite = (v) => typeof v === "number" && Number.isFinite(v);
-  var positive = (n) => finite(n) && n > 0 && n <= custodialPolicy.cooldownMs;
-  var distance2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  function floorLocal(p, room) {
-    const c = Math.cos(room.yaw), s = Math.sin(room.yaw), x = p.x - room.position.x, z = p.z - room.position.z;
-    return { x: x * c - z * s, z: x * s + z * c };
-  }
-  function floorRoom(p, layout) {
-    return layout.placements.find((room) => {
-      const a = floorLocal(p, room);
-      return Math.abs(a.x) < 3.2 && Math.abs(a.z) < 2.8;
-    })?.room;
-  }
-  function floorClear(p, radius, layout, design) {
-    if (!finite(p.x) || !finite(p.z) || p.x < layout.bounds.minX + radius || p.x > layout.bounds.maxX - radius || p.z < layout.bounds.minZ + radius || p.z > layout.bounds.maxZ - radius) return false;
-    for (const room of layout.placements) {
-      const q = floorLocal(p, room), box = (x, z, w, d) => Math.abs(q.x - x) < w + radius && Math.abs(q.z - z) < d + radius;
-      if (Math.abs(q.x) > 3.5 + radius || Math.abs(q.z) > 3 + radius) continue;
-      if (box(-1.925, 2.75, 1.275, 0.08) || box(1.925, 2.75, 1.275, 0.08) || box(-3.14, 0, 0.08, 2.8) || room.partition !== "classic" && box(3.14, 0, 0.08, 2.8)) return false;
-      if (box(0, 0, 0.874, 0.525) || box(0.53, -0.95, 0.35, 0.42) || box(2.7, 0.25, 0.3, 0.3)) return false;
-      for (const x of [-2.35, 2.35]) for (const z of [-1.6, 2.15]) if (box(x, z, 0.72, 0.48)) return false;
-      for (const item2 of design?.[room.room].items || []) if (item2.slot !== "object") {
-        const f = footprint(item2);
-        if (box(item2.x, item2.z, f.x, f.z)) return false;
-      }
-    }
-    const a = layout.amenity;
-    if (a && Math.abs(p.x - a.position.x) < (a.kind === "atrium" ? 0.4 : 0.85) + radius && Math.abs(p.z - a.position.z) < (a.kind === "atrium" ? 0.4 : 0.85) + radius) return false;
-    return true;
-  }
-  function sweptDistance(p, a, b) {
-    const dx = b.x - a.x, dz = b.z - a.z, d = dx * dx + dz * dz, t = d ? clamp2(((p.x - a.x) * dx + (p.z - a.z) * dz) / d, 0, 1) : 0;
-    return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
-  }
-  var front = (pose) => ({ x: pose.x + Math.sin(pose.yaw) * 0.19, z: pose.z + Math.cos(pose.yaw) * 0.19 });
-  var CustodialCoordinator = class {
-    unlocked = false;
-    cooldownMs = 0;
-    bankMs;
-    serial = 0;
-    generation = 0;
-    pose;
-    drive;
-    candidates = /* @__PURE__ */ new Map();
-    resolved = /* @__PURE__ */ new Set();
-    lastNow;
-    clock = 0;
-    input = { forward: 0, turn: 0, active: false, at: -Infinity };
-    driverLastSeen = 0;
-    randomState = 1;
-    notice = "Catch a stamp thief to unlock the Roomba.";
-    event = 0;
-    layout;
-    design;
-    listeners = /* @__PURE__ */ new Set();
-    award;
-    constructor(saved, unlocked = false, layout = foundingEstate, award = () => {
-    }) {
-      this.award = award;
-      this.layout = layout;
-      const p = addresses(layout).local("reception", { x: 0, y: 0, z: 1.6 });
-      this.pose = { x: p.x, z: p.z, yaw: 0 };
-      this.unlocked = unlocked;
-      if (saved && typeof saved === "object") {
-        const s = saved;
-        if (s.version === 1) {
-          this.unlocked ||= s.unlocked === true;
-          this.cooldownMs = positive(s.cooldownMs) ? s.cooldownMs : 0;
-          this.bankMs = positive(s.bankMs) ? s.bankMs : void 0;
-          this.serial = Number.isSafeInteger(s.serial) && s.serial >= 0 ? s.serial : 0;
-          if (s.pose && finite(s.pose.yaw) && floorClear(s.pose, custodialPolicy.radius, layout)) this.pose = { ...s.pose };
-        }
-      }
-      if (this.unlocked) this.notice = "Custodial driving privileges approved.";
-    }
-    subscribe(listener) {
-      this.listeners.add(listener);
-      return () => this.listeners.delete(listener);
-    }
-    changed() {
-      for (const listener of this.listeners) listener();
-    }
-    announce(message) {
-      this.notice = message;
-      this.event++;
-    }
-    get snapshot() {
-      return structuredClone({ unlocked: this.unlocked, cooldownMs: this.cooldownMs, bankMs: this.bankMs, serial: this.serial, pose: this.pose, drive: this.drive, notice: this.notice, event: this.event });
-    }
-    get active() {
-      return !!this.drive || this.cooldownMs > 0;
-    }
-    saved() {
-      return { version: 1, unlocked: this.unlocked, cooldownMs: this.drive?.nextCooldownMs ?? this.cooldownMs, bankMs: this.drive ? void 0 : this.bankMs, serial: this.serial, pose: { ...this.pose } };
-    }
-    unlock() {
-      if (this.unlocked) return;
-      this.unlocked = true;
-      this.announce("Thief captured. Roomba driving privileges approved!");
-      this.changed();
-    }
-    incidentStarted(kind, id) {
-      const key2 = kind + ":" + id;
-      if (this.candidates.has(key2) || this.resolved.has(key2)) return;
-      this.candidates.set(key2, { generation: this.generation, remaining: this.cooldownMs });
-      while (this.candidates.size > 16) this.candidates.delete(this.candidates.keys().next().value);
-    }
-    incidentFinished(kind, id, success) {
-      const key2 = kind + ":" + id;
-      if (this.resolved.has(key2)) return;
-      this.resolved.add(key2);
-      while (this.resolved.size > 128) this.resolved.delete(this.resolved.values().next().value);
-      const candidate = this.candidates.get(key2);
-      this.candidates.delete(key2);
-      if (!success) return;
-      if (kind === "heist") this.unlock();
-      if (!this.unlocked || this.drive) return;
-      const bank = candidate?.generation === this.generation && candidate.remaining > 0 ? candidate.remaining : void 0;
-      if (bank !== void 0) this.bankMs = this.bankMs === void 0 ? bank : Math.min(bank, this.bankMs);
-      this.cooldownMs = 0;
-      this.announce("Roomba ready. Press Drive whenever you like.");
-      this.changed();
-    }
-    environment(layout, design, moving = false) {
-      if (layout.seed !== this.layout.seed || layout.edition !== this.layout.edition) {
-        const oldRoom = floorRoom(this.pose, this.layout) || "reception", local = floorLocal(this.pose, addresses(this.layout).placement(oldRoom)), oldYaw = addresses(this.layout).placement(oldRoom).yaw, p = addresses(layout).local(oldRoom, { ...local, y: 0 });
-        this.pose = { x: p.x, z: p.z, yaw: this.pose.yaw + addresses(layout).placement(oldRoom).yaw - oldYaw };
-        this.input.active = false;
-        if (this.drive) {
-          this.drive.pose = this.pose;
-          for (const pest of this.drive.pests) {
-            const room = floorRoom(pest, this.layout) || oldRoom, q = floorLocal(pest, addresses(this.layout).placement(room)), next = addresses(layout).local(room, { ...q, y: 0 });
-            Object.assign(pest, { x: next.x, z: next.z });
-          }
-          for (const scrap of this.drive.scraps) {
-            const room = floorRoom(scrap, this.layout) || oldRoom, q = floorLocal(scrap, addresses(this.layout).placement(room)), next = addresses(layout).local(room, { ...q, y: 0 });
-            Object.assign(scrap, { x: next.x, z: next.z });
-          }
-        }
-      }
-      this.layout = layout;
-      this.design = design;
-      if (moving) this.input.active = false;
-      if (!floorClear(this.pose, custodialPolicy.radius, layout, design)) {
-        const room = floorRoom(this.pose, layout) || "reception", p = addresses(layout).local(room, { x: 0, y: 0, z: 1.6 });
-        this.pose = { x: p.x, z: p.z, yaw: addresses(layout).placement(room).yaw };
-        if (this.drive) this.drive.pose = this.pose;
-      }
-    }
-    start(owner, run) {
-      if (!owner || !this.unlocked || this.drive || this.cooldownMs > 0) return false;
-      this.serial++;
-      this.generation++;
-      this.candidates.clear();
-      this.randomState = this.serial * 2654435761 >>> 0;
-      this.input = { forward: 0, turn: 0, active: false, at: this.clock };
-      this.driverLastSeen = this.clock;
-      this.drive = { id: this.serial, owner, run, elapsed: 0, phase: "driving", pose: this.pose, moving: false, carpet: false, nextCooldownMs: this.bankMs ?? custodialPolicy.cooldownMs, pests: [], scraps: [], captures: 0, points: 0, nextSpawn: 3e3 + this.random() * 3e3, drivenMs: 0, bump: 0 };
-      this.bankMs = void 0;
-      for (let i = 0; i < 10; i++) {
-        const yaw = this.random() * Math.PI * 2, r = 0.7 + this.random() * 2.5, p = { x: this.pose.x + Math.sin(yaw) * r, z: this.pose.z + Math.cos(yaw) * r };
-        if (floorClear(p, 0.08, this.layout, this.design)) this.drive.scraps.push({ id: i, ...p, cleaned: false });
-      }
-      this.announce("Floor-level authority granted. WASD or arrows to drive.");
-      this.changed();
-      return true;
-    }
-    /** A newly activated robot must not materialize over a live golf ball. */
-    avoidFloorBall(ball) {
-      if (this.drive || distance2(this.pose, ball) > 0.4) return;
-      for (const radius of [0.5, 0.8, 1.2]) for (let i = 0; i < 12; i++) {
-        const yaw = i * Math.PI / 6, p = { x: this.pose.x + Math.sin(yaw) * radius, z: this.pose.z + Math.cos(yaw) * radius };
-        if (distance2(p, ball) > 0.4 && floorClear(p, custodialPolicy.radius, this.layout, this.design)) {
-          this.pose = { ...p, yaw: this.pose.yaw };
-          return;
-        }
-      }
-    }
-    steer(owner, id, forward, turn, active) {
-      const d = this.drive;
-      if (!d || d.id !== id || d.owner !== owner || d.phase !== "driving" || ![forward, turn].every(finite)) return false;
-      this.input = { forward: clamp2(forward, -1, 1), turn: clamp2(turn, -1, 1), active: active === true, at: this.clock };
-      this.driverLastSeen = this.clock;
-      return true;
-    }
-    presence(owner, active) {
-      if (this.drive?.owner !== owner) return;
-      this.driverLastSeen = this.clock;
-      if (!active) this.input.active = false;
-    }
-    end(owner, id) {
-      if (this.drive?.owner !== owner || this.drive.id !== id) return false;
-      this.drive.elapsed = Math.max(this.drive.elapsed, custodialPolicy.driveMs - custodialPolicy.parkingMs);
-      this.park();
-      this.changed();
-      return true;
-    }
-    stop() {
-      if (!this.drive) return;
-      this.finish(false);
-      this.changed();
-    }
-    park() {
-      if (!this.drive) return;
-      this.drive.phase = "parking";
-      this.drive.moving = false;
-      this.input.active = false;
-      for (const p of this.drive.pests) p.moving = false;
-    }
-    finish(completed) {
-      const d = this.drive;
-      if (!d) return;
-      if (completed && d.drivenMs >= 5e3) this.pay("custodialComplete", 0, 500);
-      this.cooldownMs = d.nextCooldownMs;
-      this.drive = void 0;
-      this.input.active = false;
-      this.announce("Cleanliness certified. " + d.captures + " pests collected.");
-    }
-    pay(rule, receipt, points) {
-      const d = this.drive;
-      d.points += points;
-      this.award(rule, d.id, receipt, d.run);
-    }
-    random() {
-      let t = this.randomState += 1831565813;
-      t = Math.imul(t ^ t >>> 15, t | 1);
-      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    }
-    advance(now, allow = true, moving = false) {
-      if (!finite(now)) return;
-      let dt = this.lastNow === void 0 ? 0 : Math.max(0, now - this.lastNow);
-      this.lastNow = now;
-      if (!allow) {
-        this.input.active = false;
-        return;
-      }
-      this.clock += dt;
-      if (!this.drive) {
-        if (this.cooldownMs > 0) {
-          this.cooldownMs = Math.max(0, this.cooldownMs - dt);
-          this.changed();
-        }
-        return;
-      }
-      dt = Math.min(dt, custodialPolicy.driveMs + custodialPolicy.cooldownMs);
-      const fresh = this.clock - this.input.at <= custodialPolicy.inputLeaseMs;
-      if (moving || !fresh) this.input.active = false;
-      if (this.clock - this.driverLastSeen > custodialPolicy.disconnectMs) this.end(this.drive.owner, this.drive.id);
-      while (dt > 0) {
-        const step = Math.min(25, dt);
-        dt -= step;
-        const d = this.drive;
-        if (!d) {
-          this.cooldownMs = Math.max(0, this.cooldownMs - step);
-          continue;
-        }
-        d.elapsed += step;
-        if (d.elapsed >= custodialPolicy.driveMs) {
-          this.finish(true);
-          continue;
-        }
-        if (d.elapsed >= custodialPolicy.driveMs - custodialPolicy.parkingMs) {
-          this.park();
-          continue;
-        }
-        this.step(step, moving);
-      }
-      this.changed();
-    }
-    step(ms, moving) {
-      const d = this.drive, before = { ...front(d.pose) }, input = this.input, seconds = ms / 1e3;
-      d.moving = false;
-      if (input.active && !moving) {
-        d.pose.yaw += input.turn * custodialPolicy.turn * seconds;
-        const dx = Math.sin(d.pose.yaw) * input.forward * custodialPolicy.speed * seconds, dz = Math.cos(d.pose.yaw) * input.forward * custodialPolicy.speed * seconds;
-        if (dx || dz) {
-          const p = { x: d.pose.x + dx, z: d.pose.z + dz };
-          if (floorClear(p, custodialPolicy.radius, this.layout, this.design)) {
-            d.pose.x = p.x;
-            d.pose.z = p.z;
-            d.moving = true;
-            d.drivenMs += ms;
-          } else if (d.elapsed - d.bump > 500) {
-            d.bump = d.elapsed;
-          }
-        }
-      }
-      const room = floorRoom(d.pose, this.layout);
-      d.carpet = !!room && !!this.design?.[room].carpet && this.design[room].carpet !== "marble";
-      if (d.moving) {
-        for (const scrap of d.scraps) if (!scrap.cleaned && sweptDistance(scrap, before, front(d.pose)) < 0.35) {
-          scrap.cleaned = true;
-          this.pay("custodialClean", scrap.id, 50);
-        }
-      }
-      if (!moving) {
-        for (const pest of d.pests) if (pest.state === "chasing") this.movePest(pest, ms, before);
-      }
-      if (d.moving && input.active && d.drivenMs >= d.nextSpawn && d.pests.length < custodialPolicy.maxPests && !d.pests.some((p) => p.state === "chasing") && custodialPolicy.driveMs - d.elapsed > custodialPolicy.spawnCutoffMs) this.spawn();
-    }
-    spawn() {
-      const d = this.drive, type = pestCatalog[Math.floor(this.random() * pestCatalog.length)];
-      for (let i = 0; i < 12; i++) {
-        const yaw = d.pose.yaw + (this.random() - 0.5) * 0.9, r = 1.1 + this.random() * 0.8, p = { x: d.pose.x + Math.sin(yaw) * r, z: d.pose.z + Math.cos(yaw) * r };
-        if (!floorClear(p, 0.16, this.layout, this.design)) continue;
-        let clear = true;
-        for (let t = 0; t <= 1; t += 0.1) if (!floorClear({ x: d.pose.x + (p.x - d.pose.x) * t, z: d.pose.z + (p.z - d.pose.z) * t }, custodialPolicy.radius, this.layout, this.design)) {
-          clear = false;
-          break;
-        }
-        if (!clear) continue;
-        d.pests.push({ id: d.pests.length + 1, species: type.id, ...p, yaw, age: 0, state: "chasing", rare: this.random() < 0.05, hop: 0, moving: false, decisionAt: 0, pauseUntil: 0, escapeAt: 6500 + this.random() * 2500 });
-        d.nextSpawn = d.drivenMs + 7e3 + this.random() * 5e3;
-        this.announce(type.name + "! Sweep it up for a bonus.");
-        return;
-      }
-      d.nextSpawn = d.drivenMs + 750;
-    }
-    movePest(p, ms, previousFront) {
-      const d = this.drive, type = pestCatalog.find((v) => v.id === p.species);
-      p.age += ms;
-      if (p.age >= p.decisionAt) {
-        p.decisionAt = p.age + 500 + this.random() * 600;
-        p.yaw += (this.random() - 0.5) * (type.motion === "corners" ? 2.2 : 1.3);
-        if (this.random() < 0.45) p.pauseUntil = p.age + 250 + this.random() * 450;
-      }
-      const wave = Math.sin(p.age / 320), hopping = type.motion === "hops";
-      p.hop = hopping ? Math.max(0, Math.sin(p.age / 260)) * 0.13 : 0;
-      let speed = type.tier === "expert" ? 1.48 : type.tier === "agile" ? 1.4 : 1.28;
-      if (p.age % 2e3 < 300) speed = 2.35;
-      if (p.age < p.pauseUntil) speed = 0;
-      if (["curves", "winding", "arcs"].includes(type.motion)) p.yaw += wave * ms / 900;
-      if (type.motion === "reverse" && p.age % 2100 < ms) p.yaw += Math.PI;
-      if (type.motion === "stutter" && p.age % 500 < 180 || type.motion === "curl" && p.age % 2400 < 500) speed = 0;
-      const angle = p.yaw + (type.motion === "sideways" ? 0.6 : 0), next = { x: p.x + Math.sin(angle) * speed * ms / 1e3, z: p.z + Math.cos(angle) * speed * ms / 1e3 };
-      p.moving = speed > 0;
-      if (floorClear(next, p.rare ? type.size : custodialPolicy.radius, this.layout, this.design)) {
-        p.x = next.x;
-        p.z = next.z;
-      } else {
-        p.yaw += Math.PI * 0.65;
-        p.pauseUntil = p.age + 180;
-        p.moving = false;
-      }
-      if (p.hop < 0.04 && d.moving && sweptDistance(p, previousFront, front(d.pose)) < 0.35 + type.size) {
-        p.state = "captured";
-        p.moving = false;
-        d.captures++;
-        const rule = type.tier === "expert" ? "custodialExpert" : type.tier === "agile" ? "custodialAgile" : "custodialStandard", points = type.tier === "expert" ? 2e3 : type.tier === "agile" ? 1500 : 1e3;
-        this.pay(rule, p.id, points);
-        if (p.rare) this.pay("custodialEscape", p.id, 1e3);
-        this.announce(type.name + " collected! +" + (points + (p.rare ? 1e3 : 0)) + " points.");
-        return;
-      }
-      if (p.rare && p.age > p.escapeAt && !floorClear(p, custodialPolicy.radius, this.layout, this.design)) {
-        p.state = "escaped";
-        p.moving = false;
-        this.announce(type.name + " slipped into a narrow refuge.");
-      }
-    }
-  };
-
   // web/office-putting-course.ts
   var golfHoles = [
     { room: "reception", name: "Please Play Through the Appropriate Channels", par: 2, hint: "Pull back from the ball, then release. The visitor arch stamps automatically." },
@@ -3760,7 +3804,6 @@
     generation = 0;
     status = "idle";
     paused = false;
-    reveal = false;
     stepCredit = false;
     policy = { ...defaultLivePolicy };
     mandate = "15";
@@ -3793,7 +3836,7 @@
     runtime;
     scoring;
     discoveries;
-    constructor(session, runtime2, scoring, layout = foundingEstate, discoveries = new LiveDiscoveryLedger(), design, policy, custodialSaved, puttingSaved) {
+    constructor(session, runtime2, scoring, layout = foundingEstate, discoveries = new LiveDiscoveryLedger(), design, policy, custodialSaved, puttingSaved, savedRun) {
       this.discoveries = discoveries;
       this.session = session;
       this.runtime = runtime2;
@@ -3809,9 +3852,18 @@
         this.status = status === "active" ? "interrupted" : status === "replaced" ? "stopped" : status;
         if (this.status === "interrupted") this.error = "The browser ended the live session. Saved evidence is retained; no numerical operation was resubmitted.";
       }
+      const saved = savedRun;
+      if (saved && typeof saved.run === "string" && saved.run.length <= 100 && typeof saved.mandate === "string" && typeof saved.through === "string" && /^(0|[1-9][0-9]*)$/.test(saved.mandate) && /^(0|[1-9][0-9]*)$/.test(saved.through) && saved.mandate.length <= 1e4 && saved.through.length <= 1e4 && BigInt(saved.through) <= BigInt(saved.mandate)) {
+        this.runId = saved.run;
+        this.mandate = saved.mandate;
+        this.through = saved.through;
+        this.policy = readLivePolicy(saved.policy);
+        this.status = ["completed", "stopped", "interrupted"].includes(saved.status) ? saved.status : "interrupted";
+        if (this.status === "interrupted") this.error = "The browser ended the live session. Saved progress is retained; no numerical operation was resubmitted.";
+      }
       this.estate = new RelocationCoordinator(layout);
       this.evidence = new LiveCompanionEvidence(runtime2);
-      this.custodial = new CustodialCoordinator(custodialSaved, earnedCustodialUnlock(initial), layout, (rule, drive, receipt, run) => scoring.custodialAward(rule, drive, receipt, run));
+      this.custodial = new CustodialCoordinator(custodialSaved, earnedCustodialUnlock(initial), layout, (rule, drive, receipt, run) => scoring.custodialAward(rule, drive, receipt, run), (...args) => scoring.custodialCapture(...args));
       this.putting = new PuttingCoordinator(puttingSaved, layout, design);
       const loss = this.putting.snapshot.round?.loss;
       if (loss) scoring.equipmentLoss(loss.id);
@@ -3824,8 +3876,6 @@
         const points = this.points;
         this.points = [];
         const state = scoring.snapshot();
-        this.runId = state.current?.id;
-        this.through = state.current?.verification.through || "0";
         this.emit({ kind: "score", state, points, pending: String(scoring.pendingPoints) });
       };
       scoring.subscribePoints((event) => {
@@ -3951,15 +4001,12 @@
             this.stop("stopped");
             break;
           case "reveal":
-            this.reveal = true;
-            this.paused = false;
-            this.policy = { ...this.policy, hovering: false };
-            this.incidents.finish("skipped");
-            break;
+            throw Error("Reveal and waive-disclosure controls have been retired. Use the playback speed or Stop.");
           case "step":
             if (this.paused && !this.incidents.active && !this.estate.moving) this.stepCredit = true;
             break;
           case "policy":
+            if (action.policy.hovering !== void 0 && action.policy.hovering !== this.policy.hovering) throw Error("Choose 3D or text-only on Authorize for the next run. This run\u2019s mode is fixed.");
             this.policy = { ...this.policy, ...action.policy };
             if (!this.policy.flights) this.flight.finish("disabled");
             if (!this.policy.heists) this.heist.finish("disabled");
@@ -3995,7 +4042,7 @@
             this.putting.environment(this.estate.current, this.design);
             break;
           case "inspect":
-            this.scoring.inspect(action.category, action.identity);
+            if (this.policy.hovering) this.scoring.inspect(action.category, action.identity);
             break;
         }
         this.publish();
@@ -4031,7 +4078,6 @@
       this.mandate = mandate;
       this.policy = { ...policy };
       this.design = design;
-      this.reveal = false;
       this.paused = false;
       this.stepCredit = false;
       this.cue = void 0;
@@ -4047,8 +4093,12 @@
       this.pendingRace = void 0;
       this.raceSequence = 0n;
       this.incidents.begin(mandate);
-      this.scoring.begin(mandate, policy.authority, { runtime: policy.runtime, engine: policy.engine, companions: String(policy.companions), flights: String(policy.flights), heists: String(policy.heists), races: String(policy.races) });
-      this.discoveries.begin(this.scoring.runId);
+      this.through = "0";
+      if (policy.hovering) {
+        this.scoring.begin(mandate, policy.authority, { runtime: policy.runtime, engine: policy.engine, companions: String(policy.companions), flights: String(policy.flights), heists: String(policy.heists), races: String(policy.races) });
+        this.runId = this.scoring.runId;
+      } else this.runId = crypto.randomUUID();
+      this.discoveries.begin(this.runId);
       this.status = "requesting";
       this.publish();
       void this.produce(generation).catch((error) => {
@@ -4081,12 +4131,12 @@
         this.packet = packet;
         this.headers = Object.fromEntries(answer.headers);
         this.status = "running";
-        this.scoring.receive(scoringEvidence(packet.work, String(start), lines.length, this.mandate));
-        this.emit({ kind: "packet", run: this.scoring.runId, packet, headers: this.headers, latency: performance.now() - began });
+        if (this.policy.hovering) this.scoring.receive(scoringEvidence(packet.work, String(start), lines.length, this.mandate));
+        this.emit({ kind: "packet", run: this.runId, packet, headers: this.headers, latency: performance.now() - began });
         this.publish();
         const packetContext = { start: String(start), count: lines.length }, envelope = observationEnvelope(packet, packetContext.start, packetContext.count);
-        if (!await this.play(planOfficeSteps(envelope.prefix, { id: `${this.scoring.runId}:${start}:prefix`, previous: this.previous }), generation)) return;
-        const fast = this.reveal || !this.policy.hovering && Number(this.policy.cadence) === 0;
+        if (!await this.play(planOfficeSteps(envelope.prefix, { id: `${this.runId}:${start}:prefix`, previous: this.previous }), generation)) return;
+        const fast = !this.policy.hovering && Number(this.policy.cadence) === 0;
         if (fast && lines.length) {
           const folios = lines.map((text2, i) => ({ ordinal: String(start + BigInt(i)), text: text2, events: envelope.groups.get(String(start + BigInt(i))) || [], cache: packet.cache, runtime: packet.runtime, recorded: packet.recorded, packet, packetContext }));
           const finds = await this.commitDisclosures(String(start), lines, generation);
@@ -4107,7 +4157,7 @@
             disclosed = true;
             await this.discloseFolio(folio, generation, manual);
           };
-          if (!await this.play(planFolio(folio, this.scoring.runId + ":" + ordinal, this.previous), generation, disclose)) return;
+          if (!await this.play(planFolio(folio, this.runId + ":" + ordinal, this.previous), generation, disclose)) return;
           await disclose();
           if (!this.current(generation)) return;
           if (i + 1 < lines.length) {
@@ -4116,7 +4166,7 @@
             while (this.current(generation) && (this.incidents.active || this.estate.moving)) await this.wait();
             if (!this.current(generation)) return;
           }
-          if (i + 1 < lines.length && !this.policy.hovering && !this.reveal && Number(this.policy.cadence) > 0) {
+          if (i + 1 < lines.length && !this.policy.hovering && Number(this.policy.cadence) > 0) {
             let elapsed = 0;
             while (elapsed < Number(this.policy.cadence)) {
               await this.wait();
@@ -4125,19 +4175,24 @@
             }
           }
         }
-        if (!await this.play(planOfficeSteps(envelope.suffix, { id: `${this.scoring.runId}:${start}:suffix`, previous: this.previous }), generation)) return;
+        if (!await this.play(planOfficeSteps(envelope.suffix, { id: `${this.runId}:${start}:suffix`, previous: this.previous }), generation)) return;
         start += BigInt(lines.length);
+        if (fast && stream && start <= limit) {
+          await this.wait();
+          if (!this.current(generation)) return;
+        }
       } while (stream && start <= limit && this.current(generation));
       while (this.current(generation) && (this.incidents.active || this.estate.moving)) await this.wait();
       if (!this.current(generation)) return;
       this.status = "completed";
       this.scoring.finish("completed");
+      this.custodial.practice();
       this.discoveries.finish();
       this.emit({ kind: "discoveries", state: this.discoveries.snapshot() });
       this.publish();
     }
     emitFolios(folios, finds) {
-      this.emit({ kind: "disclosed", run: this.scoring.runId, folios: folios.map(({ packet, ...folio }) => folio), finds });
+      this.emit({ kind: "disclosed", run: this.runId, folios: folios.map(({ packet, ...folio }) => folio), finds });
     }
     async commitDisclosures(start, lines, generation, manual = false) {
       const authority = this.policy.companions ? this.policy.authority : void 0;
@@ -4150,10 +4205,11 @@
       }
       if (!await this.unheld(generation, manual)) return;
       if (this.paused && !manual) this.stepCredit = false;
-      await this.scoring.disclose(start, lines, authority, async () => {
+      if (this.policy.hovering) await this.scoring.disclose(start, lines, authority, async () => {
         if (unavailable) throw Error("Companion evidence unavailable.");
         return finds;
       });
+      if (this.current(generation)) this.through = String(BigInt(start) + BigInt(lines.length) - 1n);
       return this.current(generation) ? finds : void 0;
     }
     async discloseFolio(folio, generation, manual = false) {
@@ -4171,15 +4227,10 @@
       this.publish();
     }
     async play(steps, generation, disclose) {
+      if (!this.policy.hovering) return this.current(generation);
       this.stepCount = steps.length;
       for (const [index, step] of steps.entries()) {
         if (!this.current(generation)) return false;
-        if (!this.policy.hovering || this.reveal) {
-          this.previous = step;
-          this.cue = cueAt(step, stepDuration(step));
-          if (step.publication) await disclose?.();
-          continue;
-        }
         if (!await this.unheld(generation)) return false;
         this.stepIndex = index;
         let elapsed = 0, manual = false;
@@ -4188,10 +4239,6 @@
         while (elapsed < stepDuration(step)) {
           await this.wait();
           if (!this.current(generation)) return false;
-          if (!this.policy.hovering || this.reveal) {
-            elapsed = stepDuration(step);
-            break;
-          }
           if (this.incidents.active || this.estate.moving || this.paused && !this.stepCredit) continue;
           const rate = officeCadenceRate(this.policy.cadence);
           manual ||= this.stepCredit;
@@ -4213,7 +4260,7 @@
       this.recent.push(d);
       this.recent = this.recent.slice(-100);
       this.appointments++;
-      if (!this.policy.hovering || this.reveal) return;
+      if (!this.policy.hovering) return;
       const ordinal = d.assignment.ordinal, cast = [d, ...this.recent.slice().reverse()].filter((p, i, all) => p.strategy === d.strategy && all.findIndex((a) => a.companion.id === p.companion.id) === i).slice(0, 3).map((p) => p.companion);
       this.incidents.flightsAvailable = this.policy.flights;
       if (this.policy.heists && heistEligible(ordinal) && this.incidents.admits("heist", ordinal) && this.heist.start(planHeist(this.mandate, ordinal, d.strategy, cast))) this.incidents.record("heist", ordinal);
@@ -4445,7 +4492,7 @@
             } };
             const scoring = new EnterpriseScoringService(scoreStorage);
             scoring.checkpoint();
-            let layout = foundingEstate, design, policy, puttingSaved;
+            let layout = foundingEstate, design, policy, puttingSaved, savedRun;
             try {
               puttingSaved = JSON.parse(storage.getItem("slopbuzz:putting:v1") || "null");
             } catch {
@@ -4453,6 +4500,7 @@
             try {
               const saved = JSON.parse(storage.getItem("session") || "null");
               if (saved) {
+                savedRun = saved;
                 layout = parseLayoutToken(layoutToken(saved.layout));
                 if (saved.design) design = readDesign(saved.design);
                 if (saved.run === scoring.snapshot().current?.id) policy = saved.policy;
@@ -4465,7 +4513,7 @@
               custodialSaved = JSON.parse(storage.getItem("custodial") || storage.getItem("slopbuzz:custodial:v1") || "null");
             } catch {
             }
-            engine = new LiveOfficeEngine(crypto.randomUUID(), runtime, scoring, layout, new LiveDiscoveryLedger(storage), design, policy, custodialSaved, puttingSaved);
+            engine = new LiveOfficeEngine(crypto.randomUUID(), runtime, scoring, layout, new LiveDiscoveryLedger(storage), design, policy, custodialSaved, puttingSaved, savedRun);
             checkpoint = () => {
               storage.setItem("session", JSON.stringify(engine.snapshot()));
               storage.setItem("custodial", JSON.stringify(engine.custodial.saved()));

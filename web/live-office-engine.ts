@@ -47,7 +47,7 @@ export class LiveOfficeEngine {
  readonly putting:PuttingCoordinator;
  private simulationRemainder=0;
  private evidence:LiveCompanionEvidence;
- private sequence=0;private generation=0;private status:LiveOfficeSnapshot['status']='idle';private paused=false;private reveal=false;private stepCredit=false;
+ private sequence=0;private generation=0;private status:LiveOfficeSnapshot['status']='idle';private paused=false;private stepCredit=false;
  private policy={...defaultLivePolicy};private mandate='15';private cue?:OfficeCue;private previous?:ObservedOfficeStep;private stepIndex=0;private stepCount=0;private observed=0;private error?:string;private design?:OfficeDesign;
  private packet?:ExecutionPacket;private headers:Record<string,string>={};private folios:Folio[]=[];private finds:Discovery[]=[];private points:PointsEvent[]=[];
  private recent:Discovery[]=[];private appointments=0n;private nextRace=BigInt(racePolicy.firstAppointments);private raceSequence=0n;private pendingRace?:readonly RaceActor[];
@@ -55,19 +55,26 @@ export class LiveOfficeEngine {
  private commands=new Map<string,string>();private listeners=new Set<(event:LiveOfficeEvent)=>void>();
  private runId?:string;private through='0';
  readonly session:string;private readonly runtime:LiveRuntime;readonly scoring:EnterpriseScoringService;readonly discoveries:LiveDiscoveryLedger;
- constructor(session:string,runtime:LiveRuntime,scoring:EnterpriseScoringService,layout:EstateLayout=foundingEstate,discoveries=new LiveDiscoveryLedger(),design?:OfficeDesign,policy?:unknown,custodialSaved?:unknown,puttingSaved?:unknown){
+ constructor(session:string,runtime:LiveRuntime,scoring:EnterpriseScoringService,layout:EstateLayout=foundingEstate,discoveries=new LiveDiscoveryLedger(),design?:OfficeDesign,policy?:unknown,custodialSaved?:unknown,puttingSaved?:unknown,savedRun?:unknown){
   this.discoveries=discoveries;this.session=session;this.runtime=runtime;this.scoring=scoring;
   const initial=scoring.snapshot();this.runId=initial.current?.id;this.through=initial.current?.verification.through||'0';this.mandate=initial.current?.verification.mandate||'15';this.design=design;
   this.policy=readLivePolicy(policy);
   if(initial.current){const status=initial.current.status;this.status=status==='active'?'interrupted':status==='replaced'?'stopped':status;if(this.status==='interrupted')this.error='The browser ended the live session. Saved evidence is retained; no numerical operation was resubmitted.';}
+  // Numerical execution has its own checkpoint, including silent, unscored runs.
+  const saved=savedRun as LiveOfficeSnapshot|undefined;
+  if(saved&&typeof saved.run==='string'&&saved.run.length<=100&&typeof saved.mandate==='string'&&typeof saved.through==='string'&&/^(0|[1-9][0-9]*)$/.test(saved.mandate)&&/^(0|[1-9][0-9]*)$/.test(saved.through)&&saved.mandate.length<=10000&&saved.through.length<=10000&&BigInt(saved.through)<=BigInt(saved.mandate)){
+   this.runId=saved.run;this.mandate=saved.mandate;this.through=saved.through;this.policy=readLivePolicy(saved.policy);
+   this.status=['completed','stopped','interrupted'].includes(saved.status)?saved.status:'interrupted';
+   if(this.status==='interrupted')this.error='The browser ended the live session. Saved progress is retained; no numerical operation was resubmitted.';
+  }
   this.estate=new RelocationCoordinator(layout);this.evidence=new LiveCompanionEvidence(runtime);
-  this.custodial=new CustodialCoordinator(custodialSaved,earnedCustodialUnlock(initial),layout,(rule,drive,receipt,run)=>scoring.custodialAward(rule,drive,receipt,run));
+  this.custodial=new CustodialCoordinator(custodialSaved,earnedCustodialUnlock(initial),layout,(rule,drive,receipt,run)=>scoring.custodialAward(rule,drive,receipt,run),(...args)=>scoring.custodialCapture(...args));
   this.putting=new PuttingCoordinator(puttingSaved,layout,design);
   const loss=this.putting.snapshot.round?.loss;if(loss)scoring.equipmentLoss(loss.id);
   bindCustodialRewards(this.custodial,this.heist,this.flight);
   this.estate.subscribe(event=>{if(event.kind==='committed')this.race.relocated();});
   new OfficeScoringCore(scoring,this.flight,this.heist,this.race,this.estate);
-  const publishScore=()=>{const points=this.points;this.points=[];const state=scoring.snapshot();this.runId=state.current?.id;this.through=state.current?.verification.through||'0';this.emit({kind:'score',state,points,pending:String(scoring.pendingPoints)});};
+  const publishScore=()=>{const points=this.points;this.points=[];const state=scoring.snapshot();this.emit({kind:'score',state,points,pending:String(scoring.pendingPoints)});};
   scoring.subscribePoints(event=>{this.points.push(event);if(event.kind==='pending')queueMicrotask(()=>{if(this.points.length)publishScore();});});
   scoring.subscribe(publishScore);
  }
@@ -122,9 +129,9 @@ export class LiveOfficeEngine {
      this.estate.finish();if(!this.runId)this.estate.restore(action.layout);this.start(action.mandate,action.policy,readDesign(action.design));break;
     case 'pause':this.tick(this.now);this.paused=action.value;this.heist.advance(this.now,false);this.flight.advance(this.now,false);this.race.advance(this.now,false);this.estate.advance(this.now,false);break;
     case 'stop':this.stop('stopped');break;
-    case 'reveal':this.reveal=true;this.paused=false;this.policy={...this.policy,hovering:false};this.incidents.finish('skipped');break;
+    case 'reveal':throw Error('Reveal and waive-disclosure controls have been retired. Use the playback speed or Stop.');
     case 'step':if(this.paused&&!this.incidents.active&&!this.estate.moving)this.stepCredit=true;break;
-    case 'policy':this.policy={...this.policy,...action.policy};if(!this.policy.flights)this.flight.finish('disabled');if(!this.policy.heists)this.heist.finish('disabled');if(!this.policy.races)this.race.finish('disabled');break;
+    case 'policy':if(action.policy.hovering!==undefined&&action.policy.hovering!==this.policy.hovering)throw Error('Choose 3D or text-only on Authorize for the next run. This run’s mode is fixed.');this.policy={...this.policy,...action.policy};if(!this.policy.flights)this.flight.finish('disabled');if(!this.policy.heists)this.heist.finish('disabled');if(!this.policy.races)this.race.finish('disabled');break;
     case 'heist-rehearsal':{
      if(!['running','requesting'].includes(this.status))throw Error('The run ended before the security rehearsal arrived.');
      if(this.incidents.active||this.estate.moving)throw Error('Finish the current incident or room move before rehearsing.');
@@ -150,7 +157,7 @@ export class LiveOfficeEngine {
     }
     case 'estate':this.estate[action.method]();break;
     case 'design':this.design=readDesign(action.design);this.incidents.designEditing=action.editing;if(action.editing)this.putting.away(view);this.putting.environment(this.estate.current,this.design);break;
-    case 'inspect':this.scoring.inspect(action.category,action.identity);break;
+    case 'inspect':if(this.policy.hovering)this.scoring.inspect(action.category,action.identity);break;
    }
    this.publish();return true;
   }catch(error){return this.reject(command,(error as Error).message);}
@@ -162,8 +169,8 @@ export class LiveOfficeEngine {
   for(const resolve of this.waiters)resolve();this.waiters.clear();this.publish();
  }
  private start(mandate:string,policy:LiveOfficePolicy,design:OfficeDesign){
-  this.stop('replaced');const generation=++this.generation;this.mandate=mandate;this.policy={...policy};this.design=design;this.reveal=false;this.paused=false;this.stepCredit=false;this.cue=undefined;this.previous=undefined;this.error=undefined;this.packet=undefined;this.folios=[];this.finds=[];this.recent=[];this.observed=0;this.appointments=0n;this.nextRace=BigInt(racePolicy.firstAppointments);this.pendingRace=undefined;this.raceSequence=0n;
-  this.incidents.begin(mandate);this.scoring.begin(mandate,policy.authority,{runtime:policy.runtime,engine:policy.engine,companions:String(policy.companions),flights:String(policy.flights),heists:String(policy.heists),races:String(policy.races)});this.discoveries.begin(this.scoring.runId!);this.status='requesting';this.publish();
+  this.stop('replaced');const generation=++this.generation;this.mandate=mandate;this.policy={...policy};this.design=design;this.paused=false;this.stepCredit=false;this.cue=undefined;this.previous=undefined;this.error=undefined;this.packet=undefined;this.folios=[];this.finds=[];this.recent=[];this.observed=0;this.appointments=0n;this.nextRace=BigInt(racePolicy.firstAppointments);this.pendingRace=undefined;this.raceSequence=0n;
+  this.incidents.begin(mandate);this.through='0';if(policy.hovering){this.scoring.begin(mandate,policy.authority,{runtime:policy.runtime,engine:policy.engine,companions:String(policy.companions),flights:String(policy.flights),heists:String(policy.heists),races:String(policy.races)});this.runId=this.scoring.runId;}else this.runId=crypto.randomUUID();this.discoveries.begin(this.runId!);this.status='requesting';this.publish();
   void this.produce(generation).catch(error=>{if(!this.current(generation))return;this.error=(error as Error).message;this.stop('interrupted');});
  }
  private async produce(generation:number){
@@ -182,11 +189,11 @@ export class LiveOfficeEngine {
    if(!this.current(generation))return;
    if(!await this.unheld(generation))return;
    this.packet=packet;this.headers=Object.fromEntries(answer.headers);this.status='running';
-   this.scoring.receive(scoringEvidence(packet.work,String(start),lines.length,this.mandate));
-   this.emit({kind:'packet',run:this.scoring.runId!,packet,headers:this.headers,latency:performance.now()-began});this.publish();
+   if(this.policy.hovering)this.scoring.receive(scoringEvidence(packet.work,String(start),lines.length,this.mandate));
+   this.emit({kind:'packet',run:this.runId!,packet,headers:this.headers,latency:performance.now()-began});this.publish();
    const packetContext={start:String(start),count:lines.length},envelope=observationEnvelope(packet,packetContext.start,packetContext.count);
-   if(!await this.play(planOfficeSteps(envelope.prefix,{id:`${this.scoring.runId}:${start}:prefix`,previous:this.previous}),generation))return;
-   const fast=this.reveal||!this.policy.hovering&&Number(this.policy.cadence)===0;
+   if(!await this.play(planOfficeSteps(envelope.prefix,{id:`${this.runId}:${start}:prefix`,previous:this.previous}),generation))return;
+   const fast=!this.policy.hovering&&Number(this.policy.cadence)===0;
    if(fast&&lines.length){
     const folios=lines.map((text,i):Folio=>({ordinal:String(start+BigInt(i)),text,events:envelope.groups.get(String(start+BigInt(i)))||[],cache:packet.cache,runtime:packet.runtime,recorded:packet.recorded,packet,packetContext}));
     const finds=await this.commitDisclosures(String(start),lines,generation);if(!finds)return;
@@ -196,21 +203,21 @@ export class LiveOfficeEngine {
     if(!await this.unheld(generation))return;
     const ordinal=String(start+BigInt(i)),folio:Folio={ordinal,text:lines[i],events:envelope.groups.get(ordinal)||[],cache:packet.cache,runtime:packet.runtime,recorded:packet.recorded,packet,packetContext};
     let disclosed=false;const disclose=async(manual=false)=>{if(disclosed||!this.current(generation))return;disclosed=true;await this.discloseFolio(folio,generation,manual);};
-    if(!await this.play(planFolio(folio,this.scoring.runId+':'+ordinal,this.previous),generation,disclose))return;
+    if(!await this.play(planFolio(folio,this.runId+':'+ordinal,this.previous),generation,disclose))return;
     await disclose();if(!this.current(generation))return;
     if(i+1<lines.length){if(!await this.unheld(generation))return;}else{while(this.current(generation)&&(this.incidents.active||this.estate.moving))await this.wait();if(!this.current(generation))return;}
-    if(i+1<lines.length&&!this.policy.hovering&&!this.reveal&&Number(this.policy.cadence)>0){let elapsed=0;while(elapsed<Number(this.policy.cadence)){await this.wait();if(!this.current(generation))return;if(!this.paused)elapsed+=this.advanceMs;}}
+    if(i+1<lines.length&&!this.policy.hovering&&Number(this.policy.cadence)>0){let elapsed=0;while(elapsed<Number(this.policy.cadence)){await this.wait();if(!this.current(generation))return;if(!this.paused)elapsed+=this.advanceMs;}}
    }
-   if(!await this.play(planOfficeSteps(envelope.suffix,{id:`${this.scoring.runId}:${start}:suffix`,previous:this.previous}),generation))return;
-   start+=BigInt(lines.length);
+   if(!await this.play(planOfficeSteps(envelope.suffix,{id:`${this.runId}:${start}:suffix`,previous:this.previous}),generation))return;
+   start+=BigInt(lines.length);if(fast&&stream&&start<=limit){await this.wait();if(!this.current(generation))return;}
   }while(stream&&start<=limit&&this.current(generation));
   while(this.current(generation)&&(this.incidents.active||this.estate.moving))await this.wait();if(!this.current(generation))return;
-  this.status='completed';this.scoring.finish('completed');this.discoveries.finish();this.emit({kind:'discoveries',state:this.discoveries.snapshot()});this.publish();
+  this.status='completed';this.scoring.finish('completed');this.custodial.practice();this.discoveries.finish();this.emit({kind:'discoveries',state:this.discoveries.snapshot()});this.publish();
  }
  private emitFolios(folios:Folio[],finds:Discovery[]){
   // Regular viewers already received this packet. Catch-up archives retain the
   // shared packet references so a newly attached view can replay earlier windows.
-  this.emit({kind:'disclosed',run:this.scoring.runId!,folios:folios.map(({packet,...folio})=>folio),finds});
+  this.emit({kind:'disclosed',run:this.runId!,folios:folios.map(({packet,...folio})=>folio),finds});
  }
  private async commitDisclosures(start:string,lines:readonly string[],generation:number,manual=false):Promise<Discovery[]|undefined>{
   const authority=this.policy.companions?this.policy.authority:undefined;let finds:Discovery[]=[];
@@ -220,7 +227,8 @@ export class LiveOfficeEngine {
   // and disclosure permission before either accounting or visible output changes.
   if(!await this.unheld(generation,manual))return;
   if(this.paused&&!manual)this.stepCredit=false;
-  await this.scoring.disclose(start,lines,authority,async()=>{if(unavailable)throw Error('Companion evidence unavailable.');return finds;});
+  if(this.policy.hovering)await this.scoring.disclose(start,lines,authority,async()=>{if(unavailable)throw Error('Companion evidence unavailable.');return finds;});
+  if(this.current(generation))this.through=String(BigInt(start)+BigInt(lines.length)-1n);
   return this.current(generation)?finds:undefined;
  }
  private async discloseFolio(folio:Folio,generation:number,manual=false){
@@ -231,14 +239,14 @@ export class LiveOfficeEngine {
   for(const d of finds)this.appoint(d);this.raceBoundary(folio.ordinal);this.publish();
  }
  private async play(steps:ObservedOfficeStep[],generation:number,disclose?:(manual?:boolean)=>Promise<void>){
+  if(!this.policy.hovering)return this.current(generation);
   this.stepCount=steps.length;
   for(const [index,step]of steps.entries()){
-   if(!this.current(generation))return false;if(!this.policy.hovering||this.reveal){this.previous=step;this.cue=cueAt(step,stepDuration(step));if(step.publication)await disclose?.();continue;}
+   if(!this.current(generation))return false;
    if(!await this.unheld(generation))return false;
    this.stepIndex=index;let elapsed=0,manual=false;this.cue=cueAt(step,0);this.publish();
    while(elapsed<stepDuration(step)){
     await this.wait();if(!this.current(generation))return false;
-    if(!this.policy.hovering||this.reveal){elapsed=stepDuration(step);break;}
     if(this.incidents.active||this.estate.moving||this.paused&&!this.stepCredit)continue;
     const rate=officeCadenceRate(this.policy.cadence);
     manual||=this.stepCredit;
@@ -255,7 +263,7 @@ export class LiveOfficeEngine {
  }
  private appoint(d:Discovery){
   this.recent.push(d);this.recent=this.recent.slice(-100);this.appointments++;
-  if(!this.policy.hovering||this.reveal)return;
+  if(!this.policy.hovering)return;
   const ordinal=d.assignment.ordinal,cast=[d,...this.recent.slice().reverse()].filter((p,i,all)=>p.strategy===d.strategy&&all.findIndex(a=>a.companion.id===p.companion.id)===i).slice(0,3).map(p=>p.companion);
   this.incidents.flightsAvailable=this.policy.flights;
   if(this.policy.heists&&heistEligible(ordinal)&&this.incidents.admits('heist',ordinal)&&this.heist.start(planHeist(this.mandate,ordinal,d.strategy,cast)))this.incidents.record('heist',ordinal);
