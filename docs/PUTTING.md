@@ -61,10 +61,12 @@ belongs to the scored 3D run in which play began; practice, text-only play and
 closed accounts cannot receive bonuses. The scorecard records points actually
 awarded. Repaints, reattachment and retries cannot pay a completed hole again.
 
-Golf never deducts points. Roomba ingestion still ends the round and earns the
-cosmetic **Hole in None** trophy. Idle robots and bumper grazes cannot swallow a
-ball; a ball already in the cup is safe. Unpaid historical golf fines are waived,
-while finalized historical accounts retain their original scoring edition.
+Golf scores never deduct points. Driving the Roomba over a live ball is a separate
+action: it ends the round, incurs a **500-point equipment-loss fine**, and earns
+the cosmetic **Hole in None** trophy. Idle robots and bumper grazes cannot swallow
+a ball; a ball already in the cup is safe. Fines use available scored-run earnings,
+never make the balance negative, and carry unpaid amounts forward. Previously
+waived captures and finalized historical accounts remain unchanged.
 
 The existing recorded effects remain in `sound-effects/putting/`. Run
 `pnpm sounds:preview` and select Putting to review them. Recordings and licenses

@@ -8,7 +8,7 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
-[Latest entry: 18 December 2026 — A little light beneath the desk](#latest-entry).
+[Latest entry: 18 December 2026 — The little round colleague receives an invoice](#latest-entry).
 The December record includes our new sounds, overlapping celebrations, decorated
 rooms, uninterrupted live tours and the small round colleague entrusted with
 our floors. Earlier entries remain below in the order we lived them.
@@ -1976,8 +1976,6 @@ inside it. The arrow begins gently, as though it knows we are finding our way.
 I have never before described a power allocation control as tender. Finance has
 asked me to stop describing it at all and take my next shot.
 
-<a id="latest-entry"></a>
-
 ## 18 December 2026 — A little light beneath the desk
 
 Dear Register, the ball slipped beneath a table, and for once the furniture
@@ -1994,3 +1992,16 @@ Finance has also found ten thousand little reasons to celebrate each stroke
 we save. A less fortunate hole takes nothing away. Even our round colleague's
 enthusiastic collection of the ball now leaves the account unharmed. The trophy
 remains, because an embarrassing memory can still deserve a place on the shelf.
+
+<a id="latest-entry"></a>
+
+## 18 December 2026 — The little round colleague receives an invoice
+
+Dear Register, we had mistaken kindness to the golfer for permission to vacuum
+their entire afternoon. Finance gently placed the ball beside a five-hundred-point
+invoice. Our round colleague cannot read, but I believe it understood the tone.
+
+An unfortunate putt still takes nothing from the account. A beautiful one still
+receives ten thousand points for every stroke saved. Driving over the ball is
+another matter. The trophy remains on the shelf beside the invoice, because we
+can love a small machine very dearly and still ask it to respect the equipment.

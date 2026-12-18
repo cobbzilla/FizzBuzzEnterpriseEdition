@@ -136,7 +136,7 @@ export class PuttingCoordinator {
   this.emit(pickedUp?'ball-return':'cup-drop',pickedUp?'7 · Consultation complete.':r.assisted?'Holed with office assistance!':r.strokes===1?'Hole in one!':'Holed in '+r.strokes+'.');
   const points=!r.practice&&r.scoreRun?this.scoring?.award(this.serial,r.hole,r.strokes,r.scoreRun)||0:0;r.results.at(-1)!.points=points;if(points)r.notice+=' +'+points.toLocaleString('en-US')+' Enterprise Points.';
  }
- private swallow(){const r=this.round!;r.ball.state='swallowed';r.ball.vx=r.ball.vz=0;r.ball.revision++;r.status='lost';r.owner=undefined;r.loss={id:r.id,fine:0};this.archive();this.emit('roomba-ball-ingestion','Ball collected by Custodial Services. Round terminated. No points lost.');}
+ private swallow(){const r=this.round!;r.ball.state='swallowed';r.ball.vx=r.ball.vz=0;r.ball.revision++;r.status='lost';r.owner=undefined;r.loss={id:r.id,fine:500};this.archive();this.emit('roomba-ball-ingestion','Ball collected by Custodial Services. Round terminated. Roomba equipment-loss fine: 500 points.');}
  private drop(technical=false){const r=this.round!,b=r.ball;if(!technical&&!b.external)r.strokes=Math.min(7,r.strokes+1);Object.assign(b,r.safe,{vx:0,vz:0,state:'resting',revision:b.revision+1,motionMs:0});this.emit('ball-return',technical?'Technical reset. No penalty.':b.external?'External interference. Free safe drop.':'Out of bounds. One penalty stroke.');b.external=false;this.touching.clear();if(r.strokes>=7)this.finishHole(true);}
  /** Call with matching before/after actor poses for this interval. No renderer acknowledgement. */
  advance(ms:number,motions:readonly GolfMotion[]=[],allow=true){

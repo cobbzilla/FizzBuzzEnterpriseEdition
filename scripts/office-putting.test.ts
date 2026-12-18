@@ -37,7 +37,7 @@ test('global pause freezes physical contact; stepping away does not',()=>{
  const m=start(),r=m.snapshot.round!;m.command({method:'away',round:r.id},'golfer');const b=m.snapshot.round!.ball;m.advance(1000,[{key:'chair',from:{x:b.x,z:b.z-1},to:{x:b.x,z:b.z+1},kind:'chair',radius:.4,name:'Chair'}],false);assert.deepEqual(m.snapshot.round!.ball,b);collision(m,'chair');assert.equal(m.snapshot.round!.assisted,true);
 });
 test('manual Roomba intake ends the whole round once and cannot be resumed after recovery',()=>{
- const m=start();collision(m,'roomba',true);const s=m.snapshot;assert.equal(s.round!.status,'lost');assert.equal(s.round!.ball.state,'swallowed');assert.deepEqual(s.round!.loss,{id:'golf-round-1',fine:0});assert.equal(m.command({method:'resume',round:s.round!.id},'golfer'),false);m.advance(1000);assert.equal(m.snapshot.events.filter(e=>e.cue==='roomba-ball-ingestion').length,1);
+ const m=start();collision(m,'roomba',true);const s=m.snapshot;assert.equal(s.round!.status,'lost');assert.equal(s.round!.ball.state,'swallowed');assert.deepEqual(s.round!.loss,{id:'golf-round-1',fine:500});assert.equal(m.command({method:'resume',round:s.round!.id},'golfer'),false);m.advance(1000);assert.equal(m.snapshot.events.filter(e=>e.cue==='roomba-ball-ingestion').length,1);
  const recovered=new PuttingCoordinator(s);assert.equal(recovered.snapshot.round!.status,'lost');assert.equal(recovered.command({method:'resume',round:s.round!.id},'golfer'),false);
 });
 test('an idle or parking robot only deflects; teleports do not generate contact',()=>{
@@ -50,10 +50,10 @@ test('marked return lines charge player shots but not external interference',()=
 test('room reorganization carries a live ball and cosmetic decoration preserves the round',()=>{
  const m=start(),r=m.snapshot.round!,design=originalDesign();design.reception.finish='';m.environment(foundingEstate,design);assert.deepEqual(m.snapshot.round!.ball,r.ball);m.environment(estate('a'.repeat(32),1),design);assert.equal(m.snapshot.round!.id,r.id);assert.equal(m.snapshot.round!.strokes,0);assert.equal(m.snapshot.round!.loss,undefined);
 });
-test('golf ball loss never deducts points and its trophy survives recovery',()=>{
+test('equipment fine is paid once, preserved across recovery, and a trophy never credits points',()=>{
  const values=new Map<string,string>(),store={getItem:(key:string)=>values.get(key)||null,setItem:(key:string,value:string)=>values.set(key,value)},score=new EnterpriseScoringService(store);
- assert.equal(score.equipmentLoss('lost-1'),true);assert.equal(score.equipmentLoss('lost-1'),false);assert.equal(score.snapshot().equipment!.pending,'0');assert.equal(score.snapshot().cabinet.holeInNone.tier,'1');
- score.begin('15','factor-resonance-v1');const r=score.snapshot().current!;assert.equal(netPoints(r),9n);assert.equal(r.equipmentDebits,undefined);assert.ok(decodeScoringRun(r));const pending=score.snapshot().equipment!.pending;score.finish('stopped');const final=score.snapshot().current!;score.equipmentLoss('lost-2');assert.deepEqual(score.snapshot().current,final);assert.equal(score.snapshot().equipment!.pending,pending);
+ assert.equal(score.equipmentLoss('lost-1'),true);assert.equal(score.equipmentLoss('lost-1'),false);assert.equal(score.snapshot().equipment!.pending,'500');assert.equal(score.snapshot().cabinet.holeInNone.tier,'1');
+ score.begin('15','factor-resonance-v1');const r=score.snapshot().current!;assert.equal(netPoints(r),0n);assert.ok(BigInt(r.equipmentDebits!)>0n);assert.ok(decodeScoringRun(r));const pending=score.snapshot().equipment!.pending;score.finish('stopped');const final=score.snapshot().current!;score.equipmentLoss('lost-2');assert.deepEqual(score.snapshot().current,final);assert.equal(score.snapshot().equipment!.pending,String(BigInt(pending)+500n));
  const recovered=new EnterpriseScoringService(store);assert.equal(recovered.equipmentLoss('lost-2'),false);assert.equal(recovered.snapshot().equipment!.pending,score.snapshot().equipment!.pending);
 });
 test('reserved heist funds cannot be consumed by equipment fines',()=>{
@@ -91,6 +91,6 @@ for(const kind of ['heist','race'] as const)test(`a real ${kind} route hits a sa
 });
 test('trophy-only loss receipts reconcile and prior scoring editions remain accepted',async()=>{
  const score=new EnterpriseScoringService();score.begin('2','factor-resonance-v1');score.receive({start:'1',end:'2',global:{},cycles:{},closing:{},complete:true});await score.disclose('1',['1','2'],'factor-resonance-v1',async()=>[]);score.equipmentLoss('publication-loss');score.inspect('department','reception');score.finish('completed');
- const run=score.snapshot().current!;assert.equal(run.equipmentDebits,undefined);const receipt=publicationReceipt(run)!;assert(receipt);assert.doesNotThrow(()=>auditLeaderboardReceipt(receipt));
+ const run=score.snapshot().current!;assert.equal(run.equipmentDebits,'500');const receipt=publicationReceipt(run)!;assert(receipt);assert.doesNotThrow(()=>auditLeaderboardReceipt(receipt));
  const old=new EnterpriseScoringService();old.begin('2','factor-resonance-v1');old.receive({start:'1',end:'2',global:{},cycles:{},closing:{},complete:true});await old.disclose('1',['1','2'],'factor-resonance-v1',async()=>[]);old.finish('completed');const prior=old.snapshot().current!;prior.identity=prePuttingEdition.identity;delete prior.equipmentDebits;assert.doesNotThrow(()=>auditLeaderboardReceipt(publicationReceipt(prior)!));
 });

@@ -87,8 +87,6 @@ export class EnterpriseScoringService {
   try{
    const data=JSON.parse(storage?.getItem(scoringStorageKey)||'null');this.current=decodeScoringRun(data?.current);this.saved=decodeScoringRun(data?.saved);
    const fines=data?.equipment;if(fines&&decimal(fines.pending)&&decimal(fines.assessed)&&BigInt(fines.pending)<=BigInt(fines.assessed)&&Array.isArray(fines.rounds)&&fines.rounds.length<=256&&fines.rounds.every((id:unknown)=>typeof id==='string'&&id.length<=100)&&Array.isArray(fines.recent)&&fines.recent.length<=24&&fines.recent.every((r:EquipmentFines['recent'][number])=>r&&typeof r.round==='string'&&decimal(r.points)&&Number.isFinite(Date.parse(r.at))))this.equipment=structuredClone(fines);
-   // Golf no longer creates or collects fines. Retain historical paid receipts.
-   this.equipment.pending='0';
    const old=JSON.parse(storage?.getItem(portfolioStorageKey)||'null');this.legacy=decodePortfolio(old?.current)||decodePortfolio(old?.saved);
    this.mergeCabinet(JSON.parse(storage?.getItem(cabinetStorageKey)||'{}'),false);
    if(recover&&this.current?.status==='active'){
@@ -134,6 +132,7 @@ export class EnterpriseScoringService {
   }
  }
  private publish(){
+  this.collectEquipmentFine();
   if(this.active)this.active.updatedAt=this.clock();
   for(const run of [this.current,this.saved])if(run?.publicationProtocol===1){const serialized=JSON.stringify({...run,revision:undefined});if(this.publicationStates.get(run.id)!==serialized){run.revision=(run.revision||0)+1;this.publicationStates.set(run.id,serialized);}}
   for(const id of this.publicationStates.keys())if(id!==this.current?.id&&id!==this.saved?.id)this.publicationStates.delete(id);
@@ -150,13 +149,20 @@ export class EnterpriseScoringService {
   this.award('mandate');this.award('bounds');this.award('boundDigit',{quantity:mandate.length});this.publish();
  }
  /** A loss receipt is idempotent; the cabinet can be earned outside a numerical run. */
- equipmentLoss(round:string){
+ equipmentLoss(round:string,fine:0|500=500){
   if(this.presenting||!round||round.length>100||this.equipment.rounds.includes(round))return false;
   this.equipment.rounds.push(round);this.equipment.rounds=this.equipment.rounds.slice(-256);
-  this.equipment.recent.push({round,points:'0',at:this.clock(),run:this.active?.id});this.equipment.recent=this.equipment.recent.slice(-24);
+  this.equipment.pending=String(BigInt(this.equipment.pending)+BigInt(fine));this.equipment.assessed=String(BigInt(this.equipment.assessed)+BigInt(fine));
+  this.equipment.recent.push({round,points:String(fine),at:this.clock(),run:this.active?.id});this.equipment.recent=this.equipment.recent.slice(-24);
   const fresh=!this.cabinet.holeInNone;this.cabinet.holeInNone??={firstEarned:this.clock(),tier:'1'};
   if(this.active){this.active.badges.holeInNone='1';increment(this.active.counters,'golfBallsCollected',1n);}
   this.publish();return fresh;
+ }
+ private collectEquipmentFine(){
+  const r=this.active;if(!r||r.status!=='active'||BigInt(this.equipment.pending)===0n)return;
+  const i=r.incident,reserved=i?.kind==='heist'&&!i.settled?BigInt(i.budget)-BigInt(i.stolen):0n,available=netPoints(r)-reserved;
+  if(available<=0n)return;const amount=available<BigInt(this.equipment.pending)?available:BigInt(this.equipment.pending);
+  r.equipmentDebits=String(BigInt(r.equipmentDebits||'0')+amount);this.equipment.pending=String(BigInt(this.equipment.pending)-amount);this.queuePoints('penalty',amount,r.id);
  }
  golfHole(receipt:number,hole:number,strokes:number,runId?:string){
   const r=this.active;if(!r||r.id!==runId||![receipt,hole,strokes].every(Number.isSafeInteger)||receipt<=Number(r.lastIncidents.golf||0)||hole<0||hole>2||strokes<0||strokes>7)return 0;
@@ -285,8 +291,9 @@ export class EnterpriseScoringService {
   const r=this.active;if(!r)return;
   if(status==='completed'&&(r.incident||r.verification.through!==r.verification.mandate))throw Error('Cannot bank unfinished proceedings');
   if(r.incident?.kind==='heist')(r.closedHeists??=[]).push(structuredClone(r.incident));
+  this.collectEquipmentFine();
   if(status==='completed'&&BigInt(r.verification.through)>0n){r.equipmentBeforeDividend=r.equipmentDebits||'0';this.award('dividend',{completed:r.verification.through,netScore:netPoints(r)});this.count('completed');}
-  r.incident=undefined;
+  r.incident=undefined;this.collectEquipmentFine();
   r.status=status;r.updatedAt=this.clock();this.verification?.close(status,this.clock());r.verification=this.verification!.snapshot();r.incident=undefined;this.active=undefined;this.verification=undefined;this.evidence=undefined;this.publish();
   this.pendingWork.clear();this.emitPoints({runId:r.id,kind:'pending',points:0n});
  }

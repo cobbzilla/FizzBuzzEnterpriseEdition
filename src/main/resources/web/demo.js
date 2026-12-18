@@ -1506,9 +1506,9 @@ var PuttingCoordinator = class {
     r.ball.revision++;
     r.status = "lost";
     r.owner = void 0;
-    r.loss = { id: r.id, fine: 0 };
+    r.loss = { id: r.id, fine: 500 };
     this.archive();
-    this.emit("roomba-ball-ingestion", "Ball collected by Custodial Services. Round terminated. No points lost.");
+    this.emit("roomba-ball-ingestion", "Ball collected by Custodial Services. Round terminated. Roomba equipment-loss fine: 500 points.");
   }
   drop(technical = false) {
     const r = this.round, b = r.ball;
@@ -2667,7 +2667,7 @@ var meritRules = [
 var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
 var badgeRules = [
   ...pestBadgeRules,
-  { id: "holeInNone", title: "Hole in None", counter: "golfBallsCollected", target: "1", repeat: false, description: "Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Recognition only; no points lost." },
+  { id: "holeInNone", title: "Hole in None", counter: "golfBallsCollected", target: "1", repeat: false, description: "Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Roomba equipment-loss fine: 500 points. The trophy itself awards no points." },
   { id: "raceLicense", title: "Licensed to Sit", counter: "races", target: "1", repeat: false, description: "Complete a natural Grand Prix heat." },
   { id: "raceLaurel", title: "No Standing Ovation", counter: "races", target: "5", repeat: false, description: "Complete five natural Grand Prix heats." },
   { id: "raceUnderdog", title: "Against Bureaucratic Odds", counter: "raceUnderdogs", target: "1", repeat: false, description: "Support a Common winner against a Legendary or Mythic entrant." },
@@ -2689,7 +2689,7 @@ var badgeRules = [
   { id: "legendary", title: "Legendary Appointment", counter: "legendary", target: "1", repeat: false, description: "Receive a Legendary appointment. Recognition only." },
   { id: "mythic", title: "Mythic Appointment", counter: "mythic", target: "1", repeat: false, description: "Receive a Mythic appointment. Recognition only." }
 ];
-var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, equipment: { golfBallLoss: "0", collection: "Golf never deducts points. Unpaid historical golf fines are waived; finalized historical accounts remain unchanged." }, financial: financialRules, rules: meritRules, badges: badgeRules };
+var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, equipment: { golfBallLoss: "500", collection: "Manual Roomba ball capture incurs a 500-point equipment-loss fine, collected from available scored-run earnings without a negative balance. Unpaid amounts carry forward; closed receipts and previously waived captures remain unchanged. Golf scores never deduct points." }, financial: financialRules, rules: meritRules, badges: badgeRules };
 function validateRules() {
   if (ruleById.size !== meritRules.length || new Set(badgeRules.map((b) => b.id)).size !== badgeRules.length) throw Error("Duplicate rule or badge");
   for (const rule of meritRules) {
@@ -4125,7 +4125,6 @@ var EnterpriseScoringService = class {
       this.saved = decodeScoringRun(data?.saved);
       const fines = data?.equipment;
       if (fines && decimal3(fines.pending) && decimal3(fines.assessed) && BigInt(fines.pending) <= BigInt(fines.assessed) && Array.isArray(fines.rounds) && fines.rounds.length <= 256 && fines.rounds.every((id2) => typeof id2 === "string" && id2.length <= 100) && Array.isArray(fines.recent) && fines.recent.length <= 24 && fines.recent.every((r) => r && typeof r.round === "string" && decimal3(r.points) && Number.isFinite(Date.parse(r.at)))) this.equipment = structuredClone(fines);
-      this.equipment.pending = "0";
       const old = JSON.parse(storage2?.getItem(portfolioStorageKey) || "null");
       this.legacy = decodePortfolio(old?.current) || decodePortfolio(old?.saved);
       this.mergeCabinet(JSON.parse(storage2?.getItem(cabinetStorageKey) || "{}"), false);
@@ -4220,6 +4219,7 @@ var EnterpriseScoringService = class {
     }
   }
   publish() {
+    this.collectEquipmentFine();
     if (this.active) this.active.updatedAt = this.clock();
     for (const run of [this.current, this.saved]) if (run?.publicationProtocol === 1) {
       const serialized = JSON.stringify({ ...run, revision: void 0 });
@@ -4260,11 +4260,13 @@ var EnterpriseScoringService = class {
     this.publish();
   }
   /** A loss receipt is idempotent; the cabinet can be earned outside a numerical run. */
-  equipmentLoss(round) {
+  equipmentLoss(round, fine = 500) {
     if (this.presenting || !round || round.length > 100 || this.equipment.rounds.includes(round)) return false;
     this.equipment.rounds.push(round);
     this.equipment.rounds = this.equipment.rounds.slice(-256);
-    this.equipment.recent.push({ round, points: "0", at: this.clock(), run: this.active?.id });
+    this.equipment.pending = String(BigInt(this.equipment.pending) + BigInt(fine));
+    this.equipment.assessed = String(BigInt(this.equipment.assessed) + BigInt(fine));
+    this.equipment.recent.push({ round, points: String(fine), at: this.clock(), run: this.active?.id });
     this.equipment.recent = this.equipment.recent.slice(-24);
     const fresh = !this.cabinet.holeInNone;
     this.cabinet.holeInNone ??= { firstEarned: this.clock(), tier: "1" };
@@ -4274,6 +4276,16 @@ var EnterpriseScoringService = class {
     }
     this.publish();
     return fresh;
+  }
+  collectEquipmentFine() {
+    const r = this.active;
+    if (!r || r.status !== "active" || BigInt(this.equipment.pending) === 0n) return;
+    const i = r.incident, reserved = i?.kind === "heist" && !i.settled ? BigInt(i.budget) - BigInt(i.stolen) : 0n, available = netPoints(r) - reserved;
+    if (available <= 0n) return;
+    const amount = available < BigInt(this.equipment.pending) ? available : BigInt(this.equipment.pending);
+    r.equipmentDebits = String(BigInt(r.equipmentDebits || "0") + amount);
+    this.equipment.pending = String(BigInt(this.equipment.pending) - amount);
+    this.queuePoints("penalty", amount, r.id);
   }
   golfHole(receipt, hole, strokes, runId) {
     const r = this.active;
@@ -4591,12 +4603,14 @@ var EnterpriseScoringService = class {
     if (!r) return;
     if (status === "completed" && (r.incident || r.verification.through !== r.verification.mandate)) throw Error("Cannot bank unfinished proceedings");
     if (r.incident?.kind === "heist") (r.closedHeists ??= []).push(structuredClone(r.incident));
+    this.collectEquipmentFine();
     if (status === "completed" && BigInt(r.verification.through) > 0n) {
       r.equipmentBeforeDividend = r.equipmentDebits || "0";
       this.award("dividend", { completed: r.verification.through, netScore: netPoints(r) });
       this.count("completed");
     }
     r.incident = void 0;
+    this.collectEquipmentFine();
     r.status = status;
     r.updatedAt = this.clock();
     this.verification?.close(status, this.clock());
@@ -6578,7 +6592,7 @@ function initializePutting(scoring) {
   local2 = new PuttingCoordinator(saved, officeEstate.current, officeDesign.approved);
   local2.bindScoring({ runId: () => scoring.runId, award: (...args) => scoring.golfHole(...args) });
   const recovered = local2.snapshot.round?.loss;
-  if (recovered) scoring.equipmentLoss(recovered.id);
+  if (recovered) scoring.equipmentLoss(recovered.id, recovered.fine);
   let before = incidentGroundActors(officeEstate.current, officeHeist.snapshot, officeRace.snapshot), robot = officeCustodial.snapshot, last = performance.now(), stored = "", lastSave = 0, lastRevision = "";
   const save = () => {
     const state = JSON.stringify(local2.saved());
@@ -6601,7 +6615,7 @@ function initializePutting(scoring) {
     before = after;
     robot = nextRobot;
     const loss = local2.snapshot.round?.loss;
-    if (loss && scoring.equipmentLoss(loss.id)) local2.trophy();
+    if (loss && scoring.equipmentLoss(loss.id, loss.fine)) local2.trophy();
     emit2();
     if (now - lastSave > 1e3 || lastRevision !== local2.revision) {
       lastSave = now;
@@ -11699,7 +11713,7 @@ var PortfolioDesk = class extends EnterpriseScoringService {
     set("portfolio-total", formatPoints(receipt ? netPoints(receipt) : old ? portfolioPoints(old) : 0n));
     set("portfolio-appearances", formatPoints(verification ? appointmentCount(verification) : 0n));
     set("portfolio-distinct", formatPoints(BigInt(verification?.seen.length || 0)));
-    set("score-reconciliation", receipt ? `${formatPoints(BigInt(receipt.gross))} earned \u2212 ${formatPoints(BigInt(receipt.stolen))} stolen + ${formatPoints(BigInt(receipt.recovered))} recovered + ${formatPoints(BigInt(receipt.dividend))} completion dividend${BigInt(receipt.equipmentDebits || "0") > 0n ? " \u2212 " + formatPoints(BigInt(receipt.equipmentDebits)) + " historical equipment fines" : ""} = ${formatPoints(netPoints(receipt))} net points.` : old ? "This historical receipt retains its original companion-only rates." : "No work has been credited yet.");
+    set("score-reconciliation", receipt ? `${formatPoints(BigInt(receipt.gross))} earned \u2212 ${formatPoints(BigInt(receipt.stolen))} stolen + ${formatPoints(BigInt(receipt.recovered))} recovered + ${formatPoints(BigInt(receipt.dividend))} completion dividend${BigInt(receipt.equipmentDebits || "0") > 0n ? " \u2212 " + formatPoints(BigInt(receipt.equipmentDebits)) + " Roomba equipment fines" : ""} = ${formatPoints(netPoints(receipt))} net points.` : old ? "This historical receipt retains its original companion-only rates." : "No work has been credited yet.");
     set("portfolio-coverage", `${formatPoints(BigInt(verification?.disabled || "0"))} appointments disclosed with companions disabled.` + (receipt?.partial ? " Some procedural or appointment evidence was unavailable; this is a partial score. Numerical output remains valid." : ""));
     for (const details of this.dialog.querySelectorAll("[data-score-category]")) {
       details.hidden = !!old;
@@ -11724,7 +11738,7 @@ var PortfolioDesk = class extends EnterpriseScoringService {
     set("portfolio-highest", best ? `Highest rarity appointed: ${best.emoji} ${best.name} \xB7 ${best.rarity} \xB7 ordinal ${formatPoints(BigInt(best.ordinal))}.` : "No appointed companion yet.");
     set("portfolio-storage", (BigInt(this.snapshot().equipment?.pending || "0") > 0n ? formatPoints(BigInt(this.snapshot().equipment.pending)) + " equipment-fine points await future earnings. " : "") + (persistent ? "The latest run, previous run and achievement cabinet are saved in this browser. New runs start at zero; ordinary refresh preserves the cabinet." : "Browser storage is unavailable. Accounting remains available until this page closes."));
     set("portfolio-receipt", receipt ? JSON.stringify({ run: receipt.id, rules: receipt.rules, identity: receipt.identity, mandate: receipt.verification.mandate, through: receipt.verification.through, status: receipt.status, startedAt: receipt.startedAt, conditions: receipt.conditions, initialAuthority: receipt.verification.initialAuthority, lastAuthority: receipt.verification.lastAuthority, authorityChanges: receipt.verification.authorityChanges, warrants: receipt.warrants }, null, 2) : old ? JSON.stringify(old, null, 2) : "No run receipt yet.");
-    this.dialog.querySelector("#score-recent").replaceChildren(...(this.snapshot().equipment?.recent || []).filter((r) => !receipt || r.run === receipt.id).slice().reverse().map((r) => node("li", (r.points === "0" ? "Golf ball collected \xB7 no points lost" : formatPoints(BigInt(r.points)) + "-point equipment fine \xB7 historical") + " \xB7 " + new Date(r.at).toLocaleString())), ...(receipt?.recent || []).slice().reverse().map((r) => node("li", `${ruleById.get(r.rule)?.title || r.rule}: ${formatPoints(BigInt(r.quantity))} occurrence(s) \xB7 \xD7${formatPoints(BigInt(r.factor))} \xB7 +${formatPoints(BigInt(r.points))}${r.detail ? " \xB7 " + r.detail : ""}`)));
+    this.dialog.querySelector("#score-recent").replaceChildren(...(this.snapshot().equipment?.recent || []).filter((r) => !receipt || r.run === receipt.id).slice().reverse().map((r) => node("li", (r.points === "0" ? "Golf ball collected \xB7 no points lost" : formatPoints(BigInt(r.points)) + "-point Roomba equipment fine") + " \xB7 " + new Date(r.at).toLocaleString())), ...(receipt?.recent || []).slice().reverse().map((r) => node("li", `${ruleById.get(r.rule)?.title || r.rule}: ${formatPoints(BigInt(r.quantity))} occurrence(s) \xB7 \xD7${formatPoints(BigInt(r.factor))} \xB7 +${formatPoints(BigInt(r.points))}${r.detail ? " \xB7 " + r.detail : ""}`)));
     this.dialog.querySelector("#badges-run").setAttribute("aria-pressed", String(!this.cabinetMode));
     this.dialog.querySelector("#badges-cabinet").setAttribute("aria-pressed", String(this.cabinetMode));
     set("badges-help", this.cabinetMode ? "Your browser\u2019s cabinet retains first-earned dates and highest tiers. Locked badges remain visible." : "Progress in the selected run. Recognition-only badges add no hidden points.");
