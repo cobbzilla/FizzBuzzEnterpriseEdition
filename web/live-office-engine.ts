@@ -71,7 +71,7 @@ export class LiveOfficeEngine {
   this.custodial=new CustodialCoordinator(custodialSaved,earnedCustodialUnlock(initial),layout,(rule,drive,receipt,run)=>scoring.custodialAward(rule,drive,receipt,run),(...args)=>scoring.custodialCapture(...args));
   this.putting=new PuttingCoordinator(puttingSaved,layout,design);
   this.putting.bindScoring({runId:()=>this.policy.hovering?scoring.runId:undefined,award:(...args)=>scoring.golfHole(...args)});
-  const loss=this.putting.snapshot.round?.loss;if(loss)scoring.equipmentLoss(loss.id);
+  const loss=this.putting.snapshot.round?.loss;if(loss)scoring.equipmentLoss(loss.id,loss.fine);
   bindCustodialRewards(this.custodial,this.heist,this.flight);
   this.estate.subscribe(event=>{if(event.kind==='committed')this.race.relocated();});
   new OfficeScoringCore(scoring,this.flight,this.heist,this.race,this.estate);
@@ -105,7 +105,7 @@ export class LiveOfficeEngine {
    const sameFloor=oldLayout===layoutToken(this.estate.current)&&!moving&&!this.estate.moving;
    this.putting.advance(slices?25:0,sameFloor?golfMotions(before,incidentGroundActors(this.estate.current,this.heist.snapshot,this.race.snapshot),robot,this.custodial.snapshot):[],allow&&sameFloor&&!this.incidents.designEditing);
   }
-  const loss=this.putting.snapshot.round?.loss;if(loss&&this.scoring.equipmentLoss(loss.id))this.putting.trophy();
+  const loss=this.putting.snapshot.round?.loss;if(loss&&this.scoring.equipmentLoss(loss.id,loss.fine))this.putting.trophy();
   for(const resolve of this.waiters)resolve();this.waiters.clear();
   if(this.status==='running'||this.status==='requesting'||this.incidents.active||this.estate.moving||this.custodial.active||custodialWasActive||this.putting.active||puttingWasActive)this.publish();
  }

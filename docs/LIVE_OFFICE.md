@@ -152,5 +152,6 @@ steps away, switches activities or disconnects; that ownership never holds
 production or a moving ball. Global Pause freezes the world. Roomba intake,
 round termination, under-par bonuses and trophy recognition are checkpointed
 with the score ledger in the same coalesced IndexedDB transaction. Recovered
-rounds await an explicit Resume; finalized losses cannot be resumed. Golf never
-deducts points; under-par bonuses belong only to an active scored 3D run. Cameras and two-dimensional presentation never decide collision outcomes.
+rounds await an explicit Resume; finalized losses cannot be resumed. Golf scores never
+deduct points; manual Roomba ball capture incurs a separate 500-point equipment
+fine. Under-par bonuses belong only to an active scored 3D run. Cameras and two-dimensional presentation never decide collision outcomes.

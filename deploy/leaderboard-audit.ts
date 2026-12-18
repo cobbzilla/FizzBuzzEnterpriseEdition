@@ -2,6 +2,7 @@ import {prePestPatrolEdition} from './scoring-pre-pest-patrol.ts';
 import {preRaceEdition} from './scoring-pre-race.ts';
 import {preCustodialEdition} from './scoring-pre-custodial.ts';
 import {prePuttingEdition} from './scoring-pre-putting.ts';
+import {roombaWaiverEdition} from './scoring-roomba-waiver.ts';
 import {preGolfBonusesEdition} from './scoring-pre-golf-bonuses.ts';
 import {racePolicy} from '../web/office-race-policy.ts';
 import {decodeScoringRun,heistFinancials,netPoints,type ScoringRun} from '../web/scoring-service.ts';
@@ -10,7 +11,7 @@ import {rulesIdentity,rulesManifest,scoringPolicy,rarityTables} from '../web/sco
 import type {LeaderboardReceipt} from '../web/leaderboard-model.ts';
 
 // Retain old entries when adding an edition. Never reinterpret a receipt under new prices.
-export const acceptedEditions=new Map<string,Pick<typeof rulesManifest,'version'|'tables'|'rules'|'badges'>>([[preRaceEdition.identity,preRaceEdition.manifest],[preCustodialEdition.identity,preCustodialEdition.manifest],[prePuttingEdition.identity,prePuttingEdition.manifest],[prePestPatrolEdition.identity,prePestPatrolEdition.manifest],[preGolfBonusesEdition.identity,preGolfBonusesEdition.manifest],[rulesIdentity,rulesManifest]]);
+export const acceptedEditions=new Map<string,Pick<typeof rulesManifest,'version'|'tables'|'rules'|'badges'>>([[preRaceEdition.identity,preRaceEdition.manifest],[preCustodialEdition.identity,preCustodialEdition.manifest],[prePuttingEdition.identity,prePuttingEdition.manifest],[prePestPatrolEdition.identity,prePestPatrolEdition.manifest],[preGolfBonusesEdition.identity,preGolfBonusesEdition.manifest],[roombaWaiverEdition.identity,roombaWaiverEdition.manifest],[rulesIdentity,rulesManifest]]);
 export class ReceiptError extends Error {}
 const requireFact=(truth:unknown,message:string):void=>{if(!truth)throw new ReceiptError(message);};
 const boundedDecimal=(v:unknown):v is string=>typeof v==='string'&&v.length<=4096&&/^(0|[1-9][0-9]*)$/.test(v);
@@ -81,7 +82,8 @@ export function auditLeaderboardReceipt(value:unknown,previous?:LeaderboardRecei
  let magnitude=0n,milestones=0n;for(let n=10n;n<=through;n*=10n){magnitude+=1000n*n;milestones++;}
  requireFact(BigInt(r.buckets['magnitude|1']?.points||'0')===magnitude&&qty('magnitude')===milestones,'Magnitude awards do not match disclosure.');
  const equipment=BigInt(r.equipmentDebits||'0'),beforeDividend=BigInt(r.equipmentBeforeDividend||'0');
- if(r.identity===rulesIdentity){requireFact(equipment===0n,'Golf no longer deducts points.');requireFact(qty('golfUnderPar')===BigInt(r.counters.golfStrokesUnderPar||'0')&&qty('golfUnderPar')<=4n*BigInt(r.counters.golfHoles||'0'),'Golf awards exceed completed under-par holes.');}
+ if(r.identity===roombaWaiverEdition.identity)requireFact(equipment===0n,'This edition waived Roomba equipment fines.');
+ if(edition!.rules.some(rule=>rule.id==='golfUnderPar')){requireFact(qty('golfUnderPar')===BigInt(r.counters.golfStrokesUnderPar||'0')&&qty('golfUnderPar')<=4n*BigInt(r.counters.golfHoles||'0'),'Golf awards exceed completed under-par holes.');}
  requireFact(equipment===0n||edition!.badges.some(b=>b.id==='holeInNone'),'This scoring edition has no equipment fines.');
  requireFact(equipment<=BigInt(r.gross)-BigInt(r.stolen)+BigInt(r.recovered)+BigInt(r.dividend),'Equipment fines exceed available earnings.');
  requireFact(beforeDividend<=equipment&&beforeDividend<=BigInt(r.gross)-BigInt(r.stolen)+BigInt(r.recovered),'Invalid pre-dividend equipment collection.');

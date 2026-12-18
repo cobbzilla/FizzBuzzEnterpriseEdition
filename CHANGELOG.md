@@ -5,6 +5,15 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-18 — `fix/roomba-ball-penalty`
+
+**Custodial Equipment Accountability Clarification.** Restored the 500-point
+equipment-loss assessment when a manually driven Roomba collects a live golf
+ball. Preserved the Hole in None distinction and automatic round termination.
+Confirmed that golf results themselves never deduct points and continue to award
+10,000 points per stroke under par. Retained duplicate protection, nonnegative
+balances, historical scoring editions and previously waived ball captures.
+
 ## 2026-12-18 — `fix/putting-aim-visibility`
 
 **Prospective Trajectory Disclosure and Recreational Merit Amendment.**

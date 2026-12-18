@@ -1383,7 +1383,7 @@
   var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
   var badgeRules = [
     ...pestBadgeRules,
-    { id: "holeInNone", title: "Hole in None", counter: "golfBallsCollected", target: "1", repeat: false, description: "Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Recognition only; no points lost." },
+    { id: "holeInNone", title: "Hole in None", counter: "golfBallsCollected", target: "1", repeat: false, description: "Drive the Roomba over a golf ball. Complete the course cleanup before completing the course. Roomba equipment-loss fine: 500 points. The trophy itself awards no points." },
     { id: "raceLicense", title: "Licensed to Sit", counter: "races", target: "1", repeat: false, description: "Complete a natural Grand Prix heat." },
     { id: "raceLaurel", title: "No Standing Ovation", counter: "races", target: "5", repeat: false, description: "Complete five natural Grand Prix heats." },
     { id: "raceUnderdog", title: "Against Bureaucratic Odds", counter: "raceUnderdogs", target: "1", repeat: false, description: "Support a Common winner against a Legendary or Mythic entrant." },
@@ -1405,7 +1405,7 @@
     { id: "legendary", title: "Legendary Appointment", counter: "legendary", target: "1", repeat: false, description: "Receive a Legendary appointment. Recognition only." },
     { id: "mythic", title: "Mythic Appointment", counter: "mythic", target: "1", repeat: false, description: "Receive a Mythic appointment. Recognition only." }
   ];
-  var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, equipment: { golfBallLoss: "0", collection: "Golf never deducts points. Unpaid historical golf fines are waived; finalized historical accounts remain unchanged." }, financial: financialRules, rules: meritRules, badges: badgeRules };
+  var rulesManifest = { version: scoringVersion, tables: rarityTables, boosts: boostSchedule, policy: scoringPolicy, racing: racePolicy, equipment: { golfBallLoss: "500", collection: "Manual Roomba ball capture incurs a 500-point equipment-loss fine, collected from available scored-run earnings without a negative balance. Unpaid amounts carry forward; closed receipts and previously waived captures remain unchanged. Golf scores never deduct points." }, financial: financialRules, rules: meritRules, badges: badgeRules };
   function validateRules() {
     if (ruleById.size !== meritRules.length || new Set(badgeRules.map((b) => b.id)).size !== badgeRules.length) throw Error("Duplicate rule or badge");
     for (const rule of meritRules) {
@@ -2097,7 +2097,6 @@
         this.saved = decodeScoringRun(data?.saved);
         const fines = data?.equipment;
         if (fines && decimal3(fines.pending) && decimal3(fines.assessed) && BigInt(fines.pending) <= BigInt(fines.assessed) && Array.isArray(fines.rounds) && fines.rounds.length <= 256 && fines.rounds.every((id2) => typeof id2 === "string" && id2.length <= 100) && Array.isArray(fines.recent) && fines.recent.length <= 24 && fines.recent.every((r) => r && typeof r.round === "string" && decimal3(r.points) && Number.isFinite(Date.parse(r.at)))) this.equipment = structuredClone(fines);
-        this.equipment.pending = "0";
         const old = JSON.parse(storage?.getItem(portfolioStorageKey) || "null");
         this.legacy = decodePortfolio(old?.current) || decodePortfolio(old?.saved);
         this.mergeCabinet(JSON.parse(storage?.getItem(cabinetStorageKey) || "{}"), false);
@@ -2192,6 +2191,7 @@
       }
     }
     publish() {
+      this.collectEquipmentFine();
       if (this.active) this.active.updatedAt = this.clock();
       for (const run of [this.current, this.saved]) if (run?.publicationProtocol === 1) {
         const serialized = JSON.stringify({ ...run, revision: void 0 });
@@ -2232,11 +2232,13 @@
       this.publish();
     }
     /** A loss receipt is idempotent; the cabinet can be earned outside a numerical run. */
-    equipmentLoss(round) {
+    equipmentLoss(round, fine = 500) {
       if (this.presenting || !round || round.length > 100 || this.equipment.rounds.includes(round)) return false;
       this.equipment.rounds.push(round);
       this.equipment.rounds = this.equipment.rounds.slice(-256);
-      this.equipment.recent.push({ round, points: "0", at: this.clock(), run: this.active?.id });
+      this.equipment.pending = String(BigInt(this.equipment.pending) + BigInt(fine));
+      this.equipment.assessed = String(BigInt(this.equipment.assessed) + BigInt(fine));
+      this.equipment.recent.push({ round, points: String(fine), at: this.clock(), run: this.active?.id });
       this.equipment.recent = this.equipment.recent.slice(-24);
       const fresh = !this.cabinet.holeInNone;
       this.cabinet.holeInNone ??= { firstEarned: this.clock(), tier: "1" };
@@ -2246,6 +2248,16 @@
       }
       this.publish();
       return fresh;
+    }
+    collectEquipmentFine() {
+      const r = this.active;
+      if (!r || r.status !== "active" || BigInt(this.equipment.pending) === 0n) return;
+      const i = r.incident, reserved = i?.kind === "heist" && !i.settled ? BigInt(i.budget) - BigInt(i.stolen) : 0n, available = netPoints(r) - reserved;
+      if (available <= 0n) return;
+      const amount = available < BigInt(this.equipment.pending) ? available : BigInt(this.equipment.pending);
+      r.equipmentDebits = String(BigInt(r.equipmentDebits || "0") + amount);
+      this.equipment.pending = String(BigInt(this.equipment.pending) - amount);
+      this.queuePoints("penalty", amount, r.id);
     }
     golfHole(receipt, hole, strokes, runId) {
       const r = this.active;
@@ -2563,12 +2575,14 @@
       if (!r) return;
       if (status === "completed" && (r.incident || r.verification.through !== r.verification.mandate)) throw Error("Cannot bank unfinished proceedings");
       if (r.incident?.kind === "heist") (r.closedHeists ??= []).push(structuredClone(r.incident));
+      this.collectEquipmentFine();
       if (status === "completed" && BigInt(r.verification.through) > 0n) {
         r.equipmentBeforeDividend = r.equipmentDebits || "0";
         this.award("dividend", { completed: r.verification.through, netScore: netPoints(r) });
         this.count("completed");
       }
       r.incident = void 0;
+      this.collectEquipmentFine();
       r.status = status;
       r.updatedAt = this.clock();
       this.verification?.close(status, this.clock());
@@ -3814,9 +3828,9 @@
       r.ball.revision++;
       r.status = "lost";
       r.owner = void 0;
-      r.loss = { id: r.id, fine: 0 };
+      r.loss = { id: r.id, fine: 500 };
       this.archive();
-      this.emit("roomba-ball-ingestion", "Ball collected by Custodial Services. Round terminated. No points lost.");
+      this.emit("roomba-ball-ingestion", "Ball collected by Custodial Services. Round terminated. Roomba equipment-loss fine: 500 points.");
     }
     drop(technical = false) {
       const r = this.round, b = r.ball;
@@ -4120,7 +4134,7 @@
       this.putting = new PuttingCoordinator(puttingSaved, layout, design);
       this.putting.bindScoring({ runId: () => this.policy.hovering ? scoring.runId : void 0, award: (...args) => scoring.golfHole(...args) });
       const loss = this.putting.snapshot.round?.loss;
-      if (loss) scoring.equipmentLoss(loss.id);
+      if (loss) scoring.equipmentLoss(loss.id, loss.fine);
       bindCustodialRewards(this.custodial, this.heist, this.flight);
       this.estate.subscribe((event) => {
         if (event.kind === "committed") this.race.relocated();
@@ -4192,7 +4206,7 @@
         this.putting.advance(slices ? 25 : 0, sameFloor ? golfMotions(before, incidentGroundActors(this.estate.current, this.heist.snapshot, this.race.snapshot), robot, this.custodial.snapshot) : [], allow && sameFloor && !this.incidents.designEditing);
       }
       const loss = this.putting.snapshot.round?.loss;
-      if (loss && this.scoring.equipmentLoss(loss.id)) this.putting.trophy();
+      if (loss && this.scoring.equipmentLoss(loss.id, loss.fine)) this.putting.trophy();
       for (const resolve of this.waiters) resolve();
       this.waiters.clear();
       if (this.status === "running" || this.status === "requesting" || this.incidents.active || this.estate.moving || this.custodial.active || custodialWasActive || this.putting.active || puttingWasActive) this.publish();

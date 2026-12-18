@@ -23,12 +23,12 @@ export function initializePutting(scoring:EnterpriseScoringService){
  if(liveOffice.connection)return;let saved:unknown;try{saved=JSON.parse(localStorage.getItem(storageKey)||'null');}catch{}
  local=new PuttingCoordinator(saved,officeEstate.current,officeDesign.approved);
  local.bindScoring({runId:()=>scoring.runId,award:(...args)=>scoring.golfHole(...args)});
- const recovered=local.snapshot.round?.loss;if(recovered)scoring.equipmentLoss(recovered.id);
+ const recovered=local.snapshot.round?.loss;if(recovered)scoring.equipmentLoss(recovered.id,recovered.fine);
  let before=incidentGroundActors(officeEstate.current,officeHeist.snapshot,officeRace.snapshot),robot=officeCustodial.snapshot,last=performance.now(),stored='',lastSave=0,lastRevision='';
  const save=()=>{const state=JSON.stringify(local!.saved());if(state!==stored){try{localStorage.setItem(storageKey,state);stored=state;local!.storageAvailable(true);}catch{local!.storageAvailable(false);}}};
  const tick=()=>{if(liveOffice.connection)return;const now=performance.now(),after=incidentGroundActors(officeEstate.current,officeHeist.snapshot,officeRace.snapshot),nextRobot=officeCustodial.snapshot;
   local!.environment(officeEstate.current,officeDesign.approved);local!.advance(now-last,golfMotions(before,after,robot,nextRobot),!paused&&!officeEstate.moving&&!officeDesign.editing);last=now;before=after;robot=nextRobot;
-  const loss=local!.snapshot.round?.loss;if(loss&&scoring.equipmentLoss(loss.id))local!.trophy();emit();
+  const loss=local!.snapshot.round?.loss;if(loss&&scoring.equipmentLoss(loss.id,loss.fine))local!.trophy();emit();
   if(now-lastSave>1000||lastRevision!==local!.revision){lastSave=now;lastRevision=local!.revision;save();}
  };
  const timer=setInterval(tick,25);addEventListener('pagehide',e=>{officePutting.away();save();if(!(e as PageTransitionEvent).persisted)clearInterval(timer);});
