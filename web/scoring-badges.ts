@@ -4,6 +4,9 @@ const plane='<path d="m12 28 42-16-15 37-7-15-20-6Zm20 6 22-22M32 34l-3 14 10-9"
 /** Original, script-free line art. All badges share an ink-and-paper 64-unit plate. */
 export const badgeArtwork:Readonly<Record<string,string>>={
  ...pestBadgeArtwork,
+ 'frictionless-leadership':'<ellipse cx="32" cy="40" rx="23" ry="13"/><path d="M9 40v8c0 16 46 16 46 0v-8M20 40h24M17 8l3 7 8 2-8 3-3 7-3-7-8-3 8-2m32-9 3 6 6 2-6 2-3 6-2-6-6-2 6-2z"/>',
+ 'controlled-slide':'<path d="M9 55c40 0 5-34 35-34M8 45c29 0-2-34 35-34m-7-6 8 6-8 6"/><ellipse cx="47" cy="43" rx="12" ry="8"/><path d="M35 43v6c0 10 24 10 24 0v-6"/>',
+ 'streamlined-procedure':'<path d="M43 6v34m0-34 15 6-15 6M6 43l8-8-8-8m12 16 8-8-8-8"/><circle cx="40" cy="49" r="9"/><path d="M37 46h1m5 5h1m-5 2h1"/>',
  felineCleanup:'<ellipse cx="32" cy="45" rx="23" ry="12"/><path d="M9 45v7c0 12 46 12 46 0v-7M20 42h24M30 31V14m-8 9 8-9 8 9"/><path d="m43 6 3 5 6 1-4 4 1 6-6-3-5 3 1-6-4-4 6-1z"/>',
  felineCleanupTen:'<path d="M18 8h28v23c0 16-28 16-28 0zM18 13H7v9c0 10 11 10 11 10m28-19h11v9c0 10-11 10-11 10M32 43v12M21 57h22M24 18v14m9-14h8v14h-8z"/>',
  felineDismissal:'<path d="M12 26h23l4 30H8l4-30Zm5-2V13h14v11M17 13V7h21l7 7H31m2 3 6 8M47 8h10m-12-4 8-3m-5 14 10 4"/><path d="m44 39 4-8 5 8 7-3v12c0 9-17 9-17 0z"/>',

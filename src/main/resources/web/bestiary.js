@@ -1,5 +1,20 @@
 // Generated from web/*.ts by scripts/build.ts. Do not edit.
 
+// web/sound-traction-catalog.ts
+var tractionSoundDefinitions = [
+  ["traction-pad-lower", "traction", "Buffing attachment: small mechanical latch and cloth contact", "wood", 0.36],
+  ["traction-pad-lift", "traction", "Buffing attachment: latch release and light lift", "wood", 0.3],
+  ["traction-polisher-loop", "traction", "Quiet real vacuum motor with textured cloth buffing Foley", "wheels", 2],
+  ["traction-wheel-glide-01", "traction", "Short rubber-like friction from a chair on tile", "wheels", 0.4],
+  ["traction-wheel-glide-02", "traction", "A separate brief tile friction contact", "wheels", 0.46],
+  ["traction-wheel-grip-return", "traction", "Softened caster contact as wheel grip returns", "wheels", 0.23],
+  ["traction-shoe-skid-01", "traction", "Cloth scuff and wooden foot contact", "wood", 0.38],
+  ["traction-shoe-skid-02", "traction", "A different physical scuff and lighter foot contact", "wood", 0.41],
+  ["traction-cat-paw-scrabble-01", "traction", "Uneven tiny physical claw-like taps, comic paw Foley", "wood", 0.4],
+  ["traction-cat-paw-scrabble-02", "traction", "A second uneven paw-scrabble performance", "wood", 0.43],
+  ["traction-golf-slick-roll", "traction", "Single hard ball rolling freely on wood", "wheels", 0.62]
+];
+
 // web/sound-feline-catalog.ts
 var felineSoundDefinitions = [
   ["cat-gentle-01", "feline", "Cat greeting: short natural meow", "wood", 1.35],
@@ -295,6 +310,7 @@ var custodialSoundFile = (id) => id.startsWith("robot-") ? `custodial/robot/${id
 
 // web/sound-catalog.ts
 var soundDefinitions = [
+  ...tractionSoundDefinitions,
   ...custodialSoundDefinitions,
   ...puttingSoundDefinitions,
   ...felineSoundDefinitions,
@@ -406,14 +422,15 @@ var soundEffects = soundDefinitions.map(([id, group, description, recipe, durati
   description,
   recipe,
   duration,
-  file: group === "feline" ? `feline/${id}.wav` : group === "putting" ? `putting/${id.replace(/^golf-/, "")}.wav` : group === "custodial" ? custodialSoundFile(id) : `${group}/${id}.wav`,
-  gain: group === "feline" ? id === "cat-purr-loop" ? 0.08 : id.includes("aggressive") ? 0.36 : 0.5 : group === "putting" ? id.endsWith("-loop") ? 0.08 : 0.5 : id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group) ? 0.38 : group === "controls" ? 0.4 : 0.65,
+  file: group === "traction" ? `traction/${id.replace(/^traction-/, "")}.wav` : group === "feline" ? `feline/${id}.wav` : group === "putting" ? `putting/${id.replace(/^golf-/, "")}.wav` : group === "custodial" ? custodialSoundFile(id) : `${group}/${id}.wav`,
+  gain: group === "traction" ? id.endsWith("-loop") ? 0.09 : 0.36 : group === "feline" ? id === "cat-purr-loop" ? 0.08 : id.includes("aggressive") ? 0.36 : 0.5 : group === "putting" ? id.endsWith("-loop") ? 0.08 : 0.5 : id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group) ? 0.38 : group === "controls" ? 0.4 : 0.65,
   loop: id.endsWith("-loop")
 }));
 var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
 var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
 var audioPolicy = { maxVoices: 24, maxLoops: 5, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 16 * 1024 * 1024, defaultVolume: 0.35 };
 var soundSequences = {
+  "Questionable Traction": tractionSoundDefinitions.map((s) => s[0]),
   "Chief Feline Officer": felineSoundDefinitions.map((s) => s[0]),
   "Mandatory Putting": puttingSoundDefinitions.map((s) => s[0]),
   "Roomba drive": ["robot-start", "robot-idle-loop", "robot-hardfloor-loop", "robot-turn", "robot-carpet-loop", "robot-bumper", "robot-debris-pickup", "robot-wind-down", "robot-dock", "robot-stop"],
@@ -801,6 +818,11 @@ var meritRules = [
 var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
 var badgeRules = [
   ...[
+    ["frictionless-leadership", "Frictionless Leadership", "Coat ten distinct square metres of floor in one drive. Retracing adds no area."],
+    ["controlled-slide", "Controlled Slide", "Turn through 90 degrees while travelling one metre on polish without a collision."],
+    ["streamlined-procedure", "Streamlined Procedure", "Finish under par after the played ball travels at least one Roomba diameter on effective polish."]
+  ].map(([id, title, description]) => ({ id, title, counter: id, target: "1", repeat: false, description: description + " Practice counts. Recognition only." })),
+  ...[
     ["felineCleanup", "Call of Duty", "Clean your first feline mess."],
     ["felineCleanupTen", "Senior Sanitation Officer", "Clean ten feline messes across visits and practice drives."],
     ["felineDismissal", "Motion to Dismiss", "Spray an approaching cat to protect the entire golf round."],
@@ -861,7 +883,7 @@ var cabinetStorageKey = "slopbuzz:badge-cabinet:v2";
 var scoreCategories = [...new Set(meritRules.map((r) => r.category))];
 
 // web/live-office-storage.ts
-var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1", "slopbuzz:putting:v1", "slopbuzz:feline:v1"];
+var liveLegacyKeys = ["slopbuzz:traction:v1", scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1", "slopbuzz:putting:v1", "slopbuzz:feline:v1"];
 
 // web/live-office-connection.ts
 var LiveOfficeConnection = class {
@@ -917,6 +939,12 @@ var LiveOfficeConnection = class {
       this.snapshot = message.snapshot;
     }
     if (this.joined) {
+      if (message.kind === "traction" && this.joined.traction) {
+        const cells = new Map(this.joined.traction.cells);
+        for (const [key, at] of message.delta.set) cells.set(key, at);
+        for (const key of message.delta.removed) cells.delete(key);
+        this.joined.traction = { ...this.joined.traction, cells: [...cells], estate: message.delta.estate ?? this.joined.traction.estate, floors: message.delta.floors ?? this.joined.traction.floors };
+      }
       if (message.kind === "feline-messes") {
         const records = new Map((this.joined.messes || []).map((m) => [m.id, m]));
         for (const m of message.delta.added) records.set(m.id, m);

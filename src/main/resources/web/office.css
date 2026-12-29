@@ -340,3 +340,8 @@ body[data-desk=facilities]:has(.putting-hud:not([hidden])) :is(#office-fullscree
 
 /* Contextual feline controls share the existing activity strips, including fullscreen. */
 #putting-spray{width:44px;height:44px;padding:7px;flex:0 0 44px}#putting-spray svg{display:block;width:28px;height:28px}#putting-spray[data-ready=true]{background:#ffe29a;color:#4b3517;box-shadow:0 0 0 2px #b17520}#putting-cat-warning{font-size:.75rem;color:#75441e;max-width:13rem}#putting-cat-warning:empty{display:none}#custodial-target{min-width:44px;min-height:44px;font-size:1.35rem}.custodial-guide>div>span:first-child{min-width:25px;font-size:1.5rem}@media(max-width:620px){#putting-cat-warning{position:absolute;bottom:100%;right:.3rem;max-width:80%;padding:.3rem .6rem;border-radius:6px;background:#fff2cb;box-shadow:0 2px 9px #322f2820}}
+
+/* The buffing attachment uses the existing driving HUD and no extra drawer. */
+.custodial-polish {display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;flex:0 0 auto;}
+.custodial-polish[aria-pressed="true"] {color:#063f37;background:#91e5cd;border-color:#17665f;box-shadow:inset 0 0 0 2px #17665f;}
+.custodial-polish[data-sliding="true"]::after {content:'≈';font-size:1.25rem;margin-left:.2rem;}

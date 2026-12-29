@@ -14,9 +14,9 @@ import {HeistCoordinator,planHeist} from '../web/office-heist-model.ts';
 import {RaceCoordinator,planRace} from '../web/office-race-model.ts';
 import {metadata} from './b2-support.ts';
 
-test('all 188 WAVs match the manifest, decode as PCM, have signal and obey the pack budget',async()=>{
+test('all 199 WAVs match the manifest, decode as PCM, have signal and obey the pack budget',async()=>{
  const manifest=JSON.parse(await readFile('sound-effects/manifest.json','utf8'));
- assert.equal(soundEffects.length,188);assert.equal(new Set(soundEffects.map(s=>s.id)).size,188);
+ assert.equal(soundEffects.length,199);assert.equal(new Set(soundEffects.map(s=>s.id)).size,199);
  let total=0;const hashes=new Set<string>();
  for(const effect of soundEffects){
   const bytes=await readFile('sound-effects/'+effect.file),entry=manifest.effects.find((e:{id:string})=>e.id===effect.id);
@@ -39,7 +39,7 @@ test('every recorded edit and synthesis recipe reproduces the shipped WAV, and p
 test('all recorded edits have pinned, verified CC0 source waveforms and published provenance',async()=>{
  const manifest=JSON.parse(await readFile('sound-effects/manifest.json','utf8'));
  const published=JSON.parse(await readFile('sound-effects/sources.json','utf8'));
- assert.equal(manifest.designRevision,7);assert.equal(Object.keys(recordedEdits).length,114);
+ assert.equal(manifest.designRevision,8);assert.equal(Object.keys(recordedEdits).length,125);
  assert.deepEqual(published.sources,sourceManifest.sources);assert.deepEqual(published.edits,recordedEdits);
  const used=new Set();
  for(const effect of soundEffects){

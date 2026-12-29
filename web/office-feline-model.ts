@@ -1,6 +1,7 @@
+import type {TractionCoordinator} from './office-traction-model.ts';
 import {addresses,foundingEstate,layoutToken,type EstateLayout} from './office-layout.ts';
 import type {OfficeDesign} from './office-design-model.ts';
-import {floorLocal,floorRoom,sweptDistance,custodialPolicy,type CustodialCoordinator,type CustodialSnapshot,type FloorPose} from './office-custodial-model.ts';
+import {floorClear,floorLocal,floorRoom,sweptDistance,custodialPolicy,type CustodialCoordinator,type CustodialSnapshot,type FloorPose} from './office-custodial-model.ts';
 import {golfWorld} from './office-putting-course.ts';
 import type {PuttingCoordinator,GolfMotion} from './office-putting-model.ts';
 import type {GroundActor} from './office-actor-paths.ts';
@@ -21,6 +22,8 @@ const pathLength=(path:readonly FloorPoint[])=>path.reduce((n,p,i)=>i?n+distance
 
 /** One cat, one clock, atomic pest claims; no view owns a visit or reward. */
 export class FelineCoordinator {
+ private traction?:TractionCoordinator;private slip={x:0,z:0,ms:0};private lastSlip=-10000;private protectedBall?:FloorPoint;
+ bindTraction(surface:TractionCoordinator){this.traction=surface;}
  readonly floor:FelineFloor;private layout:EstateLayout;private design?:OfficeDesign;private enabled=true;private cat?:OfficeCat;private serial=0;private messSerial=0;private eventSerial=0;private events:FelineEvent[]=[];private randomState=0x43F311;private variants:Partial<Record<FelineSound,number>>={};private nextVisitMs=45000;private protectedRound?:string;private golfEpisodes=new Set<string>();private cleaned=0;private notice='Chief Feline Officer: attendance optional.';private persistent=true;private targetMode:FelineSnapshot['targetMode']='pest';private contact=new Set<string>();private previousRobot?:CustodialSnapshot;
  private reward:(kind:FelineReward,id:string,run?:string)=>void;private randomOverride?:()=>number;
  constructor(saved?:unknown,messes?:unknown,layout=foundingEstate,design?:OfficeDesign,reward:(kind:FelineReward,id:string,run?:string)=>void=()=>{},randomOverride?:()=>number){
@@ -44,7 +47,16 @@ export class FelineCoordinator {
  private arrive(unlocked:boolean){const point=addresses(this.layout).local('reception',{x:0,y:0,z:1.6}),mess=unlocked&&this.random()<.6?(this.random()<.66?'defecation':'hairball'):undefined;this.cat={x:point.x,z:point.z,yaw:0,visit:++this.serial,elapsed:0,duration:this.range(45000,90000),mode:'walk',modeMs:0,path:[],mess,messDone:!mess,messAt:this.range(9000,18000),meowAt:this.range(15000,30000),decisionAt:0,delivered:false,boardingOffered:false};this.sound('gentle','The Chief Feline Officer has arrived.');}
  private depart(robot?:CustodialCoordinator){const c=this.cat;if(c?.claim)robot?.releasePest(c.claim.drive,c.claim.pest,false);this.cat=undefined;this.nextVisitMs=this.range(180000,300000);this.contact.clear();if(this.targetMode==='passenger')this.targetMode='pest';}
  spray(round:string,owner:string,putting:PuttingCoordinator,run?:string){const c=this.cat,r=putting.snapshot.round;if(!c||!r||r.id!==round||r.owner!==owner||r.status!=='active'||this.protectedRound===round||!c.warning&&c.mode!=='paw')return false;this.protectedRound=round;c.warning=undefined;c.paw=undefined;c.mode='flee';c.fleeMs=1500;c.path=[];putting.cancelCharge();this.sound('spray-trigger','Motion to dismiss: approved.');this.sound('spray-water','This golf round is protected from feline interference.');this.sound('aggressive','The Chief Feline Officer objects.');this.sound('scamper','Feline management has left the meeting.');this.reward('dismissal',r.id,run);return true;}
- private move(ms:number,speed=1.15){const c=this.cat!;let remaining=ms/1000*speed;while(remaining>0&&c.path.length){const target=c.path[0],d=distance(c,target);if(d<.001){c.path.shift();continue;}c.yaw=Math.atan2(target.x-c.x,target.z-c.z);const amount=Math.min(remaining,d);c.x+=(target.x-c.x)/d*amount;c.z+=(target.z-c.z)/d*amount;remaining-=amount;if(amount>=d-.00001)c.path.shift();}return !c.path.length;}
+ private move(ms:number,speed=1.15){
+  const c=this.cat!,before={x:c.x,z:c.z},yaw=c.yaw;let remaining=ms/1000*speed;
+  while(remaining>0&&c.path.length){const target=c.path[0],d=distance(c,target);if(d<.001){c.path.shift();continue;}c.yaw=Math.atan2(target.x-c.x,target.z-c.z);const amount=Math.min(remaining,d);c.x+=(target.x-c.x)/d*amount;c.z+=(target.z-c.z)/d*amount;remaining-=amount;if(amount>=d-.00001)c.path.shift();}
+  if(c.mode==='walk'&&!c.offer&&!c.claim){
+   const strength=this.traction?.strength(before)||0,turn=Math.abs(Math.atan2(Math.sin(c.yaw-yaw),Math.cos(c.yaw-yaw)));
+   if(strength&&turn>.5&&c.elapsed-this.lastSlip>3000&&distance(c,before)>.0001){this.lastSlip=c.elapsed;this.slip={x:Math.sin(yaw)*.6*strength,z:Math.cos(yaw)*.6*strength,ms:250};this.traction?.cue('cat-paw-scrabble',2500);}
+   if(this.slip.ms>0){const dt=Math.min(ms,this.slip.ms)/1000,next={x:c.x+this.slip.x*dt,z:c.z+this.slip.z*dt};this.slip.ms-=ms;if(floorClear(next,.18,this.layout,this.design)&&(!this.protectedBall||sweptDistance(this.protectedBall,before,next)>.4)){c.x=next.x;c.z=next.z;}else this.slip.ms=0;}
+  }else this.slip.ms=0;
+  return !c.path.length;
+ }
  private bump(key:string,touching:boolean,message:string){if(touching){if(!this.contact.has(key))this.sound('aggressive',message);this.contact.add(key);}else this.contact.delete(key);}
  /** Return body/paw motion for the same physical slice used by golf. */
  advance(ms:number,context:FelineContext):GolfMotion[]{
@@ -56,6 +68,7 @@ export class FelineCoordinator {
   if(passenger?.claim&&robot.drive?.id!==passenger.claim.drive){passenger.claim=undefined;passenger.mode='groom';}
   if(passenger?.offer&&robot.drive?.id!==passenger.offer.drive){passenger.offer=undefined;passenger.mode='sit';}
   if(this.protectedRound&&(!r||r.id!==this.protectedRound||!['active','suspended'].includes(r.status)))this.protectedRound=undefined;
+  this.protectedBall=r&&r.id===this.protectedRound?r.ball:undefined;
   if(!context.allow){this.previousRobot=robot;return[];}
   // Cleanup remains available even with visits switched off, and never happens without movement.
   const a=this.previousRobot?.drive,b=robot.drive;this.previousRobot=robot;
@@ -64,6 +77,7 @@ export class FelineCoordinator {
   if(!this.enabled)return[];
   if(!this.cat){this.nextVisitMs-=dt;if(this.nextVisitMs<=0)this.arrive(context.unlocked);return[];}
   const c=this.cat,before={x:c.x,z:c.z};c.elapsed+=dt;c.modeMs+=dt;
+  if(c.mode!=='walk'||c.offer||c.claim)this.slip.ms=0;
   if(c.elapsed>=c.duration){this.depart(context.robot);return[];}
   if(c.mode==='flee'){c.fleeMs=(c.fleeMs??1500)-dt;if(!c.path.length)this.go(addresses(this.layout).local('reception',{x:0,y:0,z:1.6}),'flee');this.move(dt,2.4);if(c.fleeMs<=0)this.depart(context.robot);return[];}
   if(c.ride){if(!b||b.id!==c.ride.drive){c.ride=undefined;c.mode='walk';c.path=[];this.targetMode='pest';}else{c.x=b.pose.x-Math.sin(b.pose.yaw)*.09;c.z=b.pose.z-Math.cos(b.pose.yaw)*.09;c.yaw=b.pose.yaw;if(distance(c,c.ride.destination)<.6){c.delivered=true;c.ride=undefined;const landing=this.floor.nearestOpen({x:c.x+Math.cos(c.yaw)*.65,z:c.z-Math.sin(c.yaw)*.65});if(landing){c.x=landing.world.x;c.z=landing.world.z;}c.mode='sit';c.modeMs=0;this.sound('hop','Executive passenger delivered. '+(context.run?'+2,500 points.':'Practice delivery.'));this.reward('chauffeur',String(c.visit),context.run);this.targetMode='pest';}return[];}}

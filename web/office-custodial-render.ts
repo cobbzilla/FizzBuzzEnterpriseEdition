@@ -23,6 +23,7 @@ export function createCustodialStage(scene:Scene){
  disc('Roomba CLEAN bezel',.13,.012,black,0,.267);disc('Roomba CLEAN button',.105,.015,green,0,.277);
  const label=new DynamicTexture('Roomba CLEAN lettering',{width:128,height:128},scene,false),ctx=label.getContext() as CanvasRenderingContext2D;ctx.fillStyle='#73ad50';ctx.fillRect(0,0,128,128);ctx.fillStyle='#183622';ctx.font='bold 25px sans-serif';ctx.textAlign='center';ctx.fillText('CLEAN',64,73);label.update();const buttonMaterial=material('CLEAN label','#ffffff');buttonMaterial.diffuseTexture=label;const face=MeshBuilder.CreateDisc('CLEAN inscription',{radius:.049,tessellation:24},scene);put(face,root,buttonMaterial,0,.286,0);face.rotation.x=Math.PI/2;
  box('recessed handle pocket',.18,.008,.055,black,0,.264,-.13);box('silver carry handle',.14,.01,.023,silver,0,.269,-.13);box('rear dustbin seam',.25,.012,.012,black,0,.207,-.235);box('dustbin release',.055,.02,.03,ivory,0,.222,-.248);
+ const pad=disc('Retractable rear buffing pad',.45,.025,gold,0,.11,-.24);
  const sensor=disc('front infrared sensor',.055,.035,black,0,.27,.22);
  for(const x of [-.235,.235]){const wheel=disc('Roomba drive wheel',.095,.05,black,x,.104,-.03);wheel.rotation.z=Math.PI/2;}
  disc('side brush hub',.055,.018,gold,0,0,0,brush);for(let i=0;i<3;i++){const arm=box('side brush bristles',.025,.007,.14,gold,0,0,.07,brush);const joint=new TransformNode('brush arm',scene);joint.parent=brush;arm.parent=joint;joint.rotation.y=i*Math.PI*2/3;}
@@ -45,7 +46,8 @@ export function createCustodialStage(scene:Scene){
  }
  const clear=()=>{for(const a of actors.values())a.root.dispose();actors.clear();for(const s of scraps.values())s.dispose();scraps.clear();};
  return {root,camera,update(state:OfficeSceneState,now:number){
-  const s=state.custodial,d=s?.drive;root.setEnabled(!!s?.unlocked&&!state.relocation);if(s){root.position.set(s.pose.x,0,s.pose.z);root.rotation.y=s.pose.yaw;}if(d?.moving&&!state.reducedMotion)brush.rotation.y=now/45;
+  const s=state.custodial,d=s?.drive;root.setEnabled(!!s?.unlocked&&!state.relocation);if(s){root.position.set(s.pose.x,0,s.pose.z);root.rotation.y=s.pose.yaw;}pad.position.y=d?.polishing&&!state.paused?.067:.11;if(d?.moving&&d.polishing&&!state.reducedMotion)pad.rotation.y=now/90;
+  if(d?.moving&&!state.reducedMotion)brush.rotation.y=now/45;
   if(driveId!==(d?.id||0)){clear();driveId=d?.id||0;}
   if(d){for(const p of d.pests){const a=actors.get(p.id)||pest(p);a.root.setEnabled(p.state!=='escaped'&&p.state!=='eaten'&&!state.relocation);a.root.position.set(p.x,.063+p.hop,p.z);a.root.rotation.y=p.yaw;
     if(p.state==='captured'){a.captureAt??=now;const t=Math.min(1,(now-a.captureAt)/250);a.root.position.x+=(d.pose.x-p.x)*t;a.root.position.z+=(d.pose.z-p.z)*t;a.root.scaling.setAll(1-t);a.root.setEnabled(t<1);}else{a.body.rotation.z=p.moving&&!state.reducedMotion?Math.sin(now/65)*.04:0;for(let i=0;i<a.legs.length;i++)a.legs[i].rotation.y=p.moving&&!state.reducedMotion?Math.sin(now/50+i*Math.PI)*.3:0;}

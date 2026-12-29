@@ -1,3 +1,5 @@
+import type {TractionView} from './office-traction.ts';
+import {tractionChevrons} from './office-traction-model.ts';
 import {Mesh} from '@babylonjs/core/Meshes/mesh';
 import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData';
 import {DynamicTexture} from '@babylonjs/core/Materials/Textures/dynamicTexture';
@@ -46,6 +48,7 @@ export function createPuttingStage(scene:Scene){
 
   courseRoot.position.set(c.origin.x,0,c.origin.z);courseRoot.rotation.y=c.yaw;
  };
+ const slickMarks=Array.from({length:96},()=>{const m=MeshBuilder.CreateBox('Polished aim chevron',{width:.024,height:.006,depth:.11},scene);m.parent=guide;m.material=aimTeal;m.isPickable=false;m.renderingGroupId=3;m.setEnabled(false);return m;});
  return {
   ball,
   update(s:GolfSnapshot|undefined,focused:boolean,now:number){
@@ -56,9 +59,10 @@ export function createPuttingStage(scene:Scene){
    putter.setEnabled(focused&&(r!.ball.state==='resting'||now-struckAt<170));const swing=now-struckAt<170?.18*(1-(now-struckAt)/170):0;putter.position.set(r!.ball.x-Math.sin(angle)*(.23-swing),.14,r!.ball.z-Math.cos(angle)*(.23-swing));putter.rotation.y=angle;
    if(!focused||r!.ball.state!=='resting')guide.setEnabled(false);
   },
-  aim(s:GolfSnapshot|undefined,value?:{angle:number;power:number}){
+  aim(s:GolfSnapshot|undefined,value?:{angle:number;power:number},surface?:TractionView){
    const r=s?.round,visible=!!value&&!!r&&r.ball.state==='resting'&&['active','suspended'].includes(r.status);guide.setEnabled(visible);if(!visible)return;
-   const next=JSON.stringify([value!.angle,r!.ball.x,r!.ball.z]);if(next===aimKey&&aimCourse===r!.course)return;aimKey=next;aimCourse=r!.course;angle=value!.angle;const path=golfAimPath(r!.course,r!.ball,angle);aimPath=path;
+   const next=JSON.stringify([value!.angle,r!.ball.x,r!.ball.z,surface?.revision]);if(next===aimKey&&aimCourse===r!.course)return;aimKey=next;aimCourse=r!.course;angle=value!.angle;const path=golfAimPath(r!.course,r!.ball,angle);aimPath=path;
+   const marks=tractionChevrons(path,surface);for(let i=0;i<slickMarks.length;i++){const m=slickMarks[i],p=marks[Math.floor(i/4)];m.setEnabled(!!p);if(!p)continue;const side=i%2?1:-1,offset=(Math.floor(i/2)%2)*.095;m.position.set(p.x-Math.sin(p.yaw)*offset+Math.cos(p.yaw)*side*.035,.14,p.z-Math.cos(p.yaw)*offset-Math.sin(p.yaw)*side*.035);m.rotation.y=p.yaw+side*.65;}
    for(const [i,part]of segments.entries()){const a=path[i],b=path[i+1];for(const [j,mesh]of [part.outline,part.line].entries()){mesh.setEnabled(!!b);if(!b)continue;mesh.position.set((a.x+b.x)/2,.112+j*.004,(a.z+b.z)/2);mesh.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);mesh.scaling.set(j?.034:.075,1,Math.hypot(b.x-a.x,b.z-a.z));}}
    const end=path.at(-1)!,before=path.at(-2)!;for(const [i,mesh]of [arrowBorder,arrowHead].entries()){mesh.position.set(end.x,.12+i*.004,end.z);mesh.rotation.y=Math.atan2(end.x-before.x,end.z-before.z);mesh.scaling.setAll(i?1:1.35);}arrowHead.material=path.length===3?aimTeal:aimGold;
    bank.setEnabled(path.length===3);bank.position.set(path[1].x,.13,path[1].z);

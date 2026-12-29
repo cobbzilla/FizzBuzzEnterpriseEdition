@@ -1,6 +1,6 @@
-# Recording sources — revision 7
+# Recording sources — revision 8
 
-These 36 recordings were published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They supply 114 effects. The other 74 effects remain original synthesized designs. Source excerpts are pinned in `data/sound-sources/`; ordinary builds need no network or audio converter.
+These 36 recordings were published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They supply 125 effects. The other 74 effects remain original synthesized designs. Source excerpts are pinned in `data/sound-sources/`; ordinary builds need no network or audio converter.
 
 All edits use trimming, mono conversion, gain and short boundary fades. Loops use a 60 ms tail/head crossfade. Any speed changes, filtering and Foley substitutions are documented below. Source excerpt times are relative to the original downloads; effect edit times in `sources.json` are relative to those excerpts.
 
@@ -11,6 +11,7 @@ Public high-quality MP3 preview. Retained excerpt: 0s–15s.
 
 Download SHA-256: `327a2a340d9e5582fe222f7d270543f9d93c9cb5ecd3c3a49590ba47f46dafa0`. Pinned WAV SHA-256: `536d30d6ba84bf70be56c881b1df0b918afcdb99127784603beac636ae854c42`.
 
+- `traction/wheel-grip-return.wav`: Recorded caster contact used as a subdued grip-return cue.
 - `putting/impact-chair-caster.wav`: Actual caster rattle plus golf-ball contact, layered for the collision.
 - `racing/race-grid-assembly.wav`: Caster movement and floor knocks from the rolling-chair recording.
 - `racing/race-casters-loop.wav`: Actual plastic casters over concrete grit; crossfaded loop, natural speed.
@@ -64,6 +65,8 @@ Original BWF/WAV recording. Retained excerpt: 43s–52.5s.
 
 Download SHA-256: `13abaf29fc0e189d760b9307a465a2f2f59ac898efa3693561d2bd1d65512988`. Pinned WAV SHA-256: `5d38188e2f65b03a6b9d3840c915c785b6d72923716547e5a97ea9740ae1ca8b`.
 
+- `traction/wheel-glide-01.wav`: Short actual furniture friction on tile used as controlled wheel-slip Foley, natural speed.
+- `traction/wheel-glide-02.wav`: Separate friction contact from the tile recording; not a pitch-shifted duplicate.
 - `racing/race-corner-squeak.wav`: Recorded chair friction on tile, used for the corner scrape.
 - `facilities/relocation-furniture-slide.wav`: Real chair dragged across a tiled floor.
 - `props/prop-chair-squeak.wav`: A different movement in the chair-on-tile recording.
@@ -84,6 +87,8 @@ Original BWF/WAV recording. Retained excerpt: 0s–1.12s.
 
 Download SHA-256: `773b4f1bbc16abf5e1cec240ee69ecc87d35ea54e7d17cebc68a33ce2e8a515b`. Pinned WAV SHA-256: `60f950929f08028270b15dc79b85d59a6920e732874353c1f92737351a5ceadb`.
 
+- `traction/pad-lift.wav`: A different key contact and wooden mechanism, used for attachment release.
+- `traction/shoe-skid-02.wav`: Separate cloth movement and wood contact; second shoe-skid Foley performance.
 - `custodial/robot/robot-dock.wav`: Gentle mechanical seating Foley assembled from two recorded contacts.
 - `custodial/pests/woodlouse/spawn.wav`: Wooden contact, a soft rolling rattle, and a rounded glass tock.
 - `custodial/pests/weevil/move.wav`: A wooden knock, five stuttering clops, and a real cork plop with mouth resonance.
@@ -98,6 +103,7 @@ Original BWF/WAV recording. Retained excerpt: 0s–1.33s.
 
 Download SHA-256: `dd13396875e76471ada2b4f5ac124646ab9bb85cd2c592b0eedc54942e4d3f0a`. Pinned WAV SHA-256: `3bb5de421d1b2091ca15c3691ecb88ff0555bc0766fa15e77d02fb0b7644165d`.
 
+- `traction/shoe-skid-01.wav`: Physical cloth scuff followed by a low wooden foot-like contact; shoe-skid Foley.
 - `custodial/robot/robot-bumper.wav`: A soft wooden impact used as bumper Foley, not a recorded Roomba collision.
 - `custodial/pests/cockroach/spawn.wav`: Dry mechanism clack, irregular paper scuttle, wooden intake thud and bin rattle.
 - `custodial/pests/cockroach/capture.wav`: Dry mechanism clack, irregular paper scuttle, wooden intake thud and bin rattle.
@@ -120,6 +126,10 @@ Original BWF/WAV recording. Retained excerpt: 0s–1s.
 
 Download SHA-256: `62e1b661fc6ef01afbe296d51a574e9d84951fb5f9799b06fcbd9430b809f4e3`. Pinned WAV SHA-256: `ca27e4aabde7724482db4e7a57ed1d4378006fc956e8ea51b16511fba5a03a2e`.
 
+- `traction/pad-lower.wav`: Recorded mechanical key and cloth contact represent a buffing-pad latch lowering. Not a field recording of that attachment.
+- `traction/pad-lift.wav`: A different key contact and wooden mechanism, used for attachment release.
+- `traction/cat-paw-scrabble-01.wav`: Irregular comb, key and cloth contacts represent small claws scrabbling for grip. No animal distress recording.
+- `traction/cat-paw-scrabble-02.wav`: A distinct four-contact comb/cloth/key rhythm, used as paw-scrabble Foley.
 - `custodial/robot/robot-dock.wav`: Gentle mechanical seating Foley assembled from two recorded contacts.
 - `custodial/pests/ant/spawn.wav`: Tiny mechanical ticks in an eight-footfall rhythm, ending with recorded mouth Foley.
 - `custodial/pests/ant/move.wav`: Tiny mechanical ticks in an eight-footfall rhythm, ending with recorded mouth Foley.
@@ -138,6 +148,7 @@ MP3 preview supplied by the source page. Retained excerpt: 0s–158.487166666666
 
 Download SHA-256: `6183fbdf5ab6bff3296a6f2b8b9b1907325b65bfbbd5e5ee895c6fc5be3e49cd`. Pinned WAV SHA-256: `69b370eeb4e117df281331d402376086d5f7f79cbab5577d48da2fa19bae6444`.
 
+- `traction/polisher-loop.wav`: Real Roomba motor with low cloth-contact detail; a crossfaded Foley composite, replacing the motor loop while buffing rather than adding an audio voice.
 - `custodial/robot/robot-start.wav`: Actual Roomba i7 motor engaging at natural speed; mechanical source for the classic-looking robot.
 - `custodial/robot/robot-idle-loop.wav`: Subdued real vacuum bed; crossfaded loop.
 - `custodial/robot/robot-hardfloor-loop.wav`: Recorded running Roomba motor and brush at natural speed.
@@ -229,6 +240,8 @@ MP3 preview supplied by the source page. Retained excerpt: 0s–1.68345833333333
 
 Download SHA-256: `57bafd0aff9dc34e49c68276e262a5b44c721ba38f3fee0f8327097085fd3dee`. Pinned WAV SHA-256: `96a0cbd2e91e04fd84a41e7682c0ac6ff3a6377960a40cb08a654f09d5946787`.
 
+- `traction/cat-paw-scrabble-01.wav`: Irregular comb, key and cloth contacts represent small claws scrabbling for grip. No animal distress recording.
+- `traction/cat-paw-scrabble-02.wav`: A distinct four-contact comb/cloth/key rhythm, used as paw-scrabble Foley.
 - `custodial/pests/earwig/spawn.wav`: Paired comb snaps, ratchet feet with cloth contact, and a double click-clunk.
 - `custodial/pests/millipede/spawn.wav`: A real comb flutter and rolling teeth, followed by a tumbling toy rattle.
 - `custodial/pests/millipede/move.wav`: A real comb flutter and rolling teeth, followed by a tumbling toy rattle.
@@ -241,6 +254,12 @@ MP3 preview supplied by the source page. Retained excerpt: 0s–8s.
 
 Download SHA-256: `93ce221ab889ca535e21b948efe1646a58ef0e9d28ae2974a418cd455f647a63`. Pinned WAV SHA-256: `87bfa4f376be6d09cd88736ce01fe002f8b8961cc2003f4613cac89c661269d2`.
 
+- `traction/pad-lower.wav`: Recorded mechanical key and cloth contact represent a buffing-pad latch lowering. Not a field recording of that attachment.
+- `traction/polisher-loop.wav`: Real Roomba motor with low cloth-contact detail; a crossfaded Foley composite, replacing the motor loop while buffing rather than adding an audio voice.
+- `traction/shoe-skid-01.wav`: Physical cloth scuff followed by a low wooden foot-like contact; shoe-skid Foley.
+- `traction/shoe-skid-02.wav`: Separate cloth movement and wood contact; second shoe-skid Foley performance.
+- `traction/cat-paw-scrabble-01.wav`: Irregular comb, key and cloth contacts represent small claws scrabbling for grip. No animal distress recording.
+- `traction/cat-paw-scrabble-02.wav`: A distinct four-contact comb/cloth/key rhythm, used as paw-scrabble Foley.
 - `custodial/pests/house-spider/move.wav`: Real spring twang, uneven mouth/cloth taps and a springy suction-like mouth sound.
 - `custodial/pests/earwig/move.wav`: Paired comb snaps, ratchet feet with cloth contact, and a double click-clunk.
 - `custodial/pests/carpet-beetle/move.wav`: A cork click, actual cloth scrabbling, and a hollow mouth-Foley bop.
@@ -348,6 +367,7 @@ Public high-quality MP3 preview. Retained excerpt: 0s–10.094916666666666s.
 
 Download SHA-256: `a748e54534a3cefea4239d3699e9ee347b2f356779ff97384a6e91a2507cdb96`. Pinned WAV SHA-256: `6ae9679de0c82bbf434dadb1e8b259b29ea58d731ad475fd72e86fe29fbb78f0`.
 
+- `traction/golf-slick-roll.wav`: Actual marble rolling on wood at natural speed, used as a brief ball-on-polish contact cue.
 - `putting/roll-felt-loop.wav`: A single rolling marble, softened for felt Foley. The source surface is wood, not felt.
 - `putting/roll-wood-loop.wav`: Actual hard ball rolling on a wooden floor; crossfaded loop, natural speed.
 

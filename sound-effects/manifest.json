@@ -1,12 +1,363 @@
 {
   "schema": "slopbuzz-sound-library/v1",
-  "designRevision": 7,
+  "designRevision": 8,
   "sampleRate": 48000,
   "channels": 1,
   "bits": 16,
-  "provenance": "114 effects edited from 36 CC0 recordings; 74 original synthesized effects. See sources.json and SOURCES.md for creators, licenses, source downloads and edits.",
-  "totalBytes": 15048592,
+  "provenance": "125 effects edited from 36 CC0 recordings; 74 original synthesized effects. See sources.json and SOURCES.md for creators, licenses, source downloads and edits.",
+  "totalBytes": 15624116,
   "effects": [
+    {
+      "id": "traction-pad-lower",
+      "group": "traction",
+      "description": "Buffing attachment: small mechanical latch and cloth contact",
+      "recipe": "wood",
+      "duration": 0.36,
+      "file": "traction/pad-lower.wav",
+      "gain": 0.36,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "typewriter-key",
+            "start": 0.15,
+            "length": 0.1,
+            "gain": 0.4
+          },
+          {
+            "source": "pest-cloth",
+            "start": 0.72,
+            "length": 0.24,
+            "at": 0.11
+          }
+        ],
+        "note": "Recorded mechanical key and cloth contact represent a buffing-pad latch lowering. Not a field recording of that attachment."
+      },
+      "bytes": 34604,
+      "sha256": "c6e1d326dfefea91ef02587b8e77b6fa612e0bcdf5a14d9155350d58095ceaa8"
+    },
+    {
+      "id": "traction-pad-lift",
+      "group": "traction",
+      "description": "Buffing attachment: latch release and light lift",
+      "recipe": "wood",
+      "duration": 0.3,
+      "file": "traction/pad-lift.wav",
+      "gain": 0.36,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "typewriter-key",
+            "start": 0.2,
+            "length": 0.07
+          },
+          {
+            "source": "drawer-open",
+            "start": 0.86,
+            "length": 0.17,
+            "at": 0.1,
+            "gain": 0.4
+          }
+        ],
+        "note": "A different key contact and wooden mechanism, used for attachment release."
+      },
+      "bytes": 28844,
+      "sha256": "06441c161a4e848d797375b1eb354355f3f1146c2bb915e43ae43d4f0bad266c"
+    },
+    {
+      "id": "traction-polisher-loop",
+      "group": "traction",
+      "description": "Quiet real vacuum motor with textured cloth buffing Foley",
+      "recipe": "wheels",
+      "duration": 2,
+      "file": "traction/polisher-loop.wav",
+      "gain": 0.09,
+      "loop": true,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "robot-vacuum",
+            "start": 63,
+            "length": 2,
+            "gain": 0.32,
+            "lowpassHz": 1700
+          },
+          {
+            "source": "pest-cloth",
+            "start": 4.65,
+            "length": 0.32,
+            "at": 0.08,
+            "gain": 0.11
+          },
+          {
+            "source": "pest-cloth",
+            "start": 0.62,
+            "length": 0.4,
+            "at": 0.85,
+            "gain": 0.1
+          },
+          {
+            "source": "pest-cloth",
+            "start": 6.7,
+            "length": 0.25,
+            "at": 1.55,
+            "gain": 0.1
+          }
+        ],
+        "note": "Real Roomba motor with low cloth-contact detail; a crossfaded Foley composite, replacing the motor loop while buffing rather than adding an audio voice."
+      },
+      "bytes": 192044,
+      "sha256": "6128493b3d6bbc32220919b6e541336205887e442db3471832d06421971c0a27"
+    },
+    {
+      "id": "traction-wheel-glide-01",
+      "group": "traction",
+      "description": "Short rubber-like friction from a chair on tile",
+      "recipe": "wheels",
+      "duration": 0.4,
+      "file": "traction/wheel-glide-01.wav",
+      "gain": 0.36,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "chair-on-tile",
+            "start": 0.66,
+            "length": 0.38,
+            "lowpassHz": 2400
+          }
+        ],
+        "note": "Short actual furniture friction on tile used as controlled wheel-slip Foley, natural speed."
+      },
+      "bytes": 38444,
+      "sha256": "bcb75111ceab60717ca0da9f38a8b76b2f930ab97ef134fc004254d9948bf7ba"
+    },
+    {
+      "id": "traction-wheel-glide-02",
+      "group": "traction",
+      "description": "A separate brief tile friction contact",
+      "recipe": "wheels",
+      "duration": 0.46,
+      "file": "traction/wheel-glide-02.wav",
+      "gain": 0.36,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "chair-on-tile",
+            "start": 7.91,
+            "length": 0.44,
+            "lowpassHz": 2100
+          }
+        ],
+        "note": "Separate friction contact from the tile recording; not a pitch-shifted duplicate."
+      },
+      "bytes": 44204,
+      "sha256": "250c1651be636f052b5e940de62820b3ff04833d30367d363eb52047b080d834"
+    },
+    {
+      "id": "traction-wheel-grip-return",
+      "group": "traction",
+      "description": "Softened caster contact as wheel grip returns",
+      "recipe": "wheels",
+      "duration": 0.23,
+      "file": "traction/wheel-grip-return.wav",
+      "gain": 0.36,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "rolling-chair",
+            "start": 10.02,
+            "length": 0.21,
+            "lowpassHz": 1400
+          }
+        ],
+        "note": "Recorded caster contact used as a subdued grip-return cue."
+      },
+      "bytes": 22124,
+      "sha256": "ae3193eaac28dedfb3568eacfc616401e100b556172c837399a4056b25c9d65a"
+    },
+    {
+      "id": "traction-shoe-skid-01",
+      "group": "traction",
+      "description": "Cloth scuff and wooden foot contact",
+      "recipe": "wood",
+      "duration": 0.38,
+      "file": "traction/shoe-skid-01.wav",
+      "gain": 0.36,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-cloth",
+            "start": 0.71,
+            "length": 0.25
+          },
+          {
+            "source": "drawer-close",
+            "start": 1.01,
+            "length": 0.11,
+            "at": 0.25,
+            "gain": 0.25,
+            "lowpassHz": 1200
+          }
+        ],
+        "note": "Physical cloth scuff followed by a low wooden foot-like contact; shoe-skid Foley."
+      },
+      "bytes": 36524,
+      "sha256": "6e1895e691e0bcb731b8094585dcbe03e75dcbf430ee4b2d2fb06a74cdef33be"
+    },
+    {
+      "id": "traction-shoe-skid-02",
+      "group": "traction",
+      "description": "A different physical scuff and lighter foot contact",
+      "recipe": "wood",
+      "duration": 0.41,
+      "file": "traction/shoe-skid-02.wav",
+      "gain": 0.36,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-cloth",
+            "start": 4.71,
+            "length": 0.28
+          },
+          {
+            "source": "drawer-open",
+            "start": 0.92,
+            "length": 0.1,
+            "at": 0.29,
+            "gain": 0.3,
+            "lowpassHz": 1300
+          }
+        ],
+        "note": "Separate cloth movement and wood contact; second shoe-skid Foley performance."
+      },
+      "bytes": 39404,
+      "sha256": "5bc335973ecbdf7b8feaea769769fc443bd470718f89d0b4973a5befdc6a8c0a"
+    },
+    {
+      "id": "traction-cat-paw-scrabble-01",
+      "group": "traction",
+      "description": "Uneven tiny physical claw-like taps, comic paw Foley",
+      "recipe": "wood",
+      "duration": 0.4,
+      "file": "traction/cat-paw-scrabble-01.wav",
+      "gain": 0.36,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-comb",
+            "start": 0.04,
+            "length": 0.07
+          },
+          {
+            "source": "typewriter-key",
+            "start": 0.17,
+            "length": 0.04,
+            "at": 0.08,
+            "gain": 0.2
+          },
+          {
+            "source": "pest-comb",
+            "start": 0.22,
+            "length": 0.08,
+            "at": 0.17,
+            "gain": 0.65
+          },
+          {
+            "source": "pest-cloth",
+            "start": 0.72,
+            "length": 0.1,
+            "at": 0.28,
+            "gain": 0.3
+          }
+        ],
+        "note": "Irregular comb, key and cloth contacts represent small claws scrabbling for grip. No animal distress recording."
+      },
+      "bytes": 38444,
+      "sha256": "57f2dc537080a19dc469f69ff7b2ff86a6e7055b1023d2c61c9c635cb41fb2a6"
+    },
+    {
+      "id": "traction-cat-paw-scrabble-02",
+      "group": "traction",
+      "description": "A second uneven paw-scrabble performance",
+      "recipe": "wood",
+      "duration": 0.43,
+      "file": "traction/cat-paw-scrabble-02.wav",
+      "gain": 0.36,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "pest-comb",
+            "start": 0.31,
+            "length": 0.08
+          },
+          {
+            "source": "pest-cloth",
+            "start": 4.74,
+            "length": 0.09,
+            "at": 0.13,
+            "gain": 0.3
+          },
+          {
+            "source": "typewriter-key",
+            "start": 0.2,
+            "length": 0.05,
+            "at": 0.22,
+            "gain": 0.3
+          },
+          {
+            "source": "pest-comb",
+            "start": 0.51,
+            "length": 0.08,
+            "at": 0.33,
+            "gain": 0.7
+          }
+        ],
+        "note": "A distinct four-contact comb/cloth/key rhythm, used as paw-scrabble Foley."
+      },
+      "bytes": 41324,
+      "sha256": "4b89c1c6b35dffba1e48ceb2e292adeac3e3cd70eafb8b426c33de280784a477"
+    },
+    {
+      "id": "traction-golf-slick-roll",
+      "group": "traction",
+      "description": "Single hard ball rolling freely on wood",
+      "recipe": "wheels",
+      "duration": 0.62,
+      "file": "traction/golf-slick-roll.wav",
+      "gain": 0.36,
+      "loop": false,
+      "rendering": "recorded",
+      "recordingEdit": {
+        "layers": [
+          {
+            "source": "golf-roll",
+            "start": 6.02,
+            "length": 0.6
+          }
+        ],
+        "note": "Actual marble rolling on wood at natural speed, used as a brief ball-on-polish contact cue."
+      },
+      "bytes": 59564,
+      "sha256": "e0309cbbf0904e15c7f18c7d9b57f158d6de4c1caf88c1724604ca5450f66b9e"
+    },
     {
       "id": "robot-start",
       "group": "custodial",

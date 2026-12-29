@@ -1,3 +1,5 @@
+import type {TractionSaved} from './office-traction-model.ts';
+export const liveTraction={saved:undefined as TractionSaved|undefined,revision:0};
 import type {LiveOfficeConnection} from './live-office-connection';
 import type {LiveOfficeSnapshot} from './live-office-protocol';
 import type {EstateEvent} from './office-relocation-model';
@@ -10,6 +12,7 @@ export const liveRunning=()=>!!liveOffice.snapshot&&['requesting','running'].inc
 export function observeLiveOffice(listener:()=>void){liveOffice.listeners.add(listener);return()=>liveOffice.listeners.delete(listener);}
 export function attachLiveOffice(connection:LiveOfficeConnection){
  liveOffice.connection=connection;
+ connection.subscribe(event=>{if(event.kind==='joined'){liveTraction.saved=event.traction;liveTraction.revision++;}if(event.kind==='traction'&&liveTraction.saved){const cells=new Map(liveTraction.saved.cells);for(const [key,at]of event.delta.set)cells.set(key,at);for(const key of event.delta.removed)cells.delete(key);liveTraction.saved={...liveTraction.saved,cells:[...cells],estate:event.delta.estate??liveTraction.saved.estate,floors:event.delta.floors??liveTraction.saved.floors};liveTraction.revision++;}});
  connection.subscribe(event=>{if(event.kind==='joined'){liveFelineMesses.clear();for(const m of event.messes||[])liveFelineMesses.set(m.id,m);}if(event.kind==='feline-messes'){for(const m of event.delta.added)liveFelineMesses.set(m.id,m);for(const id of event.delta.removed)liveFelineMesses.delete(id);}});
  connection.subscribe(event=>{if(event.kind!=='snapshot'&&event.kind!=='joined')return;liveOffice.synchronizing=event.kind==='joined';try{if(event.snapshot.run!==liveOffice.snapshot?.run)for(const cancel of cancelLocalIncidents)cancel();liveOffice.snapshot=event.snapshot;for(const listener of liveOffice.listeners)listener();}finally{liveOffice.synchronizing=false;}});
 }

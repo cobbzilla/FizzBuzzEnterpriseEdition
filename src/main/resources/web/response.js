@@ -596,6 +596,11 @@ var meritRules = [
 var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
 var badgeRules = [
   ...[
+    ["frictionless-leadership", "Frictionless Leadership", "Coat ten distinct square metres of floor in one drive. Retracing adds no area."],
+    ["controlled-slide", "Controlled Slide", "Turn through 90 degrees while travelling one metre on polish without a collision."],
+    ["streamlined-procedure", "Streamlined Procedure", "Finish under par after the played ball travels at least one Roomba diameter on effective polish."]
+  ].map(([id, title, description]) => ({ id, title, counter: id, target: "1", repeat: false, description: description + " Practice counts. Recognition only." })),
+  ...[
     ["felineCleanup", "Call of Duty", "Clean your first feline mess."],
     ["felineCleanupTen", "Senior Sanitation Officer", "Clean ten feline messes across visits and practice drives."],
     ["felineDismissal", "Motion to Dismiss", "Spray an approaching cat to protect the entire golf round."],
@@ -656,7 +661,7 @@ var cabinetStorageKey = "slopbuzz:badge-cabinet:v2";
 var scoreCategories = [...new Set(meritRules.map((r) => r.category))];
 
 // web/live-office-storage.ts
-var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1", "slopbuzz:putting:v1", "slopbuzz:feline:v1"];
+var liveLegacyKeys = ["slopbuzz:traction:v1", scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1", "slopbuzz:putting:v1", "slopbuzz:feline:v1"];
 
 // web/live-office-connection.ts
 var LiveOfficeConnection = class {
@@ -712,6 +717,12 @@ var LiveOfficeConnection = class {
       this.snapshot = message.snapshot;
     }
     if (this.joined) {
+      if (message.kind === "traction" && this.joined.traction) {
+        const cells = new Map(this.joined.traction.cells);
+        for (const [key, at] of message.delta.set) cells.set(key, at);
+        for (const key of message.delta.removed) cells.delete(key);
+        this.joined.traction = { ...this.joined.traction, cells: [...cells], estate: message.delta.estate ?? this.joined.traction.estate, floors: message.delta.floors ?? this.joined.traction.floors };
+      }
       if (message.kind === "feline-messes") {
         const records = new Map((this.joined.messes || []).map((m) => [m.id, m]));
         for (const m of message.delta.added) records.set(m.id, m);

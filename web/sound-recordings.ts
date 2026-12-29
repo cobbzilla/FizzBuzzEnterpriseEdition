@@ -1,3 +1,4 @@
+import {tractionRecordedEdits} from './sound-traction-edits.ts';
 import {felineRecordingSources} from './sound-feline-sources.ts';
 import {felineRecordedEdits} from './sound-feline-edits.ts';
 import {puttingRecordingSources} from './sound-putting-sources.ts';
@@ -31,7 +32,7 @@ export interface RecordedEdit {layers:readonly RecordedLayer[];note:string}
 
 /** Edits preserve the recorded motion and timbre. No generated noise or oscillators. */
 export const recordedEdits:Partial<Record<SoundId,RecordedEdit>>={
- ...custodialRecordedEdits,...puttingRecordedEdits,...felineRecordedEdits,
+ ...tractionRecordedEdits,...custodialRecordedEdits,...puttingRecordedEdits,...felineRecordedEdits,
  'flight-launch':{layers:[{source:'airliner-takeoff',start:1.1,length:2.8}],note:'Actual Embraer engine accelerating; natural pitch and speed.'},
  'flight-glide-loop':{layers:[{source:'airliner-approach',start:4,length:4}],note:'Exterior airliner engine; crossfaded loop at natural speed.'},
  'flight-holding-loop':{layers:[{source:'airliner-takeoff',start:7.5,length:4.8}],note:'Steady cabin engine from the climb; crossfaded loop at natural speed.'},
