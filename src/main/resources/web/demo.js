@@ -8119,9 +8119,14 @@ function advanceLocalTraction(allow) {
 
 // web/sound-traction.ts
 function installTractionSounds() {
-  let serial = officeTraction.cues.at(-1)?.id ?? 0;
+  let session = liveOffice.snapshot?.session, serial = officeTraction.cues.at(-1)?.id ?? 0;
   const variants = /* @__PURE__ */ new Map();
   const off = officePutting.subscribe(() => {
+    if (session !== liveOffice.snapshot?.session) {
+      session = liveOffice.snapshot?.session;
+      serial = officeTraction.cues.at(-1)?.id ?? 0;
+      return;
+    }
     for (const e of officeTraction.cues) {
       if (e.id <= serial) continue;
       serial = e.id;
