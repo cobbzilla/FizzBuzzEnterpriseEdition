@@ -485,6 +485,11 @@ var meritRules = [
 var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
 var badgeRules = [
   ...[
+    ["frictionless-leadership", "Frictionless Leadership", "Coat ten distinct square metres of floor in one drive. Retracing adds no area."],
+    ["controlled-slide", "Controlled Slide", "Turn through 90 degrees while travelling one metre on polish without a collision."],
+    ["streamlined-procedure", "Streamlined Procedure", "Finish under par after the played ball travels at least one Roomba diameter on effective polish."]
+  ].map(([id, title, description]) => ({ id, title, counter: id, target: "1", repeat: false, description: description + " Practice counts. Recognition only." })),
+  ...[
     ["felineCleanup", "Call of Duty", "Clean your first feline mess."],
     ["felineCleanupTen", "Senior Sanitation Officer", "Clean ten feline messes across visits and practice drives."],
     ["felineDismissal", "Motion to Dismiss", "Spray an approaching cat to protect the entire golf round."],

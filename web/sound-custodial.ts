@@ -20,7 +20,7 @@ export function installCustodialSounds(){
    }
    const movingPests=next.pests.filter(p=>p.state==='chasing'&&p.moving),activeScopes=new Set(movingPests.map(p=>'custodial-pest:'+p.id));
    for(const scope of pestScopes)if(!activeScopes.has(scope)){demoSound().stopScope(scope);pestScopes.delete(scope);}
-   soundLoop(next.phase==='driving'?(next.moving?(next.carpet?'robot-carpet-loop':'robot-hardfloor-loop'):'robot-idle-loop'):undefined,'custodial-motor');
+   soundLoop(next.phase==='driving'?(next.moving?(next.polishing?'traction-polisher-loop':next.carpet?'robot-carpet-loop':'robot-hardfloor-loop'):'robot-idle-loop'):undefined,'custodial-motor');
    for(const pest of movingPests){const scope='custodial-pest:'+pest.id;pestScopes.add(scope);soundLoop(`pest-${pest.species}-move-loop`,scope);const dx=pest.x-next.pose.x,dz=pest.z-next.pose.z,side=dx*Math.cos(next.pose.yaw)-dz*Math.sin(next.pose.yaw);demoSound().mixScope(scope,Math.min(.65,1.2/Math.max(1,Math.hypot(dx,dz))),side/3);}
    demoSound().mixScope('custodial-motor',now<duckUntil?.22:1);
   }else {soundLoop(undefined,'custodial-motor');for(const scope of pestScopes)demoSound().stopScope(scope);pestScopes.clear();if(previous)emit(previous.phase==='parking'?'robot-dock':'robot-stop','custodial:'+previous.id+':stop');}

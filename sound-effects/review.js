@@ -1,5 +1,20 @@
 // Generated from TypeScript by pnpm sounds:generate.
 
+// web/sound-traction-catalog.ts
+var tractionSoundDefinitions = [
+  ["traction-pad-lower", "traction", "Buffing attachment: small mechanical latch and cloth contact", "wood", 0.36],
+  ["traction-pad-lift", "traction", "Buffing attachment: latch release and light lift", "wood", 0.3],
+  ["traction-polisher-loop", "traction", "Quiet real vacuum motor with textured cloth buffing Foley", "wheels", 2],
+  ["traction-wheel-glide-01", "traction", "Short rubber-like friction from a chair on tile", "wheels", 0.4],
+  ["traction-wheel-glide-02", "traction", "A separate brief tile friction contact", "wheels", 0.46],
+  ["traction-wheel-grip-return", "traction", "Softened caster contact as wheel grip returns", "wheels", 0.23],
+  ["traction-shoe-skid-01", "traction", "Cloth scuff and wooden foot contact", "wood", 0.38],
+  ["traction-shoe-skid-02", "traction", "A different physical scuff and lighter foot contact", "wood", 0.41],
+  ["traction-cat-paw-scrabble-01", "traction", "Uneven tiny physical claw-like taps, comic paw Foley", "wood", 0.4],
+  ["traction-cat-paw-scrabble-02", "traction", "A second uneven paw-scrabble performance", "wood", 0.43],
+  ["traction-golf-slick-roll", "traction", "Single hard ball rolling freely on wood", "wheels", 0.62]
+];
+
 // web/sound-feline-catalog.ts
 var felineSoundDefinitions = [
   ["cat-gentle-01", "feline", "Cat greeting: short natural meow", "wood", 1.35],
@@ -295,6 +310,7 @@ var custodialSoundFile = (id) => id.startsWith("robot-") ? `custodial/robot/${id
 
 // web/sound-catalog.ts
 var soundDefinitions = [
+  ...tractionSoundDefinitions,
   ...custodialSoundDefinitions,
   ...puttingSoundDefinitions,
   ...felineSoundDefinitions,
@@ -406,14 +422,15 @@ var soundEffects = soundDefinitions.map(([id, group2, description, recipe, durat
   description,
   recipe,
   duration,
-  file: group2 === "feline" ? `feline/${id}.wav` : group2 === "putting" ? `putting/${id.replace(/^golf-/, "")}.wav` : group2 === "custodial" ? custodialSoundFile(id) : `${group2}/${id}.wav`,
-  gain: group2 === "feline" ? id === "cat-purr-loop" ? 0.08 : id.includes("aggressive") ? 0.36 : 0.5 : group2 === "putting" ? id.endsWith("-loop") ? 0.08 : 0.5 : id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group2) ? 0.38 : group2 === "controls" ? 0.4 : 0.65,
+  file: group2 === "traction" ? `traction/${id.replace(/^traction-/, "")}.wav` : group2 === "feline" ? `feline/${id}.wav` : group2 === "putting" ? `putting/${id.replace(/^golf-/, "")}.wav` : group2 === "custodial" ? custodialSoundFile(id) : `${group2}/${id}.wav`,
+  gain: group2 === "traction" ? id.endsWith("-loop") ? 0.09 : 0.36 : group2 === "feline" ? id === "cat-purr-loop" ? 0.08 : id.includes("aggressive") ? 0.36 : 0.5 : group2 === "putting" ? id.endsWith("-loop") ? 0.08 : 0.5 : id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group2) ? 0.38 : group2 === "controls" ? 0.4 : 0.65,
   loop: id.endsWith("-loop")
 }));
 var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
 var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
 var audioPolicy = { maxVoices: 24, maxLoops: 5, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 16 * 1024 * 1024, defaultVolume: 0.35 };
 var soundSequences = {
+  "Questionable Traction": tractionSoundDefinitions.map((s) => s[0]),
   "Chief Feline Officer": felineSoundDefinitions.map((s) => s[0]),
   "Mandatory Putting": puttingSoundDefinitions.map((s) => s[0]),
   "Roomba drive": ["robot-start", "robot-idle-loop", "robot-hardfloor-loop", "robot-turn", "robot-carpet-loop", "robot-bumper", "robot-debris-pickup", "robot-wind-down", "robot-dock", "robot-stop"],
@@ -426,6 +443,21 @@ var soundSequences = {
   "Stamp heist": ["heist-stamp-snatch", "heist-sneak-loop", "heist-stamp-handoff", "heist-trail-revealed", "heist-wrong-suspect", "heist-caught", "heist-stamp-returned", "points-recovered"],
   "Paper flight": ["flight-paper-fold", "flight-launch", "flight-glide-loop", "flight-fan-turn", "flight-gust", "flight-rerouted", "flight-holding-loop", "flight-land"],
   "Chair race": ["race-grid-assembly", "race-countdown-tick", "race-countdown-tick", "race-start", "race-casters-loop", "race-corner-squeak", "race-handoff-stamp", "race-handoff-rolling", "race-finish", "race-golden-caster"]
+};
+
+// web/sound-traction-edits.ts
+var tractionRecordedEdits = {
+  "traction-pad-lower": { layers: [{ source: "typewriter-key", start: 0.15, length: 0.1, gain: 0.4 }, { source: "pest-cloth", start: 0.72, length: 0.24, at: 0.11 }], note: "Recorded mechanical key and cloth contact represent a buffing-pad latch lowering. Not a field recording of that attachment." },
+  "traction-pad-lift": { layers: [{ source: "typewriter-key", start: 0.2, length: 0.07 }, { source: "drawer-open", start: 0.86, length: 0.17, at: 0.1, gain: 0.4 }], note: "A different key contact and wooden mechanism, used for attachment release." },
+  "traction-polisher-loop": { layers: [{ source: "robot-vacuum", start: 63, length: 2, gain: 0.32, lowpassHz: 1700 }, { source: "pest-cloth", start: 4.65, length: 0.32, at: 0.08, gain: 0.11 }, { source: "pest-cloth", start: 0.62, length: 0.4, at: 0.85, gain: 0.1 }, { source: "pest-cloth", start: 6.7, length: 0.25, at: 1.55, gain: 0.1 }], note: "Real Roomba motor with low cloth-contact detail; a crossfaded Foley composite, replacing the motor loop while buffing rather than adding an audio voice." },
+  "traction-wheel-glide-01": { layers: [{ source: "chair-on-tile", start: 0.66, length: 0.38, lowpassHz: 2400 }], note: "Short actual furniture friction on tile used as controlled wheel-slip Foley, natural speed." },
+  "traction-wheel-glide-02": { layers: [{ source: "chair-on-tile", start: 7.91, length: 0.44, lowpassHz: 2100 }], note: "Separate friction contact from the tile recording; not a pitch-shifted duplicate." },
+  "traction-wheel-grip-return": { layers: [{ source: "rolling-chair", start: 10.02, length: 0.21, lowpassHz: 1400 }], note: "Recorded caster contact used as a subdued grip-return cue." },
+  "traction-shoe-skid-01": { layers: [{ source: "pest-cloth", start: 0.71, length: 0.25 }, { source: "drawer-close", start: 1.01, length: 0.11, at: 0.25, gain: 0.25, lowpassHz: 1200 }], note: "Physical cloth scuff followed by a low wooden foot-like contact; shoe-skid Foley." },
+  "traction-shoe-skid-02": { layers: [{ source: "pest-cloth", start: 4.71, length: 0.28 }, { source: "drawer-open", start: 0.92, length: 0.1, at: 0.29, gain: 0.3, lowpassHz: 1300 }], note: "Separate cloth movement and wood contact; second shoe-skid Foley performance." },
+  "traction-cat-paw-scrabble-01": { layers: [{ source: "pest-comb", start: 0.04, length: 0.07 }, { source: "typewriter-key", start: 0.17, length: 0.04, at: 0.08, gain: 0.2 }, { source: "pest-comb", start: 0.22, length: 0.08, at: 0.17, gain: 0.65 }, { source: "pest-cloth", start: 0.72, length: 0.1, at: 0.28, gain: 0.3 }], note: "Irregular comb, key and cloth contacts represent small claws scrabbling for grip. No animal distress recording." },
+  "traction-cat-paw-scrabble-02": { layers: [{ source: "pest-comb", start: 0.31, length: 0.08 }, { source: "pest-cloth", start: 4.74, length: 0.09, at: 0.13, gain: 0.3 }, { source: "typewriter-key", start: 0.2, length: 0.05, at: 0.22, gain: 0.3 }, { source: "pest-comb", start: 0.51, length: 0.08, at: 0.33, gain: 0.7 }], note: "A distinct four-contact comb/cloth/key rhythm, used as paw-scrabble Foley." },
+  "traction-golf-slick-roll": { layers: [{ source: "golf-roll", start: 6.02, length: 0.6 }], note: "Actual marble rolling on wood at natural speed, used as a brief ball-on-polish contact cue." }
 };
 
 // web/sound-feline-sources.ts
@@ -673,6 +705,7 @@ var recordingSources = {
 };
 var recordingLicense = { name: "CC0 1.0", url: "https://creativecommons.org/publicdomain/zero/1.0/" };
 var recordedEdits = {
+  ...tractionRecordedEdits,
   ...custodialRecordedEdits,
   ...puttingRecordedEdits,
   ...felineRecordedEdits,

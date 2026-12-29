@@ -228,6 +228,12 @@ export class EnterpriseScoringService {
    const old=this.cabinet[badge.id];this.cabinet[badge.id]={firstEarned:old?.firstEarned||this.clock(),tier:old&&BigInt(old.tier)>tier?old.tier:String(tier)};
   }
  }
+ tractionTrophy(id:string){
+  if(this.presenting||!['frictionless-leadership','controlled-slide','streamlined-procedure'].includes(id))return false;
+  let fresh=false;if(!this.cabinet[id]){this.cabinet[id]={firstEarned:this.clock(),tier:'1'};fresh=true;}
+  if(this.active&&!this.active.badges[id]){this.active.badges[id]='1';this.active.counters[id]='1';fresh=true;}
+  if(fresh)this.publish();return fresh;
+ }
  startCustodial(id:number,runId=this.runId){
   const r=this.active;if(!r||r.id!==runId||!Number.isSafeInteger(id)||id<=Number(r.lastIncidents.custodial||0))return false;
   r.lastIncidents.custodial=String(id);this.custodial={id,run:r.id,receipts:new Set(),pests:new Set(),counts:{}};this.count('custodialDrives');this.publish();return true;

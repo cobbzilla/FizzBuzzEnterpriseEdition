@@ -1,3 +1,4 @@
+import type {TractionCoordinator} from './office-traction-model.ts';
 import {addresses,foundingEstate,type EstateLayout} from './office-layout.ts';
 import type {OfficeDesign} from './office-design-model.ts';
 import {officeGolfSolids,solidClear,type FloorSolid} from './office-putting-geometry.ts';
@@ -23,7 +24,7 @@ export type CustodialRule='custodialClean'|'custodialComplete'|'custodialStandar
 export interface FloorPose {x:number;z:number;yaw:number}
 export interface CustodialPest extends FloorPose {id:number;species:PestId;age:number;state:'chasing'|'captured'|'escaped'|'claimed'|'eaten';rare:boolean;hop:number;moving:boolean;decisionAt:number;pauseUntil:number;escapeAt:number}
 export interface CustodialScrap {id:number;x:number;z:number;cleaned:boolean}
-export interface CustodialDrive {id:number;owner:string;run?:string;elapsed:number;phase:'driving'|'parking';pose:FloorPose;moving:boolean;carpet:boolean;nextCooldownMs:number;pests:CustodialPest[];scraps:CustodialScrap[];captures:number;points:number;nextSpawn:number;drivenMs:number;bump:number;pestBudget:number;speciesOrder:PestId[]}
+export interface CustodialDrive {id:number;owner:string;run?:string;elapsed:number;phase:'driving'|'parking';pose:FloorPose;moving:boolean;carpet:boolean;polishing?:boolean;sliding?:boolean;nextCooldownMs:number;pests:CustodialPest[];scraps:CustodialScrap[];captures:number;points:number;nextSpawn:number;drivenMs:number;bump:number;pestBudget:number;speciesOrder:PestId[]}
 export interface CustodialSnapshot {unlocked:boolean;cooldownMs:number;bankMs?:number;serial:number;pose:FloorPose;drive?:CustodialDrive;notice:string;event:number}
 export interface CustodialSaved {version:1;unlocked:boolean;cooldownMs:number;bankMs?:number;serial:number;pose?:FloorPose}
 interface IncidentBank {generation:number;remaining:number}
@@ -51,6 +52,10 @@ const front=(pose:FloorPose)=>({x:pose.x+Math.sin(pose.yaw)*.19,z:pose.z+Math.co
 
 /** Pure authoritative simulation. No renderer, event panel or tab owns elapsed time. */
 export class CustodialCoordinator {
+ private traction?:TractionCoordinator;private velocity={x:0,z:0};private slide={angle:0,distance:0};private polishTip=false;
+ bindTraction(surface:TractionCoordinator){this.traction=surface;}
+ polish(owner:string,id:number,value:boolean){if(this.drive?.owner!==owner||this.drive.id!==id||typeof value!=='boolean')return false;this.drive.polishing=value;if(value&&!this.polishTip){this.polishTip=true;this.announce('Polish a path. Putts roll farther.');}this.changed();return true;}
+ hardStop(){this.input.active=false;this.velocity={x:0,z:0};if(this.drive){this.drive.moving=false;this.drive.sliding=false;}}
  private unlocked=false;private cooldownMs=0;private bankMs?:number;private serial=0;private generation=0;private pose:FloorPose;
  private drive?:CustodialDrive;private candidates=new Map<string,IncidentBank>();private resolved=new Set<string>();private lastNow?:number;private clock=0;
  private input={forward:0,turn:0,active:false,at:-Infinity};private driverLastSeen=0;private randomState=1;private notice='Catch a stamp thief to unlock the Roomba.';private event=0;
@@ -94,7 +99,7 @@ export class CustodialCoordinator {
  }
  start(owner:string,run?:string){
   if(!owner||!this.unlocked||this.drive||this.cooldownMs>0)return false;
-  this.serial++;this.generation++;this.candidates.clear();this.randomState=(this.serial*2654435761)>>>0;this.input={forward:0,turn:0,active:false,at:this.clock};this.driverLastSeen=this.clock;
+  this.hardStop();this.slide={angle:0,distance:0};this.serial++;this.generation++;this.candidates.clear();this.randomState=(this.serial*2654435761)>>>0;this.input={forward:0,turn:0,active:false,at:this.clock};this.driverLastSeen=this.clock;
   const pestBudget=1+Math.floor(this.random()*custodialPolicy.maxPests),speciesOrder:PestId[]=pestCatalog.map(p=>p.id);
   for(let i=speciesOrder.length-1;i>0;i--){const j=Math.floor(this.random()*(i+1));[speciesOrder[i],speciesOrder[j]]=[speciesOrder[j],speciesOrder[i]];}
   this.drive={id:this.serial,owner,run,elapsed:0,phase:'driving',pose:this.pose,moving:false,carpet:false,nextCooldownMs:this.bankMs??custodialPolicy.cooldownMs,pests:[],scraps:[],captures:0,points:0,nextSpawn:1000+this.random()*1000,drivenMs:0,bump:0,pestBudget,speciesOrder};this.bankMs=undefined;
@@ -108,22 +113,22 @@ export class CustodialCoordinator {
  }
  steer(owner:string,id:number,forward:number,turn:number,active:boolean){
   const d=this.drive;if(!d||d.id!==id||d.owner!==owner||d.phase!=='driving'||![forward,turn].every(finite))return false;
-  this.input={forward:clamp(forward,-1,1),turn:clamp(turn,-1,1),active:active===true,at:this.clock};this.driverLastSeen=this.clock;return true;
+  this.input={forward:clamp(forward,-1,1),turn:clamp(turn,-1,1),active:active===true,at:this.clock};if(!active)this.hardStop();this.driverLastSeen=this.clock;return true;
  }
- presence(owner:string,active:boolean){if(this.drive?.owner!==owner)return;this.driverLastSeen=this.clock;if(!active)this.input.active=false;}
+ presence(owner:string,active:boolean){if(this.drive?.owner!==owner)return;this.driverLastSeen=this.clock;if(!active)this.hardStop();}
  end(owner:string,id:number){if(this.drive?.owner!==owner||this.drive.id!==id)return false;this.finish(false);this.changed();return true;}
  stop(){if(!this.drive)return;this.finish(false);this.changed();}
  practice(){if(this.drive?.run){this.drive.run=undefined;this.changed();}}
- private finish(completed:boolean){const d=this.drive;if(!d)return;if(completed&&d.drivenMs>=5000)this.pay('custodialComplete',0,500);this.cooldownMs=d.nextCooldownMs;this.drive=undefined;this.input.active=false;this.announce('Cleanliness certified. '+d.captures+' pests collected.');}
+ private finish(completed:boolean){const d=this.drive;if(!d)return;if(completed&&d.drivenMs>=5000)this.pay('custodialComplete',0,500);this.cooldownMs=d.nextCooldownMs;this.hardStop();this.drive=undefined;this.announce('Cleanliness certified. '+d.captures+' pests collected.');}
  private pay(rule:CustodialRule,receipt:number,points:number){const d=this.drive!;if(d.run)d.points+=points;this.award(rule,d.id,receipt,d.run);}
  private random(){let t=this.randomState+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;}
  advance(now:number,allow=true,moving=false){
-  if(!finite(now))return;let dt=this.lastNow===undefined?0:Math.max(0,now-this.lastNow);this.lastNow=now;if(!allow){this.input.active=false;return;}this.clock+=dt;
+  if(!finite(now))return;let dt=this.lastNow===undefined?0:Math.max(0,now-this.lastNow);this.lastNow=now;if(!allow){this.hardStop();return;}this.clock+=dt;
   if(!this.drive){if(this.cooldownMs>0){this.cooldownMs=Math.max(0,this.cooldownMs-dt);this.changed();}return;}
   // At most one minute of simulation is ever retained. A suspended tab cannot accumulate work.
   dt=Math.min(dt,custodialPolicy.driveMs+custodialPolicy.cooldownMs);
   const fresh=this.clock-this.input.at<=custodialPolicy.inputLeaseMs;
-  if(moving||!fresh)this.input.active=false;
+  if(moving||!fresh)this.hardStop();
   if(this.clock-this.driverLastSeen>custodialPolicy.disconnectMs){this.end(this.drive.owner,this.drive.id);return;}
   while(dt>0){const step=Math.min(25,dt);dt-=step;const d=this.drive;if(!d){this.cooldownMs=Math.max(0,this.cooldownMs-step);continue;}d.elapsed+=step;
    if(d.elapsed>=custodialPolicy.driveMs){this.finish(true);continue;}
@@ -132,12 +137,31 @@ export class CustodialCoordinator {
   this.changed();
  }
  private step(ms:number,moving:boolean){
-  const d=this.drive!,before={...front(d.pose)},input=this.input,seconds=ms/1000;d.moving=false;
+  const d=this.drive!,origin={x:d.pose.x,z:d.pose.z},before={...front(d.pose)},input=this.input,seconds=ms/1000;d.moving=false;
+  const slick=this.traction?.strength(d.pose)||0,wasSliding=d.sliding;
   if(input.active&&!moving){
-   d.pose.yaw+=input.turn*custodialPolicy.turn*seconds;
-   const dx=Math.sin(d.pose.yaw)*input.forward*custodialPolicy.speed*seconds,dz=Math.cos(d.pose.yaw)*input.forward*custodialPolicy.speed*seconds;
-   if(dx||dz){const p={x:d.pose.x+dx,z:d.pose.z+dz};if(floorClear(p,custodialPolicy.radius,this.layout,this.design)){d.pose.x=p.x;d.pose.z=p.z;d.moving=true;d.drivenMs+=ms;}else if(d.elapsed-d.bump>500){d.bump=d.elapsed;}}
-  }
+   const turn=input.turn*custodialPolicy.turn*seconds;d.pose.yaw+=turn;
+   const target={x:Math.sin(d.pose.yaw)*input.forward*custodialPolicy.speed,z:Math.cos(d.pose.yaw)*input.forward*custodialPolicy.speed};
+   const reversing=this.velocity.x*target.x+this.velocity.z*target.z<0;
+   const blend=slick?1-Math.exp(-seconds/(input.forward&&!reversing?.115:.045)):1;
+   this.velocity.x+=(target.x-this.velocity.x)*blend;this.velocity.z+=(target.z-this.velocity.z)*blend;
+   if(Math.hypot(this.velocity.x,this.velocity.z)<.015)this.velocity={x:0,z:0};
+   const dx=this.velocity.x*seconds,dz=this.velocity.z*seconds;
+   let blocked=false;const pieces=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.02));
+   for(let i=0;i<pieces;i++){
+    const x=d.pose.x+dx/pieces,z=d.pose.z+dz/pieces;
+    if(floorClear({x,z},custodialPolicy.radius,this.layout,this.design)){d.pose.x=x;d.pose.z=z;}
+    else{blocked=true;if(floorClear({x,z:d.pose.z},custodialPolicy.radius,this.layout,this.design))d.pose.x=x;else this.velocity.x=0;if(floorClear({x:d.pose.x,z},custodialPolicy.radius,this.layout,this.design))d.pose.z=z;else this.velocity.z=0;}
+   }
+   const distance=Math.hypot(d.pose.x-origin.x,d.pose.z-origin.z);
+   d.moving=!!(dx||dz)&&distance>.000001;if(d.moving)d.drivenMs+=ms;
+   d.sliding=!!slick&&Math.hypot(this.velocity.x-target.x,this.velocity.z-target.z)>.16&&d.moving;
+   if(blocked){if(d.elapsed-d.bump>500)d.bump=d.elapsed;this.slide={angle:0,distance:0};}
+   else if(slick&&d.moving){this.slide.angle+=turn;this.slide.distance+=Math.hypot(dx,dz);if(Math.abs(this.slide.angle)>=Math.PI/2&&this.slide.distance>=1)this.traction?.award('controlled-slide');}
+   else this.slide={angle:0,distance:0};
+  }else this.hardStop();
+  if(d.sliding&&!wasSliding)this.traction?.cue('wheel-glide',1800);
+  if(wasSliding&&!d.sliding&&d.moving)this.traction?.cue('wheel-grip-return',1800);
   const room=floorRoom(d.pose,this.layout);d.carpet=!!room&&!!this.design?.[room].carpet&&this.design[room].carpet!=='marble';
   if(d.moving)for(const scrap of d.scraps)if(!scrap.cleaned&&sweptDistance(scrap,before,front(d.pose))<.35){scrap.cleaned=true;this.pay('custodialClean',scrap.id,50);}
   if(!moving)for(const pest of d.pests)if(pest.state==='chasing')this.movePest(pest,ms,before);

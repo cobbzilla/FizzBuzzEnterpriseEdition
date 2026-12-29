@@ -1,3 +1,4 @@
+import {installTractionSounds} from './sound-traction.ts';
 import {installFelineSounds} from './sound-feline.ts';
 import {installFelineSettings} from './office-feline-view.ts';
 import {installPuttingSounds} from './sound-putting.ts';
@@ -100,7 +101,7 @@ aviation=new PaperAviationDesk(()=>reading&&productionActive&&supervision.enable
 races=new ChairRaceDesk(()=>reading&&productionActive&&supervision.enabled);
 workspace=new DemoWorkspace({placeChronicle:target=>chronicle.place(target)});
 initializePointsPreference();
-installFelineSettings();installFelineSounds();installOfficeSounds();installCustodialSounds();installPuttingSounds();installControlSounds();
+installFelineSettings();installFelineSounds();installOfficeSounds();installCustodialSounds();installPuttingSounds();installTractionSounds();installControlSounds();
 officeIncidents.subscribe(()=>{wakeReading?.();readingControls();});
 function discloseLines(start:string,lines:readonly string[]){
  if(lines.length===1&&!immediate())soundCue(lines[0]==='Fizz'?'output-fizz':lines[0]==='Buzz'?'output-buzz':lines[0]==='FizzBuzz'?'output-fizzbuzz':'output-number',portfolio.runId+':output:'+start,'output');

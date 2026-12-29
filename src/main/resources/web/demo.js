@@ -142,11 +142,11 @@ function addresses(layout2) {
     if (!p) throw new Error("The estate has misplaced " + room + ".");
     return p;
   };
-  const local4 = (room, point) => {
+  const local5 = (room, point) => {
     const p = placement(room), c = Math.cos(p.yaw), s = Math.sin(p.yaw);
     return { x: rounded(p.position.x + point.x * c + point.z * s), y: point.y, z: rounded(p.position.z - point.x * s + point.z * c) };
   };
-  return { placement, local: local4, resolve: (a) => local4(a.room, stationOffsets[a.station]), door: (room) => local4(room, { x: 0, y: 0, z: 2.75 }), outside: (room) => local4(room, { x: 0, y: 0, z: depth / 2 }) };
+  return { placement, local: local5, resolve: (a) => local5(a.room, stationOffsets[a.station]), door: (room) => local5(room, { x: 0, y: 0, z: 2.75 }), outside: (room) => local5(room, { x: 0, y: 0, z: depth / 2 }) };
 }
 var pointKey = (p) => rounded(p.x) + "," + rounded(p.z);
 function corridorGraph(layout2) {
@@ -465,6 +465,31 @@ function sweptDistance(p, a, b) {
 }
 var front = (pose) => ({ x: pose.x + Math.sin(pose.yaw) * 0.19, z: pose.z + Math.cos(pose.yaw) * 0.19 });
 var CustodialCoordinator = class {
+  traction;
+  velocity = { x: 0, z: 0 };
+  slide = { angle: 0, distance: 0 };
+  polishTip = false;
+  bindTraction(surface) {
+    this.traction = surface;
+  }
+  polish(owner, id, value) {
+    if (this.drive?.owner !== owner || this.drive.id !== id || typeof value !== "boolean") return false;
+    this.drive.polishing = value;
+    if (value && !this.polishTip) {
+      this.polishTip = true;
+      this.announce("Polish a path. Putts roll farther.");
+    }
+    this.changed();
+    return true;
+  }
+  hardStop() {
+    this.input.active = false;
+    this.velocity = { x: 0, z: 0 };
+    if (this.drive) {
+      this.drive.moving = false;
+      this.drive.sliding = false;
+    }
+  }
   unlocked = false;
   cooldownMs = 0;
   bankMs;
@@ -572,7 +597,7 @@ var CustodialCoordinator = class {
   }
   environment(layout2, design, moving = false) {
     if (layout2.seed !== this.layout.seed || layout2.edition !== this.layout.edition) {
-      const oldRoom = floorRoom(this.pose, this.layout) || "reception", local4 = floorLocal(this.pose, addresses(this.layout).placement(oldRoom)), oldYaw = addresses(this.layout).placement(oldRoom).yaw, p = addresses(layout2).local(oldRoom, { ...local4, y: 0 });
+      const oldRoom = floorRoom(this.pose, this.layout) || "reception", local5 = floorLocal(this.pose, addresses(this.layout).placement(oldRoom)), oldYaw = addresses(this.layout).placement(oldRoom).yaw, p = addresses(layout2).local(oldRoom, { ...local5, y: 0 });
       this.pose = { x: p.x, z: p.z, yaw: this.pose.yaw + addresses(layout2).placement(oldRoom).yaw - oldYaw };
       this.input.active = false;
       if (this.drive) {
@@ -598,6 +623,8 @@ var CustodialCoordinator = class {
   }
   start(owner, run) {
     if (!owner || !this.unlocked || this.drive || this.cooldownMs > 0) return false;
+    this.hardStop();
+    this.slide = { angle: 0, distance: 0 };
     this.serial++;
     this.generation++;
     this.candidates.clear();
@@ -634,13 +661,14 @@ var CustodialCoordinator = class {
     const d = this.drive;
     if (!d || d.id !== id || d.owner !== owner || d.phase !== "driving" || ![forward, turn].every(finite)) return false;
     this.input = { forward: clamp(forward, -1, 1), turn: clamp(turn, -1, 1), active: active === true, at: this.clock };
+    if (!active) this.hardStop();
     this.driverLastSeen = this.clock;
     return true;
   }
   presence(owner, active) {
     if (this.drive?.owner !== owner) return;
     this.driverLastSeen = this.clock;
-    if (!active) this.input.active = false;
+    if (!active) this.hardStop();
   }
   end(owner, id) {
     if (this.drive?.owner !== owner || this.drive.id !== id) return false;
@@ -664,8 +692,8 @@ var CustodialCoordinator = class {
     if (!d) return;
     if (completed && d.drivenMs >= 5e3) this.pay("custodialComplete", 0, 500);
     this.cooldownMs = d.nextCooldownMs;
+    this.hardStop();
     this.drive = void 0;
-    this.input.active = false;
     this.announce("Cleanliness certified. " + d.captures + " pests collected.");
   }
   pay(rule, receipt, points) {
@@ -684,7 +712,7 @@ var CustodialCoordinator = class {
     let dt = this.lastNow === void 0 ? 0 : Math.max(0, now - this.lastNow);
     this.lastNow = now;
     if (!allow) {
-      this.input.active = false;
+      this.hardStop();
       return;
     }
     this.clock += dt;
@@ -697,7 +725,7 @@ var CustodialCoordinator = class {
     }
     dt = Math.min(dt, custodialPolicy.driveMs + custodialPolicy.cooldownMs);
     const fresh = this.clock - this.input.at <= custodialPolicy.inputLeaseMs;
-    if (moving || !fresh) this.input.active = false;
+    if (moving || !fresh) this.hardStop();
     if (this.clock - this.driverLastSeen > custodialPolicy.disconnectMs) {
       this.end(this.drive.owner, this.drive.id);
       return;
@@ -720,23 +748,49 @@ var CustodialCoordinator = class {
     this.changed();
   }
   step(ms, moving) {
-    const d = this.drive, before = { ...front(d.pose) }, input = this.input, seconds = ms / 1e3;
+    const d = this.drive, origin = { x: d.pose.x, z: d.pose.z }, before = { ...front(d.pose) }, input = this.input, seconds = ms / 1e3;
     d.moving = false;
+    const slick = this.traction?.strength(d.pose) || 0, wasSliding = d.sliding;
     if (input.active && !moving) {
-      d.pose.yaw += input.turn * custodialPolicy.turn * seconds;
-      const dx = Math.sin(d.pose.yaw) * input.forward * custodialPolicy.speed * seconds, dz = Math.cos(d.pose.yaw) * input.forward * custodialPolicy.speed * seconds;
-      if (dx || dz) {
-        const p = { x: d.pose.x + dx, z: d.pose.z + dz };
-        if (floorClear(p, custodialPolicy.radius, this.layout, this.design)) {
-          d.pose.x = p.x;
-          d.pose.z = p.z;
-          d.moving = true;
-          d.drivenMs += ms;
-        } else if (d.elapsed - d.bump > 500) {
-          d.bump = d.elapsed;
+      const turn = input.turn * custodialPolicy.turn * seconds;
+      d.pose.yaw += turn;
+      const target = { x: Math.sin(d.pose.yaw) * input.forward * custodialPolicy.speed, z: Math.cos(d.pose.yaw) * input.forward * custodialPolicy.speed };
+      const reversing = this.velocity.x * target.x + this.velocity.z * target.z < 0;
+      const blend = slick ? 1 - Math.exp(-seconds / (input.forward && !reversing ? 0.115 : 0.045)) : 1;
+      this.velocity.x += (target.x - this.velocity.x) * blend;
+      this.velocity.z += (target.z - this.velocity.z) * blend;
+      if (Math.hypot(this.velocity.x, this.velocity.z) < 0.015) this.velocity = { x: 0, z: 0 };
+      const dx = this.velocity.x * seconds, dz = this.velocity.z * seconds;
+      let blocked = false;
+      const pieces = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.02));
+      for (let i = 0; i < pieces; i++) {
+        const x = d.pose.x + dx / pieces, z = d.pose.z + dz / pieces;
+        if (floorClear({ x, z }, custodialPolicy.radius, this.layout, this.design)) {
+          d.pose.x = x;
+          d.pose.z = z;
+        } else {
+          blocked = true;
+          if (floorClear({ x, z: d.pose.z }, custodialPolicy.radius, this.layout, this.design)) d.pose.x = x;
+          else this.velocity.x = 0;
+          if (floorClear({ x: d.pose.x, z }, custodialPolicy.radius, this.layout, this.design)) d.pose.z = z;
+          else this.velocity.z = 0;
         }
       }
-    }
+      const distance6 = Math.hypot(d.pose.x - origin.x, d.pose.z - origin.z);
+      d.moving = !!(dx || dz) && distance6 > 1e-6;
+      if (d.moving) d.drivenMs += ms;
+      d.sliding = !!slick && Math.hypot(this.velocity.x - target.x, this.velocity.z - target.z) > 0.16 && d.moving;
+      if (blocked) {
+        if (d.elapsed - d.bump > 500) d.bump = d.elapsed;
+        this.slide = { angle: 0, distance: 0 };
+      } else if (slick && d.moving) {
+        this.slide.angle += turn;
+        this.slide.distance += Math.hypot(dx, dz);
+        if (Math.abs(this.slide.angle) >= Math.PI / 2 && this.slide.distance >= 1) this.traction?.award("controlled-slide");
+      } else this.slide = { angle: 0, distance: 0 };
+    } else this.hardStop();
+    if (d.sliding && !wasSliding) this.traction?.cue("wheel-glide", 1800);
+    if (wasSliding && !d.sliding && d.moving) this.traction?.cue("wheel-grip-return", 1800);
     const room = floorRoom(d.pose, this.layout);
     d.carpet = !!room && !!this.design?.[room].carpet && this.design[room].carpet !== "marble";
     if (d.moving) {
@@ -898,6 +952,24 @@ function makeGolfCourse(hole, layout2, design) {
     }
     if (valid) return c;
   }
+}
+
+// web/office-traction-mask.ts
+function tractionMask(layout2, design, mess) {
+  let priorLayout, priorDesign, courses = [];
+  return (p) => {
+    const l = layout2(), d = design();
+    if (l !== priorLayout || d !== priorDesign) {
+      priorLayout = l;
+      priorDesign = d;
+      courses = [0, 1, 2].map((h) => makeGolfCourse(h, l, d));
+    }
+    return mess(p) || courses.some((c) => {
+      if (!c || !golfInside(c, p)) return false;
+      const cup = golfWorld(c, c.cup);
+      return golfMaterialAt(c, p) === "sand" || !golfClear(c, p, 0.04) || Math.hypot(p.x - cup.x, p.z - cup.z) < 0.17;
+    });
+  };
 }
 
 // web/office-feline-floor.ts
@@ -1154,6 +1226,13 @@ var integer = (n) => Number.isSafeInteger(n) && Number(n) >= 0;
 var front2 = (p) => ({ x: p.x + Math.sin(p.yaw) * 0.19, z: p.z + Math.cos(p.yaw) * 0.19 });
 var pathLength = (path) => path.reduce((n, p, i) => i ? n + distance4(path[i - 1], p) : 0, 0);
 var FelineCoordinator = class {
+  traction;
+  slip = { x: 0, z: 0, ms: 0 };
+  lastSlip = -1e4;
+  protectedBall;
+  bindTraction(surface) {
+    this.traction = surface;
+  }
   floor;
   layout;
   design;
@@ -1304,7 +1383,7 @@ var FelineCoordinator = class {
     return true;
   }
   move(ms, speed = 1.15) {
-    const c = this.cat;
+    const c = this.cat, before = { x: c.x, z: c.z }, yaw = c.yaw;
     let remaining = ms / 1e3 * speed;
     while (remaining > 0 && c.path.length) {
       const target = c.path[0], d = distance4(c, target);
@@ -1319,6 +1398,22 @@ var FelineCoordinator = class {
       remaining -= amount;
       if (amount >= d - 1e-5) c.path.shift();
     }
+    if (c.mode === "walk" && !c.offer && !c.claim) {
+      const strength = this.traction?.strength(before) || 0, turn = Math.abs(Math.atan2(Math.sin(c.yaw - yaw), Math.cos(c.yaw - yaw)));
+      if (strength && turn > 0.5 && c.elapsed - this.lastSlip > 3e3 && distance4(c, before) > 1e-4) {
+        this.lastSlip = c.elapsed;
+        this.slip = { x: Math.sin(yaw) * 0.6 * strength, z: Math.cos(yaw) * 0.6 * strength, ms: 250 };
+        this.traction?.cue("cat-paw-scrabble", 2500);
+      }
+      if (this.slip.ms > 0) {
+        const dt = Math.min(ms, this.slip.ms) / 1e3, next = { x: c.x + this.slip.x * dt, z: c.z + this.slip.z * dt };
+        this.slip.ms -= ms;
+        if (floorClear(next, 0.18, this.layout, this.design) && (!this.protectedBall || sweptDistance(this.protectedBall, before, next) > 0.4)) {
+          c.x = next.x;
+          c.z = next.z;
+        } else this.slip.ms = 0;
+      }
+    } else this.slip.ms = 0;
     return !c.path.length;
   }
   bump(key4, touching, message) {
@@ -1353,6 +1448,7 @@ var FelineCoordinator = class {
       passenger.mode = "sit";
     }
     if (this.protectedRound && (!r || r.id !== this.protectedRound || !["active", "suspended"].includes(r.status))) this.protectedRound = void 0;
+    this.protectedBall = r && r.id === this.protectedRound ? r.ball : void 0;
     if (!context.allow) {
       this.previousRobot = robot;
       return [];
@@ -1379,6 +1475,7 @@ var FelineCoordinator = class {
     const c = this.cat, before = { x: c.x, z: c.z };
     c.elapsed += dt;
     c.modeMs += dt;
+    if (c.mode !== "walk" || c.offer || c.claim) this.slip.ms = 0;
     if (c.elapsed >= c.duration) {
       this.depart(context.robot);
       return [];
@@ -1614,6 +1711,7 @@ var FelineCoordinator = class {
 };
 
 // web/office-live-state.ts
+var liveTraction = { saved: void 0, revision: 0 };
 var liveFelineMesses = /* @__PURE__ */ new Map();
 var liveOffice = { listeners: /* @__PURE__ */ new Set(), synchronizing: false };
 var cancelLocalIncidents = /* @__PURE__ */ new Set();
@@ -1624,6 +1722,19 @@ function observeLiveOffice(listener) {
 }
 function attachLiveOffice(connection) {
   liveOffice.connection = connection;
+  connection.subscribe((event) => {
+    if (event.kind === "joined") {
+      liveTraction.saved = event.traction;
+      liveTraction.revision++;
+    }
+    if (event.kind === "traction" && liveTraction.saved) {
+      const cells = new Map(liveTraction.saved.cells);
+      for (const [key4, at] of event.delta.set) cells.set(key4, at);
+      for (const key4 of event.delta.removed) cells.delete(key4);
+      liveTraction.saved = { ...liveTraction.saved, cells: [...cells], estate: event.delta.estate ?? liveTraction.saved.estate, floors: event.delta.floors ?? liveTraction.saved.floors };
+      liveTraction.revision++;
+    }
+  });
   connection.subscribe((event) => {
     if (event.kind === "joined") {
       liveFelineMesses.clear();
@@ -1646,14 +1757,14 @@ function attachLiveOffice(connection) {
     }
   });
 }
-function liveIncident(model, local4) {
+function liveIncident(model, local5) {
   cancelLocalIncidents.add(() => {
-    const value = local4;
+    const value = local5;
     if (value.active) value.finish("cancelled");
   });
   const methods = { heist: ["intercept", "follow", "recover", "finish"], flight: ["turn", "destination", "land", "finish"], race: ["support", "chooseRoute", "chooseHandoff", "finish"] };
-  return new Proxy(local4, { get(target, key4) {
-    const state = liveOffice.snapshot, remote = !!state?.run && liveRunning();
+  return new Proxy(local5, { get(target, key4) {
+    const state = liveOffice.snapshot, remote2 = !!state?.run && liveRunning();
     if (key4 === "subscribe") return (listener) => {
       const off = target.subscribe(listener), remoteOff = observeLiveOffice(listener);
       return () => {
@@ -1661,7 +1772,7 @@ function liveIncident(model, local4) {
         remoteOff();
       };
     };
-    if (remote) {
+    if (remote2) {
       if (key4 === "snapshot") return state[model];
       if (key4 === "active") return !!state[model];
       if (key4 === "records") return state[`${model}Records`];
@@ -1680,8 +1791,8 @@ function liveIncident(model, local4) {
     return typeof value === "function" ? value.bind(target) : value;
   } });
 }
-function liveIncidentGate(local4) {
-  return new Proxy(local4, { get(target, key4) {
+function liveIncidentGate(local5) {
+  return new Proxy(local5, { get(target, key4) {
     if (liveRunning()) {
       const s = liveOffice.snapshot;
       if (key4 === "active") return !!(s.heist || s.flight || s.race);
@@ -1699,7 +1810,7 @@ function liveIncidentGate(local4) {
     return typeof value === "function" ? value.bind(target) : value;
   } });
 }
-function liveEstate(local4) {
+function liveEstate(local5) {
   let previous;
   const listeners4 = /* @__PURE__ */ new Set();
   observeLiveOffice(() => {
@@ -1711,7 +1822,7 @@ function liveEstate(local4) {
     const event = after ? { kind: before?.id === after.id ? "progress" : "staged", relocation: after } : before ? { kind: s.layout.edition === before.to.edition ? "committed" : "cancelled", relocation: { ...before, progress: 1 } } : changed ? { kind: "committed", relocation: { id: s.layout.edition, from: prior.layout, to: s.layout, progress: 1, phase: "returning" } } : void 0;
     if (event) for (const listener of listeners4) listener(event);
   });
-  return new Proxy(local4, { get(target, key4) {
+  return new Proxy(local5, { get(target, key4) {
     if (key4 === "subscribe") return (listener) => {
       listeners4.add(listener);
       const off = target.subscribe(listener);
@@ -2249,10 +2360,10 @@ var OfficeDesignStore = class {
   revision;
   lock;
   visitToken;
-  constructor(local4, session, revision2, sharedToken, lock = async (write) => write()) {
-    this.local = local4;
+  constructor(local5, session, revision3, sharedToken, lock = async (write) => write()) {
+    this.local = local5;
     this.session = session;
-    this.revision = revision2;
+    this.revision = revision3;
     this.lock = lock;
     this.saved = initial2();
     try {
@@ -2685,6 +2796,10 @@ function geometryIdentity(layout2, design) {
   return layoutToken(layout2) + "|" + JSON.stringify(layout2.placements.map((p) => [p.room, p.partition, (design?.[p.room].items || []).filter((i) => i.slot !== "object").map((i) => [i.id, i.x, i.z, i.rotation, footprint(i)])]));
 }
 var PuttingCoordinator = class {
+  traction;
+  bindTraction(surface) {
+    this.traction = surface;
+  }
   scoring;
   round;
   serial = 0;
@@ -2791,6 +2906,8 @@ var PuttingCoordinator = class {
     r.strokes = 0;
     r.scoreRun = r.practice ? void 0 : this.scoring?.runId();
     r.assisted = false;
+    r.prepared = false;
+    r.polishedTravel = 0;
     r.catAssisted = false;
     r.lastShot = void 0;
     r.stamp = false;
@@ -2914,7 +3031,7 @@ var PuttingCoordinator = class {
     }
     r.status = "completed";
     r.owner = void 0;
-    const key4 = r.results.map((h) => h.course).join("|") + "|" + (r.results.some((h) => h.assisted) ? "assisted" : "clean"), total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0);
+    const key4 = r.results.map((h) => h.course).join("|") + "|" + (r.results.some((h) => h.assisted) ? "assisted" : "clean") + (r.results.some((h) => h.prepared) ? ":prepared" : ""), total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0);
     if (!r.practice && r.results.length === 3) {
       this.bests[key4] = Math.min(this.bests[key4] ?? Infinity, total);
       this.bests = Object.fromEntries(Object.entries(this.bests).slice(-60));
@@ -2934,11 +3051,12 @@ var PuttingCoordinator = class {
     r.strokes = Math.min(7, r.strokes);
     Object.assign(r.ball, { vx: 0, vz: 0, state: "holed", revision: r.ball.revision + 1 });
     r.transitionMs = 1e3;
-    r.results.push({ hole: r.hole, strokes: r.strokes, par: r.course.par, assisted: r.assisted, pickedUp, course: r.course.key });
+    r.results.push({ hole: r.hole, strokes: r.strokes, par: r.course.par, assisted: r.assisted, prepared: r.prepared, pickedUp, course: r.course.key });
     this.emit(pickedUp ? "ball-return" : "cup-drop", pickedUp ? "7 \xB7 Consultation complete." : r.assisted ? "Holed with office assistance!" : r.strokes === 1 ? "Hole in one!" : "Holed in " + r.strokes + ".");
     const points = !r.practice && r.scoreRun ? this.scoring?.award(this.serial, r.hole, r.strokes, r.scoreRun) || 0 : 0;
     r.results.at(-1).points = points;
     if (points) r.notice += " +" + points.toLocaleString("en-US") + " Enterprise Points.";
+    if (!pickedUp && r.strokes < r.course.par && (r.polishedTravel || 0) >= 0.56) this.traction?.award("streamlined-procedure");
     if (r.catAssisted && r.strokes > 0) this.scoring?.catHole?.(r.id + ":" + r.hole, r.practice ? void 0 : r.scoreRun);
     r.catAssisted = false;
   }
@@ -2993,7 +3111,7 @@ var PuttingCoordinator = class {
       this.drop(true);
       return;
     }
-    const material = golfMaterialAt(c, b), friction = material === "sand" ? 2.5 : material === "wood" ? 0.36 : 0.72;
+    const material = golfMaterialAt(c, b), multiplier = this.traction?.golfMultiplier(b, material) ?? 1, friction = (material === "sand" ? 2.5 : material === "wood" ? 0.36 : 0.72) * multiplier;
     let remaining = dt, spent = 0;
     for (let iteration = 0; iteration < 8 && remaining > 1e-7; iteration++) {
       let hit;
@@ -3010,6 +3128,11 @@ var PuttingCoordinator = class {
         hit = { t: t2, kind: intake ? "ingest" : "actor", actor, velocity, normal: { x: normal.x / size, z: normal.z / size } };
       }
       const t = hit?.t ?? remaining;
+      if (multiplier < 0.999 && b.state === "rolling" && r.strokes > 0 && Math.hypot(b.vx, b.vz) * t > 0) {
+        r.prepared = true;
+        r.polishedTravel = (r.polishedTravel || 0) + Math.hypot(b.vx, b.vz) * t;
+        this.traction?.cue("golf-slick-roll", 2e3);
+      }
       b.x += b.vx * t;
       b.z += b.vz * t;
       remaining -= t;
@@ -3421,6 +3544,11 @@ var meritRules = [
 var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
 var badgeRules = [
   ...[
+    ["frictionless-leadership", "Frictionless Leadership", "Coat ten distinct square metres of floor in one drive. Retracing adds no area."],
+    ["controlled-slide", "Controlled Slide", "Turn through 90 degrees while travelling one metre on polish without a collision."],
+    ["streamlined-procedure", "Streamlined Procedure", "Finish under par after the played ball travels at least one Roomba diameter on effective polish."]
+  ].map(([id, title2, description]) => ({ id, title: title2, counter: id, target: "1", repeat: false, description: description + " Practice counts. Recognition only." })),
+  ...[
     ["felineCleanup", "Call of Duty", "Clean your first feline mess."],
     ["felineCleanupTen", "Senior Sanitation Officer", "Clean ten feline messes across visits and practice drives."],
     ["felineDismissal", "Motion to Dismiss", "Spray an approaching cat to protect the entire golf round."],
@@ -3519,6 +3647,16 @@ function heistAntic(actor) {
   }[actor.tactic];
 }
 var HeistCoordinator = class {
+  traction;
+  layout;
+  motionDebt = 0;
+  stumbleMs = 0;
+  stumbles = 0;
+  heading;
+  bindTraction(surface, layout2) {
+    this.traction = surface;
+    this.layout = layout2;
+  }
   lease;
   gate;
   constructor(gate) {
@@ -3537,8 +3675,8 @@ var HeistCoordinator = class {
   get snapshot() {
     const p = this.pending;
     if (!p) return;
-    const chase = p.returnFrom ?? Math.min(p.elapsed, heistChaseMs), leg = Math.min(2, Math.floor(chase / 5e3));
-    return Object.freeze({ ...p, chaseElapsed: chase, alibis: Object.freeze([...p.alibis]), leg, holder: leg % p.plan.actors.length, legProgress: Math.min(1, (chase - leg * 5e3) / 5e3), returning: p.elapsed >= heistChaseMs, returnProgress: Math.max(0, (p.elapsed - heistChaseMs) / heistReturnMs) });
+    const elapsed = p.returnFrom ?? Math.min(p.elapsed, heistChaseMs), chase = Math.max(0, elapsed - this.motionDebt), leg = Math.min(2, Math.floor(chase / 5e3));
+    return Object.freeze({ ...p, chaseElapsed: elapsed, alibis: Object.freeze([...p.alibis]), leg, holder: leg % p.plan.actors.length, legProgress: Math.min(1, (chase - leg * 5e3) / 5e3), returning: p.elapsed >= heistChaseMs, returnProgress: Math.max(0, (p.elapsed - heistChaseMs) / heistReturnMs) });
   }
   subscribe(listener) {
     this.listeners.add(listener);
@@ -3553,6 +3691,10 @@ var HeistCoordinator = class {
       this.lease = this.gate.acquire("heist");
       if (this.lease === void 0) return false;
     }
+    this.motionDebt = 0;
+    this.stumbleMs = 0;
+    this.stumbles = 0;
+    this.heading = void 0;
     this.pending = { id: ++this.serial, plan, elapsed: 0, footprints: false, alibis: [], announcement: plan.actors[0].name + " has stolen the approval stamp." };
     this.last = void 0;
     this.allowed = false;
@@ -3568,6 +3710,21 @@ var HeistCoordinator = class {
     this.allowed = allow;
     if (!allow) return;
     const before = this.snapshot;
+    if (delta && !before.returning && this.traction && this.layout) {
+      const ground = heistGround(before, this.layout()), ahead = heistGround({ ...before, legProgress: Math.min(1, before.legProgress + 0.01) }, this.layout()).carrier;
+      if (Math.hypot(ahead.x - ground.carrier.x, ahead.z - ground.carrier.z) > 1e-4) {
+        const heading = Math.atan2(ahead.x - ground.carrier.x, ahead.z - ground.carrier.z), turn = this.heading === void 0 ? 0 : Math.abs(Math.atan2(Math.sin(heading - this.heading), Math.cos(heading - this.heading)));
+        this.heading = heading;
+        if (turn > 0.45 && this.stumbles < 2 && this.traction.strength(ground.carrier) > 0.15 && before.plan.actors[before.holder].tactic !== "ghost") {
+          this.stumbles++;
+          this.stumbleMs = 400;
+          this.traction.cue("shoe-skid", 800);
+        }
+      }
+      const held = Math.min(delta, this.stumbleMs);
+      this.motionDebt += held;
+      this.stumbleMs -= held;
+    }
     p.elapsed = Math.min(heistChaseMs + heistReturnMs, p.elapsed + delta);
     if (p.elapsed >= heistChaseMs && !p.resolution) {
       p.resolution = "automatic";
@@ -3596,7 +3753,7 @@ var HeistCoordinator = class {
     const s = this.snapshot;
     if (!s || s.returning) return;
     this.pending.footprints = true;
-    this.pending.announcement = "Footprints lead from " + s.plan.rooms[Math.min(2, Math.floor(s.elapsed / 5e3))] + " toward " + s.plan.rooms[Math.min(3, Math.floor(s.elapsed / 5e3) + 1)] + ". The trail has not applied for confidentiality.";
+    this.pending.announcement = "Footprints lead from " + s.plan.rooms[s.leg] + " toward " + s.plan.rooms[s.leg + 1] + ". The trail has not applied for confidentiality.";
     this.notify();
   }
   recover(resolution) {
@@ -3693,6 +3850,21 @@ function characterStory(c) {
   return fragment;
 }
 
+// web/sound-traction-catalog.ts
+var tractionSoundDefinitions = [
+  ["traction-pad-lower", "traction", "Buffing attachment: small mechanical latch and cloth contact", "wood", 0.36],
+  ["traction-pad-lift", "traction", "Buffing attachment: latch release and light lift", "wood", 0.3],
+  ["traction-polisher-loop", "traction", "Quiet real vacuum motor with textured cloth buffing Foley", "wheels", 2],
+  ["traction-wheel-glide-01", "traction", "Short rubber-like friction from a chair on tile", "wheels", 0.4],
+  ["traction-wheel-glide-02", "traction", "A separate brief tile friction contact", "wheels", 0.46],
+  ["traction-wheel-grip-return", "traction", "Softened caster contact as wheel grip returns", "wheels", 0.23],
+  ["traction-shoe-skid-01", "traction", "Cloth scuff and wooden foot contact", "wood", 0.38],
+  ["traction-shoe-skid-02", "traction", "A different physical scuff and lighter foot contact", "wood", 0.41],
+  ["traction-cat-paw-scrabble-01", "traction", "Uneven tiny physical claw-like taps, comic paw Foley", "wood", 0.4],
+  ["traction-cat-paw-scrabble-02", "traction", "A second uneven paw-scrabble performance", "wood", 0.43],
+  ["traction-golf-slick-roll", "traction", "Single hard ball rolling freely on wood", "wheels", 0.62]
+];
+
 // web/sound-feline-catalog.ts
 var felineSoundDefinitions = [
   ["cat-gentle-01", "feline", "Cat greeting: short natural meow", "wood", 1.35],
@@ -3765,6 +3937,7 @@ var custodialSoundFile = (id) => id.startsWith("robot-") ? `custodial/robot/${id
 
 // web/sound-catalog.ts
 var soundDefinitions = [
+  ...tractionSoundDefinitions,
   ...custodialSoundDefinitions,
   ...puttingSoundDefinitions,
   ...felineSoundDefinitions,
@@ -3876,14 +4049,15 @@ var soundEffects = soundDefinitions.map(([id, group, description, recipe, durati
   description,
   recipe,
   duration: duration2,
-  file: group === "feline" ? `feline/${id}.wav` : group === "putting" ? `putting/${id.replace(/^golf-/, "")}.wav` : group === "custodial" ? custodialSoundFile(id) : `${group}/${id}.wav`,
-  gain: group === "feline" ? id === "cat-purr-loop" ? 0.08 : id.includes("aggressive") ? 0.36 : 0.5 : group === "putting" ? id.endsWith("-loop") ? 0.08 : 0.5 : id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group) ? 0.38 : group === "controls" ? 0.4 : 0.65,
+  file: group === "traction" ? `traction/${id.replace(/^traction-/, "")}.wav` : group === "feline" ? `feline/${id}.wav` : group === "putting" ? `putting/${id.replace(/^golf-/, "")}.wav` : group === "custodial" ? custodialSoundFile(id) : `${group}/${id}.wav`,
+  gain: group === "traction" ? id.endsWith("-loop") ? 0.09 : 0.36 : group === "feline" ? id === "cat-purr-loop" ? 0.08 : id.includes("aggressive") ? 0.36 : 0.5 : group === "putting" ? id.endsWith("-loop") ? 0.08 : 0.5 : id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group) ? 0.38 : group === "controls" ? 0.4 : 0.65,
   loop: id.endsWith("-loop")
 }));
 var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
 var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
 var audioPolicy = { maxVoices: 24, maxLoops: 5, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 16 * 1024 * 1024, defaultVolume: 0.35 };
 var soundSequences = {
+  "Questionable Traction": tractionSoundDefinitions.map((s) => s[0]),
   "Chief Feline Officer": felineSoundDefinitions.map((s) => s[0]),
   "Mandatory Putting": puttingSoundDefinitions.map((s) => s[0]),
   "Roomba drive": ["robot-start", "robot-idle-loop", "robot-hardfloor-loop", "robot-turn", "robot-carpet-loop", "robot-bumper", "robot-debris-pickup", "robot-wind-down", "robot-dock", "robot-stop"],
@@ -4355,8 +4529,8 @@ var DemoSound = class {
     this.applyPreference();
     if (enabled) void this.unlock();
   }
-  applyPreference(save2 = true) {
-    if (save2) try {
+  applyPreference(save3 = true) {
+    if (save3) try {
       localStorage.setItem(soundPreferenceKey, JSON.stringify(this.preference));
     } catch {
     }
@@ -5232,6 +5406,21 @@ var EnterpriseScoringService = class {
       this.cabinet[badge.id] = { firstEarned: old?.firstEarned || this.clock(), tier: old && BigInt(old.tier) > tier ? old.tier : String(tier) };
     }
   }
+  tractionTrophy(id) {
+    if (this.presenting || !["frictionless-leadership", "controlled-slide", "streamlined-procedure"].includes(id)) return false;
+    let fresh = false;
+    if (!this.cabinet[id]) {
+      this.cabinet[id] = { firstEarned: this.clock(), tier: "1" };
+      fresh = true;
+    }
+    if (this.active && !this.active.badges[id]) {
+      this.active.badges[id] = "1";
+      this.active.counters[id] = "1";
+      fresh = true;
+    }
+    if (fresh) this.publish();
+    return fresh;
+  }
   startCustodial(id, runId = this.runId) {
     const r = this.active;
     if (!r || r.id !== runId || !Number.isSafeInteger(id) || id <= Number(r.lastIncidents.custodial || 0)) return false;
@@ -5448,7 +5637,7 @@ var EnterpriseScoringService = class {
 var scoreCategories = [...new Set(meritRules.map((r) => r.category))];
 
 // web/live-office-storage.ts
-var liveLegacyKeys = [scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1", "slopbuzz:putting:v1", "slopbuzz:feline:v1"];
+var liveLegacyKeys = ["slopbuzz:traction:v1", scoringStorageKey, cabinetStorageKey, portfolioStorageKey, discoveryStorageKey, "slopbuzz:custodial:v1", "slopbuzz:putting:v1", "slopbuzz:feline:v1"];
 
 // web/live-office-connection.ts
 var LiveOfficeConnection = class {
@@ -5504,6 +5693,12 @@ var LiveOfficeConnection = class {
       this.snapshot = message.snapshot;
     }
     if (this.joined) {
+      if (message.kind === "traction" && this.joined.traction) {
+        const cells = new Map(this.joined.traction.cells);
+        for (const [key4, at] of message.delta.set) cells.set(key4, at);
+        for (const key4 of message.delta.removed) cells.delete(key4);
+        this.joined.traction = { ...this.joined.traction, cells: [...cells], estate: message.delta.estate ?? this.joined.traction.estate, floors: message.delta.floors ?? this.joined.traction.floors };
+      }
       if (message.kind === "feline-messes") {
         const records = new Map((this.joined.messes || []).map((m) => [m.id, m]));
         for (const m of message.delta.added) records.set(m.id, m);
@@ -6922,11 +7117,12 @@ function initializePutting(scoring2) {
   }
   local = new PuttingCoordinator(saved, officeEstate.current, officeDesign.approved);
   initializeFeline(local, scoring2);
+  initializeTraction(local, scoring2);
   local.bindScoring({ catHole: (id, run) => scoring2.felineAward("caddie", id, run), runId: () => scoring2.runId, award: (...args) => scoring2.golfHole(...args) });
   const recovered = local.snapshot.round?.loss;
   if (recovered) scoring2.equipmentLoss(recovered.id, recovered.fine);
-  let before = incidentGroundActors(officeEstate.current, officeHeist.snapshot, officeRace.snapshot), robot = officeCustodial.snapshot, last = performance.now(), stored = "", lastSave2 = 0, lastRevision = "";
-  const save2 = () => {
+  let before = incidentGroundActors(officeEstate.current, officeHeist.snapshot, officeRace.snapshot), robot = officeCustodial.snapshot, last = performance.now(), stored = "", lastSave3 = 0, lastRevision = "";
+  const save3 = () => {
     const state = JSON.stringify(local.saved());
     if (state !== stored) {
       try {
@@ -6942,23 +7138,25 @@ function initializePutting(scoring2) {
     if (liveOffice.connection) return;
     const now = performance.now(), after = incidentGroundActors(officeEstate.current, officeHeist.snapshot, officeRace.snapshot), nextRobot = officeCustodial.snapshot;
     local.environment(officeEstate.current, officeDesign.approved);
-    local.advance(now - last, [...golfMotions(before, after, robot, nextRobot), ...advanceLocalFeline(now - last, !paused2 && !officeEstate.moving && !officeDesign.editing, after)], !paused2 && !officeEstate.moving && !officeDesign.editing);
+    const felineMotions = advanceLocalFeline(now - last, !paused2 && !officeEstate.moving && !officeDesign.editing, after);
+    advanceLocalTraction(!paused2 && !officeEstate.moving && !officeDesign.editing);
+    local.advance(now - last, [...golfMotions(before, after, robot, nextRobot), ...felineMotions], !paused2 && !officeEstate.moving && !officeDesign.editing);
     last = now;
     before = after;
     robot = nextRobot;
     const loss = local.snapshot.round?.loss;
     if (loss && scoring2.equipmentLoss(loss.id, loss.fine)) local.trophy();
     emit();
-    if (now - lastSave2 > 1e3 || lastRevision !== local.revision) {
-      lastSave2 = now;
+    if (now - lastSave3 > 1e3 || lastRevision !== local.revision) {
+      lastSave3 = now;
       lastRevision = local.revision;
-      save2();
+      save3();
     }
   };
   const timer = setInterval(tick5, 25);
   addEventListener("pagehide", (e) => {
     officePutting.away();
-    save2();
+    save3();
     if (!e.persisted) clearInterval(timer);
   });
   document.addEventListener("putting-yield", () => officePutting.away());
@@ -7413,6 +7611,13 @@ var officeCustodial = {
     if (liveOffice.connection) liveOffice.connection.command({ kind: "custodial-input", drive: d.id, forward, turn, active });
     else local2?.steer("local", d.id, forward, turn, active);
   },
+  polish() {
+    const d = this.snapshot?.drive;
+    if (!d || d.owner !== this.owner) return;
+    if (liveOffice.connection) liveOffice.connection.command({ kind: "custodial-polish", drive: d.id, value: !d.polishing });
+    else if (!paused4 && !officeEstate.moving && !officeDesign.editing) local2?.polish("local", d.id, !d.polishing);
+    emit2();
+  },
   end() {
     const d = this.snapshot?.drive;
     if (!d || d.owner !== this.owner) return;
@@ -7421,6 +7626,7 @@ var officeCustodial = {
   },
   pause(value) {
     paused4 = value;
+    if (value) local2?.hardStop();
   },
   stop() {
     if (!liveOffice.connection) local2?.stop();
@@ -7439,11 +7645,11 @@ function initializeCustodial(scoring2) {
   }
   local2 = new CustodialCoordinator(saved, earnedCustodialUnlock(scoring2.snapshot()), officeEstate.current, (...args) => scoring2.custodialAward(...args), (...args) => scoring2.custodialCapture(...args));
   bindCustodialRewards(local2, officeHeist, officeFlight);
-  let stored = "", lastSave2 = 0;
+  let stored = "", lastSave3 = 0;
   local2.subscribe(() => {
     emit2();
-    if (performance.now() - lastSave2 < 1e3 && local2?.snapshot.drive) return;
-    lastSave2 = performance.now();
+    if (performance.now() - lastSave3 < 1e3 && local2?.snapshot.drive) return;
+    lastSave3 = performance.now();
     const value = JSON.stringify(local2.saved());
     if (value !== stored) {
       stored = value;
@@ -7457,7 +7663,7 @@ function initializeCustodial(scoring2) {
     if (liveOffice.connection) return;
     local2.environment(officeEstate.current, officeDesign.approved, officeEstate.moving);
     local2.presence("local", !document.hidden && document.hasFocus());
-    local2.advance(performance.now(), !paused4, officeEstate.moving);
+    local2.advance(performance.now(), !paused4 && !officeDesign.editing, officeEstate.moving);
   }, 50);
   addEventListener("pagehide", (event) => {
     officeCustodial.steer(0, 0, false);
@@ -7484,6 +7690,9 @@ observeLiveOffice(emit3);
 var officeFeline = {
   get snapshot() {
     return liveOffice.connection ? liveOffice.snapshot?.feline : local3?.snapshot;
+  },
+  get coordinator() {
+    return local3;
   },
   get floor() {
     return local3?.floor;
@@ -7566,42 +7775,6 @@ function advanceLocalFeline(ms, allow, actors) {
   }
   emit3();
   return motions;
-}
-
-// web/sound-feline.ts
-function felineSoundId(e) {
-  const base = e.sound === "defecation-clean" || e.sound === "hairball-clean" ? "roomba-" + e.sound : e.sound.startsWith("spray") ? e.sound : "cat-" + e.sound;
-  const id = ["gentle", "aggressive", "defecate", "hairball"].includes(e.sound) ? base + "-" + String(e.variant).padStart(2, "0") : base;
-  if (!soundById.has(id)) throw Error("Unknown feline recording: " + id);
-  return id;
-}
-function installFelineSounds() {
-  let serial = officeFeline.snapshot?.eventSerial ?? 0, visit = 0;
-  const off = officeFeline.subscribe(() => {
-    const s = officeFeline.snapshot;
-    if (!s) return;
-    const cat = s.cat;
-    if (cat && cat.visit !== visit) {
-      visit = cat.visit;
-      demoSound().preloadGroup("feline");
-    }
-    const point = officeCustodial.driving ? officeCustodial.snapshot?.pose : officePutting.playing ? officePutting.snapshot?.round?.ball : liveOffice.snapshot?.cue?.step.shot.target;
-    for (const e of s.events) if (e.id > serial && !liveOffice.synchronizing) {
-      const dx = point ? e.x - point.x : 0, dz = point ? e.z - point.z : 0, level = point ? Math.max(0.15, 1 / (1 + Math.hypot(dx, dz) / 6)) : 0.6;
-      demoSound().mixScope("feline-effects", level, Math.max(-0.7, Math.min(0.7, dx / 8)));
-      soundCue(felineSoundId(e), "feline:" + e.id, "feline-effects");
-    }
-    serial = s.eventSerial;
-    const purring = cat && ["sit", "ride", "groom"].includes(cat.mode) && !liveOffice.snapshot?.paused && (!!officeCustodial.snapshot?.drive || officePutting.snapshot?.round?.status === "active" || !!liveOffice.snapshot && ["running", "requesting"].includes(liveOffice.snapshot.status));
-    soundLoop(purring ? "cat-purr-loop" : void 0, "feline-purr");
-    if (purring) demoSound().mixScope("feline-purr", 0.2);
-  });
-  addEventListener("pagehide", (e) => {
-    if (!e.persisted) {
-      off();
-      demoSound().stopScope("feline-purr");
-    }
-  });
 }
 
 // web/office-feline-view.ts
@@ -7708,6 +7881,301 @@ function installFelineSettings() {
   });
 }
 
+// web/office-traction-model.ts
+var tractionPolicy = { cell: 0.15, width: 0.45, fullMs: 12e4, fadeMs: 6e4, lifetimeMs: 18e4 };
+var polishStrength = (polishedAt, now) => Math.max(0, Math.min(1, (tractionPolicy.lifetimeMs - Math.max(0, now - polishedAt)) / tractionPolicy.fadeMs));
+var estateKey = (l) => l.seed + ":" + l.edition;
+var floorKeys = (l, d) => Object.fromEntries(l.placements.map((p) => [p.room, d?.[p.room]?.carpet || "default"]));
+var TractionCoordinator = class {
+  cells = /* @__PURE__ */ new Map();
+  pending = /* @__PURE__ */ new Map();
+  removed = /* @__PURE__ */ new Set();
+  layout;
+  design;
+  floors;
+  lastPrune = 0;
+  drive = 0;
+  area = /* @__PURE__ */ new Set();
+  previous;
+  enabled = false;
+  eventSerial = 0;
+  events = [];
+  cooldown = /* @__PURE__ */ new Map();
+  mask = () => false;
+  now;
+  trophy;
+  constructor(saved, layout2 = foundingEstate, design, now = Date.now, trophy = () => {
+  }) {
+    this.now = now;
+    this.trophy = trophy;
+    this.layout = layout2;
+    this.design = design;
+    this.floors = floorKeys(layout2, design);
+    const s = saved, t = now();
+    if (s?.version === 1 && Array.isArray(s.cells)) for (const row of s.cells.slice(0, 1e5)) {
+      if (!Array.isArray(row) || row.length !== 2) continue;
+      const [key4, at] = row;
+      if (typeof key4 !== "string" || !Number.isFinite(at) || at > t || !polishStrength(at, t)) continue;
+      const room = key4.split(":")[0];
+      if (room === "c" ? s.estate !== estateKey(layout2) : s.floors?.[room] !== this.floors[room]) continue;
+      const p = this.point(key4);
+      if (p && this.inBounds(p)) this.cells.set(key4, at);
+    }
+  }
+  bindMask(mask) {
+    this.mask = mask;
+  }
+  get active() {
+    return this.cells.size > 0;
+  }
+  get count() {
+    return this.cells.size;
+  }
+  get cues() {
+    return this.events;
+  }
+  cue(cue, gap = 600) {
+    const now = this.now();
+    if (now - (this.cooldown.get(cue) ?? -Infinity) < gap) return;
+    this.cooldown.set(cue, now);
+    this.events.push({ id: ++this.eventSerial, cue });
+    this.events = this.events.slice(-16);
+  }
+  award(id) {
+    this.trophy(id);
+  }
+  inBounds(p) {
+    const b = this.layout.bounds;
+    return p.x >= b.minX && p.x <= b.maxX && p.z >= b.minZ && p.z <= b.maxZ;
+  }
+  address(p) {
+    for (const r of this.layout.placements) {
+      const q = floorLocal(p, r);
+      if (Math.abs(q.x) < 3.5 && Math.abs(q.z) < 3) return { room: r.room, p: q };
+    }
+    return { room: "c", p };
+  }
+  key(p) {
+    const a = this.address(p);
+    return a.room + ":" + Math.floor(a.p.x / tractionPolicy.cell) + ":" + Math.floor(a.p.z / tractionPolicy.cell);
+  }
+  point(key4) {
+    const [room, x, z, ...extra] = key4.split(":");
+    if (extra.length || !/^(-?\d+)$/.test(x || "") || !/^(-?\d+)$/.test(z || "")) return;
+    const p = { x: (Number(x) + 0.5) * tractionPolicy.cell, z: (Number(z) + 0.5) * tractionPolicy.cell };
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) return;
+    if (room === "c") return p;
+    if (!this.layout.placements.some((r) => r.room === room)) return;
+    return addresses(this.layout).local(room, { ...p, y: 0 });
+  }
+  strength(p) {
+    const at = this.cells.get(this.key(p));
+    return at === void 0 || !floorClear(p, 0.035, this.layout, this.design) || this.mask(p) ? 0 : polishStrength(at, this.now());
+  }
+  golfMultiplier(p, material) {
+    return material === "sand" ? 1 : 1 - this.strength(p) * (material === "felt" ? 0.35 : 0.5);
+  }
+  environment(layout2, design) {
+    const floors = floorKeys(layout2, design), moved = estateKey(layout2) !== estateKey(this.layout);
+    for (const key4 of this.cells.keys()) {
+      const room = key4.split(":")[0];
+      if (room === "c" ? moved : floors[room] !== this.floors[room]) this.remove(key4);
+    }
+    this.layout = layout2;
+    this.design = design;
+    this.floors = floors;
+    if (moved) this.previous = void 0;
+  }
+  remove(key4) {
+    this.cells.delete(key4);
+    this.pending.delete(key4);
+    this.removed.add(key4);
+  }
+  expire() {
+    const now = this.now();
+    if (now - this.lastPrune < 1e3) return;
+    this.lastPrune = now;
+    for (const [key4, at] of this.cells) if (!polishStrength(at, now)) this.remove(key4);
+  }
+  /** A swept rear pad follows actual motion only. Caller performs vacuum cleanup first. */
+  follow(robot, allow) {
+    this.expire();
+    const d = robot?.drive, on = !!d?.polishing && allow;
+    if (on !== this.enabled) {
+      this.cue(on ? "pad-lower" : "pad-lift", 0);
+      this.enabled = on;
+    }
+    if (d?.id !== this.drive) {
+      this.drive = d?.id || 0;
+      this.area.clear();
+      this.previous = void 0;
+    }
+    const p = d ? { x: d.pose.x - Math.sin(d.pose.yaw) * 0.24, z: d.pose.z - Math.cos(d.pose.yaw) * 0.24 } : void 0, a = this.previous;
+    this.previous = p;
+    if (!d || !on || !d.moving || !p || !a || Math.hypot(p.x - a.x, p.z - a.z) > 1) return;
+    const length2 = Math.hypot(p.x - a.x, p.z - a.z), steps = Math.max(1, Math.ceil(length2 / 0.04)), now = this.now(), cx = Math.cos(d.pose.yaw), cz = -Math.sin(d.pose.yaw);
+    for (let i = 0; i <= steps; i++) for (let side = -0.225; side <= 0.226; side += 0.045) {
+      const q = { x: a.x + (p.x - a.x) * i / steps + cx * side, z: a.z + (p.z - a.z) * i / steps + cz * side };
+      if (!this.inBounds(q) || !floorClear(q, 0.035, this.layout, this.design) || this.mask(q)) continue;
+      const key4 = this.key(q), center = this.point(key4);
+      if (!floorClear(center, 0.035, this.layout, this.design) || this.mask(center)) continue;
+      this.cells.set(key4, now);
+      this.pending.set(key4, now);
+      this.removed.delete(key4);
+      this.area.add(key4);
+    }
+    if (this.area.size * tractionPolicy.cell ** 2 >= 10) this.award("frictionless-leadership");
+  }
+  drain() {
+    const d = { set: [...this.pending], removed: [...this.removed], estate: estateKey(this.layout), floors: { ...this.floors } };
+    this.pending.clear();
+    this.removed.clear();
+    return d;
+  }
+  saved() {
+    this.expire();
+    return { version: 1, estate: estateKey(this.layout), floors: { ...this.floors }, cells: [...this.cells] };
+  }
+};
+function tractionChevrons(path, surface) {
+  const result = [];
+  if (!surface) return result;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i], length2 = Math.hypot(b.x - a.x, b.z - a.z), yaw = Math.atan2(b.x - a.x, b.z - a.z);
+    for (let d = 0.25; d < length2 && result.length < 24; d += 0.38) {
+      const p = { x: a.x + (b.x - a.x) * d / length2, z: a.z + (b.z - a.z) * d / length2 };
+      if (surface.strength(p) > 0.05) result.push({ ...p, yaw });
+    }
+  }
+  return result;
+}
+
+// web/office-traction.ts
+var local4;
+var remote;
+var revision2 = -1;
+var lastSave2 = 0;
+var view;
+var stamp = "";
+var storageKey3 = "slopbuzz:traction:v1";
+var officeTraction = {
+  get coordinator() {
+    return local4;
+  },
+  get cues() {
+    return liveOffice.connection ? liveOffice.snapshot?.tractionEvents || [] : local4?.cues || [];
+  },
+  get view() {
+    const layout2 = officeEstate.current, design = officeDesign.approved;
+    if (liveOffice.connection && revision2 !== liveTraction.revision) {
+      revision2 = liveTraction.revision;
+      remote = new TractionCoordinator(liveTraction.saved, layout2, design);
+      remote.bindMask(tractionMask(() => officeEstate.current, () => officeDesign.approved, (p) => !!felineFloorView().query(p).length));
+    }
+    const model = liveOffice.connection ? remote : local4;
+    if (!model) return;
+    model.environment(layout2, design);
+    const key4 = revision2 + ":" + Math.floor(Date.now() / 250) + ":" + layout2.seed + ":" + layout2.edition;
+    if (stamp !== key4) {
+      stamp = key4;
+      view = { revision: key4, points: model.saved().cells.flatMap(([k]) => {
+        const p = model.point(k), strength = p ? model.strength(p) : 0;
+        return p && strength ? [{ x: p.x, z: p.z, strength }] : [];
+      }), strength: (p) => model.strength(p) };
+    }
+    return view;
+  }
+};
+function initializeTraction(putting2, score2) {
+  if (liveOffice.connection) return;
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(storageKey3) || "null");
+  } catch {
+  }
+  local4 = new TractionCoordinator(saved, officeEstate.current, officeDesign.approved, Date.now, (id) => score2.tractionTrophy(id));
+  putting2.bindTraction(local4);
+  officeCustodial.coordinator?.bindTraction(local4);
+  officeFeline.coordinator?.bindTraction(local4);
+  officeHeist.bindTraction(local4, () => officeEstate.current);
+  local4.bindMask(tractionMask(() => officeEstate.current, () => officeDesign.approved, (p) => !!officeFeline.floor?.query(p).length));
+  addEventListener("pagehide", save2);
+}
+function save2() {
+  if (local4) try {
+    localStorage.setItem(storageKey3, JSON.stringify(local4.saved()));
+  } catch {
+  }
+}
+function advanceLocalTraction(allow) {
+  if (!local4 || liveOffice.connection) return;
+  local4.environment(officeEstate.current, officeDesign.approved);
+  local4.follow(officeCustodial.snapshot, allow);
+  if (Date.now() - lastSave2 > 1e3) {
+    lastSave2 = Date.now();
+    save2();
+  }
+}
+
+// web/sound-traction.ts
+function installTractionSounds() {
+  let serial = officeTraction.cues.at(-1)?.id ?? 0;
+  const variants = /* @__PURE__ */ new Map();
+  const off = officePutting.subscribe(() => {
+    for (const e of officeTraction.cues) {
+      if (e.id <= serial) continue;
+      serial = e.id;
+      if (liveOffice.synchronizing) continue;
+      let id = "traction-" + e.cue;
+      if (["wheel-glide", "shoe-skid", "cat-paw-scrabble"].includes(e.cue)) {
+        const next = variants.has(e.cue) ? 3 - variants.get(e.cue) : 1 + Math.floor(Math.random() * 2);
+        variants.set(e.cue, next);
+        id += "-0" + next;
+      }
+      soundCue(id, "traction:" + liveOffice.snapshot?.session + ":" + e.id, "custodial-traction");
+    }
+  });
+  addEventListener("pagehide", (e) => {
+    if (!e.persisted) off();
+  });
+}
+
+// web/sound-feline.ts
+function felineSoundId(e) {
+  const base = e.sound === "defecation-clean" || e.sound === "hairball-clean" ? "roomba-" + e.sound : e.sound.startsWith("spray") ? e.sound : "cat-" + e.sound;
+  const id = ["gentle", "aggressive", "defecate", "hairball"].includes(e.sound) ? base + "-" + String(e.variant).padStart(2, "0") : base;
+  if (!soundById.has(id)) throw Error("Unknown feline recording: " + id);
+  return id;
+}
+function installFelineSounds() {
+  let serial = officeFeline.snapshot?.eventSerial ?? 0, visit = 0;
+  const off = officeFeline.subscribe(() => {
+    const s = officeFeline.snapshot;
+    if (!s) return;
+    const cat = s.cat;
+    if (cat && cat.visit !== visit) {
+      visit = cat.visit;
+      demoSound().preloadGroup("feline");
+    }
+    const point = officeCustodial.driving ? officeCustodial.snapshot?.pose : officePutting.playing ? officePutting.snapshot?.round?.ball : liveOffice.snapshot?.cue?.step.shot.target;
+    for (const e of s.events) if (e.id > serial && !liveOffice.synchronizing) {
+      const dx = point ? e.x - point.x : 0, dz = point ? e.z - point.z : 0, level = point ? Math.max(0.15, 1 / (1 + Math.hypot(dx, dz) / 6)) : 0.6;
+      demoSound().mixScope("feline-effects", level, Math.max(-0.7, Math.min(0.7, dx / 8)));
+      soundCue(felineSoundId(e), "feline:" + e.id, "feline-effects");
+    }
+    serial = s.eventSerial;
+    const purring = cat && ["sit", "ride", "groom"].includes(cat.mode) && !liveOffice.snapshot?.paused && (!!officeCustodial.snapshot?.drive || officePutting.snapshot?.round?.status === "active" || !!liveOffice.snapshot && ["running", "requesting"].includes(liveOffice.snapshot.status));
+    soundLoop(purring ? "cat-purr-loop" : void 0, "feline-purr");
+    if (purring) demoSound().mixScope("feline-purr", 0.2);
+  });
+  addEventListener("pagehide", (e) => {
+    if (!e.persisted) {
+      off();
+      demoSound().stopScope("feline-purr");
+    }
+  });
+}
+
 // web/sound-putting.ts
 function installPuttingSounds() {
   let serial = officePutting.snapshot?.serial ?? 0, round = "";
@@ -7733,6 +8201,28 @@ function installPuttingSounds() {
   });
 }
 
+// web/office-traction-view.ts
+function drawTractionMap(ctx, project, scale) {
+  const surface = officeTraction.view;
+  if (!surface) return;
+  ctx.save();
+  for (const p of surface.points) {
+    const q = project(p), size = tractionPolicy.cell * scale;
+    if (q.x < 0 || q.y < 0 || q.x > ctx.canvas.width || q.y > ctx.canvas.height) continue;
+    ctx.globalAlpha = 0.38 * p.strength;
+    ctx.fillStyle = "#65d8d1";
+    ctx.fillRect(q.x - size / 2, q.y - size / 2, size + 0.5, size + 0.5);
+    ctx.globalAlpha = 0.65 * p.strength;
+    ctx.strokeStyle = "#17665f";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(q.x - size / 2, q.y + size / 2);
+    ctx.lineTo(q.x + size / 2, q.y - size / 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 // web/office-putting-input.ts
 function puttingTurnDegrees(ms) {
   const t = Math.max(0, ms) / 1e3, slow = Math.min(t, 0.25), ramp = Math.max(0, Math.min(1, t - 0.25));
@@ -7745,8 +8235,8 @@ var PuttingHold = class {
   active;
   degrees = 0;
   power = 0;
-  start(kind, at, revision2, input) {
-    this.active = { kind, at, revision: revision2, input };
+  start(kind, at, revision3, input) {
+    this.active = { kind, at, revision: revision3, input };
     this.degrees = 0;
     this.power = 0;
   }
@@ -8211,10 +8701,10 @@ var PuttingDesk = class {
     }
     this.preview();
   }
-  putt(revision2 = officePutting.snapshot?.round?.ball.revision) {
+  putt(revision3 = officePutting.snapshot?.round?.ball.revision) {
     const r = officePutting.snapshot?.round;
-    if (!r || !this.eligible() || revision2 === void 0) return;
-    officePutting.command({ method: "putt", round: r.id, revision: revision2, angle: this.angle, power: this.strength });
+    if (!r || !this.eligible() || revision3 === void 0) return;
+    officePutting.command({ method: "putt", round: r.id, revision: revision3, angle: this.angle, power: this.strength });
     this.cancel();
   }
   point(e, canvas) {
@@ -8342,7 +8832,7 @@ var PuttingDesk = class {
       if (this.armed || this.hold.active) this.cancel();
     }
     this.title.textContent = terminal ? r.status === "completed" ? "Round complete" : "Round ended" : `${r.hole + 1}/3 \xB7 Par ${r.course.par} \xB7 ${r.strokes}/7`;
-    this.title.title = r.course.name + (r.practice ? " \xB7 Practice" : "") + (r.assisted ? " \xB7 Office-assisted" : "");
+    this.title.title = r.course.name + (r.practice ? " \xB7 Practice" : "") + (r.assisted ? " \xB7 Office-assisted" : "") + (r.prepared ? " \xB7 Prepared surface" : "");
     if (this.event !== s.serial || this.status.dataset.round !== identity + "|" + r.notice + "|" + s.persistent) {
       this.event = s.serial;
       this.status.dataset.round = identity + "|" + r.notice + "|" + s.persistent;
@@ -8369,7 +8859,7 @@ var PuttingDesk = class {
       for (const text2 of ["Hole", "Par", "Strokes", "Result"]) head.append(node("th", text2));
       const rows = [0, 1, 2].map((h) => {
         const result = r.results.find((v) => v.hole === h), row = node("tr");
-        row.append(node("th", String(h + 1)), node("td", String(h + 2)), node("td", result ? String(result.strokes) + (result.pickedUp ? " \xB7 cap" : "") : h === r.hole ? String(r.strokes) : "\u2014"), node("td", result ? result.pickedUp ? "Stroke limit" : result.assisted ? "Office-assisted" : "Holed" : terminal ? "Unfinished" : h === r.hole ? "In play" : "Awaiting tee"));
+        row.append(node("th", String(h + 1)), node("td", String(h + 2)), node("td", result ? String(result.strokes) + (result.pickedUp ? " \xB7 cap" : "") : h === r.hole ? String(r.strokes) : "\u2014"), node("td", result ? result.pickedUp ? "Stroke limit" : (result.assisted ? "Office-assisted" : "Holed") + (result.prepared ? " \xB7 Prepared" : "") : terminal ? "Unfinished" : h === r.hole ? "In play" : "Awaiting tee"));
         return row;
       });
       this.score.replaceChildren(head, ...rows);
@@ -8378,7 +8868,7 @@ var PuttingDesk = class {
         return values.length ? String(Math.min(...values)) : "\u2014";
       };
       const total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0) + (r.results.some((h) => h.hole === r.hole) ? 0 : r.strokes), relative = total - r.results.reduce((sum2, h) => sum2 + h.par, 0);
-      this.best.textContent = "Total: " + total + (r.status === "completed" ? " \xB7 " + (relative === 0 ? "Even par" : relative > 0 ? "+" + relative + " over par" : relative + " under par") : "") + (r.results.some((h) => (h.points || 0) > 0) ? " \xB7 +" + r.results.reduce((sum2, h) => sum2 + (h.points || 0), 0).toLocaleString() + " points" : "") + " \xB7 Best: " + describe2("clean") + " / assisted " + describe2("assisted");
+      this.best.textContent = "Total: " + total + (r.status === "completed" ? " \xB7 " + (relative === 0 ? "Even par" : relative > 0 ? "+" + relative + " over par" : relative + " under par") : "") + (r.results.some((h) => (h.points || 0) > 0) ? " \xB7 +" + r.results.reduce((sum2, h) => sum2 + (h.points || 0), 0).toLocaleString() + " points" : "") + " \xB7 Best: " + describe2("clean") + " / prepared " + describe2("clean:prepared") + " / assisted " + describe2("assisted") + " / both " + describe2("assisted:prepared");
       this.history.replaceChildren(...s.history.slice().reverse().map((h) => node("li", h.status + " \xB7 " + h.results.length + "/3 holes \xB7 " + (h.results.reduce((n, v) => n + v.strokes, 0) + (h.unfinished?.strokes || 0)) + " recorded strokes" + (h.practice ? " \xB7 practice" : "") + " \xB7 " + new Date(h.at).toLocaleDateString())));
     }
     this.hud.dataset.state = r.status;
@@ -8418,6 +8908,10 @@ var PuttingDesk = class {
       ctx.closePath();
       ctx.fill();
     }
+    drawTractionMap(ctx, (p) => {
+      const q = golfLocal(c, p);
+      return { x: px(q.x), y: pz(q.z) };
+    }, unit);
     for (const p of c.patches) {
       ctx.fillStyle = p.material === "sand" ? "#dfc58c" : "#ae7045";
       ctx.fillRect(px(p.x - p.width / 2), pz(p.z + p.depth / 2), p.width * unit, p.depth * unit);
@@ -8463,6 +8957,24 @@ var PuttingDesk = class {
       ctx.arc(px(p.x), pz(p.z), 0.28 * unit, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+    }
+    if (r.ball.state === "resting") {
+      for (const p of tractionChevrons(golfAimPath(c, r.ball, this.angle), officeTraction.view)) {
+        const q = golfLocal(c, p);
+        ctx.save();
+        ctx.translate(px(q.x), pz(q.z));
+        ctx.rotate(p.yaw - c.yaw);
+        ctx.strokeStyle = "#8bffed";
+        ctx.lineWidth = 2.5;
+        for (const offset of [0, 7]) {
+          ctx.beginPath();
+          ctx.moveTo(-5, 5 + offset);
+          ctx.lineTo(0, offset);
+          ctx.lineTo(5, 5 + offset);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
     }
     drawFelineMap(ctx, (p) => {
       const q = golfLocal(c, p);
@@ -8512,7 +9024,7 @@ var PuttingDesk = class {
   certificate() {
     const r = officePutting.snapshot?.round;
     if (!r) return;
-    const total = r.results.reduce((n, h) => n + h.strokes, 0), verdict = r.status === "lost" ? "Hole in None" : r.status !== "completed" ? "Partial scorecard" : r.results.some((h) => h.strokes === 1 && !h.assisted) ? "Certificate of Excessive Efficiency" : total <= 9 ? "Procedural Compliance" : "Comprehensive Stakeholder Consultation", lines2 = ["BUREAU OF MANDATORY PUTTING", verdict, "", ...r.results.map((h) => `Hole ${h.hole + 1}: ${h.strokes}${h.pickedUp ? " (cap)" : ""} strokes / par ${h.par}${h.assisted ? " \u2014 Office-assisted" : ""}`), "Unfinished-hole strokes: " + (r.results.some((h) => h.hole === r.hole) ? 0 : r.strokes), "Status: " + r.status, r.practice ? "Practice round" : "Official recreation", r.startedAt];
+    const total = r.results.reduce((n, h) => n + h.strokes, 0), verdict = r.status === "lost" ? "Hole in None" : r.status !== "completed" ? "Partial scorecard" : r.results.some((h) => h.strokes === 1 && !h.assisted) ? "Certificate of Excessive Efficiency" : total <= 9 ? "Procedural Compliance" : "Comprehensive Stakeholder Consultation", lines2 = ["BUREAU OF MANDATORY PUTTING", verdict, "", ...r.results.map((h) => `Hole ${h.hole + 1}: ${h.strokes}${h.pickedUp ? " (cap)" : ""} strokes / par ${h.par}${h.assisted ? " \u2014 Office-assisted" : ""}${h.prepared ? " \u2014 Prepared surface" : ""}`), "Unfinished-hole strokes: " + (r.results.some((h) => h.hole === r.hole) ? 0 : r.strokes), "Status: " + r.status, r.practice ? "Practice round" : "Official recreation", r.startedAt];
     const url = URL.createObjectURL(new Blob([lines2.join("\n")], { type: "text/plain" })), a = document.createElement("a");
     a.href = url;
     a.download = "mandatory-putting-certificate.txt";
@@ -8672,10 +9184,17 @@ var CustodialDesk = class {
     this.targetButton.textContent = "\u25CE";
     this.targetButton.setAttribute("aria-label", "Change guide target: pests, messes or passenger");
     this.targetButton.addEventListener("click", () => officeFeline.cycleTarget());
-    bar.append(this.title, this.status, this.targetButton, this.overhead, end);
+    this.polishButton.type = "button";
+    this.polishButton.id = "custodial-polish";
+    this.polishButton.className = "custodial-polish";
+    this.polishButton.setAttribute("aria-label", "Polish floor (B)");
+    this.polishButton.title = "Polish floor (B) \xB7 Polish a path. Putts roll farther.";
+    this.polishButton.innerHTML = '<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="15" cy="23" rx="11" ry="5"/><path d="M4 23v3c0 6 22 6 22 0v-3M15 18V7m-5 0h10m5-5 1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/></svg>';
+    this.polishButton.addEventListener("click", () => officeCustodial.polish());
+    bar.append(this.title, this.status, this.polishButton, this.targetButton, this.overhead, end);
     this.announcement.className = "custodial-announcement";
     this.announcement.setAttribute("role", "status");
-    const help = node("p", "WASD / arrows: drive and turn \xB7 Escape: end drive");
+    const help = node("p", "WASD / arrows: drive \xB7 B: polish \xB7 Escape: end");
     help.className = "custodial-help";
     help.id = "custodial-help";
     const pad = node("div");
@@ -8725,6 +9244,12 @@ var CustodialDesk = class {
     document.getElementById("office-stage").append(this.hud);
     document.addEventListener("keydown", (e) => {
       if (!this.eligible() || !this.ownsFocus() || e.ctrlKey || e.metaKey) return;
+      if (e.code === "KeyB" && !e.repeat) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        officeCustodial.polish();
+        return;
+      }
       if (e.code === "Escape") {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -8745,7 +9270,7 @@ var CustodialDesk = class {
     const clear = () => {
       this.keys.clear();
       this.touch = { forward: 0, turn: 0 };
-      this.send();
+      officeCustodial.steer(0, 0, false);
     };
     for (const event of ["visibilitychange", "site-page-change", "demo-desk-change", "score-dialog-change"]) document.addEventListener(event, clear);
     addEventListener("blur", clear);
@@ -8778,6 +9303,7 @@ var CustodialDesk = class {
   guideDistance = node("strong");
   guideIcon = node("span");
   guideSpecies = "";
+  polishButton = node("button");
   targetButton = node("button");
   felineEvent = -1;
   hud = node("section");
@@ -8839,6 +9365,9 @@ var CustodialDesk = class {
       if (restoreFocus) document.getElementById("office-canvas")?.focus({ preventScroll: true });
       return;
     }
+    this.polishButton.setAttribute("aria-pressed", String(!!d.polishing));
+    this.polishButton.dataset.sliding = String(!!d.sliding);
+    this.polishButton.title = (d.polishing ? "Polish on" : "Polish off") + (d.sliding ? " \xB7 Sliding" : "") + " (B)";
     this.title.textContent = "Roomba";
     const practice = !d.run || liveOffice.snapshot && liveOffice.snapshot.status !== "running";
     this.status.textContent = Math.ceil((6e4 - d.elapsed) / 1e3) + "s \xB7 " + d.captures + " caught \xB7 " + d.pests.filter((p) => p.state === "chasing").length + " loose" + (practice ? " \xB7 Practice" : " \xB7 " + d.points + " pts");
@@ -8914,6 +9443,7 @@ var CustodialDesk = class {
       ctx.fillText(room.room, -2.8 * scale, -2.4 * scale);
       ctx.restore();
     }
+    drawTractionMap(ctx, (p) => ({ x: px(p.x), y: pz(p.z) }), scale);
     for (const room of officeEstate.current.placements) {
       ctx.save();
       ctx.translate(px(room.position.x), pz(room.position.z));
@@ -9181,7 +9711,7 @@ function installCustodialSounds() {
         demoSound().stopScope(scope2);
         pestScopes.delete(scope2);
       }
-      soundLoop(next.phase === "driving" ? next.moving ? next.carpet ? "robot-carpet-loop" : "robot-hardfloor-loop" : "robot-idle-loop" : void 0, "custodial-motor");
+      soundLoop(next.phase === "driving" ? next.moving ? next.polishing ? "traction-polisher-loop" : next.carpet ? "robot-carpet-loop" : "robot-hardfloor-loop" : "robot-idle-loop" : void 0, "custodial-motor");
       for (const pest of movingPests) {
         const scope2 = "custodial-pest:" + pest.id;
         pestScopes.add(scope2);
@@ -11096,8 +11626,8 @@ var OfficeTourDesk = class {
           if (r) this.select(r.room, false);
         }
         soundCue("file-arrives", void 0, "tour");
-      }, onView: (view) => {
-        this.walking = view === "walk";
+      }, onView: (view2) => {
+        this.walking = view2 === "walk";
         byId2("office-walk").setAttribute("aria-pressed", String(this.walking));
         byId2("office-walk").textContent = this.walking ? "Return to cutaway" : "Walk in this room";
         byId2("office-walking-controls").hidden = !this.walking;
@@ -11365,7 +11895,7 @@ var OfficeTourDesk = class {
   }
   sceneState() {
     const file = this.archive.current(), d = file ? this.archive.companions.get(file.ordinal) : void 0;
-    return { feline: officeFeline.snapshot, felineMesses: () => officeFeline.messes(), putting: officePutting.snapshot, puttingPlaying: officePutting.playing, design: officeDesign.displayed, designEditing: this.design?.editingState, designReaction: this.designReaction, room: this.room, route: routeFor(file), ordinal: file?.ordinal || "", text: file?.text || "", emoji: d?.companion.emoji, companionName: d?.companion.name, paused: this.paused, followRoute: !officePutting.playing && byId2("office-follow-route").checked, reducedMotion: !this.motion.checked, quality: byId2("office-quality").value, seed: tourSeed(this.archive.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot, custodial: officeCustodial.snapshot, custodialDriving: officeCustodial.driving };
+    return { traction: officeTraction.view, feline: officeFeline.snapshot, felineMesses: () => officeFeline.messes(), putting: officePutting.snapshot, puttingPlaying: officePutting.playing, design: officeDesign.displayed, designEditing: this.design?.editingState, designReaction: this.designReaction, room: this.room, route: routeFor(file), ordinal: file?.ordinal || "", text: file?.text || "", emoji: d?.companion.emoji, companionName: d?.companion.name, paused: this.paused, followRoute: !officePutting.playing && byId2("office-follow-route").checked, reducedMotion: !this.motion.checked, quality: byId2("office-quality").value, seed: tourSeed(this.archive.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot, custodial: officeCustodial.snapshot, custodialDriving: officeCustodial.driving };
   }
   syncRenderer() {
     try {
@@ -11977,7 +12507,7 @@ var OfficeSupervisionDesk = class {
     element("supervision-current").textContent = text2;
   }
   sceneState(step = this.activeStep || this.lastStep) {
-    return { feline: officeFeline.snapshot, felineMesses: () => officeFeline.messes(), putting: officePutting.snapshot, design: liveOffice.snapshot?.design || officeDesign.approved, room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot, custodial: officeCustodial.snapshot };
+    return { traction: officeTraction.view, feline: officeFeline.snapshot, felineMesses: () => officeFeline.messes(), putting: officePutting.snapshot, design: liveOffice.snapshot?.design || officeDesign.approved, room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot, custodial: officeCustodial.snapshot };
   }
   painted(frame) {
     this.paintedAt = frame.now;
@@ -12601,6 +13131,9 @@ function prepareSharedEncounter(input) {
 var plane = '<path d="m12 28 42-16-15 37-7-15-20-6Zm20 6 22-22M32 34l-3 14 10-9"/>';
 var badgeArtwork = {
   ...pestBadgeArtwork,
+  "frictionless-leadership": '<ellipse cx="32" cy="40" rx="23" ry="13"/><path d="M9 40v8c0 16 46 16 46 0v-8M20 40h24M17 8l3 7 8 2-8 3-3 7-3-7-8-3 8-2m32-9 3 6 6 2-6 2-3 6-2-6-6-2 6-2z"/>',
+  "controlled-slide": '<path d="M9 55c40 0 5-34 35-34M8 45c29 0-2-34 35-34m-7-6 8 6-8 6"/><ellipse cx="47" cy="43" rx="12" ry="8"/><path d="M35 43v6c0 10 24 10 24 0v-6"/>',
+  "streamlined-procedure": '<path d="M43 6v34m0-34 15 6-15 6M6 43l8-8-8-8m12 16 8-8-8-8"/><circle cx="40" cy="49" r="9"/><path d="M37 46h1m5 5h1m-5 2h1"/>',
   felineCleanup: '<ellipse cx="32" cy="45" rx="23" ry="12"/><path d="M9 45v7c0 12 46 12 46 0v-7M20 42h24M30 31V14m-8 9 8-9 8 9"/><path d="m43 6 3 5 6 1-4 4 1 6-6-3-5 3 1-6-4-4 6-1z"/>',
   felineCleanupTen: '<path d="M18 8h28v23c0 16-28 16-28 0zM18 13H7v9c0 10 11 10 11 10m28-19h11v9c0 10-11 10-11 10M32 43v12M21 57h22M24 18v14m9-14h8v14h-8z"/>',
   felineDismissal: '<path d="M12 26h23l4 30H8l4-30Zm5-2V13h14v11M17 13V7h21l7 7H31m2 3 6 8M47 8h10m-12-4 8-3m-5 14 10 4"/><path d="m44 39 4-8 5 8 7-3v12c0 9-17 9-17 0z"/>',
@@ -16278,9 +16811,9 @@ var DemoWorkspace = class {
     this.run.placeChronicle(byId(officeFullscreen().mode === "observe" ? "office-fullscreen-log-slot" : watch ? "watch-chronicle-slot" : "evidence-chronicle-slot"));
   }
   layout() {
-    const policy = this.live(), view = watchView(this.flightView ? "office" : this.watch.value, policy.hovering, policy.companions && policy.roll);
-    this.watch.value = view;
-    this.stage.dataset.watchView = view;
+    const policy = this.live(), view2 = watchView(this.flightView ? "office" : this.watch.value, policy.hovering, policy.companions && policy.roll);
+    this.watch.value = view2;
+    this.stage.dataset.watchView = view2;
     this.stage.dataset.companions = String(policy.companions);
     this.stage.dataset.office = String(policy.hovering);
     const officeOption = this.watch.querySelector('[value="office"]'), companionOption = this.watch.querySelector('[value="companions"]');
@@ -16288,7 +16821,7 @@ var DemoWorkspace = class {
     officeOption.textContent = policy.hovering ? "Office" : "Office \u2014 enable Executive Hovering";
     companionOption.disabled = !policy.companions || !policy.roll;
     companionOption.textContent = !policy.companions ? "Companions \u2014 commission appointments" : !policy.roll ? "Companions \u2014 enable Roll Call" : "Companions";
-    this.placeChronicle(this.observing && view === "commentary");
+    this.placeChronicle(this.observing && view2 === "commentary");
     this.fit();
     document.dispatchEvent(new Event("demo-watch-layout"));
   }
@@ -16562,6 +17095,7 @@ installFelineSounds();
 installOfficeSounds();
 installCustodialSounds();
 installPuttingSounds();
+installTractionSounds();
 installControlSounds();
 officeIncidents.subscribe(() => {
   wakeReading?.();

@@ -27,6 +27,7 @@ export class LiveOfficeConnection {
   if(message.kind==='snapshot')this.snapshot=message.snapshot;
   if(message.kind==='joined'){this.joined=message;this.snapshot=message.snapshot;}
   if(this.joined){
+   if(message.kind==='traction'&&this.joined.traction){const cells=new Map(this.joined.traction.cells);for(const [key,at]of message.delta.set)cells.set(key,at);for(const key of message.delta.removed)cells.delete(key);this.joined.traction={...this.joined.traction,cells:[...cells],estate:message.delta.estate??this.joined.traction.estate,floors:message.delta.floors??this.joined.traction.floors};}
    if(message.kind==='feline-messes'){const records=new Map((this.joined.messes||[]).map(m=>[m.id,m]));for(const m of message.delta.added)records.set(m.id,m);for(const id of message.delta.removed)records.delete(id);this.joined.messes=[...records.values()];}
    if(message.kind==='snapshot'){if(this.joined.snapshot.run!==message.snapshot.run){this.joined.folios=[];this.joined.finds=[];this.joined.packet=undefined;this.joined.headers={};}this.joined.snapshot=message.snapshot;}
    if(message.kind==='score'){this.joined.score=message.state;this.joined.pending=message.pending;}

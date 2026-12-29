@@ -1,3 +1,4 @@
+import {preTractionEdition} from './scoring-pre-traction.ts';
 import {prePestPatrolEdition} from './scoring-pre-pest-patrol.ts';
 import {preRaceEdition} from './scoring-pre-race.ts';
 import {preCustodialEdition} from './scoring-pre-custodial.ts';
@@ -12,7 +13,7 @@ import {rulesIdentity,rulesManifest,scoringPolicy,rarityTables} from '../web/sco
 import type {LeaderboardReceipt} from '../web/leaderboard-model.ts';
 
 // Retain old entries when adding an edition. Never reinterpret a receipt under new prices.
-export const acceptedEditions=new Map<string,Pick<typeof rulesManifest,'version'|'tables'|'rules'|'badges'>>([[preFelineEdition.identity,preFelineEdition.manifest],[preRaceEdition.identity,preRaceEdition.manifest],[preCustodialEdition.identity,preCustodialEdition.manifest],[prePuttingEdition.identity,prePuttingEdition.manifest],[prePestPatrolEdition.identity,prePestPatrolEdition.manifest],[preGolfBonusesEdition.identity,preGolfBonusesEdition.manifest],[roombaWaiverEdition.identity,roombaWaiverEdition.manifest],[rulesIdentity,rulesManifest]]);
+export const acceptedEditions=new Map<string,Pick<typeof rulesManifest,'version'|'tables'|'rules'|'badges'>>([[preTractionEdition.identity,preTractionEdition.manifest],[preFelineEdition.identity,preFelineEdition.manifest],[preRaceEdition.identity,preRaceEdition.manifest],[preCustodialEdition.identity,preCustodialEdition.manifest],[prePuttingEdition.identity,prePuttingEdition.manifest],[prePestPatrolEdition.identity,prePestPatrolEdition.manifest],[preGolfBonusesEdition.identity,preGolfBonusesEdition.manifest],[roombaWaiverEdition.identity,roombaWaiverEdition.manifest],[rulesIdentity,rulesManifest]]);
 export class ReceiptError extends Error {}
 const requireFact=(truth:unknown,message:string):void=>{if(!truth)throw new ReceiptError(message);};
 const boundedDecimal=(v:unknown):v is string=>typeof v==='string'&&v.length<=4096&&/^(0|[1-9][0-9]*)$/.test(v);

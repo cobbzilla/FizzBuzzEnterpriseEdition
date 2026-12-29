@@ -13,6 +13,7 @@ const pendingMesses=new Map<number,FelineMess|null>();
 const emit=()=>{for(const listener of listeners)listener();};observeLiveOffice(emit);
 export const officeFeline={
  get snapshot():FelineSnapshot|undefined{return liveOffice.connection?liveOffice.snapshot?.feline:local?.snapshot;},
+ get coordinator(){return local;},
  get floor(){return local?.floor;},
  messes():IterableIterator<FelineMess>{return liveOffice.connection?liveFelineMesses.values():local?.floor.values()||new Map<number,FelineMess>().values();},
  subscribe(listener:()=>void){listeners.add(listener);return()=>listeners.delete(listener);},

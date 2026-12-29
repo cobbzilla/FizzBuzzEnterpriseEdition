@@ -1,3 +1,14 @@
+traction/pad-lower.wav
+traction/pad-lift.wav
+traction/polisher-loop.wav
+traction/wheel-glide-01.wav
+traction/wheel-glide-02.wav
+traction/wheel-grip-return.wav
+traction/shoe-skid-01.wav
+traction/shoe-skid-02.wav
+traction/cat-paw-scrabble-01.wav
+traction/cat-paw-scrabble-02.wav
+traction/golf-slick-roll.wav
 custodial/robot/robot-start.wav
 custodial/robot/robot-idle-loop.wav
 custodial/robot/robot-hardfloor-loop.wav
