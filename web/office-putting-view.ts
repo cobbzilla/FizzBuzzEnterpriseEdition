@@ -49,6 +49,8 @@ export class PuttingDesk {
    for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,()=>this.cancel(),true);
   }
   for(const name of ['visibilitychange','demo-desk-change','site-page-change','score-dialog-change'])document.addEventListener(name,()=>{this.cancel();if(document.hidden||document.body.dataset.sitePage!=='demo'||document.body.dataset.desk!=='facilities')officePutting.away();});addEventListener('blur',()=>this.cancel());
+  document.addEventListener('camera-follow-select',()=>{this.cancel();this.open=false;this.render();});
+  document.addEventListener('focusin',()=>{if(document.activeElement?.closest('.camera-picker'))this.cancel();});
   document.addEventListener('putting-open',()=>void this.enter());officeFeline.subscribe(()=>this.render());officePutting.subscribe(()=>this.render());officeCustodial.subscribe(()=>{if(officeCustodial.driving){this.open=false;this.cancel();}this.render();});this.render();
  }
  private button(label:string,action:()=>void){const b=node('button',label);b.type='button';b.addEventListener('click',action);return b;}
