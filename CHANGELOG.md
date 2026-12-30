@@ -5,6 +5,19 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-30 — `feat/camera-subject-picker`
+
+**Discretionary Observation and Camera Custody Governance.** Introduced a
+contextual camera selector beside the custodial deployment control, including
+fullscreen operation. Authorized view-local observation of the tabulator,
+visiting feline officer, paper aircraft, or complete seated racing field.
+Established automatic return upon subject departure, stable visitor-controlled
+orientation and distance, exclusive driving-camera custody, and a putting
+handoff that preserves the unfinished round. Retired involuntary incident
+cutaways and focus transfers while retaining incident controls, numerical
+progress and notifications. Camera navigation remains silent and confers no
+additional scoring authority.
+
 ## 2026-12-28 — `feat/questionable-traction`
 
 **Temporary Surface Optimization and Friction Governance.** Commissioned a

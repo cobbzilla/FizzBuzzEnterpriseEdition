@@ -1,5 +1,73 @@
 // Generated from web/*.ts by scripts/build.ts. Do not edit.
 
+// web/office-camera-follow-model.ts
+var cameraSubjectLabels = { tabulator: "Tabulator", cat: "Cat", flight: "Paper airplane", race: "Chair race" };
+function cameraSubjects(source) {
+  const result = [{ kind: "tabulator" }];
+  for (const kind of ["cat", "flight", "race"]) if (source[kind] !== void 0) result.push({ kind, instance: (source.session || "local") + ":" + source[kind] });
+  return result;
+}
+var sameCameraSubject = (a, b) => a.kind === b.kind && a.instance === b.instance;
+var CameraFollowModel = class {
+  selected = { kind: "tabulator" };
+  options = [this.selected];
+  lock;
+  update(source, lock) {
+    this.options = cameraSubjects(source);
+    this.lock = lock;
+    if (!this.options.some((s) => sameCameraSubject(s, this.selected))) this.selected = { kind: "tabulator" };
+  }
+  get enabled() {
+    return !this.lock && this.options.length > 1;
+  }
+  choose(subject) {
+    if (!this.enabled || !this.options.some((s) => sameCameraSubject(s, subject))) return false;
+    this.selected = { ...subject };
+    return true;
+  }
+};
+
+// web/office-camera-controls.ts
+var clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+var OfficeCameraOrbit = class {
+  yaw = 0;
+  tilt = 0;
+  scale = 1;
+  maximum = 60;
+  standardDistance = 5.2;
+  subject = "tabulator";
+  followDistance = 5.2;
+  scales = /* @__PURE__ */ new Map();
+  extent(estateRadius) {
+    if (Number.isFinite(estateRadius)) this.maximum = clamp(estateRadius * 1.8, 30, 150);
+  }
+  rotate(x, y) {
+    if (!Number.isFinite(x + y)) return;
+    this.yaw = Math.atan2(Math.sin(this.yaw - x), Math.cos(this.yaw - x));
+    this.tilt = clamp(this.tilt - y, -1, 1);
+  }
+  zoom(factor) {
+    if (Number.isFinite(factor) && factor > 0) this.scale = clamp(this.scale * factor, 3.2 / this.followDistance, this.maximum / this.followDistance);
+  }
+  reset() {
+    this.yaw = 0;
+    this.tilt = 0;
+    this.scale = 1;
+  }
+  apply(base, tracking = true) {
+    return { alpha: base.alpha + this.yaw, beta: clamp(base.beta + this.tilt, 0.28, 1.3), radius: clamp((tracking ? this.standardDistance : base.radius) * this.scale, 3.2, this.maximum) };
+  }
+  follow(kind, distance6 = 5.2) {
+    if (this.subject !== kind) {
+      this.scales.set(this.subject, this.scale);
+      this.scale = this.scales.get(kind) ?? 1;
+      this.subject = kind;
+    }
+    this.followDistance = distance6;
+    return this.apply({ alpha: -Math.PI / 2.6, beta: 0.88, radius: distance6 }, false);
+  }
+};
+
 // web/office-content.ts
 var prop = (id, name, object, story, a, aa, b, bb) => ({ id, name, object, story, actions: [{ label: a, answer: aa }, { label: b, answer: bb }] });
 var officeVersion = "office-v1";
@@ -428,7 +496,7 @@ var pestCatalog = [
   { id: "weevil", name: "Weevil", color: "#94834e", legs: 6, size: 0.08, tier: "standard", motion: "stutter" },
   { id: "stink-bug", name: "Stink bug", color: "#678047", legs: 6, size: 0.1, tier: "agile", motion: "shuffle" }
 ];
-var clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+var clamp2 = (n, min, max) => Math.max(min, Math.min(max, n));
 var finite = (v) => typeof v === "number" && Number.isFinite(v);
 var positive = (n) => finite(n) && n > 0 && n <= custodialPolicy.cooldownMs;
 var distance2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -460,7 +528,7 @@ function floorClear(p, radius, layout2, design) {
   return true;
 }
 function sweptDistance(p, a, b) {
-  const dx = b.x - a.x, dz = b.z - a.z, d = dx * dx + dz * dz, t = d ? clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / d, 0, 1) : 0;
+  const dx = b.x - a.x, dz = b.z - a.z, d = dx * dx + dz * dz, t = d ? clamp2(((p.x - a.x) * dx + (p.z - a.z) * dz) / d, 0, 1) : 0;
   return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
 }
 var front = (pose) => ({ x: pose.x + Math.sin(pose.yaw) * 0.19, z: pose.z + Math.cos(pose.yaw) * 0.19 });
@@ -660,7 +728,7 @@ var CustodialCoordinator = class {
   steer(owner, id, forward, turn, active) {
     const d = this.drive;
     if (!d || d.id !== id || d.owner !== owner || d.phase !== "driving" || ![forward, turn].every(finite)) return false;
-    this.input = { forward: clamp(forward, -1, 1), turn: clamp(turn, -1, 1), active: active === true, at: this.clock };
+    this.input = { forward: clamp2(forward, -1, 1), turn: clamp2(turn, -1, 1), active: active === true, at: this.clock };
     if (!active) this.hardStop();
     this.driverLastSeen = this.clock;
     return true;
@@ -952,24 +1020,6 @@ function makeGolfCourse(hole, layout2, design) {
     }
     if (valid) return c;
   }
-}
-
-// web/office-traction-mask.ts
-function tractionMask(layout2, design, mess) {
-  let priorLayout, priorDesign, courses = [];
-  return (p) => {
-    const l = layout2(), d = design();
-    if (l !== priorLayout || d !== priorDesign) {
-      priorLayout = l;
-      priorDesign = d;
-      courses = [0, 1, 2].map((h) => makeGolfCourse(h, l, d));
-    }
-    return mess(p) || courses.some((c) => {
-      if (!c || !golfInside(c, p)) return false;
-      const cup = golfWorld(c, c.cup);
-      return golfMaterialAt(c, p) === "sand" || !golfClear(c, p, 0.04) || Math.hypot(p.x - cup.x, p.z - cup.z) < 0.17;
-    });
-  };
 }
 
 // web/office-feline-floor.ts
@@ -1757,7 +1807,7 @@ function attachLiveOffice(connection) {
     }
   });
 }
-function liveIncident(model, local5) {
+function liveIncident(model2, local5) {
   cancelLocalIncidents.add(() => {
     const value = local5;
     if (value.active) value.finish("cancelled");
@@ -1773,18 +1823,18 @@ function liveIncident(model, local5) {
       };
     };
     if (remote2) {
-      if (key4 === "snapshot") return state[model];
-      if (key4 === "active") return !!state[model];
-      if (key4 === "records") return state[`${model}Records`];
-      if (typeof key4 === "string" && methods[model].includes(key4)) return (...args) => {
-        const incident = state[model];
-        if (incident) liveOffice.connection?.command({ kind: "incident", model, incident: incident.id, method: key4, args });
+      if (key4 === "snapshot") return state[model2];
+      if (key4 === "active") return !!state[model2];
+      if (key4 === "records") return state[`${model2}Records`];
+      if (typeof key4 === "string" && methods[model2].includes(key4)) return (...args) => {
+        const incident = state[model2];
+        if (incident) liveOffice.connection?.command({ kind: "incident", model: model2, incident: incident.id, method: key4, args });
       };
       if (["start", "advance", "recordPoints", "relocated"].includes(String(key4))) return () => false;
     }
-    if (key4 === "records" && state?.run) return [...state[`${model}Records`], ...Reflect.get(target, key4, target)];
+    if (key4 === "records" && state?.run) return [...state[`${model2}Records`], ...Reflect.get(target, key4, target)];
     const value = Reflect.get(target, key4, target);
-    if (typeof value === "function" && typeof key4 === "string" && methods[model].includes(key4) && key4 !== "finish") return (...args) => {
+    if (typeof value === "function" && typeof key4 === "string" && methods[model2].includes(key4) && key4 !== "finish") return (...args) => {
       document.dispatchEvent(new Event("putting-yield"));
       return value.apply(target, args);
     };
@@ -2706,512 +2756,296 @@ for (const name of ["site-page-change", "demo-desk-change"]) document.addEventLi
   if (officeDesign.editing && (document.body.dataset.sitePage !== "demo" || document.body.dataset.desk !== "facilities")) officeDesign.close();
 });
 
-// web/office-putting-model.ts
-var stepMs = 1e3 / 120;
-var stopSpeed = 0.035;
-var maxSpeed = 4.2;
-var finite3 = (v) => typeof v === "number" && Number.isFinite(v);
-var length = (p) => Math.hypot(p.x, p.z);
-var sub = (a, b) => ({ x: a.x - b.x, z: a.z - b.z });
-var dot = (a, b) => a.x * b.x + a.z * b.z;
-var lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
-var safeInteger = (n) => Number.isSafeInteger(n) && Number(n) >= 0;
-function circleTime(p, v, center, radius, maxTime) {
-  const d = sub(p, center), a = dot(v, v), b = dot(d, v), c = dot(d, d) - radius * radius;
-  if (c <= 0) return b < -1e-6 ? 0 : void 0;
-  if (a < 1e-12 || b >= 0) return;
-  const discriminant = b * b - a * c;
-  if (discriminant < 0) return;
-  const t = (-b - Math.sqrt(discriminant)) / a;
-  return t >= 0 && t <= maxTime ? t : void 0;
-}
-function wallHit(p, v, a, b, maxTime, radius = golfRadius) {
-  const edge = sub(b, a), size = length(edge), u = { x: edge.x / size, z: edge.z / size }, normal = { x: -u.z, z: u.x }, dist = dot(sub(p, a), normal), speed = dot(v, normal);
-  let best;
-  if (Math.abs(speed) > 1e-10) for (const side of [-1, 1]) {
-    const t = (side * radius - dist) / speed;
-    if (t < 0 || t > maxTime || speed * side >= 0) continue;
-    const q = { x: p.x + v.x * t, z: p.z + v.z * t }, along = dot(sub(q, a), u);
-    if (along >= 0 && along <= size) best = { t, normal: { x: normal.x * side, z: normal.z * side } };
-  }
-  for (const point of [a, b]) {
-    const t = circleTime(p, v, point, radius, maxTime);
-    if (t === void 0 || best && t >= best.t) continue;
-    const n = sub({ x: p.x + v.x * t, z: p.z + v.z * t }, point), d = length(n) || 1;
-    best = { t, normal: { x: n.x / d, z: n.z / d } };
-  }
-  return best;
-}
-function golfContact(course, p, v, maxTime) {
-  let best;
-  const accept = (hit, material) => {
-    if (hit && (!best || hit.t < best.t)) best = { ...hit, material };
+// web/office-traction-mask.ts
+function tractionMask(layout2, design, mess) {
+  let priorLayout, priorDesign, courses = [];
+  return (p) => {
+    const l = layout2(), d = design();
+    if (l !== priorLayout || d !== priorDesign) {
+      priorLayout = l;
+      priorDesign = d;
+      courses = [0, 1, 2].map((h) => makeGolfCourse(h, l, d));
+    }
+    return mess(p) || courses.some((c) => {
+      if (!c || !golfInside(c, p)) return false;
+      const cup = golfWorld(c, c.cup);
+      return golfMaterialAt(c, p) === "sand" || !golfClear(c, p, 0.04) || Math.hypot(p.x - cup.x, p.z - cup.z) < 0.17;
+    });
   };
-  for (const wall of course.walls) accept(wallHit(p, v, golfWorld(course, wall.a), golfWorld(course, wall.b), maxTime, golfRadius + (wall.thickness || 0.045) / 2), wall.material);
-  for (const solid of course.solids) {
-    if (solid.kind === "circle") {
-      const center = golfWorld(course, solid), t = circleTime(p, v, center, golfRadius + solid.radius, maxTime);
-      if (t !== void 0) {
-        const n = sub({ x: p.x + v.x * t, z: p.z + v.z * t }, center), size = length(n) || 1;
-        accept({ t, normal: { x: n.x / size, z: n.z / size } }, solid.material);
-      }
-    } else {
-      const corners = solidCorners(solid).map((q) => golfWorld(course, q));
-      for (let i = 0; i < 4; i++) accept(wallHit(p, v, corners[i], corners[(i + 1) % 4], maxTime), solid.material);
+}
+
+// web/office-feline-view.ts
+var floor;
+var revision = -1;
+var layout = "";
+function felineFloorView() {
+  const s = officeFeline.snapshot, key4 = layoutToken(officeEstate.current);
+  if (!floor || revision !== s?.messRevision || layout !== key4) {
+    floor = new FelineFloor([...officeFeline.messes()], officeEstate.current, officeDesign.approved);
+    revision = s?.messRevision ?? 0;
+    layout = key4;
+  }
+  return floor;
+}
+function felineGuideTargets(d) {
+  const s = officeFeline.snapshot, ride = s?.cat?.ride;
+  if (s?.targetMode === "passenger" && ride?.drive === d.id) return [{ id: -1e9, kind: "passenger", name: "Sunny resting spot", ...ride.destination }];
+  if (s?.targetMode !== "mess" && d.pests.some((p) => p.state === "chasing")) return;
+  const floor2 = felineFloorView();
+  let nearby = [];
+  for (const radius of [3, 6, 12, 24, 64]) {
+    nearby = floor2.query(d.pose, d.pose, radius);
+    if (nearby.length >= 12 || nearby.length === floor2.size) break;
+  }
+  return nearby.sort((a, b) => Math.hypot(a.world.x - d.pose.x, a.world.z - d.pose.z) - Math.hypot(b.world.x - d.pose.x, b.world.z - d.pose.z)).map((m) => ({ id: -m.id, kind: "mess", name: m.kind === "hairball" ? "Hairball" : "Unscheduled deposit", ...m.world }));
+}
+var sprayBottleSvg = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 12h11l2 15H8l2-15Zm2-1V6h8v6M12 6V3h12l3 4h-7m0 1 4 5M5 6H2m3-3L3 1m2 8-2 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function drawFelineMap(ctx, project, scale) {
+  const s = officeFeline.snapshot;
+  ctx.save();
+  for (const m of felineFloorView().worldValues()) {
+    const p = project(m.world);
+    if (p.x < -20 || p.y < -20 || p.x > ctx.canvas.width + 20 || p.y > ctx.canvas.height + 20) continue;
+    ctx.fillStyle = m.kind === "defecation" ? "#68472e" : "#ba936b";
+    ctx.strokeStyle = "#fff0cb";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, Math.max(4, 0.16 * scale), Math.max(3, 0.11 * scale), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    if (m.kind === "defecation") {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 3, 3, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
-  return best;
-}
-var restitution = (material) => material === "rubber" ? 0.82 : material === "metal" ? 0.7 : 0.55;
-function golfAimPath(course, ball, angle2) {
-  const v = { x: Math.sin(angle2), z: Math.cos(angle2) }, bounds = course.bounds;
-  const bounded = (p, d, max) => {
-    const a = golfLocal(course, p), b = golfLocal(course, { x: p.x + d.x, z: p.z + d.z });
-    for (const [origin, delta, min, end2] of [[a.x, b.x - a.x, bounds.minX, bounds.maxX], [a.z, b.z - a.z, bounds.minZ, bounds.maxZ]]) if (Math.abs(delta) > 1e-8) max = Math.min(max, Math.max(0, ((delta > 0 ? end2 : min) - origin) / delta));
-    return max;
-  };
-  const distance6 = bounded(ball, v, Math.hypot(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ));
-  const hit = golfContact(course, ball, v, distance6), end = { x: ball.x + v.x * (hit?.t ?? distance6), z: ball.z + v.z * (hit?.t ?? distance6) }, path = [{ x: ball.x, z: ball.z }, end];
-  if (hit) {
-    const d = (1 + restitution(hit.material)) * dot(v, hit.normal), bounce = { x: v.x - d * hit.normal.x, z: v.z - d * hit.normal.z }, speed = Math.hypot(bounce.x, bounce.z);
-    bounce.x /= speed;
-    bounce.z /= speed;
-    const start = { x: end.x + bounce.x * 1e-3, z: end.z + bounce.z * 1e-3 }, limit = bounded(start, bounce, 1.1), next = golfContact(course, start, bounce, limit), remaining = (next?.t ?? limit) + 1e-3;
-    path.push({ x: end.x + bounce.x * remaining, z: end.z + bounce.z * remaining });
+  const c = s?.cat;
+  if (c) {
+    const p = project(c);
+    ctx.translate(p.x, p.y);
+    ctx.rotate(-c.yaw);
+    ctx.fillStyle = "#dc8b30";
+    ctx.strokeStyle = "#674325";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 9, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-8, 8);
+    ctx.lineTo(-10, 21);
+    ctx.lineTo(-2, 16);
+    ctx.lineTo(7, 21);
+    ctx.lineTo(8, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.quadraticCurveTo(14, -26, 6, -31);
+    ctx.stroke();
+    if (c.warning) {
+      ctx.strokeStyle = "#a03c24";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 25, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillStyle = "#57381e";
+    ctx.fillText(c.ride ? "Executive passenger" : "Chief Feline Officer", p.x + 15, p.y - 14);
   }
-  return path;
-}
-function golfMotions(before, after, oldRobot, newRobot) {
-  const previous = new Map(before.map((a2) => [a2.key, a2]));
-  const result = [];
-  for (const actor of after) {
-    const from = previous.get(actor.key);
-    if (from && length(sub(actor, from)) < 6) result.push({ key: actor.key, from, to: actor, radius: actor.radius, kind: actor.kind, name: actor.name });
+  if (c?.ride) {
+    const p = project(c.ride.destination);
+    ctx.fillStyle = "#8c6313";
+    ctx.font = "24px sans-serif";
+    ctx.fillText("\u2600", p.x - 12, p.y + 8);
   }
-  const a = oldRobot?.drive, b = newRobot?.drive;
-  if (a && b && a.id === b.id && length(sub(b.pose, a.pose)) < 1) result.push({ key: "roomba:" + b.id, from: a.pose, to: b.pose, radius: 0.28, kind: "roomba", name: "Custodial Services", yaw: b.pose.yaw, ingest: b.phase === "driving" && b.moving && length(sub(b.pose, a.pose)) > 1e-5 });
-  return result;
+  ctx.restore();
 }
-function geometryIdentity(layout2, design) {
-  return layoutToken(layout2) + "|" + JSON.stringify(layout2.placements.map((p) => [p.room, p.partition, (design?.[p.room].items || []).filter((i) => i.slot !== "object").map((i) => [i.id, i.x, i.z, i.rotation, footprint(i)])]));
+function installFelineSettings() {
+  const inputs = [...document.querySelectorAll("[data-cat-enabled]")];
+  for (const input of inputs) input.addEventListener("change", () => {
+    for (const other of inputs) other.checked = input.checked;
+    officeFeline.configure(input.checked);
+  });
+  officeFeline.subscribe(() => {
+    const s = officeFeline.snapshot;
+    if (!s) return;
+    for (const input of inputs) input.checked = s.enabled;
+    const status = document.getElementById("feline-status");
+    if (status) status.textContent = s.notice + (s.messCount ? " \xB7 " + s.messCount + " uncleared mess" + (s.messCount === 1 ? "" : "es") : "") + (s.persistent ? "" : " \xB7 Progress could not be saved.");
+  });
 }
-var PuttingCoordinator = class {
-  traction;
-  bindTraction(surface) {
-    this.traction = surface;
-  }
-  scoring;
-  round;
-  serial = 0;
-  events = [];
-  notice = "Three holes. Nine strokes of recommended bureaucracy.";
-  bests = {};
-  history = [];
+
+// web/office-traction-model.ts
+var tractionPolicy = { cell: 0.15, width: 0.45, fullMs: 12e4, fadeMs: 6e4, lifetimeMs: 18e4 };
+var polishStrength = (polishedAt, now) => Math.max(0, Math.min(1, (tractionPolicy.lifetimeMs - Math.max(0, now - polishedAt)) / tractionPolicy.fadeMs));
+var estateKey = (l) => l.seed + ":" + l.edition;
+var floorKeys = (l, d) => Object.fromEntries(l.placements.map((p) => [p.room, d?.[p.room]?.carpet || "default"]));
+var TractionCoordinator = class {
+  cells = /* @__PURE__ */ new Map();
+  pending = /* @__PURE__ */ new Map();
+  removed = /* @__PURE__ */ new Set();
   layout;
   design;
-  geometry = "";
-  remainder = 0;
-  touching = /* @__PURE__ */ new Set();
-  pendingMotions = [];
-  persistent = true;
-  id;
-  clock;
-  constructor(saved, layout2 = foundingEstate, design, id = () => crypto.randomUUID(), clock = () => (/* @__PURE__ */ new Date()).toISOString()) {
+  floors;
+  lastPrune = 0;
+  drive = 0;
+  area = /* @__PURE__ */ new Set();
+  previous;
+  enabled = false;
+  eventSerial = 0;
+  events = [];
+  cooldown = /* @__PURE__ */ new Map();
+  mask = () => false;
+  now;
+  trophy;
+  constructor(saved, layout2 = foundingEstate, design, now = Date.now, trophy = () => {
+  }) {
+    this.now = now;
+    this.trophy = trophy;
     this.layout = layout2;
     this.design = design;
-    this.id = id;
-    this.clock = clock;
-    this.geometry = geometryIdentity(layout2, design);
-    try {
-      const s = saved;
-      if (s?.version !== 1) return;
-      if (safeInteger(s.serial)) this.serial = s.serial;
-      if (s.bests && typeof s.bests === "object") this.bests = Object.fromEntries(Object.entries(s.bests).filter(([k, v]) => k.length < 500 && safeInteger(v)).slice(-60));
-      if (Array.isArray(s.history)) this.history = s.history.filter((h) => h && typeof h.id === "string" && Array.isArray(h.results) && h.results.length <= 3).slice(-12);
-      const r = s.round;
-      if (!r || typeof r.id !== "string" || r.id.length > 100 || !safeInteger(r.hole) || r.hole > 2 || !safeInteger(r.strokes) || !Array.isArray(r.results) || r.results.length > 3 || !r.results.every((v) => safeInteger(v.hole) && v.hole < 3 && safeInteger(v.strokes)) || !["active", "suspended", "completed", "lost", "abandoned"].includes(r.status) || ![r.ball?.x, r.ball?.z, r.ball?.vx, r.ball?.vz, r.safe?.x, r.safe?.z].every(finite3)) return;
-      const course = makeGolfCourse(r.hole, layout2, design);
-      if (!course) return;
-      this.round = structuredClone(r);
-      this.round.owner = void 0;
-      this.round.course = course;
-      this.round.scoreRun = void 0;
-      if (["active", "suspended"].includes(r.status)) {
-        this.round.status = "suspended";
-        this.round.notice = "Saved round. Resume putting when ready.";
-        if (!golfInside(course, r.ball) || !golfClear(course, r.ball)) {
-          this.resetHole(true);
-          this.round.status = "suspended";
-        }
-      }
-      if (r.course.key !== course.key && r.ball.state !== "holed" && ["active", "suspended"].includes(r.status)) {
-        this.resetHole(true);
-        this.round.status = "suspended";
-      }
-      this.round.ball.revision++;
-      this.round.ball.motionMs = finite3(r.ball.motionMs) ? r.ball.motionMs : 0;
-      if (this.round.ball.state === "holed" && this.round.status === "suspended") this.round.transitionMs = finite3(r.transitionMs) ? Math.max(0, Math.min(1e3, r.transitionMs)) : 1e3;
-    } catch {
-      this.round = void 0;
+    this.floors = floorKeys(layout2, design);
+    const s = saved, t = now();
+    if (s?.version === 1 && Array.isArray(s.cells)) for (const row of s.cells.slice(0, 1e5)) {
+      if (!Array.isArray(row) || row.length !== 2) continue;
+      const [key4, at] = row;
+      if (typeof key4 !== "string" || !Number.isFinite(at) || at > t || !polishStrength(at, t)) continue;
+      const room = key4.split(":")[0];
+      if (room === "c" ? s.estate !== estateKey(layout2) : s.floors?.[room] !== this.floors[room]) continue;
+      const p = this.point(key4);
+      if (p && this.inBounds(p)) this.cells.set(key4, at);
     }
   }
-  get snapshot() {
-    return structuredClone({ version: 1, round: this.round, serial: this.serial, events: this.events, notice: this.notice, bests: this.bests, history: this.history, persistent: this.persistent });
+  bindMask(mask) {
+    this.mask = mask;
   }
   get active() {
-    return this.round?.status === "active";
+    return this.cells.size > 0;
   }
-  get revision() {
-    return this.serial + ":" + this.round?.ball.revision + ":" + this.round?.status;
+  get count() {
+    return this.cells.size;
   }
-  saved() {
-    return this.snapshot;
+  get cues() {
+    return this.events;
   }
-  bindScoring(port) {
-    this.scoring = port;
+  cue(cue, gap = 600) {
+    const now = this.now();
+    if (now - (this.cooldown.get(cue) ?? -Infinity) < gap) return;
+    this.cooldown.set(cue, now);
+    this.events.push({ id: ++this.eventSerial, cue });
+    this.events = this.events.slice(-16);
   }
-  cancelCharge() {
-    if (this.round) this.round.ball.revision++;
+  award(id) {
+    this.trophy(id);
   }
-  storageAvailable(value) {
-    this.persistent = value;
+  inBounds(p) {
+    const b = this.layout.bounds;
+    return p.x >= b.minX && p.x <= b.maxX && p.z >= b.minZ && p.z <= b.maxZ;
   }
-  trophy() {
-    this.emit("hole-in-none", "Trophy earned: Hole in None. Completed the course cleanup before completing the course.");
-  }
-  emit(cue, message) {
-    this.events.push({ id: ++this.serial, cue, message });
-    this.events = this.events.slice(-24);
-    if (this.round) this.round.notice = message;
-    this.notice = message;
-  }
-  archive() {
-    const r = this.round;
-    this.history = this.history.filter((h) => h.id !== r.id);
-    this.history.push({ id: r.id, status: r.status, results: structuredClone(r.results), unfinished: r.results.some((h) => h.hole === r.hole) ? void 0 : { hole: r.hole, strokes: r.strokes }, practice: r.practice, at: this.clock() });
-    this.history = this.history.slice(-12);
-  }
-  resetHole(changed = false) {
-    const r = this.round, course = makeGolfCourse(r.hole, this.layout, this.design);
-    if (!course) {
-      r.status = "suspended";
-      r.owner = void 0;
-      r.notice = "Clear some departmental floor space to resume this hole.";
-      return false;
+  address(p) {
+    for (const r of this.layout.placements) {
+      const q = floorLocal(p, r);
+      if (Math.abs(q.x) < 3.5 && Math.abs(q.z) < 3) return { room: r.room, p: q };
     }
-    r.course = course;
-    const p = golfWorld(course, course.tee);
-    r.ball = { ...p, vx: 0, vz: 0, state: "resting", revision: (r.ball?.revision || 0) + 1, motionMs: 0, external: false };
-    r.safe = { ...p };
-    r.strokes = 0;
-    r.scoreRun = r.practice ? void 0 : this.scoring?.runId();
-    r.assisted = false;
-    r.prepared = false;
-    r.polishedTravel = 0;
-    r.catAssisted = false;
-    r.lastShot = void 0;
-    r.stamp = false;
-    r.transitionMs = void 0;
-    if (changed) {
-      r.practice = true;
-      r.notice = "The floor plan changed. This hole restarts without penalty; earlier holes remain recorded.";
-    } else r.notice = course.hint;
-    this.touching.clear();
-    this.remainder = 0;
-    return true;
+    return { room: "c", p };
+  }
+  key(p) {
+    const a = this.address(p);
+    return a.room + ":" + Math.floor(a.p.x / tractionPolicy.cell) + ":" + Math.floor(a.p.z / tractionPolicy.cell);
+  }
+  point(key4) {
+    const [room, x, z, ...extra] = key4.split(":");
+    if (extra.length || !/^(-?\d+)$/.test(x || "") || !/^(-?\d+)$/.test(z || "")) return;
+    const p = { x: (Number(x) + 0.5) * tractionPolicy.cell, z: (Number(z) + 0.5) * tractionPolicy.cell };
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) return;
+    if (room === "c") return p;
+    if (!this.layout.placements.some((r) => r.room === room)) return;
+    return addresses(this.layout).local(room, { ...p, y: 0 });
+  }
+  strength(p) {
+    const at = this.cells.get(this.key(p));
+    return at === void 0 || !floorClear(p, 0.035, this.layout, this.design) || this.mask(p) ? 0 : polishStrength(at, this.now());
+  }
+  golfMultiplier(p, material) {
+    return material === "sand" ? 1 : 1 - this.strength(p) * (material === "felt" ? 0.35 : 0.5);
   }
   environment(layout2, design) {
-    const identity = geometryIdentity(layout2, design);
-    if (identity === this.geometry) return;
-    const old = this.layout, r = this.round, moved = layoutToken(layout2) !== layoutToken(old);
+    const floors = floorKeys(layout2, design), moved = estateKey(layout2) !== estateKey(this.layout);
+    for (const key4 of this.cells.keys()) {
+      const room = key4.split(":")[0];
+      if (room === "c" ? moved : floors[room] !== this.floors[room]) this.remove(key4);
+    }
     this.layout = layout2;
     this.design = design;
-    this.geometry = identity;
-    if (!r || !["active", "suspended"].includes(r.status)) return;
-    if (moved) {
-      const room = r.course.room, previous = addresses(old).placement(room), next = addresses(layout2).placement(room), carry = (p) => addresses(layout2).local(room, { ...floorLocal(p, previous), y: 0 }), ball = carry(r.ball), safe = carry(r.safe), delta = next.yaw - previous.yaw, c = Math.cos(delta), s = Math.sin(delta), vx = r.ball.vx, vz = r.ball.vz;
-      Object.assign(r.ball, ball, { vx: vx * c + vz * s, vz: -vx * s + vz * c, revision: r.ball.revision + 1 });
-      r.safe = safe;
-      r.course = { ...r.course, origin: { x: next.position.x, z: next.position.z }, yaw: next.yaw };
-      if (r.lastShot) r.lastShot.point = carry(r.lastShot.point);
-      this.touching.clear();
-    }
-    const candidate = makeGolfCourse(r.hole, layout2, design);
-    if (!candidate || candidate.key !== r.course.key || !golfClear(candidate, r.ball)) this.resetHole(true);
-    else r.course = candidate;
+    this.floors = floors;
+    if (moved) this.previous = void 0;
   }
-  command(action, owner) {
-    if (!owner) return false;
-    if (action.method === "start") {
-      if (this.round && ["active", "suspended"].includes(this.round.status)) return false;
-      const hole = action.practiceHole ?? 0;
-      if (!Number.isInteger(hole) || hole < 0 || hole > 2) return false;
-      const course = makeGolfCourse(hole, this.layout, this.design);
-      if (!course) {
-        this.notice = "The course needs clear floor space. Open Decorate to make room.";
-        return false;
-      }
-      this.round = { id: this.id(), owner, status: "active", hole, strokes: 0, assisted: false, practice: action.practiceHole !== void 0, course, ball: {}, safe: { x: 0, z: 0 }, results: [], notice: "", stamp: false, startedAt: this.clock() };
-      this.resetHole();
-      return true;
-    }
-    const r = this.round;
-    if (!r || action.round !== r.id) return false;
-    if (action.method === "resume") {
-      if (!["active", "suspended"].includes(r.status) || r.owner && r.owner !== owner) return false;
-      if (!makeGolfCourse(r.hole, this.layout, this.design)) {
-        r.notice = "Clear floor space before resuming.";
-        return false;
-      }
-      r.owner = owner;
-      r.status = "active";
-      r.ball.revision++;
-      return true;
-    }
-    if (action.method === "away") {
-      if (r.owner !== owner) return false;
-      r.owner = void 0;
-      r.ball.revision++;
-      return true;
-    }
-    if (r.owner !== owner || r.status !== "active") return false;
-    switch (action.method) {
-      case "putt": {
-        if (r.ball.state !== "resting" || action.revision !== r.ball.revision || ![action.angle, action.power].every(finite3) || action.power <= 0 || action.power > 1 || r.strokes >= 7) return false;
-        if (r.strokes === 0) r.scoreRun = r.practice ? void 0 : this.scoring?.runId();
-        r.lastShot = { point: { x: r.ball.x, z: r.ball.z }, strokes: r.strokes };
-        r.safe = { ...r.lastShot.point };
-        r.strokes++;
-        const speed = action.power * 3.7;
-        Object.assign(r.ball, { vx: Math.sin(action.angle) * speed, vz: Math.cos(action.angle) * speed, state: "rolling", revision: r.ball.revision + 1, motionMs: 0, external: false });
-        this.emit(action.power < 0.5 ? "putt-soft" : "putt-firm", "Stroke " + r.strokes + ". Proceedings are rolling.");
-        return true;
-      }
-      case "retry":
-        if (!r.lastShot || r.ball.state === "rolling") return false;
-        r.practice = true;
-        r.results = r.results.filter((h) => h.hole !== r.hole);
-        r.strokes = r.lastShot.strokes;
-        r.transitionMs = void 0;
-        Object.assign(r.ball, r.lastShot.point, { vx: 0, vz: 0, state: "resting", revision: r.ball.revision + 1, motionMs: 0, external: false });
-        r.safe = { ...r.lastShot.point };
-        this.emit("ball-return", "Practice retry. The original stroke remains outside personal-best eligibility.");
-        return true;
-      case "pickup":
-        return false;
-      case "next":
-        return false;
-      case "abandon":
-        r.status = "abandoned";
-        r.owner = void 0;
-        this.archive();
-        return true;
-    }
+  remove(key4) {
+    this.cells.delete(key4);
+    this.pending.delete(key4);
+    this.removed.add(key4);
   }
-  away(owner) {
-    if (this.round?.owner && (!owner || this.round.owner === owner)) {
-      this.round.owner = void 0;
-      this.round.ball.revision++;
-    }
+  expire() {
+    const now = this.now();
+    if (now - this.lastPrune < 1e3) return;
+    this.lastPrune = now;
+    for (const [key4, at] of this.cells) if (!polishStrength(at, now)) this.remove(key4);
   }
-  suspend() {
-    if (this.round?.status === "active") {
-      this.away();
-      this.round.status = "suspended";
-      this.round.notice = "Round saved. Resume putting to continue.";
+  /** A swept rear pad follows actual motion only. Caller performs vacuum cleanup first. */
+  follow(robot, allow) {
+    this.expire();
+    const d = robot?.drive, on = !!d?.polishing && allow;
+    if (on !== this.enabled) {
+      this.cue(on ? "pad-lower" : "pad-lift", 0);
+      this.enabled = on;
     }
+    if (d?.id !== this.drive) {
+      this.drive = d?.id || 0;
+      this.area.clear();
+      this.previous = void 0;
+    }
+    const p = d ? { x: d.pose.x - Math.sin(d.pose.yaw) * 0.24, z: d.pose.z - Math.cos(d.pose.yaw) * 0.24 } : void 0, a = this.previous;
+    this.previous = p;
+    if (!d || !on || !d.moving || !p || !a || Math.hypot(p.x - a.x, p.z - a.z) > 1) return;
+    const length2 = Math.hypot(p.x - a.x, p.z - a.z), steps = Math.max(1, Math.ceil(length2 / 0.04)), now = this.now(), cx = Math.cos(d.pose.yaw), cz = -Math.sin(d.pose.yaw);
+    for (let i = 0; i <= steps; i++) for (let side = -0.225; side <= 0.226; side += 0.045) {
+      const q = { x: a.x + (p.x - a.x) * i / steps + cx * side, z: a.z + (p.z - a.z) * i / steps + cz * side };
+      if (!this.inBounds(q) || !floorClear(q, 0.035, this.layout, this.design) || this.mask(q)) continue;
+      const key4 = this.key(q), center = this.point(key4);
+      if (!floorClear(center, 0.035, this.layout, this.design) || this.mask(center)) continue;
+      this.cells.set(key4, now);
+      this.pending.set(key4, now);
+      this.removed.delete(key4);
+      this.area.add(key4);
+    }
+    if (this.area.size * tractionPolicy.cell ** 2 >= 10) this.award("frictionless-leadership");
   }
-  nextHole() {
-    const r = this.round;
-    r.transitionMs = void 0;
-    if (r.hole < 2) {
-      r.hole++;
-      this.resetHole();
-      return;
-    }
-    r.status = "completed";
-    r.owner = void 0;
-    const key4 = r.results.map((h) => h.course).join("|") + "|" + (r.results.some((h) => h.assisted) ? "assisted" : "clean") + (r.results.some((h) => h.prepared) ? ":prepared" : ""), total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0);
-    if (!r.practice && r.results.length === 3) {
-      this.bests[key4] = Math.min(this.bests[key4] ?? Infinity, total);
-      this.bests = Object.fromEntries(Object.entries(this.bests).slice(-60));
-    }
-    this.archive();
-    this.emit("golf-applause", "Round complete. " + total + " strokes.");
+  drain() {
+    const d = { set: [...this.pending], removed: [...this.removed], estate: estateKey(this.layout), floors: { ...this.floors } };
+    this.pending.clear();
+    this.removed.clear();
+    return d;
   }
-  finishHole(pickedUp = false) {
-    const r = this.round;
-    if (r.results.some((h) => h.hole === r.hole)) return;
-    if (r.catAssisted && r.strokes === 0) {
-      this.resetHole();
-      r.catAssisted = false;
-      r.notice = "The cat holed an untouched ball. Free tee reset; your first stroke is still yours.";
-      return;
-    }
-    r.strokes = Math.min(7, r.strokes);
-    Object.assign(r.ball, { vx: 0, vz: 0, state: "holed", revision: r.ball.revision + 1 });
-    r.transitionMs = 1e3;
-    r.results.push({ hole: r.hole, strokes: r.strokes, par: r.course.par, assisted: r.assisted, prepared: r.prepared, pickedUp, course: r.course.key });
-    this.emit(pickedUp ? "ball-return" : "cup-drop", pickedUp ? "7 \xB7 Consultation complete." : r.assisted ? "Holed with office assistance!" : r.strokes === 1 ? "Hole in one!" : "Holed in " + r.strokes + ".");
-    const points = !r.practice && r.scoreRun ? this.scoring?.award(this.serial, r.hole, r.strokes, r.scoreRun) || 0 : 0;
-    r.results.at(-1).points = points;
-    if (points) r.notice += " +" + points.toLocaleString("en-US") + " Enterprise Points.";
-    if (!pickedUp && r.strokes < r.course.par && (r.polishedTravel || 0) >= 0.56) this.traction?.award("streamlined-procedure");
-    if (r.catAssisted && r.strokes > 0) this.scoring?.catHole?.(r.id + ":" + r.hole, r.practice ? void 0 : r.scoreRun);
-    r.catAssisted = false;
-  }
-  swallow() {
-    const r = this.round;
-    r.ball.state = "swallowed";
-    r.ball.vx = r.ball.vz = 0;
-    r.ball.revision++;
-    r.status = "lost";
-    r.owner = void 0;
-    r.loss = { id: r.id, fine: 500 };
-    this.archive();
-    this.emit("roomba-ball-ingestion", "Ball collected by Custodial Services. Round terminated. Roomba equipment-loss fine: 500 points.");
-  }
-  drop(technical = false) {
-    const r = this.round, b = r.ball;
-    if (!technical && !b.external) r.strokes = Math.min(7, r.strokes + 1);
-    Object.assign(b, r.safe, { vx: 0, vz: 0, state: "resting", revision: b.revision + 1, motionMs: 0 });
-    this.emit("ball-return", technical ? "Technical reset. No penalty." : b.external ? "External interference. Free safe drop." : "Out of bounds. One penalty stroke.");
-    b.external = false;
-    this.touching.clear();
-    if (r.strokes >= 7) this.finishHole(true);
-  }
-  /** Call with matching before/after actor poses for this interval. No renderer acknowledgement. */
-  advance(ms, motions = [], allow = true) {
-    if (!finite3(ms) || ms < 0) return;
-    if (!allow || !this.active) {
-      this.remainder = 0;
-      this.pendingMotions = [];
-      return;
-    }
-    const duration2 = Math.min(ms, 6e4), count = Math.max(1, Math.ceil(duration2 / stepMs));
-    for (let i = 0; i < count && this.active; i++) {
-      const r = this.round, dt = duration2 / count;
-      if (r.ball.state === "swallowed") break;
-      if (r.ball.state === "holed") {
-        r.transitionMs = (r.transitionMs ?? 1e3) - dt;
-        if (r.transitionMs <= 0) this.nextHole();
-        continue;
-      }
-      if (r.strokes >= 7 && r.ball.state === "resting") {
-        this.finishHole(true);
-        continue;
-      }
-      this.step(dt / 1e3, motions, i / count, (i + 1) / count, duration2 / 1e3);
-    }
-  }
-  step(dt, motions, fromFraction, toFraction, totalSeconds) {
-    if (dt <= 0) return;
-    const r = this.round, b = r.ball, c = r.course;
-    if (![b.x, b.z, b.vx, b.vz].every(finite3)) {
-      this.drop(true);
-      return;
-    }
-    const material = golfMaterialAt(c, b), multiplier = this.traction?.golfMultiplier(b, material) ?? 1, friction = (material === "sand" ? 2.5 : material === "wood" ? 0.36 : 0.72) * multiplier;
-    let remaining = dt, spent = 0;
-    for (let iteration = 0; iteration < 8 && remaining > 1e-7; iteration++) {
-      let hit;
-      const v = { x: b.vx, z: b.vz }, cup = golfWorld(c, c.cup), cupTime = length(v) <= 1.15 ? circleTime(b, v, cup, golfCupRadius, remaining) : void 0;
-      if (cupTime !== void 0) hit = { t: cupTime, kind: "cup" };
-      const contact = golfContact(c, b, v, remaining);
-      if (contact && (!hit || contact.t < hit.t - 1e-8)) hit = { ...contact, kind: "wall" };
-      for (const actor of motions) {
-        const velocity = totalSeconds > 0 ? { x: (actor.to.x - actor.from.x) / totalSeconds, z: (actor.to.z - actor.from.z) / totalSeconds } : { x: 0, z: 0 }, center = lerp(actor.from, actor.to, fromFraction + (toFraction - fromFraction) * (spent / dt)), relative2 = sub(v, velocity), offset = sub(b, center);
-        const intake = actor.ingest && Math.abs(offset.x * Math.cos(actor.yaw || 0) - offset.z * Math.sin(actor.yaw || 0)) < 0.18;
-        const radius = (intake ? 0.18 : actor.radius) + golfRadius, t2 = circleTime(b, relative2, center, radius, remaining);
-        if (t2 === void 0 || hit && t2 >= hit.t - 1e-8) continue;
-        const normal = { x: offset.x + relative2.x * t2, z: offset.z + relative2.z * t2 }, size = length(normal) || 1;
-        hit = { t: t2, kind: intake ? "ingest" : "actor", actor, velocity, normal: { x: normal.x / size, z: normal.z / size } };
-      }
-      const t = hit?.t ?? remaining;
-      if (multiplier < 0.999 && b.state === "rolling" && r.strokes > 0 && Math.hypot(b.vx, b.vz) * t > 0) {
-        r.prepared = true;
-        r.polishedTravel = (r.polishedTravel || 0) + Math.hypot(b.vx, b.vz) * t;
-        this.traction?.cue("golf-slick-roll", 2e3);
-      }
-      b.x += b.vx * t;
-      b.z += b.vz * t;
-      remaining -= t;
-      spent += t;
-      if (!hit) break;
-      if (hit.kind === "cup") {
-        Object.assign(b, cup);
-        this.finishHole();
-        return;
-      }
-      if (hit.kind === "ingest") {
-        this.swallow();
-        return;
-      }
-      const n = hit.normal, other = hit.velocity || { x: 0, z: 0 }, relative = sub({ x: b.vx, z: b.vz }, other), toward = dot(relative, n), bounce = restitution(hit.material);
-      if (toward < 0) {
-        b.vx -= (1 + bounce) * toward * n.x;
-        b.vz -= (1 + bounce) * toward * n.z;
-        const speed2 = Math.hypot(b.vx, b.vz);
-        if (speed2 > maxSpeed) {
-          b.vx *= maxSpeed / speed2;
-          b.vz *= maxSpeed / speed2;
-        }
-      }
-      b.x += n.x * 5e-4;
-      b.z += n.z * 5e-4;
-      if (hit.actor) {
-        const a = hit.actor;
-        if (!this.touching.has(a.key)) {
-          b.revision++;
-          b.external = true;
-          r.assisted = true;
-          if (a.kind === "cat") r.catAssisted = true;
-          b.motionMs = 0;
-          this.emit(a.kind === "chair" ? "impact-chair-caster" : a.kind === "shoe" ? "impact-shoe" : "impact-rubber", "Nudged by " + a.name + ". Office-assisted.");
-        }
-        this.touching.add(a.key);
-      } else if (Math.abs(toward) > 0.15) this.emit(hit.material === "rubber" ? "impact-rubber" : hit.material === "metal" ? "impact-metal" : "impact-wood", hit.material === "wood" ? "Separate bank-shot obligation acknowledged." : "Material contact recorded.");
-      b.state = "rolling";
-      if (t < 1e-8) {
-        remaining = Math.max(0, remaining - 1e-5);
-        spent += 1e-5;
-      }
-    }
-    for (const key4 of this.touching) {
-      const a = motions.find((m) => m.key === key4);
-      if (!a || length(sub(b, lerp(a.from, a.to, toFraction))) > a.radius + golfRadius + 0.04) this.touching.delete(key4);
-    }
-    if (!golfInside(c, b)) {
-      this.drop();
-      return;
-    }
-    if (!golfClear(c, b, golfRadius - 2e-3)) {
-      this.drop(true);
-      return;
-    }
-    if (c.arch && !r.stamp && length(sub(b, golfWorld(c, c.arch))) < 0.23) {
-      r.stamp = true;
-      this.emit("approval-stamp", "VISITOR. The ball has been processed.");
-    }
-    if (material !== "sand" && golfMaterialAt(c, b) === "sand") this.emit("sand-settle", "Pending Review. The ball is under active consideration.");
-    const speed = Math.hypot(b.vx, b.vz), next = Math.max(0, speed - friction * dt);
-    if (speed > 0) {
-      b.vx *= next / speed;
-      b.vz *= next / speed;
-    }
-    if (b.state === "rolling") {
-      b.motionMs += dt * 1e3;
-      if (next < stopSpeed || b.motionMs > 15e3) {
-        b.vx = b.vz = 0;
-        b.state = "resting";
-        b.revision++;
-        b.motionMs = 0;
-        r.safe = { x: b.x, z: b.z };
-        if (r.strokes >= 7) this.finishHole(true);
-      }
-    }
+  saved() {
+    this.expire();
+    return { version: 1, estate: estateKey(this.layout), floors: { ...this.floors }, cells: [...this.cells] };
   }
 };
+function tractionChevrons(path, surface) {
+  const result = [];
+  if (!surface) return result;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i], length2 = Math.hypot(b.x - a.x, b.z - a.z), yaw = Math.atan2(b.x - a.x, b.z - a.z);
+    for (let d = 0.25; d < length2 && result.length < 24; d += 0.38) {
+      const p = { x: a.x + (b.x - a.x) * d / length2, z: a.z + (b.z - a.z) * d / length2 };
+      if (surface.strength(p) > 0.05) result.push({ ...p, yaw });
+    }
+  }
+  return result;
+}
 
 // web/office-race-config.ts
 var raceStyle = { chairColors: ["#bd3654", "#216d8a", "#78603c"], gold: "#efbc42", seatHeight: 0.55, actorHeight: 1.7, actorSize: 1.75, laneOffset: 1.45, bob: 0.045, lean: 0.11, cameraRadius: 9, cameraBeta: 0.74, cameraAlpha: -Math.PI / 2.6 };
@@ -3269,7 +3103,7 @@ var operation = (op, ...args) => ({ op, args });
 var lookup = (table, key4) => ({ lookup: table, key: key4 });
 var sum = (...args) => operation("add", ...args);
 var product = (...args) => operation("multiply", ...args);
-var clamp2 = (value, low, high) => operation("min", high, operation("max", low, value));
+var clamp3 = (value, low, high) => operation("min", high, operation("max", low, value));
 var arities = { add: [1, 100], subtract: [2, 2], multiply: [1, 100], floorDivide: [2, 2], ceilDivide: [2, 2], min: [2, 100], max: [2, 100], mod: [2, 2], equal: [2, 2], atLeast: [2, 2], digits: [1, 1], digitSum: [1, 1], trailingZeroes: [1, 1], palindrome: [1, 1], identicalDigits: [1, 1], powerOfTen: [1, 1] };
 function validateExpression(e, tables) {
   if ("constant" in e) {
@@ -3385,8 +3219,8 @@ var boostSchedule = [{ every: "5000", factor: 10, cycles: 1 }, { every: "1000", 
 var scoringPolicy = { recentReceipts: 100, companionIdentities: 3200, reorganizationEvery: "100", initialWarrants: "1", graceMs: 3e3, chaseMs: 15e3, fullRecoveryThroughMs: 4e3, minimumRecoveryFromMs: 14e3, heistLimit: 3, flightPersonalities: 13, partitionStyles: 12, departments: 8, loyaltyEvery: "10" };
 var financialRules = {
   budget: operation("floorDivide", product(field("openingScore"), integer2(800)), integer2(1e4)),
-  stolen: operation("floorDivide", product(field("budget"), clamp2(operation("subtract", field("elapsedMs"), integer2(scoringPolicy.graceMs)), integer2(0), integer2(scoringPolicy.chaseMs - scoringPolicy.graceMs))), integer2(scoringPolicy.chaseMs - scoringPolicy.graceMs)),
-  recoveryBasisPoints: clamp2(operation("subtract", integer2(1e4), operation("floorDivide", product(integer2(9), operation("max", integer2(0), operation("subtract", field("elapsedMs"), integer2(scoringPolicy.fullRecoveryThroughMs)))), integer2(10))), integer2(1e3), integer2(1e4)),
+  stolen: operation("floorDivide", product(field("budget"), clamp3(operation("subtract", field("elapsedMs"), integer2(scoringPolicy.graceMs)), integer2(0), integer2(scoringPolicy.chaseMs - scoringPolicy.graceMs))), integer2(scoringPolicy.chaseMs - scoringPolicy.graceMs)),
+  recoveryBasisPoints: clamp3(operation("subtract", integer2(1e4), operation("floorDivide", product(integer2(9), operation("max", integer2(0), operation("subtract", field("elapsedMs"), integer2(scoringPolicy.fullRecoveryThroughMs)))), integer2(10))), integer2(1e3), integer2(1e4)),
   recovery: operation("min", field("stolen"), operation("ceilDivide", product(field("stolen"), field("recoveryBasisPoints")), integer2(1e4)))
 };
 var meritRules = [
@@ -6561,8 +6395,8 @@ var StampHeistDesk = class {
         return;
       }
       const choice = document.getElementById("heist-suspect").value;
-      const glyphs = [choice, ...["\u{1F40C}", "\u{1F47B}", "\u{1F419}"].filter((g) => g !== choice)];
-      const actors = glyphs.map((g) => g === "\u{1F47B}" ? { id: "security-ghost-v1", name: "Ghost of Pending Approval", emoji: g } : catalog.entries.find((c) => c.emoji === g)).filter((c) => !!c);
+      const glyphs2 = [choice, ...["\u{1F40C}", "\u{1F47B}", "\u{1F419}"].filter((g) => g !== choice)];
+      const actors = glyphs2.map((g) => g === "\u{1F47B}" ? { id: "security-ghost-v1", name: "Ghost of Pending Approval", emoji: g } : catalog.entries.find((c) => c.emoji === g)).filter((c) => !!c);
       if (actors.length !== 3) throw new Error("The complete rehearsal cast is unavailable.");
       const plan = planHeist("111", "33", "security-rehearsal-v1", actors, "rehearsal");
       const started = shared ? (liveOffice.connection.command({ kind: "heist-rehearsal", actors }), true) : officeHeist.start(plan);
@@ -6676,6 +6510,580 @@ var HeistPanel = class {
     }
     for (const button2 of this.cast.querySelectorAll("button")) button2.setAttribute("aria-disabled", String(s.returning || officeEstate.moving));
     for (const button2 of this.actions.querySelectorAll("button")) button2.setAttribute("aria-disabled", String((s.returning || officeEstate.moving) && button2.getAttribute("aria-label") !== "Skip the chase"));
+  }
+};
+
+// web/office-traction.ts
+var local;
+var remote;
+var revision2 = -1;
+var lastSave = 0;
+var view;
+var stamp = "";
+var storageKey = "slopbuzz:traction:v1";
+var officeTraction = {
+  get coordinator() {
+    return local;
+  },
+  get cues() {
+    return liveOffice.connection ? liveOffice.snapshot?.tractionEvents || [] : local?.cues || [];
+  },
+  get view() {
+    const layout2 = officeEstate.current, design = officeDesign.approved;
+    if (liveOffice.connection && revision2 !== liveTraction.revision) {
+      revision2 = liveTraction.revision;
+      remote = new TractionCoordinator(liveTraction.saved, layout2, design);
+      remote.bindMask(tractionMask(() => officeEstate.current, () => officeDesign.approved, (p) => !!felineFloorView().query(p).length));
+    }
+    const model2 = liveOffice.connection ? remote : local;
+    if (!model2) return;
+    model2.environment(layout2, design);
+    const key4 = revision2 + ":" + Math.floor(Date.now() / 250) + ":" + layout2.seed + ":" + layout2.edition;
+    if (stamp !== key4) {
+      stamp = key4;
+      view = { revision: key4, points: model2.saved().cells.flatMap(([k]) => {
+        const p = model2.point(k), strength = p ? model2.strength(p) : 0;
+        return p && strength ? [{ x: p.x, z: p.z, strength }] : [];
+      }), strength: (p) => model2.strength(p) };
+    }
+    return view;
+  }
+};
+function initializeTraction(putting2, score2) {
+  if (liveOffice.connection) return;
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+  } catch {
+  }
+  local = new TractionCoordinator(saved, officeEstate.current, officeDesign.approved, Date.now, (id) => score2.tractionTrophy(id));
+  putting2.bindTraction(local);
+  officeCustodial.coordinator?.bindTraction(local);
+  officeFeline.coordinator?.bindTraction(local);
+  officeHeist.bindTraction(local, () => officeEstate.current);
+  local.bindMask(tractionMask(() => officeEstate.current, () => officeDesign.approved, (p) => !!officeFeline.floor?.query(p).length));
+  addEventListener("pagehide", save);
+}
+function save() {
+  if (local) try {
+    localStorage.setItem(storageKey, JSON.stringify(local.saved()));
+  } catch {
+  }
+}
+function advanceLocalTraction(allow) {
+  if (!local || liveOffice.connection) return;
+  local.environment(officeEstate.current, officeDesign.approved);
+  local.follow(officeCustodial.snapshot, allow);
+  if (Date.now() - lastSave > 1e3) {
+    lastSave = Date.now();
+    save();
+  }
+}
+
+// web/office-putting-model.ts
+var stepMs = 1e3 / 120;
+var stopSpeed = 0.035;
+var maxSpeed = 4.2;
+var finite3 = (v) => typeof v === "number" && Number.isFinite(v);
+var length = (p) => Math.hypot(p.x, p.z);
+var sub = (a, b) => ({ x: a.x - b.x, z: a.z - b.z });
+var dot = (a, b) => a.x * b.x + a.z * b.z;
+var lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
+var safeInteger = (n) => Number.isSafeInteger(n) && Number(n) >= 0;
+function circleTime(p, v, center, radius, maxTime) {
+  const d = sub(p, center), a = dot(v, v), b = dot(d, v), c = dot(d, d) - radius * radius;
+  if (c <= 0) return b < -1e-6 ? 0 : void 0;
+  if (a < 1e-12 || b >= 0) return;
+  const discriminant = b * b - a * c;
+  if (discriminant < 0) return;
+  const t = (-b - Math.sqrt(discriminant)) / a;
+  return t >= 0 && t <= maxTime ? t : void 0;
+}
+function wallHit(p, v, a, b, maxTime, radius = golfRadius) {
+  const edge = sub(b, a), size = length(edge), u = { x: edge.x / size, z: edge.z / size }, normal = { x: -u.z, z: u.x }, dist = dot(sub(p, a), normal), speed = dot(v, normal);
+  let best;
+  if (Math.abs(speed) > 1e-10) for (const side of [-1, 1]) {
+    const t = (side * radius - dist) / speed;
+    if (t < 0 || t > maxTime || speed * side >= 0) continue;
+    const q = { x: p.x + v.x * t, z: p.z + v.z * t }, along = dot(sub(q, a), u);
+    if (along >= 0 && along <= size) best = { t, normal: { x: normal.x * side, z: normal.z * side } };
+  }
+  for (const point of [a, b]) {
+    const t = circleTime(p, v, point, radius, maxTime);
+    if (t === void 0 || best && t >= best.t) continue;
+    const n = sub({ x: p.x + v.x * t, z: p.z + v.z * t }, point), d = length(n) || 1;
+    best = { t, normal: { x: n.x / d, z: n.z / d } };
+  }
+  return best;
+}
+function golfContact(course, p, v, maxTime) {
+  let best;
+  const accept = (hit, material) => {
+    if (hit && (!best || hit.t < best.t)) best = { ...hit, material };
+  };
+  for (const wall of course.walls) accept(wallHit(p, v, golfWorld(course, wall.a), golfWorld(course, wall.b), maxTime, golfRadius + (wall.thickness || 0.045) / 2), wall.material);
+  for (const solid of course.solids) {
+    if (solid.kind === "circle") {
+      const center = golfWorld(course, solid), t = circleTime(p, v, center, golfRadius + solid.radius, maxTime);
+      if (t !== void 0) {
+        const n = sub({ x: p.x + v.x * t, z: p.z + v.z * t }, center), size = length(n) || 1;
+        accept({ t, normal: { x: n.x / size, z: n.z / size } }, solid.material);
+      }
+    } else {
+      const corners = solidCorners(solid).map((q) => golfWorld(course, q));
+      for (let i = 0; i < 4; i++) accept(wallHit(p, v, corners[i], corners[(i + 1) % 4], maxTime), solid.material);
+    }
+  }
+  return best;
+}
+var restitution = (material) => material === "rubber" ? 0.82 : material === "metal" ? 0.7 : 0.55;
+function golfAimPath(course, ball, angle2) {
+  const v = { x: Math.sin(angle2), z: Math.cos(angle2) }, bounds = course.bounds;
+  const bounded = (p, d, max) => {
+    const a = golfLocal(course, p), b = golfLocal(course, { x: p.x + d.x, z: p.z + d.z });
+    for (const [origin, delta, min, end2] of [[a.x, b.x - a.x, bounds.minX, bounds.maxX], [a.z, b.z - a.z, bounds.minZ, bounds.maxZ]]) if (Math.abs(delta) > 1e-8) max = Math.min(max, Math.max(0, ((delta > 0 ? end2 : min) - origin) / delta));
+    return max;
+  };
+  const distance6 = bounded(ball, v, Math.hypot(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ));
+  const hit = golfContact(course, ball, v, distance6), end = { x: ball.x + v.x * (hit?.t ?? distance6), z: ball.z + v.z * (hit?.t ?? distance6) }, path = [{ x: ball.x, z: ball.z }, end];
+  if (hit) {
+    const d = (1 + restitution(hit.material)) * dot(v, hit.normal), bounce = { x: v.x - d * hit.normal.x, z: v.z - d * hit.normal.z }, speed = Math.hypot(bounce.x, bounce.z);
+    bounce.x /= speed;
+    bounce.z /= speed;
+    const start = { x: end.x + bounce.x * 1e-3, z: end.z + bounce.z * 1e-3 }, limit = bounded(start, bounce, 1.1), next = golfContact(course, start, bounce, limit), remaining = (next?.t ?? limit) + 1e-3;
+    path.push({ x: end.x + bounce.x * remaining, z: end.z + bounce.z * remaining });
+  }
+  return path;
+}
+function golfMotions(before, after, oldRobot, newRobot) {
+  const previous = new Map(before.map((a2) => [a2.key, a2]));
+  const result = [];
+  for (const actor of after) {
+    const from = previous.get(actor.key);
+    if (from && length(sub(actor, from)) < 6) result.push({ key: actor.key, from, to: actor, radius: actor.radius, kind: actor.kind, name: actor.name });
+  }
+  const a = oldRobot?.drive, b = newRobot?.drive;
+  if (a && b && a.id === b.id && length(sub(b.pose, a.pose)) < 1) result.push({ key: "roomba:" + b.id, from: a.pose, to: b.pose, radius: 0.28, kind: "roomba", name: "Custodial Services", yaw: b.pose.yaw, ingest: b.phase === "driving" && b.moving && length(sub(b.pose, a.pose)) > 1e-5 });
+  return result;
+}
+function geometryIdentity(layout2, design) {
+  return layoutToken(layout2) + "|" + JSON.stringify(layout2.placements.map((p) => [p.room, p.partition, (design?.[p.room].items || []).filter((i) => i.slot !== "object").map((i) => [i.id, i.x, i.z, i.rotation, footprint(i)])]));
+}
+var PuttingCoordinator = class {
+  traction;
+  bindTraction(surface) {
+    this.traction = surface;
+  }
+  scoring;
+  round;
+  serial = 0;
+  events = [];
+  notice = "Three holes. Nine strokes of recommended bureaucracy.";
+  bests = {};
+  history = [];
+  layout;
+  design;
+  geometry = "";
+  remainder = 0;
+  touching = /* @__PURE__ */ new Set();
+  pendingMotions = [];
+  persistent = true;
+  id;
+  clock;
+  constructor(saved, layout2 = foundingEstate, design, id = () => crypto.randomUUID(), clock = () => (/* @__PURE__ */ new Date()).toISOString()) {
+    this.layout = layout2;
+    this.design = design;
+    this.id = id;
+    this.clock = clock;
+    this.geometry = geometryIdentity(layout2, design);
+    try {
+      const s = saved;
+      if (s?.version !== 1) return;
+      if (safeInteger(s.serial)) this.serial = s.serial;
+      if (s.bests && typeof s.bests === "object") this.bests = Object.fromEntries(Object.entries(s.bests).filter(([k, v]) => k.length < 500 && safeInteger(v)).slice(-60));
+      if (Array.isArray(s.history)) this.history = s.history.filter((h) => h && typeof h.id === "string" && Array.isArray(h.results) && h.results.length <= 3).slice(-12);
+      const r = s.round;
+      if (!r || typeof r.id !== "string" || r.id.length > 100 || !safeInteger(r.hole) || r.hole > 2 || !safeInteger(r.strokes) || !Array.isArray(r.results) || r.results.length > 3 || !r.results.every((v) => safeInteger(v.hole) && v.hole < 3 && safeInteger(v.strokes)) || !["active", "suspended", "completed", "lost", "abandoned"].includes(r.status) || ![r.ball?.x, r.ball?.z, r.ball?.vx, r.ball?.vz, r.safe?.x, r.safe?.z].every(finite3)) return;
+      const course = makeGolfCourse(r.hole, layout2, design);
+      if (!course) return;
+      this.round = structuredClone(r);
+      this.round.owner = void 0;
+      this.round.course = course;
+      this.round.scoreRun = void 0;
+      if (["active", "suspended"].includes(r.status)) {
+        this.round.status = "suspended";
+        this.round.notice = "Saved round. Resume putting when ready.";
+        if (!golfInside(course, r.ball) || !golfClear(course, r.ball)) {
+          this.resetHole(true);
+          this.round.status = "suspended";
+        }
+      }
+      if (r.course.key !== course.key && r.ball.state !== "holed" && ["active", "suspended"].includes(r.status)) {
+        this.resetHole(true);
+        this.round.status = "suspended";
+      }
+      this.round.ball.revision++;
+      this.round.ball.motionMs = finite3(r.ball.motionMs) ? r.ball.motionMs : 0;
+      if (this.round.ball.state === "holed" && this.round.status === "suspended") this.round.transitionMs = finite3(r.transitionMs) ? Math.max(0, Math.min(1e3, r.transitionMs)) : 1e3;
+    } catch {
+      this.round = void 0;
+    }
+  }
+  get snapshot() {
+    return structuredClone({ version: 1, round: this.round, serial: this.serial, events: this.events, notice: this.notice, bests: this.bests, history: this.history, persistent: this.persistent });
+  }
+  get active() {
+    return this.round?.status === "active";
+  }
+  get revision() {
+    return this.serial + ":" + this.round?.ball.revision + ":" + this.round?.status;
+  }
+  saved() {
+    return this.snapshot;
+  }
+  bindScoring(port) {
+    this.scoring = port;
+  }
+  cancelCharge() {
+    if (this.round) this.round.ball.revision++;
+  }
+  storageAvailable(value) {
+    this.persistent = value;
+  }
+  trophy() {
+    this.emit("hole-in-none", "Trophy earned: Hole in None. Completed the course cleanup before completing the course.");
+  }
+  emit(cue, message) {
+    this.events.push({ id: ++this.serial, cue, message });
+    this.events = this.events.slice(-24);
+    if (this.round) this.round.notice = message;
+    this.notice = message;
+  }
+  archive() {
+    const r = this.round;
+    this.history = this.history.filter((h) => h.id !== r.id);
+    this.history.push({ id: r.id, status: r.status, results: structuredClone(r.results), unfinished: r.results.some((h) => h.hole === r.hole) ? void 0 : { hole: r.hole, strokes: r.strokes }, practice: r.practice, at: this.clock() });
+    this.history = this.history.slice(-12);
+  }
+  resetHole(changed = false) {
+    const r = this.round, course = makeGolfCourse(r.hole, this.layout, this.design);
+    if (!course) {
+      r.status = "suspended";
+      r.owner = void 0;
+      r.notice = "Clear some departmental floor space to resume this hole.";
+      return false;
+    }
+    r.course = course;
+    const p = golfWorld(course, course.tee);
+    r.ball = { ...p, vx: 0, vz: 0, state: "resting", revision: (r.ball?.revision || 0) + 1, motionMs: 0, external: false };
+    r.safe = { ...p };
+    r.strokes = 0;
+    r.scoreRun = r.practice ? void 0 : this.scoring?.runId();
+    r.assisted = false;
+    r.prepared = false;
+    r.polishedTravel = 0;
+    r.catAssisted = false;
+    r.lastShot = void 0;
+    r.stamp = false;
+    r.transitionMs = void 0;
+    if (changed) {
+      r.practice = true;
+      r.notice = "The floor plan changed. This hole restarts without penalty; earlier holes remain recorded.";
+    } else r.notice = course.hint;
+    this.touching.clear();
+    this.remainder = 0;
+    return true;
+  }
+  environment(layout2, design) {
+    const identity = geometryIdentity(layout2, design);
+    if (identity === this.geometry) return;
+    const old = this.layout, r = this.round, moved = layoutToken(layout2) !== layoutToken(old);
+    this.layout = layout2;
+    this.design = design;
+    this.geometry = identity;
+    if (!r || !["active", "suspended"].includes(r.status)) return;
+    if (moved) {
+      const room = r.course.room, previous = addresses(old).placement(room), next = addresses(layout2).placement(room), carry = (p) => addresses(layout2).local(room, { ...floorLocal(p, previous), y: 0 }), ball = carry(r.ball), safe = carry(r.safe), delta = next.yaw - previous.yaw, c = Math.cos(delta), s = Math.sin(delta), vx = r.ball.vx, vz = r.ball.vz;
+      Object.assign(r.ball, ball, { vx: vx * c + vz * s, vz: -vx * s + vz * c, revision: r.ball.revision + 1 });
+      r.safe = safe;
+      r.course = { ...r.course, origin: { x: next.position.x, z: next.position.z }, yaw: next.yaw };
+      if (r.lastShot) r.lastShot.point = carry(r.lastShot.point);
+      this.touching.clear();
+    }
+    const candidate = makeGolfCourse(r.hole, layout2, design);
+    if (!candidate || candidate.key !== r.course.key || !golfClear(candidate, r.ball)) this.resetHole(true);
+    else r.course = candidate;
+  }
+  command(action, owner) {
+    if (!owner) return false;
+    if (action.method === "start") {
+      if (this.round && ["active", "suspended"].includes(this.round.status)) return false;
+      const hole = action.practiceHole ?? 0;
+      if (!Number.isInteger(hole) || hole < 0 || hole > 2) return false;
+      const course = makeGolfCourse(hole, this.layout, this.design);
+      if (!course) {
+        this.notice = "The course needs clear floor space. Open Decorate to make room.";
+        return false;
+      }
+      this.round = { id: this.id(), owner, status: "active", hole, strokes: 0, assisted: false, practice: action.practiceHole !== void 0, course, ball: {}, safe: { x: 0, z: 0 }, results: [], notice: "", stamp: false, startedAt: this.clock() };
+      this.resetHole();
+      return true;
+    }
+    const r = this.round;
+    if (!r || action.round !== r.id) return false;
+    if (action.method === "resume") {
+      if (!["active", "suspended"].includes(r.status) || r.owner && r.owner !== owner) return false;
+      if (!makeGolfCourse(r.hole, this.layout, this.design)) {
+        r.notice = "Clear floor space before resuming.";
+        return false;
+      }
+      r.owner = owner;
+      r.status = "active";
+      r.ball.revision++;
+      return true;
+    }
+    if (action.method === "away") {
+      if (r.owner !== owner) return false;
+      r.owner = void 0;
+      r.ball.revision++;
+      return true;
+    }
+    if (r.owner !== owner || r.status !== "active") return false;
+    switch (action.method) {
+      case "putt": {
+        if (r.ball.state !== "resting" || action.revision !== r.ball.revision || ![action.angle, action.power].every(finite3) || action.power <= 0 || action.power > 1 || r.strokes >= 7) return false;
+        if (r.strokes === 0) r.scoreRun = r.practice ? void 0 : this.scoring?.runId();
+        r.lastShot = { point: { x: r.ball.x, z: r.ball.z }, strokes: r.strokes };
+        r.safe = { ...r.lastShot.point };
+        r.strokes++;
+        const speed = action.power * 3.7;
+        Object.assign(r.ball, { vx: Math.sin(action.angle) * speed, vz: Math.cos(action.angle) * speed, state: "rolling", revision: r.ball.revision + 1, motionMs: 0, external: false });
+        this.emit(action.power < 0.5 ? "putt-soft" : "putt-firm", "Stroke " + r.strokes + ". Proceedings are rolling.");
+        return true;
+      }
+      case "retry":
+        if (!r.lastShot || r.ball.state === "rolling") return false;
+        r.practice = true;
+        r.results = r.results.filter((h) => h.hole !== r.hole);
+        r.strokes = r.lastShot.strokes;
+        r.transitionMs = void 0;
+        Object.assign(r.ball, r.lastShot.point, { vx: 0, vz: 0, state: "resting", revision: r.ball.revision + 1, motionMs: 0, external: false });
+        r.safe = { ...r.lastShot.point };
+        this.emit("ball-return", "Practice retry. The original stroke remains outside personal-best eligibility.");
+        return true;
+      case "pickup":
+        return false;
+      case "next":
+        return false;
+      case "abandon":
+        r.status = "abandoned";
+        r.owner = void 0;
+        this.archive();
+        return true;
+    }
+  }
+  away(owner) {
+    if (this.round?.owner && (!owner || this.round.owner === owner)) {
+      this.round.owner = void 0;
+      this.round.ball.revision++;
+    }
+  }
+  suspend() {
+    if (this.round?.status === "active") {
+      this.away();
+      this.round.status = "suspended";
+      this.round.notice = "Round saved. Resume putting to continue.";
+    }
+  }
+  nextHole() {
+    const r = this.round;
+    r.transitionMs = void 0;
+    if (r.hole < 2) {
+      r.hole++;
+      this.resetHole();
+      return;
+    }
+    r.status = "completed";
+    r.owner = void 0;
+    const key4 = r.results.map((h) => h.course).join("|") + "|" + (r.results.some((h) => h.assisted) ? "assisted" : "clean") + (r.results.some((h) => h.prepared) ? ":prepared" : ""), total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0);
+    if (!r.practice && r.results.length === 3) {
+      this.bests[key4] = Math.min(this.bests[key4] ?? Infinity, total);
+      this.bests = Object.fromEntries(Object.entries(this.bests).slice(-60));
+    }
+    this.archive();
+    this.emit("golf-applause", "Round complete. " + total + " strokes.");
+  }
+  finishHole(pickedUp = false) {
+    const r = this.round;
+    if (r.results.some((h) => h.hole === r.hole)) return;
+    if (r.catAssisted && r.strokes === 0) {
+      this.resetHole();
+      r.catAssisted = false;
+      r.notice = "The cat holed an untouched ball. Free tee reset; your first stroke is still yours.";
+      return;
+    }
+    r.strokes = Math.min(7, r.strokes);
+    Object.assign(r.ball, { vx: 0, vz: 0, state: "holed", revision: r.ball.revision + 1 });
+    r.transitionMs = 1e3;
+    r.results.push({ hole: r.hole, strokes: r.strokes, par: r.course.par, assisted: r.assisted, prepared: r.prepared, pickedUp, course: r.course.key });
+    this.emit(pickedUp ? "ball-return" : "cup-drop", pickedUp ? "7 \xB7 Consultation complete." : r.assisted ? "Holed with office assistance!" : r.strokes === 1 ? "Hole in one!" : "Holed in " + r.strokes + ".");
+    const points = !r.practice && r.scoreRun ? this.scoring?.award(this.serial, r.hole, r.strokes, r.scoreRun) || 0 : 0;
+    r.results.at(-1).points = points;
+    if (points) r.notice += " +" + points.toLocaleString("en-US") + " Enterprise Points.";
+    if (!pickedUp && r.strokes < r.course.par && (r.polishedTravel || 0) >= 0.56) this.traction?.award("streamlined-procedure");
+    if (r.catAssisted && r.strokes > 0) this.scoring?.catHole?.(r.id + ":" + r.hole, r.practice ? void 0 : r.scoreRun);
+    r.catAssisted = false;
+  }
+  swallow() {
+    const r = this.round;
+    r.ball.state = "swallowed";
+    r.ball.vx = r.ball.vz = 0;
+    r.ball.revision++;
+    r.status = "lost";
+    r.owner = void 0;
+    r.loss = { id: r.id, fine: 500 };
+    this.archive();
+    this.emit("roomba-ball-ingestion", "Ball collected by Custodial Services. Round terminated. Roomba equipment-loss fine: 500 points.");
+  }
+  drop(technical = false) {
+    const r = this.round, b = r.ball;
+    if (!technical && !b.external) r.strokes = Math.min(7, r.strokes + 1);
+    Object.assign(b, r.safe, { vx: 0, vz: 0, state: "resting", revision: b.revision + 1, motionMs: 0 });
+    this.emit("ball-return", technical ? "Technical reset. No penalty." : b.external ? "External interference. Free safe drop." : "Out of bounds. One penalty stroke.");
+    b.external = false;
+    this.touching.clear();
+    if (r.strokes >= 7) this.finishHole(true);
+  }
+  /** Call with matching before/after actor poses for this interval. No renderer acknowledgement. */
+  advance(ms, motions = [], allow = true) {
+    if (!finite3(ms) || ms < 0) return;
+    if (!allow || !this.active) {
+      this.remainder = 0;
+      this.pendingMotions = [];
+      return;
+    }
+    const duration2 = Math.min(ms, 6e4), count = Math.max(1, Math.ceil(duration2 / stepMs));
+    for (let i = 0; i < count && this.active; i++) {
+      const r = this.round, dt = duration2 / count;
+      if (r.ball.state === "swallowed") break;
+      if (r.ball.state === "holed") {
+        r.transitionMs = (r.transitionMs ?? 1e3) - dt;
+        if (r.transitionMs <= 0) this.nextHole();
+        continue;
+      }
+      if (r.strokes >= 7 && r.ball.state === "resting") {
+        this.finishHole(true);
+        continue;
+      }
+      this.step(dt / 1e3, motions, i / count, (i + 1) / count, duration2 / 1e3);
+    }
+  }
+  step(dt, motions, fromFraction, toFraction, totalSeconds) {
+    if (dt <= 0) return;
+    const r = this.round, b = r.ball, c = r.course;
+    if (![b.x, b.z, b.vx, b.vz].every(finite3)) {
+      this.drop(true);
+      return;
+    }
+    const material = golfMaterialAt(c, b), multiplier = this.traction?.golfMultiplier(b, material) ?? 1, friction = (material === "sand" ? 2.5 : material === "wood" ? 0.36 : 0.72) * multiplier;
+    let remaining = dt, spent = 0;
+    for (let iteration = 0; iteration < 8 && remaining > 1e-7; iteration++) {
+      let hit;
+      const v = { x: b.vx, z: b.vz }, cup = golfWorld(c, c.cup), cupTime = length(v) <= 1.15 ? circleTime(b, v, cup, golfCupRadius, remaining) : void 0;
+      if (cupTime !== void 0) hit = { t: cupTime, kind: "cup" };
+      const contact = golfContact(c, b, v, remaining);
+      if (contact && (!hit || contact.t < hit.t - 1e-8)) hit = { ...contact, kind: "wall" };
+      for (const actor of motions) {
+        const velocity = totalSeconds > 0 ? { x: (actor.to.x - actor.from.x) / totalSeconds, z: (actor.to.z - actor.from.z) / totalSeconds } : { x: 0, z: 0 }, center = lerp(actor.from, actor.to, fromFraction + (toFraction - fromFraction) * (spent / dt)), relative2 = sub(v, velocity), offset = sub(b, center);
+        const intake = actor.ingest && Math.abs(offset.x * Math.cos(actor.yaw || 0) - offset.z * Math.sin(actor.yaw || 0)) < 0.18;
+        const radius = (intake ? 0.18 : actor.radius) + golfRadius, t2 = circleTime(b, relative2, center, radius, remaining);
+        if (t2 === void 0 || hit && t2 >= hit.t - 1e-8) continue;
+        const normal = { x: offset.x + relative2.x * t2, z: offset.z + relative2.z * t2 }, size = length(normal) || 1;
+        hit = { t: t2, kind: intake ? "ingest" : "actor", actor, velocity, normal: { x: normal.x / size, z: normal.z / size } };
+      }
+      const t = hit?.t ?? remaining;
+      if (multiplier < 0.999 && b.state === "rolling" && r.strokes > 0 && Math.hypot(b.vx, b.vz) * t > 0) {
+        r.prepared = true;
+        r.polishedTravel = (r.polishedTravel || 0) + Math.hypot(b.vx, b.vz) * t;
+        this.traction?.cue("golf-slick-roll", 2e3);
+      }
+      b.x += b.vx * t;
+      b.z += b.vz * t;
+      remaining -= t;
+      spent += t;
+      if (!hit) break;
+      if (hit.kind === "cup") {
+        Object.assign(b, cup);
+        this.finishHole();
+        return;
+      }
+      if (hit.kind === "ingest") {
+        this.swallow();
+        return;
+      }
+      const n = hit.normal, other = hit.velocity || { x: 0, z: 0 }, relative = sub({ x: b.vx, z: b.vz }, other), toward = dot(relative, n), bounce = restitution(hit.material);
+      if (toward < 0) {
+        b.vx -= (1 + bounce) * toward * n.x;
+        b.vz -= (1 + bounce) * toward * n.z;
+        const speed2 = Math.hypot(b.vx, b.vz);
+        if (speed2 > maxSpeed) {
+          b.vx *= maxSpeed / speed2;
+          b.vz *= maxSpeed / speed2;
+        }
+      }
+      b.x += n.x * 5e-4;
+      b.z += n.z * 5e-4;
+      if (hit.actor) {
+        const a = hit.actor;
+        if (!this.touching.has(a.key)) {
+          b.revision++;
+          b.external = true;
+          r.assisted = true;
+          if (a.kind === "cat") r.catAssisted = true;
+          b.motionMs = 0;
+          this.emit(a.kind === "chair" ? "impact-chair-caster" : a.kind === "shoe" ? "impact-shoe" : "impact-rubber", "Nudged by " + a.name + ". Office-assisted.");
+        }
+        this.touching.add(a.key);
+      } else if (Math.abs(toward) > 0.15) this.emit(hit.material === "rubber" ? "impact-rubber" : hit.material === "metal" ? "impact-metal" : "impact-wood", hit.material === "wood" ? "Separate bank-shot obligation acknowledged." : "Material contact recorded.");
+      b.state = "rolling";
+      if (t < 1e-8) {
+        remaining = Math.max(0, remaining - 1e-5);
+        spent += 1e-5;
+      }
+    }
+    for (const key4 of this.touching) {
+      const a = motions.find((m) => m.key === key4);
+      if (!a || length(sub(b, lerp(a.from, a.to, toFraction))) > a.radius + golfRadius + 0.04) this.touching.delete(key4);
+    }
+    if (!golfInside(c, b)) {
+      this.drop();
+      return;
+    }
+    if (!golfClear(c, b, golfRadius - 2e-3)) {
+      this.drop(true);
+      return;
+    }
+    if (c.arch && !r.stamp && length(sub(b, golfWorld(c, c.arch))) < 0.23) {
+      r.stamp = true;
+      this.emit("approval-stamp", "VISITOR. The ball has been processed.");
+    }
+    if (material !== "sand" && golfMaterialAt(c, b) === "sand") this.emit("sand-settle", "Pending Review. The ball is under active consideration.");
+    const speed = Math.hypot(b.vx, b.vz), next = Math.max(0, speed - friction * dt);
+    if (speed > 0) {
+      b.vx *= next / speed;
+      b.vz *= next / speed;
+    }
+    if (b.state === "rolling") {
+      b.motionMs += dt * 1e3;
+      if (next < stopSpeed || b.motionMs > 15e3) {
+        b.vx = b.vz = 0;
+        b.state = "resting";
+        b.revision++;
+        b.motionMs = 0;
+        r.safe = { x: b.x, z: b.z };
+        if (r.strokes >= 7) this.finishHole(true);
+      }
+    }
   }
 };
 
@@ -7063,9 +7471,9 @@ var RacePanel = class {
 };
 
 // web/office-putting.ts
-var storageKey = "slopbuzz:putting:v1";
+var storageKey2 = "slopbuzz:putting:v1";
 var listeners = /* @__PURE__ */ new Set();
-var local;
+var local2;
 var paused2 = false;
 var emit = () => {
   for (const listener of listeners) listener();
@@ -7073,7 +7481,7 @@ var emit = () => {
 observeLiveOffice(emit);
 var officePutting = {
   get snapshot() {
-    return liveOffice.snapshot?.putting || local?.snapshot;
+    return liveOffice.snapshot?.putting || local2?.snapshot;
   },
   get owner() {
     return liveOffice.connection?.view || "local";
@@ -7090,7 +7498,7 @@ var officePutting = {
     if (liveOffice.connection) liveOffice.connection.command({ kind: "putting", action });
     else {
       if (action.method !== "away" && (paused2 || officeEstate.moving || officeDesign.editing || officeCustodial.snapshot?.drive)) return;
-      local?.command(action, "local");
+      local2?.command(action, "local");
       emit();
     }
   },
@@ -7103,7 +7511,7 @@ var officePutting = {
   },
   stop() {
     if (!liveOffice.connection) {
-      local?.suspend();
+      local2?.suspend();
       emit();
     }
   }
@@ -7112,44 +7520,44 @@ function initializePutting(scoring2) {
   if (liveOffice.connection) return;
   let saved;
   try {
-    saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+    saved = JSON.parse(localStorage.getItem(storageKey2) || "null");
   } catch {
   }
-  local = new PuttingCoordinator(saved, officeEstate.current, officeDesign.approved);
-  initializeFeline(local, scoring2);
-  initializeTraction(local, scoring2);
-  local.bindScoring({ catHole: (id, run) => scoring2.felineAward("caddie", id, run), runId: () => scoring2.runId, award: (...args) => scoring2.golfHole(...args) });
-  const recovered = local.snapshot.round?.loss;
+  local2 = new PuttingCoordinator(saved, officeEstate.current, officeDesign.approved);
+  initializeFeline(local2, scoring2);
+  initializeTraction(local2, scoring2);
+  local2.bindScoring({ catHole: (id, run) => scoring2.felineAward("caddie", id, run), runId: () => scoring2.runId, award: (...args) => scoring2.golfHole(...args) });
+  const recovered = local2.snapshot.round?.loss;
   if (recovered) scoring2.equipmentLoss(recovered.id, recovered.fine);
   let before = incidentGroundActors(officeEstate.current, officeHeist.snapshot, officeRace.snapshot), robot = officeCustodial.snapshot, last = performance.now(), stored = "", lastSave3 = 0, lastRevision = "";
   const save3 = () => {
-    const state = JSON.stringify(local.saved());
+    const state = JSON.stringify(local2.saved());
     if (state !== stored) {
       try {
-        localStorage.setItem(storageKey, state);
+        localStorage.setItem(storageKey2, state);
         stored = state;
-        local.storageAvailable(true);
+        local2.storageAvailable(true);
       } catch {
-        local.storageAvailable(false);
+        local2.storageAvailable(false);
       }
     }
   };
   const tick5 = () => {
     if (liveOffice.connection) return;
     const now = performance.now(), after = incidentGroundActors(officeEstate.current, officeHeist.snapshot, officeRace.snapshot), nextRobot = officeCustodial.snapshot;
-    local.environment(officeEstate.current, officeDesign.approved);
+    local2.environment(officeEstate.current, officeDesign.approved);
     const felineMotions = advanceLocalFeline(now - last, !paused2 && !officeEstate.moving && !officeDesign.editing, after);
     advanceLocalTraction(!paused2 && !officeEstate.moving && !officeDesign.editing);
-    local.advance(now - last, [...golfMotions(before, after, robot, nextRobot), ...felineMotions], !paused2 && !officeEstate.moving && !officeDesign.editing);
+    local2.advance(now - last, [...golfMotions(before, after, robot, nextRobot), ...felineMotions], !paused2 && !officeEstate.moving && !officeDesign.editing);
     last = now;
     before = after;
     robot = nextRobot;
-    const loss = local.snapshot.round?.loss;
-    if (loss && scoring2.equipmentLoss(loss.id, loss.fine)) local.trophy();
+    const loss = local2.snapshot.round?.loss;
+    if (loss && scoring2.equipmentLoss(loss.id, loss.fine)) local2.trophy();
     emit();
-    if (now - lastSave3 > 1e3 || lastRevision !== local.revision) {
+    if (now - lastSave3 > 1e3 || lastRevision !== local2.revision) {
       lastSave3 = now;
-      lastRevision = local.revision;
+      lastRevision = local2.revision;
       save3();
     }
   };
@@ -7568,8 +7976,8 @@ var FlightPanel = class {
 };
 
 // web/office-custodial.ts
-var storageKey2 = "slopbuzz:custodial:v1";
-var local2;
+var storageKey3 = "slopbuzz:custodial:v1";
+var local3;
 var paused4 = false;
 var score;
 var listeners2 = /* @__PURE__ */ new Set();
@@ -7579,10 +7987,10 @@ var emit2 = () => {
 observeLiveOffice(emit2);
 var officeCustodial = {
   get snapshot() {
-    return liveOffice.connection ? liveOffice.snapshot?.custodial : local2?.snapshot;
+    return liveOffice.connection ? liveOffice.snapshot?.custodial : local3?.snapshot;
   },
   get coordinator() {
-    return local2;
+    return local3;
   },
   get owner() {
     return liveOffice.connection?.view || "local";
@@ -7598,10 +8006,10 @@ var officeCustodial = {
     if (liveOffice.connection) liveOffice.connection.command({ kind: "custodial-start" });
     else if (!paused4 && !officeEstate.moving && !officeDesign.editing) {
       const ball = officePutting.snapshot?.round?.ball;
-      if (ball && ["resting", "rolling"].includes(ball.state)) local2?.avoidFloorBall(ball);
-      if (local2?.start("local", score?.runId)) {
+      if (ball && ["resting", "rolling"].includes(ball.state)) local3?.avoidFloorBall(ball);
+      if (local3?.start("local", score?.runId)) {
         officePutting.away();
-        score?.startCustodial(local2.snapshot.serial);
+        score?.startCustodial(local3.snapshot.serial);
       }
     }
   },
@@ -7609,30 +8017,30 @@ var officeCustodial = {
     const d = this.snapshot?.drive;
     if (!d || d.owner !== this.owner || d.phase !== "driving") return;
     if (liveOffice.connection) liveOffice.connection.command({ kind: "custodial-input", drive: d.id, forward, turn, active });
-    else local2?.steer("local", d.id, forward, turn, active);
+    else local3?.steer("local", d.id, forward, turn, active);
   },
   polish() {
     const d = this.snapshot?.drive;
     if (!d || d.owner !== this.owner) return;
     if (liveOffice.connection) liveOffice.connection.command({ kind: "custodial-polish", drive: d.id, value: !d.polishing });
-    else if (!paused4 && !officeEstate.moving && !officeDesign.editing) local2?.polish("local", d.id, !d.polishing);
+    else if (!paused4 && !officeEstate.moving && !officeDesign.editing) local3?.polish("local", d.id, !d.polishing);
     emit2();
   },
   end() {
     const d = this.snapshot?.drive;
     if (!d || d.owner !== this.owner) return;
     if (liveOffice.connection) liveOffice.connection.command({ kind: "custodial-end", drive: d.id });
-    else local2?.end("local", d.id);
+    else local3?.end("local", d.id);
   },
   pause(value) {
     paused4 = value;
-    if (value) local2?.hardStop();
+    if (value) local3?.hardStop();
   },
   stop() {
-    if (!liveOffice.connection) local2?.stop();
+    if (!liveOffice.connection) local3?.stop();
   },
   practice() {
-    if (!liveOffice.connection) local2?.practice();
+    if (!liveOffice.connection) local3?.practice();
   }
 };
 function initializeCustodial(scoring2) {
@@ -7640,36 +8048,36 @@ function initializeCustodial(scoring2) {
   if (liveOffice.connection) return;
   let saved;
   try {
-    saved = JSON.parse(localStorage.getItem(storageKey2) || "null");
+    saved = JSON.parse(localStorage.getItem(storageKey3) || "null");
   } catch {
   }
-  local2 = new CustodialCoordinator(saved, earnedCustodialUnlock(scoring2.snapshot()), officeEstate.current, (...args) => scoring2.custodialAward(...args), (...args) => scoring2.custodialCapture(...args));
-  bindCustodialRewards(local2, officeHeist, officeFlight);
+  local3 = new CustodialCoordinator(saved, earnedCustodialUnlock(scoring2.snapshot()), officeEstate.current, (...args) => scoring2.custodialAward(...args), (...args) => scoring2.custodialCapture(...args));
+  bindCustodialRewards(local3, officeHeist, officeFlight);
   let stored = "", lastSave3 = 0;
-  local2.subscribe(() => {
+  local3.subscribe(() => {
     emit2();
-    if (performance.now() - lastSave3 < 1e3 && local2?.snapshot.drive) return;
+    if (performance.now() - lastSave3 < 1e3 && local3?.snapshot.drive) return;
     lastSave3 = performance.now();
-    const value = JSON.stringify(local2.saved());
+    const value = JSON.stringify(local3.saved());
     if (value !== stored) {
       stored = value;
       try {
-        localStorage.setItem(storageKey2, value);
+        localStorage.setItem(storageKey3, value);
       } catch {
       }
     }
   });
   const timer = setInterval(() => {
     if (liveOffice.connection) return;
-    local2.environment(officeEstate.current, officeDesign.approved, officeEstate.moving);
-    local2.presence("local", !document.hidden && document.hasFocus());
-    local2.advance(performance.now(), !paused4 && !officeDesign.editing, officeEstate.moving);
+    local3.environment(officeEstate.current, officeDesign.approved, officeEstate.moving);
+    local3.presence("local", !document.hidden && document.hasFocus());
+    local3.advance(performance.now(), !paused4 && !officeDesign.editing, officeEstate.moving);
   }, 50);
   addEventListener("pagehide", (event) => {
     officeCustodial.steer(0, 0, false);
     if (!event.persisted) {
       clearInterval(timer);
-      local2?.stop();
+      local3?.stop();
     }
   });
 }
@@ -7678,10 +8086,10 @@ function initializeCustodial(scoring2) {
 var key3 = "slopbuzz:feline:v1";
 var prefix = key3 + ":mess:";
 var listeners3 = /* @__PURE__ */ new Set();
-var local3;
+var local4;
 var putting;
 var scoring;
-var lastSave = 0;
+var lastSave2 = 0;
 var pendingMesses = /* @__PURE__ */ new Map();
 var emit3 = () => {
   for (const listener of listeners3) listener();
@@ -7689,16 +8097,16 @@ var emit3 = () => {
 observeLiveOffice(emit3);
 var officeFeline = {
   get snapshot() {
-    return liveOffice.connection ? liveOffice.snapshot?.feline : local3?.snapshot;
+    return liveOffice.connection ? liveOffice.snapshot?.feline : local4?.snapshot;
   },
   get coordinator() {
-    return local3;
+    return local4;
   },
   get floor() {
-    return local3?.floor;
+    return local4?.floor;
   },
   messes() {
-    return liveOffice.connection ? liveFelineMesses.values() : local3?.floor.values() || (/* @__PURE__ */ new Map()).values();
+    return liveOffice.connection ? liveFelineMesses.values() : local4?.floor.values() || (/* @__PURE__ */ new Map()).values();
   },
   subscribe(listener) {
     listeners3.add(listener);
@@ -7707,47 +8115,47 @@ var officeFeline = {
   configure(enabled) {
     if (liveOffice.connection) liveOffice.connection.command({ kind: "policy", policy: { cat: enabled } });
     else {
-      local3?.configure(enabled, officeCustodial.coordinator);
-      save();
+      local4?.configure(enabled, officeCustodial.coordinator);
+      save2();
       emit3();
     }
   },
   spray(round) {
     if (liveOffice.connection) liveOffice.connection.command({ kind: "feline-spray", round });
-    else if (local3 && putting) {
-      local3.spray(round, "local", putting, scoring?.runId);
-      save();
+    else if (local4 && putting) {
+      local4.spray(round, "local", putting, scoring?.runId);
+      save2();
       emit3();
     }
   },
   cycleTarget() {
     if (liveOffice.connection) liveOffice.connection.command({ kind: "feline-target" });
     else {
-      local3?.cycleTarget();
+      local4?.cycleTarget();
       emit3();
     }
   }
 };
-function save() {
-  if (!local3) return;
-  const delta = local3.floor.drain();
+function save2() {
+  if (!local4) return;
+  const delta = local4.floor.drain();
   for (const m of delta.added) pendingMesses.set(m.id, m);
   for (const id of delta.removed) pendingMesses.set(id, null);
   try {
-    localStorage.setItem(key3, JSON.stringify(local3.saved()));
+    localStorage.setItem(key3, JSON.stringify(local4.saved()));
     for (const [id, m] of pendingMesses) {
       if (m) localStorage.setItem(prefix + id, JSON.stringify(m));
       else localStorage.removeItem(prefix + id);
       pendingMesses.delete(id);
     }
-    local3.storageAvailable(true);
+    local4.storageAvailable(true);
   } catch {
-    local3.storageAvailable(false);
+    local4.storageAvailable(false);
   }
 }
-function initializeFeline(model, score2) {
+function initializeFeline(model2, score2) {
   if (liveOffice.connection) return;
-  putting = model;
+  putting = model2;
   scoring = score2;
   let saved, messes = [];
   try {
@@ -7761,361 +8169,235 @@ function initializeFeline(model, score2) {
     }
   } catch {
   }
-  local3 = new FelineCoordinator(saved, messes, officeEstate.current, officeDesign.approved, (...args) => score2.felineAward(...args));
-  addEventListener("pagehide", save);
+  local4 = new FelineCoordinator(saved, messes, officeEstate.current, officeDesign.approved, (...args) => score2.felineAward(...args));
+  addEventListener("pagehide", save2);
 }
 function advanceLocalFeline(ms, allow, actors) {
   const robot = officeCustodial.coordinator;
-  if (!local3 || !putting || !robot || liveOffice.connection) return [];
-  local3.environment(officeEstate.current, officeDesign.approved);
-  const prior = local3.floor.revision, motions = local3.advance(ms, { active: !!scoring?.runId || putting.active || !!robot.snapshot.drive, allow, unlocked: robot.snapshot.unlocked, run: scoring?.runId, robot, putting, actors });
-  if (performance.now() - lastSave > 1e3 || prior !== local3.floor.revision) {
-    lastSave = performance.now();
-    save();
+  if (!local4 || !putting || !robot || liveOffice.connection) return [];
+  local4.environment(officeEstate.current, officeDesign.approved);
+  const prior = local4.floor.revision, motions = local4.advance(ms, { active: !!scoring?.runId || putting.active || !!robot.snapshot.drive, allow, unlocked: robot.snapshot.unlocked, run: scoring?.runId, robot, putting, actors });
+  if (performance.now() - lastSave2 > 1e3 || prior !== local4.floor.revision) {
+    lastSave2 = performance.now();
+    save2();
   }
   emit3();
   return motions;
 }
 
-// web/office-feline-view.ts
-var floor;
-var revision = -1;
-var layout = "";
-function felineFloorView() {
-  const s = officeFeline.snapshot, key4 = layoutToken(officeEstate.current);
-  if (!floor || revision !== s?.messRevision || layout !== key4) {
-    floor = new FelineFloor([...officeFeline.messes()], officeEstate.current, officeDesign.approved);
-    revision = s?.messRevision ?? 0;
-    layout = key4;
+// web/office-camera-follow.ts
+var model = new CameraFollowModel();
+var officeCameraFollow = {
+  orbit: new OfficeCameraOrbit(),
+  get model() {
+    model.update({ session: liveOffice.snapshot?.session, cat: officeFeline.snapshot?.cat?.visit, flight: officeFlight.snapshot?.id, race: officeRace.snapshot?.id });
+    return model;
+  },
+  get selected() {
+    return this.model.selected;
+  },
+  choose(subject) {
+    if (!this.model.choose(subject)) return false;
+    document.dispatchEvent(new Event("office-camera-follow-change"));
+    return true;
   }
-  return floor;
+};
+
+// web/playback-controls.ts
+var paths2 = {
+  camera: "M3 7h4l2-3h6l2 3h4v13H3V7Zm13 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
+  pause: "M9 5v14M15 5v14",
+  play: "M8 5l11 7-11 7V5Z",
+  stop: "M6 6h12v12H6Z",
+  next: "M5 5l10 7-10 7V5ZM19 5v14",
+  options: "M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM18 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
+  evidence: "M14 3H5v18h8M14 3l5 5h-5V3ZM8 8h3M8 12h3M8 16h3M20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 20l2 2",
+  waive: "M3 5l8 7-8 7V5ZM12 5l8 7-8 7V5ZM22 5v14",
+  fullscreen: "M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5",
+  restore: "M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5",
+  tour: "m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15",
+  external: "M14 3h7v7m0-7L10 14M10 3H3v18h18v-7",
+  roomba: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM8 7h8M5 16a8 8 0 0 0 14 0",
+  "roomba-ready": "M18 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12.5 13a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM6 9h8M4 17a7 7 0 0 0 12 0M19 2l1.2 2.8L23 6l-2.8 1.2L19 10l-1.2-2.8L15 6l2.8-1.2L19 2Z",
+  putting: "M13 3v13m0-13 7 3-7 3M13 14c-8 0-8 6 0 6s8-6 0-6M6 20a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"
+};
+function playbackIcon(button2, icon, label) {
+  button2.setAttribute("aria-label", label);
+  button2.title = label;
+  button2.classList.add("playback-icon");
+  if (button2.dataset.icon === icon) return;
+  const svg2 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg2.setAttribute("viewBox", "0 0 24 24");
+  svg2.setAttribute("aria-hidden", "true");
+  svg2.setAttribute("focusable", "false");
+  svg2.setAttribute("fill", "none");
+  svg2.setAttribute("stroke", "currentColor");
+  svg2.setAttribute("stroke-width", "2");
+  svg2.setAttribute("stroke-linecap", "round");
+  svg2.setAttribute("stroke-linejoin", "round");
+  const path = document.createElementNS(svg2.namespaceURI, "path");
+  path.setAttribute("d", paths2[icon]);
+  svg2.append(path);
+  button2.dataset.icon = icon;
+  button2.replaceChildren(svg2);
 }
-function felineGuideTargets(d) {
-  const s = officeFeline.snapshot, ride = s?.cat?.ride;
-  if (s?.targetMode === "passenger" && ride?.drive === d.id) return [{ id: -1e9, kind: "passenger", name: "Sunny resting spot", ...ride.destination }];
-  if (s?.targetMode !== "mess" && d.pests.some((p) => p.state === "chasing")) return;
-  const floor2 = felineFloorView();
-  let nearby = [];
-  for (const radius of [3, 6, 12, 24, 64]) {
-    nearby = floor2.query(d.pose, d.pose, radius);
-    if (nearby.length >= 12 || nearby.length === floor2.size) break;
-  }
-  return nearby.sort((a, b) => Math.hypot(a.world.x - d.pose.x, a.world.z - d.pose.z) - Math.hypot(b.world.x - d.pose.x, b.world.z - d.pose.z)).map((m) => ({ id: -m.id, kind: "mess", name: m.kind === "hairball" ? "Hairball" : "Unscheduled deposit", ...m.world }));
-}
-var sprayBottleSvg = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 12h11l2 15H8l2-15Zm2-1V6h8v6M12 6V3h12l3 4h-7m0 1 4 5M5 6H2m3-3L3 1m2 8-2 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function drawFelineMap(ctx, project, scale) {
-  const s = officeFeline.snapshot;
-  ctx.save();
-  for (const m of felineFloorView().worldValues()) {
-    const p = project(m.world);
-    if (p.x < -20 || p.y < -20 || p.x > ctx.canvas.width + 20 || p.y > ctx.canvas.height + 20) continue;
-    ctx.fillStyle = m.kind === "defecation" ? "#68472e" : "#ba936b";
-    ctx.strokeStyle = "#fff0cb";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y, Math.max(4, 0.16 * scale), Math.max(3, 0.11 * scale), 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    if (m.kind === "defecation") {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y - 3, 3, 0, Math.PI * 2);
-      ctx.fill();
+
+// web/office-camera-follow-view.ts
+var glyphs = { tabulator: "\u25A3", cat: "\u{1F408}", flight: "\u27A4", race: "\u{1FA91}" };
+var reasons = { roomba: "The Roomba camera is in use", decorating: "Finish decorating to change the camera", relocation: "The office is moving", unavailable: "Camera following requires the live 3D view" };
+var CameraFollowDesk = class {
+  surfaces = [];
+  active;
+  popup = node("div");
+  choices = /* @__PURE__ */ new Map();
+  offered = /* @__PURE__ */ new Map();
+  constructor() {
+    this.popup.id = "camera-follow-options";
+    this.popup.className = "camera-follow-options";
+    this.popup.hidden = true;
+    this.popup.setAttribute("popover", "manual");
+    this.popup.setAttribute("role", "group");
+    this.popup.setAttribute("aria-label", "Camera follows");
+    for (const kind of ["tabulator", "cat", "flight", "race"]) {
+      const b = node("button"), icon = node("span", glyphs[kind]);
+      b.type = "button";
+      b.dataset.subject = kind;
+      icon.setAttribute("aria-hidden", "true");
+      b.append(icon, node("span", cameraSubjectLabels[kind]));
+      b.addEventListener("click", () => this.select(kind));
+      this.choices.set(kind, b);
+      this.popup.append(b);
     }
-  }
-  const c = s?.cat;
-  if (c) {
-    const p = project(c);
-    ctx.translate(p.x, p.y);
-    ctx.rotate(-c.yaw);
-    ctx.fillStyle = "#dc8b30";
-    ctx.strokeStyle = "#674325";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 9, 14, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-8, 8);
-    ctx.lineTo(-10, 21);
-    ctx.lineTo(-2, 16);
-    ctx.lineTo(7, 21);
-    ctx.lineTo(8, 8);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0, -14);
-    ctx.quadraticCurveTo(14, -26, 6, -31);
-    ctx.stroke();
-    if (c.warning) {
-      ctx.strokeStyle = "#a03c24";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, 0, 25, 0, Math.PI * 2);
-      ctx.stroke();
+    for (const drive of document.querySelectorAll(".custodial-drive")) {
+      const office2 = drive.id === "office-drive-roomba", root = node("span"), button2 = node("button"), description = node("span");
+      root.className = "camera-picker";
+      button2.type = "button";
+      button2.id = office2 ? "office-camera-follow" : "camera-follow";
+      button2.className = "demo-activity-button camera-follow-button";
+      playbackIcon(button2, "camera", "Follow a subject");
+      button2.setAttribute("aria-expanded", "false");
+      button2.setAttribute("aria-controls", this.popup.id);
+      description.id = button2.id + "-status";
+      description.className = "workspace-sr";
+      button2.setAttribute("aria-describedby", description.id);
+      root.append(button2, description);
+      drive.after(root);
+      const surface = { root, button: button2, description, office: office2, canvas: office2 ? "office-canvas" : "supervision-canvas" };
+      this.surfaces.push(surface);
+      button2.addEventListener("click", () => this.toggle(surface));
     }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.font = "bold 12px sans-serif";
-    ctx.fillStyle = "#57381e";
-    ctx.fillText(c.ride ? "Executive passenger" : "Chief Feline Officer", p.x + 15, p.y - 14);
+    const refresh = () => this.refresh();
+    for (const source of [officeFeline, officeFlight, officeRace, officeCustodial, officePutting, officeDesign]) source.subscribe(refresh);
+    officeEstate.subscribe(refresh);
+    for (const event of ["office-camera-follow-change", "office-fullscreen-change", "demo-desk-change", "demo-presentation-change", "site-page-change"]) document.addEventListener(event, () => {
+      if (event !== "office-camera-follow-change") this.close(false);
+      refresh();
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (this.active && !this.active.root.contains(e.target)) this.close(false);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!this.active) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.close(true);
+      } else if (this.popup.contains(document.activeElement) && ["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) {
+        e.preventDefault();
+        const choices = [...this.choices.values()].filter((b) => !b.hidden), index = choices.indexOf(document.activeElement);
+        choices[e.key === "Home" ? 0 : e.key === "End" ? choices.length - 1 : (index + (e.key === "ArrowDown" ? 1 : -1) + choices.length) % choices.length]?.focus();
+      }
+    }, true);
+    document.addEventListener("focusin", () => {
+      if (this.active && !this.active.root.contains(document.activeElement)) this.close(false);
+    });
+    const observer = new MutationObserver(refresh);
+    for (const id of ["supervision-stage", "office-stage"]) {
+      const stage = document.getElementById(id);
+      if (stage) observer.observe(stage, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-rendered", "data-renderer"] });
+    }
+    addEventListener("resize", () => this.position());
+    addEventListener("scroll", () => this.position(), true);
+    addEventListener("pagehide", (e) => {
+      this.close(false);
+      if (!e.persisted) observer.disconnect();
+    });
+    this.refresh();
   }
-  if (c?.ride) {
-    const p = project(c.ride.destination);
-    ctx.fillStyle = "#8c6313";
-    ctx.font = "24px sans-serif";
-    ctx.fillText("\u2600", p.x - 12, p.y + 8);
+  lock(s) {
+    if (officeCustodial.driving) return "roomba";
+    if (officeDesign.editing) return "decorating";
+    if (officeEstate.moving) return "relocation";
+    const canvas = document.getElementById(s.canvas);
+    if (canvas?.dataset.rendered !== "true" || canvas.dataset.renderer === "directory" || canvas.hidden) return "unavailable";
   }
-  ctx.restore();
-}
-function installFelineSettings() {
-  const inputs = [...document.querySelectorAll("[data-cat-enabled]")];
-  for (const input of inputs) input.addEventListener("change", () => {
-    for (const other of inputs) other.checked = input.checked;
-    officeFeline.configure(input.checked);
-  });
-  officeFeline.subscribe(() => {
-    const s = officeFeline.snapshot;
+  refresh() {
+    const model2 = officeCameraFollow.model;
+    for (const s of this.surfaces) {
+      const lock = this.lock(s), reason = lock ? reasons[lock] : model2.options.length < 2 ? "No other subjects are present" : officePutting.playing ? "Choose a subject to step away from putting" : "Following " + cameraSubjectLabels[model2.selected.kind];
+      s.button.disabled = !!lock || model2.options.length < 2;
+      s.button.title = "Follow a subject \xB7 " + reason;
+      if (s.description.textContent !== reason) s.description.textContent = reason;
+      s.button.dataset.following = model2.selected.kind;
+      if (this.active === s && s.button.disabled) this.close(true);
+    }
+    if (!this.active) return;
+    const focus = document.activeElement;
+    this.offered = new Map(model2.options.map((s) => [s.kind, s]));
+    for (const [kind, b] of this.choices) {
+      b.hidden = !this.offered.has(kind);
+      b.setAttribute("aria-pressed", String(!officePutting.playing && sameCameraSubject(model2.selected, this.offered.get(kind) || { kind })));
+    }
+    if (focus instanceof HTMLElement && focus.hidden && this.popup.contains(focus)) this.choices.get("tabulator").focus();
+  }
+  position() {
+    if (!this.active) return;
+    const b = this.active.button.getBoundingClientRect(), p = this.popup.getBoundingClientRect();
+    this.popup.style.left = Math.max(8, Math.min(b.left, innerWidth - p.width - 8)) + "px";
+    this.popup.style.top = Math.max(8, b.top > p.height + 16 ? b.top - p.height - 8 : Math.min(innerHeight - p.height - 8, b.bottom + 8)) + "px";
+  }
+  toggle(s) {
+    if (this.active === s) {
+      this.close(true);
+      return;
+    }
+    this.close(false);
+    this.refresh();
+    if (s.button.disabled) return;
+    this.active = s;
+    s.root.append(this.popup);
+    this.popup.hidden = false;
+    this.popup.showPopover?.();
+    s.button.setAttribute("aria-expanded", "true");
+    this.refresh();
+    this.position();
+    this.choices.get(officePutting.playing ? "tabulator" : officeCameraFollow.selected.kind).focus({ preventScroll: true });
+  }
+  close(focus) {
+    const s = this.active;
     if (!s) return;
-    for (const input of inputs) input.checked = s.enabled;
-    const status = document.getElementById("feline-status");
-    if (status) status.textContent = s.notice + (s.messCount ? " \xB7 " + s.messCount + " uncleared mess" + (s.messCount === 1 ? "" : "es") : "") + (s.persistent ? "" : " \xB7 Progress could not be saved.");
-  });
-}
-
-// web/office-traction-model.ts
-var tractionPolicy = { cell: 0.15, width: 0.45, fullMs: 12e4, fadeMs: 6e4, lifetimeMs: 18e4 };
-var polishStrength = (polishedAt, now) => Math.max(0, Math.min(1, (tractionPolicy.lifetimeMs - Math.max(0, now - polishedAt)) / tractionPolicy.fadeMs));
-var estateKey = (l) => l.seed + ":" + l.edition;
-var floorKeys = (l, d) => Object.fromEntries(l.placements.map((p) => [p.room, d?.[p.room]?.carpet || "default"]));
-var TractionCoordinator = class {
-  cells = /* @__PURE__ */ new Map();
-  pending = /* @__PURE__ */ new Map();
-  removed = /* @__PURE__ */ new Set();
-  layout;
-  design;
-  floors;
-  lastPrune = 0;
-  drive = 0;
-  area = /* @__PURE__ */ new Set();
-  previous;
-  enabled = false;
-  eventSerial = 0;
-  events = [];
-  cooldown = /* @__PURE__ */ new Map();
-  mask = () => false;
-  now;
-  trophy;
-  constructor(saved, layout2 = foundingEstate, design, now = Date.now, trophy = () => {
-  }) {
-    this.now = now;
-    this.trophy = trophy;
-    this.layout = layout2;
-    this.design = design;
-    this.floors = floorKeys(layout2, design);
-    const s = saved, t = now();
-    if (s?.version === 1 && Array.isArray(s.cells)) for (const row of s.cells.slice(0, 1e5)) {
-      if (!Array.isArray(row) || row.length !== 2) continue;
-      const [key4, at] = row;
-      if (typeof key4 !== "string" || !Number.isFinite(at) || at > t || !polishStrength(at, t)) continue;
-      const room = key4.split(":")[0];
-      if (room === "c" ? s.estate !== estateKey(layout2) : s.floors?.[room] !== this.floors[room]) continue;
-      const p = this.point(key4);
-      if (p && this.inBounds(p)) this.cells.set(key4, at);
+    this.active = void 0;
+    if (this.popup.matches(":popover-open")) this.popup.hidePopover();
+    this.popup.hidden = true;
+    s.button.setAttribute("aria-expanded", "false");
+    if (focus) {
+      if (!s.button.disabled) s.button.focus({ preventScroll: true });
+      else document.getElementById(s.canvas)?.focus({ preventScroll: true });
     }
   }
-  bindMask(mask) {
-    this.mask = mask;
-  }
-  get active() {
-    return this.cells.size > 0;
-  }
-  get count() {
-    return this.cells.size;
-  }
-  get cues() {
-    return this.events;
-  }
-  cue(cue, gap = 600) {
-    const now = this.now();
-    if (now - (this.cooldown.get(cue) ?? -Infinity) < gap) return;
-    this.cooldown.set(cue, now);
-    this.events.push({ id: ++this.eventSerial, cue });
-    this.events = this.events.slice(-16);
-  }
-  award(id) {
-    this.trophy(id);
-  }
-  inBounds(p) {
-    const b = this.layout.bounds;
-    return p.x >= b.minX && p.x <= b.maxX && p.z >= b.minZ && p.z <= b.maxZ;
-  }
-  address(p) {
-    for (const r of this.layout.placements) {
-      const q = floorLocal(p, r);
-      if (Math.abs(q.x) < 3.5 && Math.abs(q.z) < 3) return { room: r.room, p: q };
+  select(kind) {
+    const s = this.active, subject = this.offered.get(kind);
+    if (!s || !subject || this.lock(s) || !officeCameraFollow.model.options.some((v) => sameCameraSubject(v, subject))) {
+      this.refresh();
+      return;
     }
-    return { room: "c", p };
-  }
-  key(p) {
-    const a = this.address(p);
-    return a.room + ":" + Math.floor(a.p.x / tractionPolicy.cell) + ":" + Math.floor(a.p.z / tractionPolicy.cell);
-  }
-  point(key4) {
-    const [room, x, z, ...extra] = key4.split(":");
-    if (extra.length || !/^(-?\d+)$/.test(x || "") || !/^(-?\d+)$/.test(z || "")) return;
-    const p = { x: (Number(x) + 0.5) * tractionPolicy.cell, z: (Number(z) + 0.5) * tractionPolicy.cell };
-    if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) return;
-    if (room === "c") return p;
-    if (!this.layout.placements.some((r) => r.room === room)) return;
-    return addresses(this.layout).local(room, { ...p, y: 0 });
-  }
-  strength(p) {
-    const at = this.cells.get(this.key(p));
-    return at === void 0 || !floorClear(p, 0.035, this.layout, this.design) || this.mask(p) ? 0 : polishStrength(at, this.now());
-  }
-  golfMultiplier(p, material) {
-    return material === "sand" ? 1 : 1 - this.strength(p) * (material === "felt" ? 0.35 : 0.5);
-  }
-  environment(layout2, design) {
-    const floors = floorKeys(layout2, design), moved = estateKey(layout2) !== estateKey(this.layout);
-    for (const key4 of this.cells.keys()) {
-      const room = key4.split(":")[0];
-      if (room === "c" ? moved : floors[room] !== this.floors[room]) this.remove(key4);
-    }
-    this.layout = layout2;
-    this.design = design;
-    this.floors = floors;
-    if (moved) this.previous = void 0;
-  }
-  remove(key4) {
-    this.cells.delete(key4);
-    this.pending.delete(key4);
-    this.removed.add(key4);
-  }
-  expire() {
-    const now = this.now();
-    if (now - this.lastPrune < 1e3) return;
-    this.lastPrune = now;
-    for (const [key4, at] of this.cells) if (!polishStrength(at, now)) this.remove(key4);
-  }
-  /** A swept rear pad follows actual motion only. Caller performs vacuum cleanup first. */
-  follow(robot, allow) {
-    this.expire();
-    const d = robot?.drive, on = !!d?.polishing && allow;
-    if (on !== this.enabled) {
-      this.cue(on ? "pad-lower" : "pad-lift", 0);
-      this.enabled = on;
-    }
-    if (d?.id !== this.drive) {
-      this.drive = d?.id || 0;
-      this.area.clear();
-      this.previous = void 0;
-    }
-    const p = d ? { x: d.pose.x - Math.sin(d.pose.yaw) * 0.24, z: d.pose.z - Math.cos(d.pose.yaw) * 0.24 } : void 0, a = this.previous;
-    this.previous = p;
-    if (!d || !on || !d.moving || !p || !a || Math.hypot(p.x - a.x, p.z - a.z) > 1) return;
-    const length2 = Math.hypot(p.x - a.x, p.z - a.z), steps = Math.max(1, Math.ceil(length2 / 0.04)), now = this.now(), cx = Math.cos(d.pose.yaw), cz = -Math.sin(d.pose.yaw);
-    for (let i = 0; i <= steps; i++) for (let side = -0.225; side <= 0.226; side += 0.045) {
-      const q = { x: a.x + (p.x - a.x) * i / steps + cx * side, z: a.z + (p.z - a.z) * i / steps + cz * side };
-      if (!this.inBounds(q) || !floorClear(q, 0.035, this.layout, this.design) || this.mask(q)) continue;
-      const key4 = this.key(q), center = this.point(key4);
-      if (!floorClear(center, 0.035, this.layout, this.design) || this.mask(center)) continue;
-      this.cells.set(key4, now);
-      this.pending.set(key4, now);
-      this.removed.delete(key4);
-      this.area.add(key4);
-    }
-    if (this.area.size * tractionPolicy.cell ** 2 >= 10) this.award("frictionless-leadership");
-  }
-  drain() {
-    const d = { set: [...this.pending], removed: [...this.removed], estate: estateKey(this.layout), floors: { ...this.floors } };
-    this.pending.clear();
-    this.removed.clear();
-    return d;
-  }
-  saved() {
-    this.expire();
-    return { version: 1, estate: estateKey(this.layout), floors: { ...this.floors }, cells: [...this.cells] };
+    document.dispatchEvent(new Event("camera-follow-select"));
+    officePutting.away();
+    this.close(false);
+    officeCameraFollow.choose(subject);
+    s.button.focus({ preventScroll: true });
   }
 };
-function tractionChevrons(path, surface) {
-  const result = [];
-  if (!surface) return result;
-  for (let i = 1; i < path.length; i++) {
-    const a = path[i - 1], b = path[i], length2 = Math.hypot(b.x - a.x, b.z - a.z), yaw = Math.atan2(b.x - a.x, b.z - a.z);
-    for (let d = 0.25; d < length2 && result.length < 24; d += 0.38) {
-      const p = { x: a.x + (b.x - a.x) * d / length2, z: a.z + (b.z - a.z) * d / length2 };
-      if (surface.strength(p) > 0.05) result.push({ ...p, yaw });
-    }
-  }
-  return result;
-}
-
-// web/office-traction.ts
-var local4;
-var remote;
-var revision2 = -1;
-var lastSave2 = 0;
-var view;
-var stamp = "";
-var storageKey3 = "slopbuzz:traction:v1";
-var officeTraction = {
-  get coordinator() {
-    return local4;
-  },
-  get cues() {
-    return liveOffice.connection ? liveOffice.snapshot?.tractionEvents || [] : local4?.cues || [];
-  },
-  get view() {
-    const layout2 = officeEstate.current, design = officeDesign.approved;
-    if (liveOffice.connection && revision2 !== liveTraction.revision) {
-      revision2 = liveTraction.revision;
-      remote = new TractionCoordinator(liveTraction.saved, layout2, design);
-      remote.bindMask(tractionMask(() => officeEstate.current, () => officeDesign.approved, (p) => !!felineFloorView().query(p).length));
-    }
-    const model = liveOffice.connection ? remote : local4;
-    if (!model) return;
-    model.environment(layout2, design);
-    const key4 = revision2 + ":" + Math.floor(Date.now() / 250) + ":" + layout2.seed + ":" + layout2.edition;
-    if (stamp !== key4) {
-      stamp = key4;
-      view = { revision: key4, points: model.saved().cells.flatMap(([k]) => {
-        const p = model.point(k), strength = p ? model.strength(p) : 0;
-        return p && strength ? [{ x: p.x, z: p.z, strength }] : [];
-      }), strength: (p) => model.strength(p) };
-    }
-    return view;
-  }
-};
-function initializeTraction(putting2, score2) {
-  if (liveOffice.connection) return;
-  let saved;
-  try {
-    saved = JSON.parse(localStorage.getItem(storageKey3) || "null");
-  } catch {
-  }
-  local4 = new TractionCoordinator(saved, officeEstate.current, officeDesign.approved, Date.now, (id) => score2.tractionTrophy(id));
-  putting2.bindTraction(local4);
-  officeCustodial.coordinator?.bindTraction(local4);
-  officeFeline.coordinator?.bindTraction(local4);
-  officeHeist.bindTraction(local4, () => officeEstate.current);
-  local4.bindMask(tractionMask(() => officeEstate.current, () => officeDesign.approved, (p) => !!officeFeline.floor?.query(p).length));
-  addEventListener("pagehide", save2);
-}
-function save2() {
-  if (local4) try {
-    localStorage.setItem(storageKey3, JSON.stringify(local4.saved()));
-  } catch {
-  }
-}
-function advanceLocalTraction(allow) {
-  if (!local4 || liveOffice.connection) return;
-  local4.environment(officeEstate.current, officeDesign.approved);
-  local4.follow(officeCustodial.snapshot, allow);
-  if (Date.now() - lastSave2 > 1e3) {
-    lastSave2 = Date.now();
-    save2();
-  }
-}
 
 // web/sound-traction.ts
 function installTractionSounds() {
@@ -8269,44 +8551,6 @@ var PuttingHold = class {
     this.power = 0;
   }
 };
-
-// web/playback-controls.ts
-var paths2 = {
-  pause: "M9 5v14M15 5v14",
-  play: "M8 5l11 7-11 7V5Z",
-  stop: "M6 6h12v12H6Z",
-  next: "M5 5l10 7-10 7V5ZM19 5v14",
-  options: "M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM18 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
-  evidence: "M14 3H5v18h8M14 3l5 5h-5V3ZM8 8h3M8 12h3M8 16h3M20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 20l2 2",
-  waive: "M3 5l8 7-8 7V5ZM12 5l8 7-8 7V5ZM22 5v14",
-  fullscreen: "M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5",
-  restore: "M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5",
-  tour: "m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15",
-  external: "M14 3h7v7m0-7L10 14M10 3H3v18h18v-7",
-  roomba: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM8 7h8M5 16a8 8 0 0 0 14 0",
-  "roomba-ready": "M18 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12.5 13a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM6 9h8M4 17a7 7 0 0 0 12 0M19 2l1.2 2.8L23 6l-2.8 1.2L19 10l-1.2-2.8L15 6l2.8-1.2L19 2Z",
-  putting: "M13 3v13m0-13 7 3-7 3M13 14c-8 0-8 6 0 6s8-6 0-6M6 20a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"
-};
-function playbackIcon(button2, icon, label) {
-  button2.setAttribute("aria-label", label);
-  button2.title = label;
-  button2.classList.add("playback-icon");
-  if (button2.dataset.icon === icon) return;
-  const svg2 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg2.setAttribute("viewBox", "0 0 24 24");
-  svg2.setAttribute("aria-hidden", "true");
-  svg2.setAttribute("focusable", "false");
-  svg2.setAttribute("fill", "none");
-  svg2.setAttribute("stroke", "currentColor");
-  svg2.setAttribute("stroke-width", "2");
-  svg2.setAttribute("stroke-linecap", "round");
-  svg2.setAttribute("stroke-linejoin", "round");
-  const path = document.createElementNS(svg2.namespaceURI, "path");
-  path.setAttribute("d", paths2[icon]);
-  svg2.append(path);
-  button2.dataset.icon = icon;
-  button2.replaceChildren(svg2);
-}
 
 // web/office-putting-view.ts
 var radians = Math.PI / 180;
@@ -8534,6 +8778,14 @@ var PuttingDesk = class {
       if (document.hidden || document.body.dataset.sitePage !== "demo" || document.body.dataset.desk !== "facilities") officePutting.away();
     });
     addEventListener("blur", () => this.cancel());
+    document.addEventListener("camera-follow-select", () => {
+      this.cancel();
+      this.open = false;
+      this.render();
+    });
+    document.addEventListener("focusin", () => {
+      if (document.activeElement?.closest(".camera-picker")) this.cancel();
+    });
     document.addEventListener("putting-open", () => void this.enter());
     officeFeline.subscribe(() => this.render());
     officePutting.subscribe(() => this.render());
@@ -11229,6 +11481,12 @@ var OfficeTourDesk = class {
       this.selectedMode = true;
       this.setLiveMode(false);
     });
+    document.addEventListener("office-camera-follow-change", () => {
+      this.followingActivity = true;
+      this.activityFollow.setAttribute("aria-pressed", "true");
+      this.selectedMode = true;
+      this.setLiveMode(true);
+    });
     this.activityFollow.addEventListener("click", () => {
       this.followingActivity = !this.followingActivity;
       this.syncRenderer();
@@ -11611,7 +11869,7 @@ var OfficeTourDesk = class {
       let readiness;
       this.canvas.removeAttribute("data-rendered");
       this.canvas.dataset.module = releaseAsset("office-world.js").href;
-      this.renderer = module.createOffice({ canvas: this.canvas, state: this.sceneState(), onWalking: (moving) => soundLoop(moving ? "office-footsteps-loop" : void 0, "walking"), onRaceRacer: (index, id) => actOnRace(() => officeRace.support(index, id)), onRaceChoice: (index, id) => actOnRace(() => {
+      this.renderer = module.createOffice({ canvas: this.canvas, state: this.sceneState(), cameraOrbit: officeCameraFollow.orbit, onWalking: (moving) => soundLoop(moving ? "office-footsteps-loop" : void 0, "walking"), onRaceRacer: (index, id) => actOnRace(() => officeRace.support(index, id)), onRaceChoice: (index, id) => actOnRace(() => {
         const r = officeRace.snapshot;
         if (!r || r.id !== id) return;
         if (index === 0) officeRace.chooseRoute(r.route === "direct" ? "smooth" : "direct", id);
@@ -11906,7 +12164,8 @@ var OfficeTourDesk = class {
     try {
       const state = this.sceneState();
       if (this.liveMode) {
-        state.cameraMode = this.followingActivity && !officeCustodial.driving && !officePutting.playing ? "follow" : "free";
+        state.followTarget = this.followingActivity ? officeCameraFollow.selected : void 0;
+        state.cameraMode = this.followingActivity ? "follow" : "free";
         state.route = [];
         state.ordinal = this.liveCue?.step.ordinal || "";
         state.text = this.liveCue?.step.text || "";
@@ -11993,35 +12252,6 @@ var OfficeTourDesk = class {
   }
 };
 
-// web/office-camera-controls.ts
-var clamp3 = (n, min, max) => Math.max(min, Math.min(max, n));
-var OfficeCameraOrbit = class {
-  yaw = 0;
-  tilt = 0;
-  scale = 1;
-  maximum = 60;
-  standardDistance = 5.2;
-  extent(estateRadius) {
-    if (Number.isFinite(estateRadius)) this.maximum = clamp3(estateRadius * 1.8, 30, 150);
-  }
-  rotate(x, y) {
-    if (!Number.isFinite(x + y)) return;
-    this.yaw = Math.atan2(Math.sin(this.yaw - x), Math.cos(this.yaw - x));
-    this.tilt = clamp3(this.tilt - y, -1, 1);
-  }
-  zoom(factor) {
-    if (Number.isFinite(factor) && factor > 0) this.scale = clamp3(this.scale * factor, 3.2 / this.standardDistance, this.maximum / this.standardDistance);
-  }
-  reset() {
-    this.yaw = 0;
-    this.tilt = 0;
-    this.scale = 1;
-  }
-  apply(base, tracking = true) {
-    return { alpha: base.alpha + this.yaw, beta: clamp3(base.beta + this.tilt, 0.28, 1.3), radius: clamp3((tracking ? this.standardDistance : base.radius) * this.scale, 3.2, this.maximum) };
-  }
-};
-
 // web/office-supervision-model.ts
 function observationEnvelope(packet, start, count) {
   const first = BigInt(start), last = first + BigInt(Math.max(0, count)) - 1n;
@@ -12084,11 +12314,11 @@ function duration(action, kind) {
   return substantial.has(action) ? [750, 550] : [420, 360];
 }
 function planOfficeSteps(events, context, ensureDisclosure = false) {
-  const result = [], glyphs = [], hrStates = Array(7).fill(void 0);
+  const result = [], glyphs2 = [], hrStates = Array(7).fill(void 0);
   let previous = context.previous, tenantCode;
   for (const [index, event] of events.entries()) {
     const match = event.kind === "GLYPH_ACCEPTED" ? event.finding.match(/Accepted (FizzBuzz|Fizz|Buzz) position (\d+): character (\S), SKU ([^,]+)/) : null;
-    if (match && glyphs.length < 8) glyphs.push({ product: match[1], position: Number(match[2]), character: match[3], sku: match[4] });
+    if (match && glyphs2.length < 8) glyphs2.push({ product: match[1], position: Number(match[2]), character: match[3], sku: match[4] });
     const { action, room, anchor } = identifyAction(event, previous), hrIndex = personnelOffices.indexOf(event.office), shot = shotFor(room, anchor, hrIndex);
     const status = event.kind.slice(3);
     if (event.kind.startsWith("HR_") && hrIndex >= 0 && ["APPROVED", "REJECTED", "NOT_REACHED"].includes(status)) hrStates[hrIndex] = status;
@@ -12097,7 +12327,7 @@ function planOfficeSteps(events, context, ensureDisclosure = false) {
     const distance6 = previous ? Math.hypot(previous.shot.target.x - shot.target.x, previous.shot.target.z - shot.target.z) : 0;
     const arriveMs = same ? 0 : previous?.shot.room === room ? 620 : 1350 + Math.round(distance6 * 15);
     const [workMs, holdMs] = duration(action, event.kind);
-    const step = { id: context.id + ":" + index, event, source: context.source || "recorded", ordinal: context.ordinal || event.ordinal || "", text: context.text || "", action, shot, hasFile: context.hasFile ?? !!context.ordinal, publication: event.kind === "PUBLICATION" || event.kind === "DISCLOSE_OBSERVED", arriveMs, workMs, holdMs, glyphs: [...glyphs], hrIndex, hrStates: [...hrStates], tenantCode };
+    const step = { id: context.id + ":" + index, event, source: context.source || "recorded", ordinal: context.ordinal || event.ordinal || "", text: context.text || "", action, shot, hasFile: context.hasFile ?? !!context.ordinal, publication: event.kind === "PUBLICATION" || event.kind === "DISCLOSE_OBSERVED", arriveMs, workMs, holdMs, glyphs: [...glyphs2], hrIndex, hrStates: [...hrStates], tenantCode };
     if (previous) step.origin = { room: previous.shot.room, station: previous.shot.anchor, hrIndex: previous.hrIndex };
     result.push(step);
     previous = step;
@@ -12239,6 +12469,8 @@ var element = (id) => document.getElementById(id);
 var OfficeSupervisionDesk = class {
   constructor(authority) {
     this.authority = authority;
+    officeFeline.subscribe(() => this.updateScene());
+    document.addEventListener("office-camera-follow-change", () => this.updateScene());
     officePutting.subscribe(() => this.updateScene());
     officeCustodial.subscribe(() => this.updateScene());
     officeHeist.subscribe(() => this.updateScene());
@@ -12307,7 +12539,7 @@ var OfficeSupervisionDesk = class {
   cadence = element("display-speed");
   pane = element("supervision-pane");
   canvas = element("supervision-canvas");
-  cameraOrbit = new OfficeCameraOrbit();
+  cameraOrbit = officeCameraFollow.orbit;
   media = matchMedia("(prefers-reduced-motion: reduce)");
   normalPaceHelp = element("pace-help").textContent || "";
   governor = new OfficeCadenceGovernor();
@@ -12512,7 +12744,7 @@ var OfficeSupervisionDesk = class {
     element("supervision-current").textContent = text2;
   }
   sceneState(step = this.activeStep || this.lastStep) {
-    return { traction: officeTraction.view, feline: officeFeline.snapshot, felineMesses: () => officeFeline.messes(), putting: officePutting.snapshot, design: liveOffice.snapshot?.design || officeDesign.approved, room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot, custodial: officeCustodial.snapshot };
+    return { followTarget: officeCameraFollow.selected, traction: officeTraction.view, feline: officeFeline.snapshot, felineMesses: () => officeFeline.messes(), putting: officePutting.snapshot, design: liveOffice.snapshot?.design || officeDesign.approved, room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot, custodial: officeCustodial.snapshot };
   }
   painted(frame) {
     this.paintedAt = frame.now;
@@ -16554,71 +16786,30 @@ var DemoWorkspace = class {
   }
   seenIncident = "";
   flightSpotlight() {
-    const flight = officeFlight.snapshot || officeHeist.snapshot || officeRace.snapshot, kind = officeFlight.snapshot ? "flight" : officeHeist.snapshot ? "heist" : "race";
-    if (flight) {
-      const identity = kind + ":" + flight.id;
-      if (this.seenIncident === identity) return;
-      this.seenIncident = identity;
-      if (this.flightView || !this.committed || !onDemoPage() || document.hidden || this.desk !== "observe" || document.querySelector("dialog[open]:not(#office-fullscreen)")) return;
-      this.flightView = { id: flight.id, kind, desk: this.desk, watch: this.watch.value, manual: this.manualView, settings: !byId("watch-settings").hidden, x: scrollX, y: scrollY, focus: document.activeElement, positions: ["output", "chronicle-scroll", "companion-scroll", "watch-prose"].map((id) => {
-        const node3 = byId(id);
-        return { node: node3, top: node3.scrollTop, left: node3.scrollLeft };
-      }) };
-      document.body.dataset.flightSpotlight = String(kind === "flight");
-      document.body.dataset.incidentSpotlight = kind;
-      clearTimeout(this.arrivalTimer);
-      byId("flight-arrival-notice").hidden = true;
-      this.watch.disabled = true;
-      this.settings(false);
-      officeFullscreen().inspection(false);
-      const facilities = officeFullscreen().mode === "facilities";
-      if (!facilities) {
-        this.watch.value = "office";
-        if (!officeFullscreen().mode) this.show("observe", false, false);
-        else this.layout();
+    const active = officeFlight.snapshot || officeHeist.snapshot || officeRace.snapshot, kind = officeFlight.snapshot ? "flight" : officeHeist.snapshot ? "heist" : "race";
+    if (active) {
+      const identity = kind + ":" + active.id;
+      if (identity !== this.seenIncident) {
+        this.seenIncident = identity;
+        this.flightView = { id: active.id, kind };
+        clearTimeout(this.arrivalTimer);
+        byId("flight-arrival-notice").hidden = true;
       }
-      if (!officeFullscreen().mode) byId(facilities ? "office-stage" : "supervision-stage").scrollIntoView({ block: "nearest", behavior: "instant" });
-      const panel = byId((facilities ? "office-" : "supervision-") + kind);
-      panel.tabIndex = -1;
-      panel.focus({ preventScroll: true });
       return;
     }
     const saved = this.flightView;
     if (!saved) return;
     this.flightView = void 0;
-    delete document.body.dataset.flightSpotlight;
-    delete document.body.dataset.incidentSpotlight;
-    this.watch.disabled = false;
-    this.watch.value = saved.watch;
-    this.manualView = saved.manual;
-    if (onDemoPage() && this.desk === saved.desk && !document.querySelector("dialog[open]:not(#office-fullscreen)")) {
-      if (!officeFullscreen().mode) this.show(saved.desk, false, false);
-      else this.layout();
-      this.settings(saved.settings);
-      for (const position of saved.positions) {
-        position.node.scrollTop = position.top;
-        position.node.scrollLeft = position.left;
-      }
-      if (!document.querySelector("dialog[open]:not(#office-fullscreen)") && saved.focus instanceof HTMLElement && saved.focus.getClientRects().length) saved.focus.focus({ preventScroll: true });
-      if (!officeFullscreen().mode) window.scrollTo({ left: saved.x, top: saved.y, behavior: "instant" });
-      const result = saved.kind === "flight" ? officeFlight.records.find((r) => r.id === saved.id) : void 0;
-      if (result && ["landed", "redirected", "expedited"].includes(result.resolution)) {
-        const notice = byId("flight-arrival-notice");
-        notice.textContent = result.plan.actors[0].emoji + " Flight " + result.plan.ordinal + " arrived. " + result.finding;
-        notice.hidden = false;
-        this.arrivalTimer = setTimeout(() => {
-          notice.hidden = true;
-        }, 4500);
-      }
-      const heat = saved.kind === "race" ? officeRace.records.find((r) => r.id === saved.id) : void 0;
-      if (heat) {
-        const notice = byId("flight-arrival-notice");
-        notice.textContent = heat.finding + (heat.points === void 0 ? "" : " " + BigInt(heat.points).toLocaleString() + " points earned.");
-        notice.hidden = false;
-        this.arrivalTimer = setTimeout(() => {
-          notice.hidden = true;
-        }, 6500);
-      }
+    this.seenIncident = "";
+    const flight = saved.kind === "flight" ? officeFlight.records.find((r) => r.id === saved.id) : void 0, heat = saved.kind === "race" ? officeRace.records.find((r) => r.id === saved.id) : void 0;
+    const finding = flight && ["landed", "redirected", "expedited"].includes(flight.resolution) ? flight.plan.actors[0].emoji + " Flight " + flight.plan.ordinal + " arrived. " + flight.finding : heat?.finding;
+    if (finding) {
+      const notice = byId("flight-arrival-notice");
+      notice.textContent = finding;
+      notice.hidden = false;
+      this.arrivalTimer = setTimeout(() => {
+        notice.hidden = true;
+      }, 6500);
     }
   }
   runActivity(active, paused6 = false, mode = "mandate", interruption = "") {
@@ -16816,7 +17007,7 @@ var DemoWorkspace = class {
     this.run.placeChronicle(byId(officeFullscreen().mode === "observe" ? "office-fullscreen-log-slot" : watch ? "watch-chronicle-slot" : "evidence-chronicle-slot"));
   }
   layout() {
-    const policy = this.live(), view2 = watchView(this.flightView ? "office" : this.watch.value, policy.hovering, policy.companions && policy.roll);
+    const policy = this.live(), view2 = watchView(this.watch.value, policy.hovering, policy.companions && policy.roll);
     this.watch.value = view2;
     this.stage.dataset.watchView = view2;
     this.stage.dataset.companions = String(policy.companions);
@@ -17920,6 +18111,7 @@ function liveTourControls() {
     if (immersive && !fullscreen.mode) fullscreen.open("facilities", byId("office-fullscreen-enter"));
   };
   new CustodialDesk(openActivity);
+  new CameraFollowDesk();
   new PuttingDesk({ open: openActivity, point: (x, y) => office.puttingPoint(x, y), aim: (value) => office.puttingAim(value), zoom: (factor) => office.puttingZoom(factor), overview: () => office.puttingOverview(), gesture: (active) => office.puttingGesture(active) });
   const notice = liveConnection?.notice || document.documentElement.dataset.liveOfficeUnavailable;
   if (notice) {

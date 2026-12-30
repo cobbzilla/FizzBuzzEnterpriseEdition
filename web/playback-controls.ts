@@ -1,5 +1,6 @@
-export type PlaybackIcon = 'pause' | 'play' | 'stop' | 'next' | 'options' | 'evidence' | 'waive' | 'fullscreen' | 'restore' | 'tour' | 'external' | 'roomba' | 'roomba-ready' | 'putting';
+export type PlaybackIcon = 'pause' | 'play' | 'stop' | 'next' | 'options' | 'evidence' | 'waive' | 'fullscreen' | 'restore' | 'tour' | 'external' | 'roomba' | 'roomba-ready' | 'putting' | 'camera';
 const paths: Record<PlaybackIcon, string> = {
+ camera: 'M3 7h4l2-3h6l2 3h4v13H3V7Zm13 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
  pause: 'M9 5v14M15 5v14',
  play: 'M8 5l11 7-11 7V5Z',
  stop: 'M6 6h12v12H6Z',

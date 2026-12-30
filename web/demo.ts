@@ -1,3 +1,4 @@
+import {CameraFollowDesk} from './office-camera-follow-view.ts';
 import {installTractionSounds} from './sound-traction.ts';
 import {installFelineSounds} from './sound-feline.ts';
 import {installFelineSettings} from './office-feline-view.ts';
@@ -523,6 +524,7 @@ function liveTourControls(){
  controls.append(tour,link);byId('watch-view').parentElement!.after(controls);
  const openActivity=async()=>{const fullscreen=officeFullscreen(),immersive=!!fullscreen.mode;if(fullscreen.mode==='observe')await fullscreen.close(false);if(document.body.dataset.desk!=='facilities')workspace!.navigate('facilities');await office.openDriving();if(immersive&&!fullscreen.mode)fullscreen.open('facilities',byId('office-fullscreen-enter'));};
  new CustodialDesk(openActivity);
+ new CameraFollowDesk();
  new PuttingDesk({open:openActivity,point:(x,y)=>office.puttingPoint(x,y),aim:value=>office.puttingAim(value),zoom:factor=>office.puttingZoom(factor),overview:()=>office.puttingOverview(),gesture:active=>office.puttingGesture(active)});
  const notice=liveConnection?.notice||document.documentElement.dataset.liveOfficeUnavailable;if(notice){const message=document.createElement('p');message.className='field-help';message.textContent=notice;controls.append(message);}
  if(new URL(location.href).searchParams.get('tour')==='live'){workspace!.navigate('facilities');office.openLive();}

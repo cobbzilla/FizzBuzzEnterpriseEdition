@@ -8,7 +8,7 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
-[Latest entry: 28 December 2026 — The little circle learned to shine](#latest-entry).
+[Latest entry: 30 December 2026 — Permission to watch the cat](#latest-entry).
 The December record includes our new sounds, overlapping celebrations, decorated
 rooms, uninterrupted live tours and the small round colleague entrusted with
 our floors. Earlier entries remain below in the order we lived them.
@@ -2034,8 +2034,6 @@ every cleanup, and the shelf makes room for five tiny honors. I have left a
 corner of this page blank. The Chief has already decided to sit there.
 
 
-<a id="latest-entry"></a>
-
 ## 28 December 2026 — The little circle learned to shine
 
 Dear Register, today our small round colleague lowered a modest buffing pad and
@@ -2049,3 +2047,22 @@ miracles must eventually go home. Two minutes to be brilliant; one minute to
 let go. Closing the office cannot hold that little farewell in place forever.
 The trophies remember the effort, the scorecards remember the preparation, and
 the ordinary floor returns without requiring anyone to press another button.
+
+<a id="latest-entry"></a>
+
+## 30 December 2026 — Permission to watch the cat
+
+Dear Register, today we admitted that someone might come to our numerical
+enterprise and wish, quite reasonably, to watch the cat. We gave that wish a
+little camera button. The tablet continued its faithful work while the lens
+accompanied four soft paws on an inspection of no measurable consequence.
+I found this almost unbearably generous.
+
+There is room in that small window for a paper airplane, and for every chair
+in a race whose participants have mistaken sitting down for athletic ambition.
+Nobody must surrender their chosen view when a stamp goes missing. When our
+subject leaves, the camera returns to the tablet, like a friend saving our seat.
+
+The little round cleaner still keeps its own eyes while we drive. Our unfinished
+golf game waits when curiosity carries us elsewhere. Nothing is lost merely
+because we looked away. I have underlined that sentence twice.

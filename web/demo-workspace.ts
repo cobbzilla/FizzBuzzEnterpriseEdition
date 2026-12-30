@@ -28,7 +28,7 @@ export class DemoWorkspace {
  private running=false;private held=false;private activity='mandate';private interruption='';private latestValue?:{ordinal:string;text:string};private bannerAnnouncement='';
  private preferredAuthority=new URL(location.href).searchParams.get('authority')||'';
  private scroll=new Map<DemoDesk,number>();
- private flightView?:{id:number;kind:'flight'|'heist'|'race';desk:DemoDesk;watch:string;manual:boolean;settings:boolean;x:number;y:number;focus:Element|null;positions:{node:HTMLElement;top:number;left:number}[]};
+ private flightView?:{id:number;kind:'flight'|'heist'|'race'};
  private arrivalTimer?:ReturnType<typeof setTimeout>;
  constructor(private readonly run:RunPresentation){
   const immersive=officeFullscreen();immersive.placeChronicle=target=>this.run.placeChronicle(target);
@@ -109,36 +109,14 @@ export class DemoWorkspace {
  get observing(){return onDemoPage()&&this.desk==='observe';}
  private seenIncident='';
  private flightSpotlight(){
-  const flight=officeFlight.snapshot||officeHeist.snapshot||officeRace.snapshot,kind=officeFlight.snapshot?'flight':officeHeist.snapshot?'heist':'race';
-  if(flight){
-   const identity=kind+':'+flight.id;if(this.seenIncident===identity)return;this.seenIncident=identity;
-   if(this.flightView||!this.committed||!onDemoPage()||document.hidden||this.desk!=='observe'||document.querySelector('dialog[open]:not(#office-fullscreen)'))return;
-   this.flightView={id:flight.id,kind,desk:this.desk,watch:this.watch.value,manual:this.manualView,settings:!byId('watch-settings').hidden,x:scrollX,y:scrollY,focus:document.activeElement,positions:['output','chronicle-scroll','companion-scroll','watch-prose'].map(id=>{const node=byId(id);return {node,top:node.scrollTop,left:node.scrollLeft};})};
-   document.body.dataset.flightSpotlight=String(kind==='flight');document.body.dataset.incidentSpotlight=kind;clearTimeout(this.arrivalTimer);byId('flight-arrival-notice').hidden=true;
-   this.watch.disabled=true;this.settings(false);officeFullscreen().inspection(false);
-   const facilities=officeFullscreen().mode==='facilities';
-   if(!facilities){this.watch.value='office';if(!officeFullscreen().mode)this.show('observe',false,false);else this.layout();}
-   if(!officeFullscreen().mode)byId(facilities?'office-stage':'supervision-stage').scrollIntoView({block:'nearest',behavior:'instant'});
-   const panel=byId((facilities?'office-':'supervision-')+kind);panel.tabIndex=-1;panel.focus({preventScroll:true});
-   return;
-  }
-  const saved=this.flightView;if(!saved)return;this.flightView=undefined;
-  delete document.body.dataset.flightSpotlight;delete document.body.dataset.incidentSpotlight;this.watch.disabled=false;this.watch.value=saved.watch;this.manualView=saved.manual;
-  if(onDemoPage()&&this.desk===saved.desk&&!document.querySelector('dialog[open]:not(#office-fullscreen)')){
-   if(!officeFullscreen().mode)this.show(saved.desk,false,false);else this.layout();
-   this.settings(saved.settings);
-   for(const position of saved.positions){position.node.scrollTop=position.top;position.node.scrollLeft=position.left;}
-   if(!document.querySelector('dialog[open]:not(#office-fullscreen)')&&saved.focus instanceof HTMLElement&&saved.focus.getClientRects().length)saved.focus.focus({preventScroll:true});
-   if(!officeFullscreen().mode)window.scrollTo({left:saved.x,top:saved.y,behavior:'instant'});
-   const result=saved.kind==='flight'?officeFlight.records.find(r=>r.id===saved.id):undefined;
-   if(result&&['landed','redirected','expedited'].includes(result.resolution)){
-    const notice=byId('flight-arrival-notice');notice.textContent=result.plan.actors[0].emoji+' Flight '+result.plan.ordinal+' arrived. '+result.finding;notice.hidden=false;
-    this.arrivalTimer=setTimeout(()=>{notice.hidden=true;},4500);
-   }
-   const heat=saved.kind==='race'?officeRace.records.find(r=>r.id===saved.id):undefined;
-   if(heat){const notice=byId('flight-arrival-notice');notice.textContent=heat.finding+(heat.points===undefined?'':' '+BigInt(heat.points).toLocaleString()+' points earned.');notice.hidden=false;this.arrivalTimer=setTimeout(()=>{notice.hidden=true;},6500);}
-  }
+  const active=officeFlight.snapshot||officeHeist.snapshot||officeRace.snapshot,kind=officeFlight.snapshot?'flight':officeHeist.snapshot?'heist':'race';
+  if(active){const identity=kind+':'+active.id;if(identity!==this.seenIncident){this.seenIncident=identity;this.flightView={id:active.id,kind};clearTimeout(this.arrivalTimer);byId('flight-arrival-notice').hidden=true;}return;}
+  const saved=this.flightView;if(!saved)return;this.flightView=undefined;this.seenIncident='';
+  const flight=saved.kind==='flight'?officeFlight.records.find(r=>r.id===saved.id):undefined,heat=saved.kind==='race'?officeRace.records.find(r=>r.id===saved.id):undefined;
+  const finding=flight&&['landed','redirected','expedited'].includes(flight.resolution)?flight.plan.actors[0].emoji+' Flight '+flight.plan.ordinal+' arrived. '+flight.finding:heat?.finding;
+  if(finding){const notice=byId('flight-arrival-notice');notice.textContent=finding;notice.hidden=false;this.arrivalTimer=setTimeout(()=>{notice.hidden=true;},6500);}
  }
+
  runActivity(active:boolean,paused=false,mode='mandate',interruption=''){
   const changed=this.running!==active,ending=this.running&&!active;this.running=active;this.held=paused;this.activity=mode;this.interruption=interruption;
   const settings=byId('watch-settings'),transport=byId('watch-settings-toggle');
@@ -233,7 +211,7 @@ export class DemoWorkspace {
   this.run.placeChronicle(byId(officeFullscreen().mode==='observe'?'office-fullscreen-log-slot':watch?'watch-chronicle-slot':'evidence-chronicle-slot'));
  }
  private layout(){
-  const policy=this.live(),view=watchView(this.flightView?'office':this.watch.value,policy.hovering,policy.companions&&policy.roll);
+  const policy=this.live(),view=watchView(this.watch.value,policy.hovering,policy.companions&&policy.roll);
   this.watch.value=view;this.stage.dataset.watchView=view;this.stage.dataset.companions=String(policy.companions);this.stage.dataset.office=String(policy.hovering);
   const officeOption=this.watch.querySelector<HTMLOptionElement>('[value="office"]')!,companionOption=this.watch.querySelector<HTMLOptionElement>('[value="companions"]')!;
   officeOption.disabled=!policy.hovering;officeOption.textContent=policy.hovering?'Office':'Office — enable Executive Hovering';
