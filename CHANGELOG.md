@@ -5,6 +5,10 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-31 — `fix/rounded-hairballs`
+
+**Feline Fiber Representation Standard.** Replaced elongated hairball bodies and angular appendages with rounded clumps carrying 120 fine, tapered spline hairs over a dense matted-fur undercoat. Applied curved fibers to the overhead map and retained shared geometry and textures, bounded material groups, existing deposit identities and cleanup accounting.
+
 ## 2026-12-31 — `feat/heist-retirement`
 
 **Repeat Offender Retirement Framework.** Replaced the three-attempt stamp-heist ceiling with retirement after ten successful captures per run. Interception and biscuit amnesty qualify; unattended returns, skipped chases and rehearsals do not. Added the Cease and De-stamp achievement, preserved shared incident spacing, and revised scoring guidance and public receipt validation while retaining historical rule editions.

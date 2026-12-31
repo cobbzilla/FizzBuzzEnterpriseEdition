@@ -44,7 +44,13 @@ run; practice awards no points.
 
 Hairballs are deposited in front of the mouth; poop is deposited behind the
 cat. Each mess has one of three stable shapes per type: brown coils/clumps,
-fibrous gray/tan hairballs, or flat irregular tablet-vomit puddles. Shape, color,
+rounded gray/tan hairballs, or flat irregular tablet-vomit puddles. Each hairball
+has 120 fine, tapered spline hairs wrapped irregularly around a compact clump,
+with mixed shades and short loose curls over a dense matted-fur undercoat. The
+undercoat uses shared, mipmapped color and surface-normal textures generated
+from short cubic fibers. The map draws the same loose-hair cubic curves.
+The three hairball templates retain three material groups each, independent of
+the number of deposits. Shape, color,
 rotation and small size differences derive from the persistent mess identity,
 so reloads and reorganization never reroll them. The overhead map uses the same
 shape families. All variants fit the existing collision and cleanup footprint.

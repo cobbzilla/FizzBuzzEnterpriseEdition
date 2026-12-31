@@ -4429,8 +4429,45 @@ function tractionMask(layout2, design, mess) {
   };
 }
 
+// web/office-hairball.ts
+function spline(knots) {
+  return knots.slice(0, -1).map((start, i) => {
+    const before = knots[Math.max(0, i - 1)], end = knots[i + 1], after = knots[Math.min(knots.length - 1, i + 2)];
+    return { start, end, first: { x: start.x + (end.x - before.x) / 6, y: start.y + (end.y - before.y) / 6, z: start.z + (end.z - before.z) / 6 }, second: { x: end.x - (after.x - start.x) / 6, y: end.y - (after.y - start.y) / 6, z: end.z - (after.z - start.z) / 6 } };
+  });
+}
+function hairballShape(variant) {
+  let seed2 = 85919657 + variant * 27146105 >>> 0;
+  const random2 = () => {
+    seed2 = Math.imul(seed2, 1664525) + 1013904223 >>> 0;
+    return seed2 / 4294967296;
+  };
+  const [rx, ry, rz] = [[0.087, 0.079, 0.092], [0.095, 0.084, 0.086], [0.088, 0.087, 0.09]][variant], cy = 0.065 + ry;
+  const lobes = [{ x: 0, y: cy, z: 0, width: rx * 2, height: ry * 2, depth: rz * 2 }];
+  for (let i = 0; i < 3; i++) {
+    const a = random2() * Math.PI * 2, r = 0.026 + random2() * 0.01, size = 0.105 + random2() * 0.012;
+    lobes.push({ x: Math.cos(a) * r, y: cy + (random2() - 0.5) * 0.028, z: Math.sin(a) * r, width: size, height: size * 0.92, depth: size });
+  }
+  const fibers = [];
+  for (let i = 0; i < 120; i++) {
+    const az = random2() * Math.PI * 2, ny = random2() * 1.9 - 0.9, h = Math.sqrt(1 - ny * ny), roll = random2() * Math.PI * 2;
+    const normal = { x: h * Math.cos(az), y: ny, z: h * Math.sin(az) }, u = { x: -Math.sin(az), y: 0, z: Math.cos(az) }, v = { x: ny * Math.cos(az), y: -h, z: ny * Math.sin(az) };
+    const tangent = { x: u.x * Math.cos(roll) + v.x * Math.sin(roll), y: v.y * Math.sin(roll), z: u.z * Math.cos(roll) + v.z * Math.sin(roll) };
+    const across = { x: -u.x * Math.sin(roll) + v.x * Math.cos(roll), y: v.y * Math.cos(roll), z: -u.z * Math.sin(roll) + v.z * Math.cos(roll) };
+    const span = 0.45 + random2() * 1.25, phase = random2() * Math.PI * 2, curl = 0.04 + random2() * 0.12, loose = random2() < 0.2, lift = loose ? 0.08 + random2() * 0.1 : 0.014 + random2() * 0.022;
+    const knots = Array.from({ length: 6 }, (_, j) => {
+      const t = j / 5, a = (t - 0.5) * span, bend = Math.sin(phase + t * Math.PI * 1.6) * curl;
+      const x = normal.x * Math.cos(a) + tangent.x * Math.sin(a) + across.x * bend, y = normal.y * Math.cos(a) + tangent.y * Math.sin(a) + across.y * bend, z = normal.z * Math.cos(a) + tangent.z * Math.sin(a) + across.z * bend;
+      const length2 = Math.hypot(x, y, z), r = 1.016 + lift * Math.sin(Math.PI * t);
+      return { x: rx * x / length2 * r, y: Math.max(0.068, cy + ry * y / length2 * r), z: rz * z / length2 * r };
+    });
+    fibers.push({ curves: spline(knots), radius: 45e-5 + random2() * 4e-4, dark: random2() < 0.38 });
+  }
+  return { lobes, fibers };
+}
+
 // web/office-mess-appearance.ts
-var palettes = { defecation: ["#70432b", "#8b5731", "#553925"], hairball: ["#a7a39a", "#c4b79b", "#827d75"], vomit: ["#b7a64b", "#93a451", "#c0ad62"] };
+var palettes = { defecation: ["#70432b", "#8b5731", "#553925"], hairball: ["#94897b", "#aa9b86", "#7c766c"], vomit: ["#b7a64b", "#93a451", "#c0ad62"] };
 var messVariants = 3;
 function messAppearance(m) {
   let n = Math.imul(m.id, 73244475) ^ (m.kind === "hairball" ? 37489 : m.kind === "vomit" ? 18605 : 5052);
@@ -4459,19 +4496,16 @@ function messShape(kind, variant) {
       lobe(Math.sin(t * Math.PI) * 0.035, 0.039, -0.095 + t * 0.19, 0.082, 0.078, 0.085);
     }
   } else if (kind === "hairball") {
-    lobe(0, 0.032, 0, variant === 2 ? 0.108 : 0.085, 0.06, variant === 1 ? 0.19 : 0.235);
-    for (const side of [-1, 1]) lobe(variant === 1 ? side * 0.022 : 0, 0.027, side * 0.07, 0.069, 0.045, 0.105);
-    for (let i = 0; i < 12; i++) {
-      const z = -0.11 + i * 0.02, side = i % 2 ? 1 : -1;
-      fibers.push([{ x: side * 0.02, y: 0.103, z }, { x: side * (0.047 + i % 3 * 9e-3), y: 0.127 - i % 4 * 9e-3, z: z + 0.012 }, { x: side * 0.079, y: 0.086, z: z - 8e-3 }]);
-    }
+    const ball = hairballShape(variant);
+    lobes.push(...ball.lobes);
+    fibers.push(...ball.fibers);
   } else {
     outline = Array.from({ length: 28 }, (_, i) => {
       const a = i * Math.PI / 14, r = 0.115 + 0.017 * Math.sin(a * (variant + 3) + variant) + 0.01 * Math.cos(a * 7);
       return { x: Math.cos(a) * r, z: Math.sin(a) * r * (variant === 1 ? 0.72 : 0.94) };
     });
   }
-  const shape = { lobes, fibers, outline, color: palettes[kind][variant], accent: kind === "hairball" ? "#ded7c7" : kind === "vomit" ? "#d9c782" : "#a77243" };
+  const shape = { lobes, fibers, outline, color: palettes[kind][variant], accent: kind === "hairball" ? "#c3b5a0" : kind === "vomit" ? "#d9c782" : "#a77243", ...kind === "hairball" ? { fiberShadow: "#61594f" } : {} };
   shapes.set(key5, shape);
   return shape;
 }
@@ -4500,16 +4534,16 @@ function drawMess(ctx, m, p, scale, yaw = 0) {
     ctx.beginPath();
     ctx.ellipse(l.x, -l.z - l.y * 0.2, l.width / 2, l.depth / 2, 0, 0, Math.PI * 2);
     ctx.fill();
-    if (m.kind !== "vomit") ctx.stroke();
+    if (m.kind === "defecation") ctx.stroke();
   }
-  ctx.strokeStyle = shape.accent;
-  ctx.lineWidth = 0.9 / pixels;
+  ctx.lineCap = "round";
   for (const fiber of shape.fibers) {
+    ctx.strokeStyle = fiber.dark ? shape.fiberShadow : shape.accent;
+    ctx.lineWidth = Math.max(fiber.radius * 2, 0.22 / pixels);
     ctx.beginPath();
-    fiber.forEach((v, i) => {
-      if (i) ctx.lineTo(v.x, -v.z);
-      else ctx.moveTo(v.x, -v.z);
-    });
+    const start = fiber.curves[0].start;
+    ctx.moveTo(start.x, -start.z - start.y * 0.2);
+    for (const c of fiber.curves) ctx.bezierCurveTo(c.first.x, -c.first.z - c.first.y * 0.2, c.second.x, -c.second.z - c.second.y * 0.2, c.end.x, -c.end.z - c.end.y * 0.2);
     ctx.stroke();
   }
   ctx.restore();
