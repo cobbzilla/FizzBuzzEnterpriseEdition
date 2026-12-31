@@ -4473,7 +4473,7 @@ function messAppearance(m) {
   let n = Math.imul(m.id, 73244475) ^ (m.kind === "hairball" ? 37489 : m.kind === "vomit" ? 18605 : 5052);
   n = Math.imul(n ^ n >>> 16, 73244475);
   n = (n ^ n >>> 16) >>> 0;
-  return { variant: n % messVariants, rotation: (n >>> 8) % 360 * Math.PI / 180, scale: 0.85 + (n >>> 20) % 16 / 100 };
+  return { variant: n % messVariants, rotation: (n >>> 8) % 360 * Math.PI / 180, scale: (0.85 + (n >>> 20) % 16 / 100) * (m.kind === "hairball" ? 0.55 : 1) };
 }
 var shapes = /* @__PURE__ */ new Map();
 function messShape(kind, variant) {

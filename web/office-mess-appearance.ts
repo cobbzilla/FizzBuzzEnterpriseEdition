@@ -11,7 +11,7 @@ export const messVariants=3;
 /** Appearance depends only on persistent identity, never a frame, room, or random stream. */
 export function messAppearance(m:{id:number;kind:MessKind}){
  let n=Math.imul(m.id,0x45d9f3b)^(m.kind==='hairball'?0x9271:m.kind==='vomit'?0x48ad:0x13bc);n=Math.imul(n^(n>>>16),0x45d9f3b);n=(n^(n>>>16))>>>0;
- return {variant:n%messVariants,rotation:(n>>>8)%360*Math.PI/180,scale:.85+(n>>>20)%16/100};
+ return {variant:n%messVariants,rotation:(n>>>8)%360*Math.PI/180,scale:(.85+(n>>>20)%16/100)*(m.kind==='hairball'?.55:1)};
 }
 const shapes=new Map<string,MessShape>();
 export function messShape(kind:MessKind,variant:number):MessShape{

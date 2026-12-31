@@ -5,6 +5,10 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-31 — `fix/smaller-hairballs`
+
+**Feline Deposit Dimensional Adjustment.** Reduced hairball diameter by 45 percent in the office and overhead maps while retaining rounded forms, fine spline fibers, persistent variation and existing cleanup accounting.
+
 ## 2026-12-31 — `fix/rounded-hairballs`
 
 **Feline Fiber Representation Standard.** Replaced elongated hairball bodies and angular appendages with rounded clumps carrying 120 fine, tapered spline hairs over a dense matted-fur undercoat. Applied curved fibers to the overhead map and retained shared geometry and textures, bounded material groups, existing deposit identities and cleanup accounting.
