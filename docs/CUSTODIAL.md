@@ -21,10 +21,13 @@ ends it immediately. A scored drive with at least five seconds of actual movemen
 the completion award. Blur, another department or an open dialog releases held
 input; the drive and existing pests continue to age. Explicit Pause freezes the
 shared clock. Stop, a replacement mandate or a disconnected driver ends the drive.
-A drive launched from Observe returns to Observe when it ends, including timeout;
-fullscreen driving returns to fullscreen Observe. A drive launched in Facilities
-stays there. Deliberately navigating elsewhere during a drive cancels the automatic
-return, and another tab's drive never changes this tab's department.
+Driving stays in the department where you press the button. In Observe, the same
+canvas switches to the Roomba camera, with its guide and controls overlaid in place;
+ending or timing out restores observation without navigating. Fullscreen remains
+open throughout. Other Observe layouts temporarily show Office while driving and
+restore afterward. Practice does not enable scoring on text-only mandates.
+Facilities drives stay in Facilities. Deliberately navigating elsewhere releases
+input; neither drive completion nor another tab's drive changes this tab's page.
 
 ## The cooldown promise
 

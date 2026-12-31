@@ -53,7 +53,7 @@ export class OfficeSupervisionDesk {
 
  constructor(private readonly authority:ReadingAuthority){
   officeFeline.subscribe(()=>this.updateScene());document.addEventListener('office-camera-follow-change',()=>this.updateScene());
-  officePutting.subscribe(()=>this.updateScene());officeCustodial.subscribe(()=>this.updateScene());officeHeist.subscribe(()=>this.updateScene());officeFlight.subscribe(()=>this.updateScene());officeRace.subscribe(()=>this.updateScene());
+  officePutting.subscribe(()=>this.updateScene());officeCustodial.subscribe(()=>{this.pane.hidden=!this.displayEnabled;this.updateScene();this.activity();});officeHeist.subscribe(()=>this.updateScene());officeFlight.subscribe(()=>this.updateScene());officeRace.subscribe(()=>this.updateScene());
   officeDesign.subscribe(()=>this.updateScene());
   officeEstate.subscribe(event=>{this.updateScene();if(event.kind==='committed'){const label=element('supervision-current').querySelector('strong'),step=this.activeStep||this.lastStep;if(label&&step)label.textContent=label.textContent!.replace(/ · Address [A-D][1-3]$/,' · Address '+officeEstate.current.placements.find(p=>p.room===step.shot.room)!.address);}
    if(event.kind!=='progress'){this.syncControls();this.authority.wake();}});
@@ -71,12 +71,14 @@ export class OfficeSupervisionDesk {
   addEventListener('pageshow',()=>this.activity(true));
   document.addEventListener('demo-desk-change',()=>this.activity());
   document.addEventListener('demo-watch-layout',()=>{this.activity();requestAnimationFrame(()=>this.renderer?.resize());});
-  document.addEventListener('office-fullscreen-change',()=>{this.activity();requestAnimationFrame(()=>this.renderer?.resize());});
+  document.addEventListener('office-fullscreen-change',()=>{this.pane.hidden=!this.displayEnabled;this.activity();requestAnimationFrame(()=>this.renderer?.resize());});
   this.media.addEventListener('change',()=>this.updateScene());
   addEventListener('pagehide',event=>{if((event as PageTransitionEvent).persisted)this.renderer?.active(false);else{this.interrupt();this.renderer?.dispose();}clearTimeout(this.readiness);});
   this.applyMode(false);
  }
  get enabled(){return this.checkbox.checked;}
+ // A practice drive can use this canvas without turning a text mandate into a scored 3D run.
+ private get displayEnabled(){return this.enabled||officeCustodial.driving||!!this.pane.closest('dialog[open]');}
  get generation(){return this.epoch;}
  get hasStepCredit(){return this.credits>0;}
  points(gain:PointGain){if(this.sceneActive)this.renderer?.points?.(gain);}
@@ -90,7 +92,7 @@ export class OfficeSupervisionDesk {
    // Navigation and focus belong to the workspace, including preference changes.
   }else{
    this.interrupt();
-   this.pane.hidden=true;delete element('mandate-output').dataset.supervised;
+   this.pane.hidden=!this.displayEnabled;delete element('mandate-output').dataset.supervised;
    element('pace-help').textContent=this.normalPaceHelp;
   }
   this.activity();this.syncControls();document.dispatchEvent(new Event('demo-presentation-change'));if(user)this.authority.wake();
@@ -146,11 +148,11 @@ export class OfficeSupervisionDesk {
   this.pane.dataset.state=snapshot.paused?'paused':snapshot.status;this.syncControls();this.activity();if(this.enabled)void this.ensureScene();
  }
  private current(text:string){element('supervision-current').textContent=text;}
- private sceneState(step=this.activeStep||this.lastStep):OfficeSceneState{return {followTarget:officeCameraFollow.selected,cameraMode:officeCameraFollow.selected.kind==='free'?'free':'follow',traction:officeTraction.view,feline:officeFeline.snapshot,felineMesses:()=>officeFeline.messes(),putting:officePutting.snapshot,design:liveOffice.snapshot?.design||officeDesign.approved,room:step?.shot.room||'reception',route:[],ordinal:this.folio?.ordinal||'',text:this.published?this.folio?.text||'':'PENDING',emoji:this.companion?.companion.emoji,companionName:this.companion?.companion.name,paused:true,reducedMotion:this.media.matches,quality:this.governor.quality,seed:tourSeed(this.mandate),layout:officeEstate.displayed,relocation:officeEstate.relocation,heist:officeHeist.snapshot,flight:officeFlight.snapshot,race:officeRace.snapshot,custodial:officeCustodial.snapshot};}
+ private sceneState(step=this.activeStep||this.lastStep):OfficeSceneState{return {followTarget:officeCameraFollow.selected,cameraMode:officeCameraFollow.selected.kind==='free'?'free':'follow',traction:officeTraction.view,feline:officeFeline.snapshot,felineMesses:()=>officeFeline.messes(),putting:officePutting.snapshot,design:liveOffice.snapshot?.design||officeDesign.approved,room:step?.shot.room||'reception',route:[],ordinal:this.folio?.ordinal||'',text:this.published?this.folio?.text||'':'PENDING',emoji:this.companion?.companion.emoji,companionName:this.companion?.companion.name,paused:officeCustodial.driving?this.authority.paused():true,reducedMotion:this.media.matches,quality:this.governor.quality,seed:tourSeed(this.mandate),layout:officeEstate.displayed,relocation:officeEstate.relocation,heist:officeHeist.snapshot,flight:officeFlight.snapshot,race:officeRace.snapshot,custodial:officeCustodial.snapshot,custodialDriving:officeCustodial.driving};}
  private painted(frame:OfficeRenderFrame){this.paintedAt=frame.now;this.paintedCue=frame.cue;if(this.governor.observeFrame(frame.intervalMs,frame.renderMs)){this.pane.dataset.renderQuality=this.governor.quality;this.updateScene();}this.paintCompletedAt=performance.now();}
  private updateScene(step=this.activeStep||this.lastStep){try{this.renderer?.update(this.sceneState(step));}catch(error){this.graphicsFailure(String(error));}}
  private visible(){
-  if(!this.enabled||document.hidden||document.querySelector('dialog[open]:not(#office-fullscreen):not(#tablet-fired)'))return false;
+  if(!this.displayEnabled||document.hidden||document.querySelector('dialog[open]:not(#office-fullscreen):not(#tablet-fired)'))return false;
   if(document.body.classList.contains('demo-page')&&document.body.dataset.desk!=='observe')return false;
   const rect=element('supervision-stage').getBoundingClientRect(),bottom=innerHeight-(document.querySelector('#discovery-register')?.getBoundingClientRect().height||0);
   return rect.width>0&&Math.min(rect.bottom,bottom)-Math.max(rect.top,0)>=Math.min(60,rect.height*.2);
@@ -175,7 +177,7 @@ export class OfficeSupervisionDesk {
  }
  // Activation rearms this allowance: time spent in another view is not a failed
  // graphics attempt, and must not consume the first visible frame's deadline.
- private armReadiness(){clearTimeout(this.readiness);this.readiness=setTimeout(()=>{if(this.ready||!this.enabled)return;if(this.sceneActive)this.graphicsFailure();else this.armReadiness();},20000);}
+ private armReadiness(){clearTimeout(this.readiness);this.readiness=setTimeout(()=>{if(this.ready||!this.displayEnabled)return;if(this.sceneActive)this.graphicsFailure();else this.armReadiness();},20000);}
  private async ensureScene(){
   // A live tour receives supervision state too, but needs only its Facilities
   // scene. Allocate the default scene when its own view becomes visible.
@@ -184,7 +186,7 @@ export class OfficeSupervisionDesk {
   this.loading=(async()=>{
    try{
     this.module ||= import(releaseAsset('office-world.js').href) as Promise<typeof import('./office-world')>;
-    const module=await this.module;if(!this.enabled||!this.visible())return;
+    const module=await this.module;if(!this.visible())return;
     this.canvas.hidden=false;this.canvas.dataset.module=releaseAsset('office-world.js').href;this.canvas.dataset.renderer='babylon';
     this.renderer=module.createOffice({canvas:this.canvas,state:this.sceneState(),interactive:false,cameraOrbit:this.cameraOrbit,onRoom:()=>{},onProp:()=>{},onStep:()=>{},onView:()=>{},onRaceRacer:(index,id)=>actOnRace(()=>officeRace.support(index,id)),onRaceChoice:(index,id)=>actOnRace(()=>{const r=officeRace.snapshot;if(!r||r.id!==id)return;if(index===0)officeRace.chooseRoute(r.route==='direct'?'smooth':'direct',id);else officeRace.chooseHandoff(r.handoff==='stop'?'rolling':'stop',id);}),onHeistSuspect:(index,id)=>actOnHeist(()=>officeHeist.intercept(index,id)),onHeistFootprint:()=>actOnHeist(()=>officeHeist.follow()),onFlightFan:(index,id)=>officeFlight.turn(index,id),onFlightRunway:(room,id)=>officeFlight.destination(room,id),onFrame:frame=>this.painted(frame),onReady:()=>{this.ready=true;if(this.latestCue)this.renderer?.direct(this.latestCue);clearTimeout(this.readiness);const loading=element('supervision-loading'),focused=loading.contains(document.activeElement);loading.hidden=true;if(focused)element('supervision-title').focus({preventScroll:true});},onProblem:()=>this.graphicsFailure()});
     this.sceneActive=!this.visible();this.activity();this.renderer.resize();this.armReadiness();
