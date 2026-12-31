@@ -24,7 +24,7 @@ test('nearest reachable free sites do not stack; no gameplay cap; removal opens 
  const floor=new FelineFloor(),preferred=point(0,0);const first=floor.nearestOpen(preferred);assert(first);assert(Math.hypot(first.world.x-preferred.x,first.world.z-preferred.z)<.3);
  for(let i=1;i<=40;i++){const s=floor.nearestOpen(preferred);assert(s);assert(floor.add({id:i,visit:i,room:s.room,x:s.x,z:s.z,kind:i%2?'defecation':'hairball'}));}assert.equal(floor.size,40);assert.equal(floor.add({...floor.all()[0],id:99}),false);
  const restored=new FelineFloor(JSON.parse(JSON.stringify(floor.all())));assert.equal(restored.size,40);floor.remove(1);assert.deepEqual(floor.nearestOpen(preferred),first);
- const id=restored.all()[0].id,local=restored.all()[0],layout=nextEstate(foundingEstate);restored.environment(layout);assert.deepEqual(restored.get(id)?.world,(({x,z})=>({x,z}))(addresses(layout).local(local.room,{...local,y:0})));
+ const id=restored.all()[0].id,local=restored.all()[0],layout=nextEstate(foundingEstate);restored.environment(layout);assert.deepEqual(restored.get(id)?.world,(({x,z})=>({x,z}))(addresses(layout).local('reception',{...local,y:0})));
 });
 test('thousands of retained piles use spatial queries and small deltas instead of a capped list',()=>{
  const records=Array.from({length:2000},(_,i)=>mess(i+1,i%40-20,Math.floor(i/40)-25));const f=new FelineFloor(records);assert.equal(f.size,2000);assert.equal(f.drain().added.length,0);assert(f.query(point(0,0)).length<=1);f.remove(1000);assert.deepEqual(f.drain().removed,[1000]);assert.equal(f.size,1999);

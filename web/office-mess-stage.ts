@@ -1,0 +1,34 @@
+import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder';
+import {Mesh} from '@babylonjs/core/Meshes/mesh';
+import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData';
+import '@babylonjs/core/Meshes/thinInstanceMesh';
+import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial';
+import {Color3} from '@babylonjs/core/Maths/math.color';
+import {Vector3,Matrix,Quaternion} from '@babylonjs/core/Maths/math.vector';
+import type {Scene} from '@babylonjs/core/scene';
+import type {OfficeSceneState} from './office-renderer.ts';
+import {foundingEstate,layoutToken} from './office-layout.ts';
+import {messWorld,messFrameYaw} from './office-mess-address.ts';
+import {messAppearance,messShape,messVariants} from './office-mess-appearance.ts';
+
+/** Nine reusable shape batches, regardless of the number of persistent deposits. */
+export function createMessStage(scene:Scene){
+ const materials:StandardMaterial[]=[],batches=new Map<string,Mesh>();
+ for(const kind of ['defecation','hairball','vomit'] as const)for(let variant=0;variant<messVariants;variant++){
+  const shape=messShape(kind,variant),main=new StandardMaterial(kind+' '+variant,scene),accent=new StandardMaterial(kind+' detail '+variant,scene);main.diffuseColor=Color3.FromHexString(shape.color);accent.diffuseColor=Color3.FromHexString(shape.accent);main.specularColor.setAll(kind==='vomit'?.18:.035);accent.specularColor.setAll(.02);materials.push(main,accent);
+  main.backFaceCulling=kind!=='vomit';
+  const parts:Mesh[]=[];for(const l of shape.lobes){const p=MeshBuilder.CreateSphere(kind+' lobe',{diameter:1,segments:8},scene);p.position.set(l.x,l.y,l.z);p.scaling.set(l.width,l.height,l.depth);p.material=main;p.computeWorldMatrix(true);parts.push(p);}
+  if(shape.outline){const p=new Mesh('flat irregular puddle',scene),data=new VertexData(),n=shape.outline.length;data.positions=[0,.074,0,...shape.outline.flatMap(v=>[v.x,.073,v.z])];data.normals=Array.from({length:n+1},()=>[0,1,0]).flat();data.indices=Array.from({length:n},(_,i)=>[0,(i+1)%n+1,i+1]).flat();data.applyToMesh(p);p.material=main;parts.push(p);}
+  for(const fiber of shape.fibers){const p=MeshBuilder.CreateTube('hairball strand',{path:fiber.map(p=>new Vector3(p.x,p.y,p.z)),radius:.0035,tessellation:4},scene);p.material=accent;parts.push(p);}
+  const mesh=Mesh.MergeMeshes(parts,true,true,undefined,false,true)!;mesh.name=`instanced ${kind} variant ${variant}`;mesh.metadata={messKind:kind,messVariant:variant};mesh.isPickable=false;mesh.setEnabled(false);batches.set(kind+':'+variant,mesh);
+ }
+ let revision=-1,layoutKey='';
+ return {batches,update(state:OfficeSceneState){
+  const layout=state.layout||foundingEstate,key=layoutToken(layout),s=state.feline;
+  if(revision!==s?.messRevision||layoutKey!==key){revision=s?.messRevision??0;layoutKey=key;const matrices=new Map([...batches.keys()].map(k=>[k,[] as number[]]));
+   for(const m of state.felineMesses?.()||[]){const p=messWorld(m,layout),look=messAppearance(m),matrix=Matrix.Compose(Vector3.One().scale(look.scale),Quaternion.RotationYawPitchRoll(look.rotation+messFrameYaw(m.room,layout),0,0),new Vector3(p.x,.065*(1-look.scale),p.z));matrices.get(m.kind+':'+look.variant)!.push(...matrix.asArray());}
+   for(const [id,mesh]of batches){const data=new Float32Array(matrices.get(id)!);mesh.setEnabled(!!data.length&&!state.relocation);mesh.thinInstanceSetBuffer('matrix',data.length?data:null,16,true);if(data.length)mesh.thinInstanceRefreshBoundingInfo();}
+  }
+  for(const mesh of batches.values())mesh.setEnabled(mesh.thinInstanceCount>0&&!state.relocation);
+ },dispose(){for(const mesh of batches.values()){const multi=mesh.material;mesh.dispose();multi?.dispose(false,false);}for(const material of materials)material.dispose();}};
+}

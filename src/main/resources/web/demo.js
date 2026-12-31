@@ -2043,6 +2043,32 @@ var OfficeCameraOrbit = class {
   }
 };
 
+// web/office-mess-address.ts
+var isHallway = (value) => typeof value === "string" && /^hallway-[0-9]$/.test(value);
+var frames = /* @__PURE__ */ new WeakMap();
+function messHallways(layout2) {
+  const cached = frames.get(layout2);
+  if (cached) return cached;
+  const b = layout2.bounds, w = (b.maxX - b.minX) / layout2.columns, d = (b.maxZ - b.minZ) / layout2.rows, vertical = [], horizontal = [];
+  for (let col = 1; col < layout2.columns; col++) for (let row = 0; row < layout2.rows; row++) vertical.push({ x: b.minX + col * w, z: b.minZ + (row + 0.5) * d, yaw: 0 });
+  for (let row = 1; row < layout2.rows; row++) for (let col = 0; col < layout2.columns; col++) horizontal.push({ x: b.minX + (col + 0.5) * w, z: b.minZ + row * d, yaw: Math.PI / 2 });
+  const seed2 = Number.parseInt(layout2.seed.slice(-6), 16), shift = (list, n) => list.slice(n % list.length).concat(list.slice(0, n % list.length));
+  const mapped = [...shift(vertical, seed2 + layout2.edition), ...shift(horizontal, seed2 + layout2.edition * 3).slice(0, 4)].map((p, i) => ({ ...p, id: `hallway-${i}` }));
+  frames.set(layout2, mapped);
+  return mapped;
+}
+function messFrameYaw(place, layout2) {
+  return isHallway(place) ? messHallways(layout2).find((h) => h.id === place).yaw : addresses(layout2).placement(place).yaw;
+}
+function messWorld(address, layout2) {
+  if (!isHallway(address.room)) {
+    const p = addresses(layout2).local(address.room, { x: address.x, y: 0, z: address.z });
+    return { x: p.x, z: p.z };
+  }
+  const h = messHallways(layout2).find((h2) => h2.id === address.room), c = Math.cos(h.yaw), s = Math.sin(h.yaw);
+  return { x: h.x + address.x * c + address.z * s, z: h.z - address.x * s + address.z * c };
+}
+
 // web/office-entrances.ts
 function officeEntrances(layout2) {
   const b = layout2.bounds, x = b.minX + (b.maxX - b.minX) / layout2.columns, z = b.minZ + (b.maxZ - b.minZ) / layout2.rows;
@@ -2280,7 +2306,7 @@ var FelineFloor = class {
     this.layout = layout2;
     this.design = design;
     if (Array.isArray(saved)) for (const v of saved) {
-      if (!v || !Number.isSafeInteger(v.id) || v.id < 1 || !Number.isSafeInteger(v.visit) || !["defecation", "hairball", "vomit"].includes(v.kind) || ![v.x, v.z].every(Number.isFinite) || Math.abs(v.x) > 50 || Math.abs(v.z) > 50 || !layout2.placements.some((p) => p.room === v.room) || this.records.has(v.id)) continue;
+      if (!v || !Number.isSafeInteger(v.id) || v.id < 1 || !Number.isSafeInteger(v.visit) || !["defecation", "hairball", "vomit"].includes(v.kind) || ![v.x, v.z].every(Number.isFinite) || Math.abs(v.x) > 50 || Math.abs(v.z) > 50 || !(isHallway(v.room) ? Math.abs(v.x) <= 0.06 && Math.abs(v.z) <= 2.2 : layout2.placements.some((p) => p.room === v.room)) || this.records.has(v.id)) continue;
       const record2 = { id: v.id, visit: v.visit, kind: v.kind, room: v.room, x: v.x, z: v.z };
       this.records.set(record2.id, Object.freeze(record2));
     }
@@ -2308,7 +2334,7 @@ var FelineFloor = class {
     return this.worlds.get(id);
   }
   index(record2) {
-    const world = addresses(this.layout).local(record2.room, { x: record2.x, y: 0, z: record2.z }), entry = { ...record2, world: { x: world.x, z: world.z } };
+    const world = messWorld(record2, this.layout), entry = { ...record2, world: { x: world.x, z: world.z } };
     this.worlds.set(record2.id, entry);
     const k = key2(cell(world.x), cell(world.z));
     let set = this.cells.get(k);
@@ -2342,8 +2368,8 @@ var FelineFloor = class {
     return result;
   }
   add(record2) {
-    if (this.records.has(record2.id)) return false;
-    const world = addresses(this.layout).local(record2.room, { ...record2, y: 0 });
+    if (this.records.has(record2.id) || isHallway(record2.room) && (Math.abs(record2.x) > 0.06 || Math.abs(record2.z) > 2.2)) return false;
+    const world = messWorld(record2, this.layout);
     if (this.query(world, world, messRadius * 2 + 0.02).length) return false;
     const r = Object.freeze({ ...record2 });
     this.records.set(r.id, r);
@@ -2423,6 +2449,14 @@ var FelineFloor = class {
     return weight;
   }
   depositSite(room, choice) {
+    if (isHallway(room)) {
+      const options2 = [];
+      for (let i = 0; i < 25; i++) {
+        const p = { room, x: 0, z: -1.92 + i * 0.16 }, world = messWorld(p, this.layout);
+        if (floorClear(world, custodialPolicy.radius, this.layout, this.design) && !this.query(world, world, messRadius * 2 + 0.02).length) options2.push({ ...p, world });
+      }
+      return options2[Math.min(options2.length - 1, Math.floor(Math.max(0, choice) * options2.length))];
+    }
     const options = this.navigable().filter((p) => floorRoom(p, this.layout) === room && !this.query(p, p, messRadius * 2 + 0.02).length);
     const weights = options.map((p) => this.placementWeight(room, p));
     let ticket = Math.max(0, Math.min(0.999999999, choice)) * weights.reduce((a, b) => a + b, 0);
@@ -2538,7 +2572,7 @@ var TabletMessTravel = class {
 };
 
 // web/office-feline-model.ts
-var felinePolicy = { firstVisitMinMs: 3e4, firstVisitMaxMs: 6e4, visitMinMs: 45e3, visitMaxMs: 9e4, gapMinMs: 18e4, gapMaxMs: 3e5, messChance: 0.6, defecationChance: 0.66, warningMs: 3e3, boardingMs: 1e3, boardingRemainingMs: 2e4 };
+var felinePolicy = { firstVisitMinMs: 3e4, firstVisitMaxMs: 6e4, visitMinMs: 45e3, visitMaxMs: 9e4, gapMinMs: 18e4, gapMaxMs: 3e5, messChance: 0.6, defecationChance: 0.66, hallwayChance: 0.2, warningMs: 3e3, boardingMs: 1e3, boardingRemainingMs: 2e4 };
 var distance5 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 var finite2 = (n) => typeof n === "number" && Number.isFinite(n);
 var integer = (n) => Number.isSafeInteger(n) && Number(n) >= 0;
@@ -3072,7 +3106,7 @@ var FelineCoordinator = class {
     }
     if (!c.messDone && c.elapsed >= c.messAt) {
       if (!c.deposit) {
-        c.messRoom ??= this.layout.placements[Math.floor(this.random() * this.layout.placements.length)].room;
+        if (!c.messRoom) c.messRoom = this.random() < felinePolicy.hallwayChance ? messHallways(this.layout)[Math.floor(this.random() * 10)].id : this.layout.placements[Math.floor(this.random() * this.layout.placements.length)].room;
         const spot = this.floor.depositSite(c.messRoom, this.random());
         if (spot) {
           const approaches = Array.from({ length: 12 }, (_, i) => ({ x: spot.world.x + Math.sin(i * Math.PI / 6) * 0.43, z: spot.world.z + Math.cos(i * Math.PI / 6) * 0.43 })).filter((p) => floorClear(p, 0.18, this.layout, this.design) && this.floor.clear(p)).sort((a2, b2) => distance5(a2, c) - distance5(b2, c));
@@ -3094,10 +3128,10 @@ var FelineCoordinator = class {
         }
       }
       if (this.move(dt) && c.target && distance5(c, c.target) < 0.05) {
-        c.yaw = Math.atan2(c.deposit.world.x - c.x, c.deposit.world.z - c.z) + Math.PI;
+        c.yaw = Math.atan2(c.deposit.world.x - c.x, c.deposit.world.z - c.z) + (c.mess === "defecation" ? Math.PI : 0);
         c.mode = "mess";
         c.modeMs = 0;
-        this.sound(c.mess === "defecation" ? "defecate" : "hairball", c.mess === "defecation" ? "An unscheduled deposit is being processed." : "A hairball has failed its exit interview.");
+        this.sound(c.mess === "defecation" ? "defecate" : "hairball", isHallway(c.deposit.room) ? "A statement of authority is being deposited in the hallway." : c.mess === "defecation" ? "An unscheduled deposit is being processed." : "A hairball has failed its exit interview.");
       }
       if (!c.path.length && c.mode === "walk" && c.target && distance5(c, c.target) >= 0.05) {
         c.deposit = void 0;
@@ -4038,6 +4072,92 @@ function tractionMask(layout2, design, mess) {
   };
 }
 
+// web/office-mess-appearance.ts
+var palettes = { defecation: ["#70432b", "#8b5731", "#553925"], hairball: ["#a7a39a", "#c4b79b", "#827d75"], vomit: ["#b7a64b", "#93a451", "#c0ad62"] };
+var messVariants = 3;
+function messAppearance(m) {
+  let n = Math.imul(m.id, 73244475) ^ (m.kind === "hairball" ? 37489 : m.kind === "vomit" ? 18605 : 5052);
+  n = Math.imul(n ^ n >>> 16, 73244475);
+  n = (n ^ n >>> 16) >>> 0;
+  return { variant: n % messVariants, rotation: (n >>> 8) % 360 * Math.PI / 180, scale: 0.85 + (n >>> 20) % 16 / 100 };
+}
+var shapes = /* @__PURE__ */ new Map();
+function messShape(kind, variant) {
+  const key5 = kind + ":" + variant, cached = shapes.get(key5);
+  if (cached) return cached;
+  const lobes = [], fibers = [];
+  let outline;
+  const lobe = (x, y, z, width2, height, depth2) => lobes.push({ x, y: y + 0.065, z, width: width2, height, depth: depth2 });
+  if (kind === "defecation") {
+    if (variant === 0) for (let i = 0; i < 14; i++) {
+      const t = i / 13, r = 0.085 * (1 - t);
+      lobe(Math.sin(t * Math.PI * 4) * r, 0.038 + t * 0.13, Math.cos(t * Math.PI * 4) * r, 0.085 - t * 0.025, 0.07 - t * 0.02, 0.085 - t * 0.025);
+    }
+    else if (variant === 1) {
+      lobe(-0.052, 0.045, -0.04, 0.13, 0.09, 0.12);
+      lobe(0.052, 0.043, 0.025, 0.12, 0.086, 0.14);
+      lobe(0, 0.105, -5e-3, 0.105, 0.11, 0.095);
+    } else for (let i = 0; i < 7; i++) {
+      const t = i / 6;
+      lobe(Math.sin(t * Math.PI) * 0.035, 0.039, -0.095 + t * 0.19, 0.082, 0.078, 0.085);
+    }
+  } else if (kind === "hairball") {
+    lobe(0, 0.032, 0, variant === 2 ? 0.108 : 0.085, 0.06, variant === 1 ? 0.19 : 0.235);
+    for (const side of [-1, 1]) lobe(variant === 1 ? side * 0.022 : 0, 0.027, side * 0.07, 0.069, 0.045, 0.105);
+    for (let i = 0; i < 12; i++) {
+      const z = -0.11 + i * 0.02, side = i % 2 ? 1 : -1;
+      fibers.push([{ x: side * 0.02, y: 0.103, z }, { x: side * (0.047 + i % 3 * 9e-3), y: 0.127 - i % 4 * 9e-3, z: z + 0.012 }, { x: side * 0.079, y: 0.086, z: z - 8e-3 }]);
+    }
+  } else {
+    outline = Array.from({ length: 28 }, (_, i) => {
+      const a = i * Math.PI / 14, r = 0.115 + 0.017 * Math.sin(a * (variant + 3) + variant) + 0.01 * Math.cos(a * 7);
+      return { x: Math.cos(a) * r, z: Math.sin(a) * r * (variant === 1 ? 0.72 : 0.94) };
+    });
+  }
+  const shape = { lobes, fibers, outline, color: palettes[kind][variant], accent: kind === "hairball" ? "#ded7c7" : kind === "vomit" ? "#d9c782" : "#a77243" };
+  shapes.set(key5, shape);
+  return shape;
+}
+
+// web/office-mess-map.ts
+function drawMess(ctx, m, p, scale, yaw = 0) {
+  const look = messAppearance(m), shape = messShape(m.kind, look.variant), pixels = Math.max(34, scale) * look.scale;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(-look.rotation - yaw);
+  ctx.scale(pixels, pixels);
+  ctx.fillStyle = shape.color;
+  ctx.strokeStyle = m.kind === "hairball" ? shape.accent : "#fff0cb";
+  ctx.lineWidth = 1 / pixels;
+  if (shape.outline) {
+    ctx.beginPath();
+    shape.outline.forEach((v, i) => {
+      if (i) ctx.lineTo(v.x, -v.z);
+      else ctx.moveTo(v.x, -v.z);
+    });
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  for (const l of shape.lobes) {
+    ctx.beginPath();
+    ctx.ellipse(l.x, -l.z - l.y * 0.2, l.width / 2, l.depth / 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (m.kind !== "vomit") ctx.stroke();
+  }
+  ctx.strokeStyle = shape.accent;
+  ctx.lineWidth = 0.9 / pixels;
+  for (const fiber of shape.fibers) {
+    ctx.beginPath();
+    fiber.forEach((v, i) => {
+      if (i) ctx.lineTo(v.x, -v.z);
+      else ctx.moveTo(v.x, -v.z);
+    });
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 // web/office-feline-view.ts
 var floor;
 var revision = -1;
@@ -4088,18 +4208,7 @@ function drawFelineMap(ctx, project, scale) {
   for (const m of felineFloorView().worldValues()) {
     const p = project(m.world);
     if (p.x < -20 || p.y < -20 || p.x > ctx.canvas.width + 20 || p.y > ctx.canvas.height + 20) continue;
-    ctx.fillStyle = m.kind === "defecation" ? "#68472e" : m.kind === "vomit" ? "#acaa50" : "#ba936b";
-    ctx.strokeStyle = "#fff0cb";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y, Math.max(4, 0.16 * scale), Math.max(3, 0.11 * scale), 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    if (m.kind === "defecation") {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y - 3, 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    drawMess(ctx, m, p, scale, messFrameYaw(m.room, officeEstate.current));
   }
   const c = s?.cat;
   if (c) {
@@ -12947,21 +13056,21 @@ var OfficeCadenceGovernor = class {
   budget(value, step, elapsed, arrivalFrames, painted, reducedMotion = false) {
     const rate = officeCadenceRate(value);
     if (!painted) return { rate, maxAdvanceMs: Infinity };
-    let duration2, end, frames;
+    let duration2, end, frames2;
     if (elapsed < step.arriveMs) {
       duration2 = step.arriveMs;
       end = step.arriveMs;
-      frames = arrivalFrames;
+      frames2 = arrivalFrames;
     } else if (elapsed < step.arriveMs + step.workMs) {
       duration2 = step.workMs;
       end = step.arriveMs + step.workMs;
-      frames = movingWork.has(step.action) ? 16 : 8;
+      frames2 = movingWork.has(step.action) ? 16 : 8;
     } else {
       duration2 = step.holdMs;
       end = step.arriveMs + step.workMs + step.holdMs;
-      frames = 2;
+      frames2 = 2;
     }
-    return { rate, maxAdvanceMs: Math.max(0, Math.min(end - elapsed, duration2 / Math.max(1, reducedMotion ? 1 : frames))) };
+    return { rate, maxAdvanceMs: Math.max(0, Math.min(end - elapsed, duration2 / Math.max(1, reducedMotion ? 1 : frames2))) };
   }
 };
 

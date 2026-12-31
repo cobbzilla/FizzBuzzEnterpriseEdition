@@ -1,3 +1,4 @@
+import {isHallway,messHallways,type MessPlace} from './office-mess-address.ts';
 import {officeEntrances,type EntranceId,type OfficeEntrance} from './office-entrances.ts';
 import type {TractionCoordinator} from './office-traction-model.ts';
 import {addresses,foundingEstate,layoutToken,type EstateLayout} from './office-layout.ts';
@@ -6,14 +7,14 @@ import {floorClear,floorLocal,floorRoom,sweptDistance,custodialPolicy,type Custo
 import {golfWorld} from './office-putting-course.ts';
 import type {PuttingCoordinator,GolfMotion} from './office-putting-model.ts';
 import type {GroundActor} from './office-actor-paths.ts';
-import {FelineFloor,messRadius,type FelineMess,type MessKind,type FloorPoint} from './office-feline-floor.ts';
+import {FelineFloor,messRadius,type FelineMess,type MessKind,type FloorPoint,type MessSite} from './office-feline-floor.ts';
 
-export const felinePolicy={firstVisitMinMs:30000,firstVisitMaxMs:60000,visitMinMs:45000,visitMaxMs:90000,gapMinMs:180000,gapMaxMs:300000,messChance:.6,defecationChance:.66,warningMs:3000,boardingMs:1000,boardingRemainingMs:20000} as const;
+export const felinePolicy={firstVisitMinMs:30000,firstVisitMaxMs:60000,visitMinMs:45000,visitMaxMs:90000,gapMinMs:180000,gapMaxMs:300000,messChance:.6,defecationChance:.66,hallwayChance:.2,warningMs:3000,boardingMs:1000,boardingRemainingMs:20000} as const;
 export type FelineSound='gentle'|'aggressive'|'defecate'|'hairball'|'paw-ball'|'hop'|'scamper'|'pest-play'|'pest-eat'|'spray-trigger'|'spray-water'|'defecation-clean'|'hairball-clean';
 export interface FelineEvent {id:number;sound:FelineSound;variant:number;x:number;z:number;message:string}
 export interface CatPassage {kind:'enter'|'exit';entrance:EntranceId;crossing:boolean;urgent?:boolean}
 export type CatMode='enter'|'leave'|'walk'|'sniff'|'groom'|'mess'|'crouch'|'paw'|'sit'|'flee'|'board'|'ride'|'play';
-export interface OfficeCat extends FloorPose {passage?:CatPassage;visit:number;elapsed:number;duration:number;mode:CatMode;modeMs:number;target?:FloorPoint;path:FloorPoint[];mess?:MessKind;messRoom?:import('./office-content.ts').RoomId;deposit?:{room:import('./office-content.ts').RoomId;x:number;z:number;world:FloorPoint};messDone:boolean;messAt:number;meowAt:number;decisionAt:number;warning?:{round:string;hole:number;remaining:number};paw?:{from:FloorPoint;to:FloorPoint;elapsed:number;taps:number};claim?:{drive:number;pest:number;remaining:number;eat:boolean};offer?:{drive:number;destination:FloorPoint;still:number};ride?:{drive:number;destination:FloorPoint};delivered:boolean;boardingOffered:boolean;fleeMs?:number}
+export interface OfficeCat extends FloorPose {passage?:CatPassage;visit:number;elapsed:number;duration:number;mode:CatMode;modeMs:number;target?:FloorPoint;path:FloorPoint[];mess?:MessKind;messRoom?:MessPlace;deposit?:MessSite;messDone:boolean;messAt:number;meowAt:number;decisionAt:number;warning?:{round:string;hole:number;remaining:number};paw?:{from:FloorPoint;to:FloorPoint;elapsed:number;taps:number};claim?:{drive:number;pest:number;remaining:number;eat:boolean};offer?:{drive:number;destination:FloorPoint;still:number};ride?:{drive:number;destination:FloorPoint};delivered:boolean;boardingOffered:boolean;fleeMs?:number}
 export interface FelineSnapshot {version:1;enabled:boolean;cat?:OfficeCat;serial:number;eventSerial:number;events:FelineEvent[];nextVisitMs:number;messRevision:number;messCount:number;protectedRound?:string;notice:string;cleaned:number;targetMode:'pest'|'mess'|'passenger';persistent:boolean}
 export interface FelineSaved {version:1;enabled:boolean;cat?:OfficeCat;serial:number;messSerial:number;eventSerial:number;nextVisitMs:number;protectedRound?:string;golfEpisodes:string[];cleaned:number;randomState:number;variants:Partial<Record<FelineSound,number>>;targetMode:'pest'|'mess'|'passenger'}
 export type FelineReward='cleanup'|'cleanupTen'|'dismissal'|'chauffeur'|'caddie';
@@ -123,11 +124,11 @@ export class FelineCoordinator {
   if(c.warning){if(!r||r.id!==c.warning.round||r.hole!==c.warning.hole||r.ball.state!=='resting'||this.protectedRound===r.id){c.warning=undefined;c.path=[];c.mode='walk';}else{c.warning.remaining-=dt;c.mode='crouch';if(distance(c,r.ball)>.48){if(!c.path.length)this.go(r.ball,'crouch');this.move(dt,.9);}if(c.warning.remaining<=0&&distance(c,r.ball)<.5){const angle=Math.atan2(r.ball.x-c.x,r.ball.z-c.z);c.yaw=angle;c.paw={from:{x:r.ball.x-Math.sin(angle)*.16,z:r.ball.z-Math.cos(angle)*.16},to:{x:r.ball.x+Math.sin(angle)*.16,z:r.ball.z+Math.cos(angle)*.16},elapsed:0,taps:this.random()<.5?1:2};c.mode='paw';this.sound('aggressive','The Chief Feline Officer attacks the ball.');this.sound('paw-ball','Unauthorized caddie intervention.');}return[];}}
   if(c.mode==='mess'){if(c.modeMs>=1800&&c.deposit){const spot=c.deposit;if(distance(spot.world,c)<.6&&this.floor.add({id:++this.messSerial,visit:c.visit,kind:c.mess!,room:spot.room,x:spot.x,z:spot.z})){c.messDone=true;c.deposit=undefined;c.target=undefined;c.mode='groom';c.modeMs=0;c.decisionAt=c.elapsed+2000;}else{c.mode='walk';c.path=[];c.target=undefined;c.deposit=undefined;}}return[];}
   if(!c.messDone&&c.elapsed>=c.messAt){
-   if(!c.deposit){c.messRoom??=this.layout.placements[Math.floor(this.random()*this.layout.placements.length)].room;
+   if(!c.deposit){if(!c.messRoom)c.messRoom=this.random()<felinePolicy.hallwayChance?messHallways(this.layout)[Math.floor(this.random()*10)].id:this.layout.placements[Math.floor(this.random()*this.layout.placements.length)].room;
     const spot=this.floor.depositSite(c.messRoom,this.random());if(spot){const approaches=Array.from({length:12},(_,i)=>({x:spot.world.x+Math.sin(i*Math.PI/6)*.43,z:spot.world.z+Math.cos(i*Math.PI/6)*.43})).filter(p=>floorClear(p,.18,this.layout,this.design)&&this.floor.clear(p)).sort((a,b)=>distance(a,c)-distance(b,c));for(const approach of approaches){const path=this.floor.path(c,approach,.18);if(path.length){c.deposit=spot;c.path=path;c.target=approach;c.mode='walk';this.pathRevision=this.floor.revision;break;}}}
     if(!c.deposit){c.messAt=c.elapsed+1000;return[];}
    }
-   if(this.move(dt)&&c.target&&distance(c,c.target)<.05){c.yaw=Math.atan2(c.deposit.world.x-c.x,c.deposit.world.z-c.z)+Math.PI;c.mode='mess';c.modeMs=0;this.sound(c.mess==='defecation'?'defecate':'hairball',c.mess==='defecation'?'An unscheduled deposit is being processed.':'A hairball has failed its exit interview.');}
+   if(this.move(dt)&&c.target&&distance(c,c.target)<.05){c.yaw=Math.atan2(c.deposit.world.x-c.x,c.deposit.world.z-c.z)+(c.mess==='defecation'?Math.PI:0);c.mode='mess';c.modeMs=0;this.sound(c.mess==='defecation'?'defecate':'hairball',isHallway(c.deposit.room)?'A statement of authority is being deposited in the hallway.':c.mess==='defecation'?'An unscheduled deposit is being processed.':'A hairball has failed its exit interview.');}
    if(!c.path.length&&c.mode==='walk'&&c.target&&distance(c,c.target)>=.05){c.deposit=undefined;c.target=undefined;c.messAt=c.elapsed+1000;}
    return[{key:'cat-body',kind:'cat',name:'the Chief Feline Officer',radius:.18,from:before,to:c}];
   }
