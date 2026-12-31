@@ -34,6 +34,25 @@ function fixture(policy:Partial<LiveOfficePolicy>={}){
  const until=async(predicate:(s:LiveOfficeSnapshot)=>boolean,max=12000)=>{for(let i=0;i<max&&!predicate(engine.snapshot());i++)await tick();assert.ok(predicate(engine.snapshot()),JSON.stringify({status:engine.snapshot().status,through:engine.snapshot().through,error:engine.snapshot().error}));};
  return {engine,scoring,runtime,requests,command,start,tick,until,storage};
 }
+for(const capture of [false,true])test(`natural heists ${capture?'retire after ten captures':'continue beyond three unattended attempts'} with aviation and races enabled`,async()=>{
+ const f=fixture({heists:true,flights:true,races:true,cat:false}),seen=new Set<number>(),ordinals:string[]=[];let flights=0,races=0;
+ f.start('99999999999999999');
+ try{
+  for(let i=0;i<65000&&BigInt(f.engine.snapshot().through)<1101n;i++){
+   await f.tick(250);const s=f.engine.snapshot();
+   if(s.flight)flights++;if(s.race)races++;
+   if(s.heist&&!seen.has(s.heist.id)){
+    seen.add(s.heist.id);ordinals.push(s.heist.plan.ordinal);
+    if(capture){assert(f.command({kind:'incident',model:'heist',incident:s.heist.id,method:seen.size%2?'intercept':'recover',args:seen.size%2?[s.heist.holder]:['biscuit']}));}
+   }
+  }
+  assert(BigInt(f.engine.snapshot().through)>=1101n);assert(flights>0&&races>0);
+  assert.deepEqual(ordinals,capture?['99','252','282','444','515','545','666','828','858','969']:['99','252','282','444','515','545','666','828','858','969','999']);
+  const account=f.scoring.snapshot().current!;assert.equal(account.counters.heists,capture?'10':undefined);assert.equal(account.badges.stampRetirement,capture?'1':undefined);assert.equal(f.engine.incidents.heistsRetired,capture);
+  if(capture){assert.equal(f.engine.incidents.admits('heist','2442'),false);f.command({kind:'policy',policy:{heists:false}});f.command({kind:'policy',policy:{heists:true}});assert(f.engine.incidents.heistsRetired);}
+  f.start('111');assert.equal(f.engine.incidents.heistsRetired,false);assert.equal(f.scoring.snapshot().current!.counters.heists,undefined);assert.equal(f.scoring.snapshot().cabinet.stampRetirement?.tier,capture?'1':undefined);
+ }finally{f.command({kind:'stop'});}
+});
 test('run mode is immutable and retired reveal commands cannot bypass 3D playback',async()=>{
  const f=fixture({companions:false});f.start('15');await f.until(s=>s.through==='1');const before=f.engine.snapshot();
  assert.equal(f.command({kind:'reveal'}),false);assert.equal(f.command({kind:'policy',policy:{hovering:false}}),false);assert.equal(f.engine.snapshot().policy.hovering,true);

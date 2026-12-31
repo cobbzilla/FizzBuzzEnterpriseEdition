@@ -1716,7 +1716,7 @@
   var rates = (category, scope, items) => items.map(([id, title, rate, eligibility, cap]) => ({ id, title, category, scope, formula: product(integer(rate), field("quantity")), eligibility: eligibility || "Each actual completed occurrence, once per unique receipt.", ...cap === void 0 ? {} : { cap } }));
   var rarityTables = { salary: { Common: "100", Uncommon: "250", Rare: "1000", Legendary: "10000", Mythic: "100000" }, rarity: { Common: "1", Uncommon: "2", Rare: "5", Legendary: "10", Mythic: "25" }, entrance: { Common: "0", Uncommon: "0", Rare: "0", Legendary: "250000", Mythic: "2500000" } };
   var boostSchedule = [{ every: "5000", factor: 10, cycles: 1 }, { every: "1000", factor: 5, cycles: 4 }, { every: "500", factor: 3, cycles: 10 }, { every: "250", factor: 2, cycles: 20 }];
-  var scoringPolicy = { recentReceipts: 100, companionIdentities: 3200, reorganizationEvery: "100", initialWarrants: "1", graceMs: 3e3, chaseMs: 15e3, fullRecoveryThroughMs: 4e3, minimumRecoveryFromMs: 14e3, heistLimit: 3, flightPersonalities: 13, partitionStyles: 12, departments: 8, loyaltyEvery: "10" };
+  var scoringPolicy = { recentReceipts: 100, companionIdentities: 3200, reorganizationEvery: "100", initialWarrants: "1", graceMs: 3e3, chaseMs: 15e3, fullRecoveryThroughMs: 4e3, minimumRecoveryFromMs: 14e3, heistCaptureLimit: 10, flightPersonalities: 13, partitionStyles: 12, departments: 8, loyaltyEvery: "10" };
   var financialRules = {
     firingPenalty: operation("floorDivide", field("availablePoints"), integer(2)),
     budget: operation("floorDivide", product(field("openingScore"), integer(800)), integer(1e4)),
@@ -1902,6 +1902,7 @@
     { id: "committee", title: "Appointment Committee", counter: "appointments", target: "10", repeat: true, award: "committee", description: "Appoint ten companions. Repeats count." },
     { id: "airline", title: "Paper Airline", counter: "flights", target: "5", repeat: true, award: "airline", description: "Complete five successful natural flights." },
     { id: "affairs", title: "Internal Affairs", counter: "heists", target: "3", repeat: false, award: "affairs", description: "Resolve three natural heists by interception or amnesty." },
+    { id: "stampRetirement", title: "Cease and De-stamp", counter: "heists", target: String(scoringPolicy.heistCaptureLimit), repeat: false, description: "Capture ten natural stamp thieves in one run, by interception or biscuit amnesty. Heists then stop for that run. Rehearsals do not count. Recognition only." },
     { id: "spectrum", title: "Full Spectrum of Improbability", counter: "rarities", target: "5", repeat: false, award: "spectrum", description: "Appoint all five rarities." },
     { id: "census", title: "Personality Census", counter: "pilots", target: String(scoringPolicy.flightPersonalities), repeat: false, award: "census", description: "Complete flights with every pilot personality, including the acting clerk." },
     { id: "partitions", title: "Partition Connoisseur", counter: "partitions", target: String(scoringPolicy.partitionStyles), repeat: false, award: "partitions", description: "Install every partition style through scored moves." },
@@ -3005,6 +3006,7 @@
     startIncident(kind, id, ordinal, rarity, runId = this.runId) {
       const r = this.active;
       if (!r || runId !== r.id || r.incident || BigInt(ordinal) > BigInt(r.verification.through) || !rarityTables.rarity[rarity] || BigInt(id) <= BigInt(r.lastIncidents[kind] || "0")) return false;
+      if (kind === "heist" && BigInt(r.counters.heists || "0") >= BigInt(scoringPolicy.heistCaptureLimit)) return false;
       r.lastIncidents[kind] = id;
       const opening = netPoints(r);
       r.incident = { kind, id, ordinal, rarity, boost: cycleAuthority(ordinal).factor, counts: {}, opening: String(opening), budget: String(kind === "heist" ? heistFinancials(opening, 0).budget : 0), stolen: "0", recovered: "0", elapsed: 0, settled: false, recoveryBasisPoints: "10000", resumed: false };
@@ -3330,7 +3332,8 @@
     owner;
     listeners = /* @__PURE__ */ new Set();
     endings = /* @__PURE__ */ new Map();
-    heists = 0;
+    heistCaptures = 0;
+    capturedLease;
     flights = 0n;
     last = 0n;
     mandate = "15";
@@ -3350,6 +3353,15 @@
     }
     get kind() {
       return this.owner?.kind;
+    }
+    get heistsRetired() {
+      return this.heistCaptures >= scoringPolicy.heistCaptureLimit;
+    }
+    captureHeist(lease) {
+      if (this.owner?.kind !== "heist" || this.owner.id !== lease || this.capturedLease === lease) return false;
+      this.capturedLease = lease;
+      this.heistCaptures++;
+      return true;
     }
     subscribe(listener) {
       this.listeners.add(listener);
@@ -3380,7 +3392,8 @@
     begin(mandate = "15") {
       this.finish();
       this.cancelRace();
-      this.heists = 0;
+      this.heistCaptures = 0;
+      this.capturedLease = void 0;
       this.flights = 0n;
       this.last = 0n;
       this.mandate = mandate;
@@ -3393,7 +3406,7 @@
       if (n - this.last < 30n) return false;
       if (kind === "race") return this.raceWaiting && (this.raceYielded || !this.flightsAvailable || n < this.nextFlight);
       if (this.raceWaiting && this.raceYielded) return false;
-      return kind === "flight" ? ordinal.endsWith("0") && n >= this.nextFlight : this.heists < 3 && (!this.flightsAvailable || n < this.nextFlight);
+      return kind === "flight" ? ordinal.endsWith("0") && n >= this.nextFlight : !this.heistsRetired && (!this.flightsAvailable || n < this.nextFlight);
     }
     record(kind, ordinal) {
       this.last = BigInt(ordinal);
@@ -3403,7 +3416,7 @@
         if (kind === "flight") {
           this.flights++;
           this.nextFlight = this.last + flightInterval(this.mandate, this.flights);
-        } else this.heists++;
+        }
       }
     }
   };
@@ -3545,7 +3558,7 @@
       for (const listener of this.listeners) listener();
     }
     start(plan) {
-      if (this.active) return false;
+      if (this.active || plan.source === "encounter" && this.gate?.heistsRetired) return false;
       if (this.gate) {
         this.lease = this.gate.acquire("heist");
         if (this.lease === void 0) return false;
@@ -3622,6 +3635,7 @@
       p.returnFrom = p.elapsed;
       p.elapsed = heistChaseMs;
       p.announcement = heistFinding(resolution);
+      if (p.plan.source === "encounter" && this.lease !== void 0 && this.gate?.captureHeist(this.lease) && this.gate.heistsRetired) p.announcement += " Cease and De-stamp: ten captures. No more stamp heists this run.";
       this.last = void 0;
       this.allowed = false;
       this.notify();

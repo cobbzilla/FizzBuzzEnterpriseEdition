@@ -1,3 +1,4 @@
+import {preHeistRetirementEdition} from './scoring-pre-heist-retirement.ts';
 import {preObstructionsEdition} from './scoring-pre-obstructions.ts';
 import {preTractionEdition} from './scoring-pre-traction.ts';
 import {prePestPatrolEdition} from './scoring-pre-pest-patrol.ts';
@@ -14,7 +15,8 @@ import {rulesIdentity,rulesManifest,scoringPolicy,rarityTables} from '../web/sco
 import type {LeaderboardReceipt} from '../web/leaderboard-model.ts';
 
 // Retain old entries when adding an edition. Never reinterpret a receipt under new prices.
-export const acceptedEditions=new Map<string,Pick<typeof rulesManifest,'version'|'tables'|'rules'|'badges'>>([[preObstructionsEdition.identity,preObstructionsEdition.manifest],[preTractionEdition.identity,preTractionEdition.manifest],[preFelineEdition.identity,preFelineEdition.manifest],[preRaceEdition.identity,preRaceEdition.manifest],[preCustodialEdition.identity,preCustodialEdition.manifest],[prePuttingEdition.identity,prePuttingEdition.manifest],[prePestPatrolEdition.identity,prePestPatrolEdition.manifest],[preGolfBonusesEdition.identity,preGolfBonusesEdition.manifest],[roombaWaiverEdition.identity,roombaWaiverEdition.manifest],[rulesIdentity,rulesManifest]]);
+type ScoringEdition=Pick<typeof rulesManifest,'version'|'tables'|'rules'|'badges'>&{policy?:{heistLimit?:number;heistCaptureLimit?:number}};
+export const acceptedEditions=new Map<string,ScoringEdition>([[preHeistRetirementEdition.identity,preHeistRetirementEdition.manifest],[preObstructionsEdition.identity,preObstructionsEdition.manifest],[preTractionEdition.identity,preTractionEdition.manifest],[preFelineEdition.identity,preFelineEdition.manifest],[preRaceEdition.identity,preRaceEdition.manifest],[preCustodialEdition.identity,preCustodialEdition.manifest],[prePuttingEdition.identity,prePuttingEdition.manifest],[prePestPatrolEdition.identity,prePestPatrolEdition.manifest],[preGolfBonusesEdition.identity,preGolfBonusesEdition.manifest],[roombaWaiverEdition.identity,roombaWaiverEdition.manifest],[rulesIdentity,rulesManifest]]);
 export class ReceiptError extends Error {}
 const requireFact=(truth:unknown,message:string):void=>{if(!truth)throw new ReceiptError(message);};
 const boundedDecimal=(v:unknown):v is string=>typeof v==='string'&&v.length<=4096&&/^(0|[1-9][0-9]*)$/.test(v);
@@ -100,12 +102,19 @@ export function auditLeaderboardReceipt(value:unknown,previous?:LeaderboardRecei
  requireFact(BigInt(r.dividend)===dividend,'Completion dividend is invalid.');
  requireFact(r.status!=='completed'||r.verification.through===r.verification.mandate&&!r.incident,'Completed run has unfinished work.');
  const heists=[...(r.closedHeists||[]),...(r.incident?.kind==='heist'?[r.incident]:[])];
- requireFact(heists.length<=scoringPolicy.heistLimit&&new Set(heists.map(h=>h.id)).size===heists.length,'Invalid heist custody.');
+ requireFact(new Set(heists.map(h=>h.id)).size===heists.length,'Invalid heist custody.');
+ const captureLimit=edition!.policy?.heistCaptureLimit;let captures=0n;
+ if(captureLimit===undefined)requireFact(heists.length<=(edition!.policy?.heistLimit??3),'Invalid heist custody.');
  for(const h of heists){
   requireFact([h.opening,h.stolen,h.recovered,h.budget].every(boundedDecimal)&&Number.isFinite(h.elapsed)&&h.elapsed>=0&&h.elapsed<=scoringPolicy.chaseMs,'Invalid heist amounts.');
   const f=heistFinancials(BigInt(h.opening),h.elapsed,BigInt(h.recovered)>0n);
   requireFact(h.budget===String(f.budget)&&h.stolen===String(f.stolen)&&h.recovered===String(f.recovery),'Heist transfers do not match their timing.');
+  if(captureLimit!==undefined){
+   requireFact(captures<BigInt(captureLimit),'Heist started after the thief retired.');
+   const caught=h.counts.heistCatch||'0';requireFact(caught==='0'||caught==='1'&&h.settled&&h.elapsed<scoringPolicy.chaseMs,'Invalid heist capture.');captures+=BigInt(caught);
+  }
  }
+ if(captureLimit!==undefined)requireFact(captures===BigInt(r.counters.heists||'0'),'Heist captures do not match their custody records.');
  requireFact(sum(heists.map(h=>h.stolen))===BigInt(r.stolen)&&sum(heists.map(h=>h.recovered))===BigInt(r.recovered),'Heist ledger does not reconcile.');
  requireFact(qty('heistCase')===BigInt(heists.length),'Heist case count does not match custody.');
  requireFact(qty('flightLanding')===BigInt(r.counters.flights||'0')&&qty('flightFirstPilot')===BigInt(r.pilots.length)&&qty('heistCatch')===BigInt(r.counters.heists||'0'),'Incident achievements do not match their completion counters.');

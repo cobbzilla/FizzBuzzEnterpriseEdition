@@ -37,14 +37,14 @@ test('heists cannot consume a due flight and disabled aviation does not reserve 
  const gate=new OfficeIncidentCoordinator();gate.flightsAvailable=true;assert.equal(gate.admits('heist','33'),false);assert.equal(gate.admits('flight','40'),true);
  gate.flightsAvailable=false;assert.equal(gate.admits('heist','33'),true);gate.record('heist','33');assert.equal(gate.admits('flight','60'),false);assert.equal(gate.admits('flight','70'),true);
 });
-test('hundreds of natural flights share custody and spacing without consuming the heist allowance',()=>{
+test('hundreds of natural flights share custody and spacing with uncapped uncaught heists',()=>{
  const gate=new OfficeIncidentCoordinator();gate.begin('100000');gate.flightsAvailable=true;let flights=0,heists=0,last=0,lastFlight=0;
  for(let n=1;n<=100000;n++){
   const ordinal=String(n),kind=gate.admits('flight',ordinal)?'flight':ordinal===ordinal.split('').reverse().join('')&&n%3===0&&gate.admits('heist',ordinal)?'heist':undefined;
   if(!kind)continue;assert.ok(n-last>=30);if(kind==='flight'){assert.ok(!lastFlight||n-lastFlight>=60);lastFlight=n;flights++;}else heists++;
   const lease=gate.acquire(kind)!;assert.equal(gate.admits('flight',String(n+100)),false);gate.record(kind,ordinal);gate.release(kind,lease);last=n;
  }
- assert.ok(flights>1000);assert.equal(heists,3);
+ assert.ok(flights>1000);assert.ok(heists>10);assert.equal(gate.heistsRetired,false);
 });
 test('spacing is reproducible, varied, bounded, and exact beyond machine integers',()=>{
  const intervals=new Set<bigint>();for(let i=1n;i<=1000n;i++){const gap=flightInterval('90071992547409931234567890',i);assert.equal(gap,flightInterval('90071992547409931234567890',i));assert.ok(gap>=60n&&gap<=100n&&gap%10n===0n);intervals.add(gap);}assert.equal(intervals.size,5);

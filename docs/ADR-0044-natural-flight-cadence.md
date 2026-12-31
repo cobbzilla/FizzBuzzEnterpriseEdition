@@ -12,7 +12,7 @@ frontier prevents policy changes from replaying old flight opportunities.
 All ordinal and sequence arithmetic uses BigInt; identities remain exact.
 
 The shared incident coordinator enforces exclusive custody and thirty numbers
-between incidents. Flights do not consume the three-heist allowance. When
+between incidents. Flights do not advance the ten successful heist captures required for thief retirement. When
 aviation is available and due, a later heist cannot take its opportunity. Busy
 departures defer to the next eligible disclosure; no backlog is accumulated.
 Disabling aviation releases its reservation. The next interval starts from the
