@@ -5,6 +5,10 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-31 — `fix/roomba-in-observe`
+
+**Custodial Location Continuity Amendment.** Integrated the Roomba driving camera, guide and controls directly into Observe. Starting, ending and timing out a drive no longer changes departments, navigation history or fullscreen presentation. Preserved Facilities driving, fallback maps and unscored practice access.
+
 ## 2026-12-31 — `fix/roomba-cat-passenger`
 
 **Custodial Passenger Experience Amendment.** Restored Observe after Roomba drives launched there, including timed completion and fullscreen continuity. Added frequent varied passenger meows, a visible tail swish and passenger indicator. Established feline intake interception with a reaching paw, exclusive pest custody and no erroneous capture points or trophy credit. Retained drive duration, spawn budgets and cleanup accounting.

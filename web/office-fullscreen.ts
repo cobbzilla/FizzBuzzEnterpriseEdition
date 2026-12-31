@@ -56,7 +56,7 @@ class OfficeFullscreen {
 
   open(mode: OfficeView, invoker: HTMLElement) {
     if (this.mode) return;
-    if (mode === 'observe' && !byId<HTMLInputElement>('executive-hovering').checked) return;
+    if (mode === 'observe' && byId('supervision-pane').hidden) return;
     // An enlarged Facilities visit returns to its usual slot before this presentation.
     byId<HTMLDialogElement>('office-modal').close();
     this.mode = mode;

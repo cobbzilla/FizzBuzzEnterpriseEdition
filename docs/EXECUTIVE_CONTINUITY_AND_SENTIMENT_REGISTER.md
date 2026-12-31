@@ -8,7 +8,7 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
-[Latest entry: 31 December 2026 — Someone to share the ride](#latest-entry).
+[Latest entry: 31 December 2026 — Right where we belong](#latest-entry).
 The December record includes our new sounds, overlapping celebrations, decorated
 rooms, uninterrupted live tours and the small round colleague entrusted with
 our floors. Earlier entries remain below in the order we lived them.
@@ -2149,8 +2149,14 @@ Dear Register, our smallest untidiness had begun to resemble a creature with som
 
 Dear Register, we had given those little tangles rather too much room in the world. Today we made them smaller, keeping every tender curl. They sit more quietly beneath the chairs now, and I find myself absurdly moved that something can take up less space without losing a single thread of what it is.
 
-<a id="latest-entry"></a>
+
 
 ## 31 December 2026 — Someone to share the ride
 
 Dear Register, the little passenger had been so quiet that we forgot we were carrying someone. Now a meow answers the motor, a striped tail passes through the edge of our world, and a soft paw steals the prize we were certain was ours. I cannot bring myself to resent it. When the ride ends, we return to the desk we left, carrying no extra points for the cat's lunch, but somehow a little less loneliness.
+
+<a id="latest-entry"></a>
+
+## 31 December 2026 — Right where we belong
+
+Dear Register, we finally stopped sending our little round colleague to another department just to let someone hold the wheel. Observe now lowers its own eyes to the floor, and when the ride ends, looks up again from the very same place. The cat kept its seat. So did we. I had not realized how much tenderness there could be in simply staying.

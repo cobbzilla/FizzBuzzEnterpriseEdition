@@ -10247,9 +10247,7 @@ var CustodialDesk = class {
     document.addEventListener("focusin", () => {
       if (!this.ownsFocus()) clear();
     });
-    for (const event of ["site-page-change", "demo-desk-change"]) document.addEventListener(event, () => {
-      if (!this.pending && (document.body.dataset.sitePage !== "demo" || document.body.dataset.desk !== "facilities")) this.returnFromDrive = void 0;
-    });
+    for (const event of ["site-page-change", "demo-desk-change", "demo-watch-layout", "office-fullscreen-change"]) document.addEventListener(event, () => this.render());
     const timer = setInterval(() => {
       this.send();
       if (officeCustodial.driving) this.renderMap();
@@ -10289,14 +10287,22 @@ var CustodialDesk = class {
   lastEvent = -1;
   driveId = 0;
   pending = false;
-  returnFromDrive;
   passenger = node("span", "\u{1F408}");
+  surface() {
+    return document.body.dataset.desk === "observe" ? "supervision" : "office";
+  }
+  canvas() {
+    return document.getElementById(this.surface() + "-canvas");
+  }
+  onDrivingDesk() {
+    return document.body.dataset.sitePage === "demo" && ["observe", "facilities"].includes(document.body.dataset.desk || "");
+  }
   ownsFocus() {
     const e = document.activeElement;
-    return e === document.getElementById("office-canvas") || !!e && this.hud.contains(e);
+    return e === this.canvas() || !!e && this.hud.contains(e);
   }
   eligible() {
-    return officeCustodial.driving && !document.hidden && document.hasFocus() && document.body.dataset.sitePage === "demo" && document.body.dataset.desk === "facilities" && !document.querySelector("dialog[open]:not(#office-fullscreen):not(#office-modal)");
+    return officeCustodial.driving && !document.hidden && document.hasFocus() && this.onDrivingDesk() && !document.querySelector("dialog[open]:not(#office-fullscreen):not(#office-modal)");
   }
   send() {
     if (!officeCustodial.driving) return;
@@ -10312,7 +10318,7 @@ var CustodialDesk = class {
     this.pending = true;
     this.render();
     try {
-      this.returnFromDrive = await this.openDriving() || void 0;
+      await this.openDriving();
       officeCustodial.start();
     } finally {
       this.pending = false;
@@ -10322,9 +10328,16 @@ var CustodialDesk = class {
   render() {
     const s = officeCustodial.snapshot;
     if (!s) return;
-    const d = s.drive, own = officeCustodial.driving;
-    document.getElementById("office-camera-help").hidden = own;
-    document.getElementById("office-canvas").setAttribute("aria-describedby", own ? "custodial-help" : "office-camera-help");
+    const d = s.drive, own = officeCustodial.driving, visible3 = own && this.onDrivingDesk();
+    if (this.onDrivingDesk()) {
+      const stage = document.getElementById(this.surface() + "-stage");
+      if (this.hud.parentElement !== stage) stage.append(this.hud);
+    }
+    for (const surface of ["office", "supervision"]) {
+      const driving = visible3 && surface === this.surface();
+      document.getElementById(surface + "-camera-help").hidden = driving;
+      document.getElementById(surface + "-canvas").setAttribute("aria-describedby", driving ? "custodial-help" : surface + "-camera-help");
+    }
     for (const b of this.buttons) {
       b.disabled = this.pending || !s.unlocked || !!d || s.cooldownMs > 0 || !!liveOffice.snapshot?.paused;
       b.dataset.ready = String(!b.disabled);
@@ -10333,16 +10346,11 @@ var CustodialDesk = class {
     }
     for (const l of this.labels) l.textContent = !s.unlocked ? "Catch a stamp thief to unlock" : d ? own ? "You are at the wheel" : "Another view is driving" : s.bankMs ? "Next cooldown: " + Math.ceil(s.bankMs / 1e3) + "s" : "";
     const ended = this.driveId > 0 && !own, restoreFocus = ended && !!document.activeElement && this.hud.contains(document.activeElement);
-    this.hud.hidden = !own;
+    this.hud.hidden = !visible3;
     if (!d || !own) {
       this.driveId = 0;
       this.keys.clear();
-      if (ended) {
-        const restore = this.returnFromDrive;
-        this.returnFromDrive = void 0;
-        if (restore) void restore();
-        else if (restoreFocus) document.getElementById("office-canvas")?.focus({ preventScroll: true });
-      }
+      if (restoreFocus && this.onDrivingDesk()) (this.canvas().checkVisibility() ? this.canvas() : document.getElementById(this.surface() === "supervision" ? "watch-view" : "office-drive-roomba"))?.focus({ preventScroll: true });
       return;
     }
     this.polishButton.setAttribute("aria-pressed", String(!!d.polishing));
@@ -10365,11 +10373,11 @@ var CustodialDesk = class {
       this.lastEvent = s.event;
       this.announcement.textContent = s.notice;
     }
-    const fallback = document.getElementById("office-canvas")?.dataset.renderer === "directory";
+    const fallback = ["directory", "evidence"].includes(this.canvas().dataset.renderer || "");
     this.map.hidden = !this.mapMode && !fallback;
-    if (this.driveId !== d.id) {
+    if (this.driveId !== d.id && visible3) {
       this.driveId = d.id;
-      (fallback ? this.map : document.getElementById("office-canvas"))?.focus({ preventScroll: true });
+      (fallback ? this.map : this.canvas()).focus({ preventScroll: true });
     }
     this.hud.dataset.phase = d.phase;
     this.hud.dataset.captures = String(d.captures);
@@ -11969,7 +11977,7 @@ var OfficeFullscreen = class {
   }
   open(mode, invoker) {
     if (this.mode) return;
-    if (mode === "observe" && !byId("executive-hovering").checked) return;
+    if (mode === "observe" && byId("supervision-pane").hidden) return;
     byId("office-modal").close();
     this.mode = mode;
     const serial = ++this.serial;
@@ -13199,7 +13207,11 @@ var OfficeSupervisionDesk = class {
     officeFeline.subscribe(() => this.updateScene());
     document.addEventListener("office-camera-follow-change", () => this.updateScene());
     officePutting.subscribe(() => this.updateScene());
-    officeCustodial.subscribe(() => this.updateScene());
+    officeCustodial.subscribe(() => {
+      this.pane.hidden = !this.displayEnabled;
+      this.updateScene();
+      this.activity();
+    });
     officeHeist.subscribe(() => this.updateScene());
     officeFlight.subscribe(() => this.updateScene());
     officeRace.subscribe(() => this.updateScene());
@@ -13247,6 +13259,7 @@ var OfficeSupervisionDesk = class {
       requestAnimationFrame(() => this.renderer?.resize());
     });
     document.addEventListener("office-fullscreen-change", () => {
+      this.pane.hidden = !this.displayEnabled;
       this.activity();
       requestAnimationFrame(() => this.renderer?.resize());
     });
@@ -13303,6 +13316,10 @@ var OfficeSupervisionDesk = class {
   get enabled() {
     return this.checkbox.checked;
   }
+  // A practice drive can use this canvas without turning a text mandate into a scored 3D run.
+  get displayEnabled() {
+    return this.enabled || officeCustodial.driving || !!this.pane.closest("dialog[open]");
+  }
   get generation() {
     return this.epoch;
   }
@@ -13324,7 +13341,7 @@ var OfficeSupervisionDesk = class {
       void this.ensureScene();
     } else {
       this.interrupt();
-      this.pane.hidden = true;
+      this.pane.hidden = !this.displayEnabled;
       delete element("mandate-output").dataset.supervised;
       element("pace-help").textContent = this.normalPaceHelp;
     }
@@ -13471,7 +13488,7 @@ var OfficeSupervisionDesk = class {
     element("supervision-current").textContent = text2;
   }
   sceneState(step = this.activeStep || this.lastStep) {
-    return { followTarget: officeCameraFollow.selected, cameraMode: officeCameraFollow.selected.kind === "free" ? "free" : "follow", traction: officeTraction.view, feline: officeFeline.snapshot, felineMesses: () => officeFeline.messes(), putting: officePutting.snapshot, design: liveOffice.snapshot?.design || officeDesign.approved, room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot, custodial: officeCustodial.snapshot };
+    return { followTarget: officeCameraFollow.selected, cameraMode: officeCameraFollow.selected.kind === "free" ? "free" : "follow", traction: officeTraction.view, feline: officeFeline.snapshot, felineMesses: () => officeFeline.messes(), putting: officePutting.snapshot, design: liveOffice.snapshot?.design || officeDesign.approved, room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: officeCustodial.driving ? this.authority.paused() : true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot, custodial: officeCustodial.snapshot, custodialDriving: officeCustodial.driving };
   }
   painted(frame) {
     this.paintedAt = frame.now;
@@ -13490,7 +13507,7 @@ var OfficeSupervisionDesk = class {
     }
   }
   visible() {
-    if (!this.enabled || document.hidden || document.querySelector("dialog[open]:not(#office-fullscreen):not(#tablet-fired)")) return false;
+    if (!this.displayEnabled || document.hidden || document.querySelector("dialog[open]:not(#office-fullscreen):not(#tablet-fired)")) return false;
     if (document.body.classList.contains("demo-page") && document.body.dataset.desk !== "observe") return false;
     const rect = element("supervision-stage").getBoundingClientRect(), bottom = innerHeight - (document.querySelector("#discovery-register")?.getBoundingClientRect().height || 0);
     return rect.width > 0 && Math.min(rect.bottom, bottom) - Math.max(rect.top, 0) >= Math.min(60, rect.height * 0.2);
@@ -13538,7 +13555,7 @@ var OfficeSupervisionDesk = class {
   armReadiness() {
     clearTimeout(this.readiness);
     this.readiness = setTimeout(() => {
-      if (this.ready || !this.enabled) return;
+      if (this.ready || !this.displayEnabled) return;
       if (this.sceneActive) this.graphicsFailure();
       else this.armReadiness();
     }, 2e4);
@@ -13556,7 +13573,7 @@ var OfficeSupervisionDesk = class {
       try {
         this.module ||= import(releaseAsset("office-world.js").href);
         const module = await this.module;
-        if (!this.enabled || !this.visible()) return;
+        if (!this.visible()) return;
         this.canvas.hidden = false;
         this.canvas.dataset.module = releaseAsset("office-world.js").href;
         this.canvas.dataset.renderer = "babylon";
@@ -17373,6 +17390,9 @@ var DemoWorkspace = class {
     officeFlight.subscribe(() => this.flightSpotlight());
     officeHeist.subscribe(() => this.flightSpotlight());
     officeRace.subscribe(() => this.flightSpotlight());
+    officeCustodial.subscribe(() => {
+      if (officeCustodial.driving !== (this.drivingView !== void 0)) this.layout();
+    });
     byId("supervision-fullscreen").addEventListener("click", () => immersive.open("observe", byId("supervision-fullscreen")));
     document.querySelectorAll("[data-desk-link]").forEach((link) => link.addEventListener("click", (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -17545,6 +17565,7 @@ var DemoWorkspace = class {
   preferredAuthority = new URL(location.href).searchParams.get("authority") || "";
   scroll = /* @__PURE__ */ new Map();
   flightView;
+  drivingView;
   arrivalTimer;
   get observing() {
     return onDemoPage() && this.desk === "observe";
@@ -17772,14 +17793,25 @@ var DemoWorkspace = class {
     this.run.placeChronicle(byId(officeFullscreen().mode === "observe" ? "office-fullscreen-log-slot" : watch ? "watch-chronicle-slot" : "evidence-chronicle-slot"));
   }
   layout() {
-    const policy = this.live(), view2 = watchView(this.watch.value, policy.hovering, policy.companions && policy.roll);
+    const driving = officeCustodial.driving;
+    if (!this.committed) {
+      this.stage.hidden = !driving;
+      byId("observe-empty").hidden = driving;
+    }
+    if (driving && this.drivingView === void 0) this.drivingView = this.watch.value;
+    if (!driving && this.drivingView !== void 0) {
+      this.watch.value = this.drivingView;
+      this.drivingView = void 0;
+    }
+    const policy = this.live(), office2 = policy.hovering || driving, view2 = driving ? "office" : watchView(this.watch.value, policy.hovering, policy.companions && policy.roll);
+    this.watch.disabled = driving;
     this.watch.value = view2;
     this.stage.dataset.watchView = view2;
     this.stage.dataset.companions = String(policy.companions);
-    this.stage.dataset.office = String(policy.hovering);
+    this.stage.dataset.office = String(office2);
     const officeOption = this.watch.querySelector('[value="office"]'), companionOption = this.watch.querySelector('[value="companions"]');
-    officeOption.disabled = !policy.hovering;
-    officeOption.textContent = policy.hovering ? "Office" : "Office \u2014 enable Executive Hovering";
+    officeOption.disabled = !office2;
+    officeOption.textContent = office2 ? "Office" : "Office \u2014 enable Executive Hovering";
     companionOption.disabled = !policy.companions || !policy.roll;
     companionOption.textContent = !policy.companions ? "Companions \u2014 commission appointments" : !policy.roll ? "Companions \u2014 enable Roll Call" : "Companions";
     this.placeChronicle(this.observing && view2 === "commentary");
@@ -18889,16 +18921,7 @@ function liveTourControls() {
     if (immersive && !fullscreen.mode) fullscreen.open("facilities", byId("office-fullscreen-enter"));
   };
   new CustodialDesk(async () => {
-    const returnToObserve = document.body.dataset.desk === "observe";
-    await openActivity();
-    if (returnToObserve) return async () => {
-      if (document.body.dataset.sitePage !== "demo" || document.body.dataset.desk !== "facilities" || officePutting.playing) return;
-      const fullscreen = officeFullscreen(), immersive = !!fullscreen.mode;
-      await fullscreen.close(false);
-      if (document.body.dataset.sitePage !== "demo" || document.body.dataset.desk !== "facilities") return;
-      workspace.navigate("observe");
-      if (immersive) fullscreen.open("observe", byId("supervision-fullscreen"));
-    };
+    if (document.body.dataset.desk === "facilities") await office.openDriving();
   });
   new CameraFollowDesk();
   new PuttingDesk({ open: openActivity, point: (x, y) => office.puttingPoint(x, y), aim: (value) => office.puttingAim(value), zoom: (factor) => office.puttingZoom(factor), overview: () => office.puttingOverview(), gesture: (active) => office.puttingGesture(active) });

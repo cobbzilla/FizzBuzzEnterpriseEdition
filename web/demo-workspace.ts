@@ -1,4 +1,5 @@
 import {officeRace} from './office-race';
+import {officeCustodial} from './office-custodial';
 import {byId} from './dom';
 import {desks,deskURL,readDesk,watchView,initialWatchView,type DemoDesk,type PresentationPolicy,type WatchView} from './demo-workspace-model';
 import type {Discovery} from './discovery-model';
@@ -29,12 +30,14 @@ export class DemoWorkspace {
  private preferredAuthority=new URL(location.href).searchParams.get('authority')||'';
  private scroll=new Map<DemoDesk,number>();
  private flightView?:{id:number;kind:'flight'|'heist'|'race'};
+ private drivingView?:string;
  private arrivalTimer?:ReturnType<typeof setTimeout>;
  constructor(private readonly run:RunPresentation){
   const immersive=officeFullscreen();immersive.placeChronicle=target=>this.run.placeChronicle(target);
   const arrival=document.createElement('p');arrival.id='flight-arrival-notice';arrival.className='flight-arrival-notice';arrival.hidden=true;arrival.setAttribute('role','status');byId('desk-observe').append(arrival);
   officeFlight.subscribe(()=>this.flightSpotlight());
   officeHeist.subscribe(()=>this.flightSpotlight());officeRace.subscribe(()=>this.flightSpotlight());
+  officeCustodial.subscribe(()=>{if(officeCustodial.driving!==(this.drivingView!==undefined))this.layout();});
   byId('supervision-fullscreen').addEventListener('click',()=>immersive.open('observe',byId('supervision-fullscreen')));
   document.querySelectorAll<HTMLAnchorElement>('[data-desk-link]').forEach(link=>link.addEventListener('click',event=>{
    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -211,10 +214,14 @@ export class DemoWorkspace {
   this.run.placeChronicle(byId(officeFullscreen().mode==='observe'?'office-fullscreen-log-slot':watch?'watch-chronicle-slot':'evidence-chronicle-slot'));
  }
  private layout(){
-  const policy=this.live(),view=watchView(this.watch.value,policy.hovering,policy.companions&&policy.roll);
-  this.watch.value=view;this.stage.dataset.watchView=view;this.stage.dataset.companions=String(policy.companions);this.stage.dataset.office=String(policy.hovering);
+  const driving=officeCustodial.driving;
+  if(!this.committed){this.stage.hidden=!driving;byId('observe-empty').hidden=driving;}
+  if(driving&&this.drivingView===undefined)this.drivingView=this.watch.value;
+  if(!driving&&this.drivingView!==undefined){this.watch.value=this.drivingView;this.drivingView=undefined;}
+  const policy=this.live(),office=policy.hovering||driving,view=driving?'office':watchView(this.watch.value,policy.hovering,policy.companions&&policy.roll);
+  this.watch.disabled=driving;this.watch.value=view;this.stage.dataset.watchView=view;this.stage.dataset.companions=String(policy.companions);this.stage.dataset.office=String(office);
   const officeOption=this.watch.querySelector<HTMLOptionElement>('[value="office"]')!,companionOption=this.watch.querySelector<HTMLOptionElement>('[value="companions"]')!;
-  officeOption.disabled=!policy.hovering;officeOption.textContent=policy.hovering?'Office':'Office — enable Executive Hovering';
+  officeOption.disabled=!office;officeOption.textContent=office?'Office':'Office — enable Executive Hovering';
   companionOption.disabled=!policy.companions||!policy.roll;companionOption.textContent=!policy.companions?'Companions — commission appointments':!policy.roll?'Companions — enable Roll Call':'Companions';
   this.placeChronicle(this.observing&&view==='commentary');this.fit();
   document.dispatchEvent(new Event('demo-watch-layout'));

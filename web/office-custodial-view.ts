@@ -19,9 +19,8 @@ export class CustodialDesk {
  private buttons:HTMLButtonElement[]=[];private labels:HTMLElement[]=[];private keys=new Set<string>();private touch={forward:0,turn:0};
  private guide=new CustodialGuide();private guidance?:PestGuide;private hologram=node('div');private guideArrow?:SVGElement;private guideShape?:SVGElement;private guideName=node('span');private guideDistance=node('strong');private guideIcon=node('span');private guideSpecies='';
  private polishButton=node('button');private targetButton=node('button');private felineEvent=-1;private hud=node('section');private title=node('strong');private status=node('span');private announcement=node('p');private map=node('canvas');private overhead=node('button','⌖ Overhead');private mapMode=false;private lastEvent=-1;private driveId=0;private pending=false;
- private returnFromDrive?:()=>Promise<void>;
  private passenger=node('span','🐈');
- constructor(private readonly openDriving:()=>Promise<(()=>Promise<void>)|void>){
+ constructor(private readonly openDriving:()=>Promise<void>){
   for(const target of document.querySelectorAll('.demo-activity-controls')){
    const button=node('button'),label=node('span');button.type='button';button.className='demo-activity-button custodial-drive';button.disabled=true;button.id=this.buttons.length?'office-drive-roomba':'drive-roomba';playbackIcon(button,'roomba','Drive Roomba');label.className='custodial-reward-status workspace-sr';label.id=button.id+'-status';button.setAttribute('aria-describedby',label.id);button.addEventListener('click',()=>void this.start());target.append(button,label);this.buttons.push(button);this.labels.push(label);
   }
@@ -40,24 +39,29 @@ export class CustodialDesk {
   document.addEventListener('keyup',e=>{this.keys.delete(e.code);this.send();});
   const clear=()=>{this.keys.clear();this.touch={forward:0,turn:0};officeCustodial.steer(0,0,false);};
   for(const event of ['visibilitychange','site-page-change','demo-desk-change','score-dialog-change'])document.addEventListener(event,clear);addEventListener('blur',clear);document.addEventListener('focusin',()=>{if(!this.ownsFocus())clear();});
-  for(const event of ['site-page-change','demo-desk-change'])document.addEventListener(event,()=>{if(!this.pending&&(document.body.dataset.sitePage!=='demo'||document.body.dataset.desk!=='facilities'))this.returnFromDrive=undefined;});
+  for(const event of ['site-page-change','demo-desk-change','demo-watch-layout','office-fullscreen-change'])document.addEventListener(event,()=>this.render());
   const timer=setInterval(()=>{this.send();if(officeCustodial.driving)this.renderMap();},100);addEventListener('pagehide',e=>{clear();if(!(e as PageTransitionEvent).persisted)clearInterval(timer);});
   officeFeline.subscribe(()=>this.render());officeCustodial.subscribe(()=>this.render());this.render();
  }
- private ownsFocus(){const e=document.activeElement;return e===document.getElementById('office-canvas')||!!e&&this.hud.contains(e);}
- private eligible(){return officeCustodial.driving&&!document.hidden&&document.hasFocus()&&document.body.dataset.sitePage==='demo'&&document.body.dataset.desk==='facilities'&&!document.querySelector('dialog[open]:not(#office-fullscreen):not(#office-modal)');}
+ private surface(){return document.body.dataset.desk==='observe'?'supervision':'office';}
+ private canvas(){return document.getElementById(this.surface()+'-canvas') as HTMLCanvasElement;}
+ private onDrivingDesk(){return document.body.dataset.sitePage==='demo'&&['observe','facilities'].includes(document.body.dataset.desk||'');}
+ private ownsFocus(){const e=document.activeElement;return e===this.canvas()||!!e&&this.hud.contains(e);}
+ private eligible(){return officeCustodial.driving&&!document.hidden&&document.hasFocus()&&this.onDrivingDesk()&&!document.querySelector('dialog[open]:not(#office-fullscreen):not(#office-modal)');}
  private send(){if(!officeCustodial.driving)return;const active=this.eligible()&&this.ownsFocus(),on=(a:string,b:string)=>Number(this.keys.has(a)||this.keys.has(b));if(!active){this.keys.clear();this.touch={forward:0,turn:0};}officeCustodial.steer(this.touch.forward||on('KeyW','ArrowUp')-on('KeyS','ArrowDown'),this.touch.turn||on('KeyD','ArrowRight')-on('KeyA','ArrowLeft'),active);}
- private async start(){if(this.pending)return;this.pending=true;this.render();try{this.returnFromDrive=await this.openDriving()||undefined;officeCustodial.start();}finally{this.pending=false;this.render();}}
+ private async start(){if(this.pending)return;this.pending=true;this.render();try{await this.openDriving();officeCustodial.start();}finally{this.pending=false;this.render();}}
  private render(){
-  const s=officeCustodial.snapshot;if(!s)return;const d=s.drive,own=officeCustodial.driving;document.getElementById('office-camera-help')!.hidden=own;document.getElementById('office-canvas')!.setAttribute('aria-describedby',own?'custodial-help':'office-camera-help');
+  const s=officeCustodial.snapshot;if(!s)return;const d=s.drive,own=officeCustodial.driving,visible=own&&this.onDrivingDesk();
+  if(this.onDrivingDesk()){const stage=document.getElementById(this.surface()+'-stage')!;if(this.hud.parentElement!==stage)stage.append(this.hud);}
+  for(const surface of ['office','supervision']){const driving=visible&&surface===this.surface();document.getElementById(surface+'-camera-help')!.hidden=driving;document.getElementById(surface+'-canvas')!.setAttribute('aria-describedby',driving?'custodial-help':surface+'-camera-help');}
   for(const b of this.buttons){b.disabled=this.pending||!s.unlocked||!!d||s.cooldownMs>0||!!liveOffice.snapshot?.paused;b.dataset.ready=String(!b.disabled);const caption=this.pending?'Opening office…':!s.unlocked?'Roomba locked — catch a stamp thief':d?'Roomba driving':s.cooldownMs>0?'Roomba ready in '+Math.ceil(s.cooldownMs/1000)+'s':liveOffice.snapshot?.paused?'Resume the run to drive Roomba':'Drive Roomba — earned run ready';playbackIcon(b,b.disabled?'roomba':'roomba-ready',caption);}
   for(const l of this.labels)l.textContent=!s.unlocked?'Catch a stamp thief to unlock':d?(own?'You are at the wheel':'Another view is driving'):s.bankMs?'Next cooldown: '+Math.ceil(s.bankMs/1000)+'s':'';
-  const ended=this.driveId>0&&!own,restoreFocus=ended&&!!document.activeElement&&this.hud.contains(document.activeElement);this.hud.hidden=!own;if(!d||!own){this.driveId=0;this.keys.clear();if(ended){const restore=this.returnFromDrive;this.returnFromDrive=undefined;if(restore)void restore();else if(restoreFocus)document.getElementById('office-canvas')?.focus({preventScroll:true});}return;}
+  const ended=this.driveId>0&&!own,restoreFocus=ended&&!!document.activeElement&&this.hud.contains(document.activeElement);this.hud.hidden=!visible;if(!d||!own){this.driveId=0;this.keys.clear();if(restoreFocus&&this.onDrivingDesk())(this.canvas().checkVisibility()?this.canvas():document.getElementById(this.surface()==='supervision'?'watch-view':'office-drive-roomba'))?.focus({preventScroll:true});return;}
   this.polishButton.setAttribute('aria-pressed',String(!!d.polishing));this.polishButton.dataset.sliding=String(!!d.sliding);this.polishButton.title=(d.polishing?'Polish on':'Polish off')+(d.sliding?' · Sliding':'')+' (B)';this.title.textContent='Roomba';const practice=!d.run||liveOffice.snapshot&&liveOffice.snapshot.status!=='running';this.status.textContent=Math.ceil((60000-d.elapsed)/1000)+'s · '+d.captures+' caught · '+d.pests.filter(p=>p.state==='chasing').length+' loose'+(practice?' · Practice':' · '+d.points+' pts');
   const feline=officeFeline.snapshot;this.passenger.hidden=feline?.cat?.ride?.drive!==d.id;this.hud.dataset.passenger=String(!this.passenger.hidden);this.hud.dataset.catSwipe=String(!!feline?.cat?.ride?.grab);this.targetButton.textContent=feline?.targetMode==='passenger'?'☀':feline?.targetMode==='mess'?'♲':'◎';this.targetButton.title='Guide: '+(feline?.targetMode||'pest')+' · click to change';if(feline&&feline.eventSerial!==this.felineEvent){this.felineEvent=feline.eventSerial;this.announcement.textContent=feline.notice;}
   if(s.event!==this.lastEvent){this.lastEvent=s.event;this.announcement.textContent=s.notice;}
-  const fallback=document.getElementById('office-canvas')?.dataset.renderer==='directory';this.map.hidden=!this.mapMode&&!fallback;
-  if(this.driveId!==d.id){this.driveId=d.id;(fallback?this.map:document.getElementById('office-canvas'))?.focus({preventScroll:true});}
+  const fallback=['directory','evidence'].includes(this.canvas().dataset.renderer||'');this.map.hidden=!this.mapMode&&!fallback;
+  if(this.driveId!==d.id&&visible){this.driveId=d.id;(fallback?this.map:this.canvas()).focus({preventScroll:true});}
   this.hud.dataset.phase=d.phase;this.hud.dataset.captures=String(d.captures);this.renderGuide();this.renderMap();
  }
  private renderGuide(){

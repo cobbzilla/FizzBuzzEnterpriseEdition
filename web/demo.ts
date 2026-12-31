@@ -526,15 +526,7 @@ function liveTourControls(){
  if(liveConnection){const connection=liveConnection;const updateLink=()=>{const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('desk','facilities');url.searchParams.set('tour','live');url.searchParams.set('session',connection.snapshot?.session||connection.session);link.href=url.href;};updateLink();connection.subscribe(event=>{if(event.kind==='joined')updateLink();});}else{link.setAttribute('aria-disabled','true');link.title='This browser does not allow a shared office session. Tour in this tab.';}
  controls.append(tour,link);byId('watch-view').parentElement!.after(controls);
  const openActivity=async()=>{const fullscreen=officeFullscreen(),immersive=!!fullscreen.mode;if(fullscreen.mode==='observe')await fullscreen.close(false);if(document.body.dataset.desk!=='facilities')workspace!.navigate('facilities');await office.openDriving();if(immersive&&!fullscreen.mode)fullscreen.open('facilities',byId('office-fullscreen-enter'));};
- new CustodialDesk(async()=>{
-  const returnToObserve=document.body.dataset.desk==='observe';await openActivity();
-  if(returnToObserve)return async()=>{
-   if(document.body.dataset.sitePage!=='demo'||document.body.dataset.desk!=='facilities'||officePutting.playing)return;
-   const fullscreen=officeFullscreen(),immersive=!!fullscreen.mode;await fullscreen.close(false);
-   if(document.body.dataset.sitePage!=='demo'||document.body.dataset.desk!=='facilities')return;
-   workspace!.navigate('observe');if(immersive)fullscreen.open('observe',byId('supervision-fullscreen'));
-  };
- });
+ new CustodialDesk(async()=>{if(document.body.dataset.desk==='facilities')await office.openDriving();});
  new CameraFollowDesk();
  new PuttingDesk({open:openActivity,point:(x,y)=>office.puttingPoint(x,y),aim:value=>office.puttingAim(value),zoom:factor=>office.puttingZoom(factor),overview:()=>office.puttingOverview(),gesture:active=>office.puttingGesture(active)});
  const notice=liveConnection?.notice||document.documentElement.dataset.liveOfficeUnavailable;if(notice){const message=document.createElement('p');message.className='field-help';message.textContent=notice;controls.append(message);}
