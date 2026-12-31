@@ -17,6 +17,7 @@ var tractionSoundDefinitions = [
 
 // web/sound-feline-catalog.ts
 var felineSoundDefinitions = [
+  ["tablet-fired-loop", "feline", "User-created firing announcement; repeats until dismissal is acknowledged", "wood", 8.342833333333333],
   ["cat-gentle-01", "feline", "Cat greeting: short natural meow", "wood", 1.35],
   ["cat-gentle-02", "feline", "Azul the orange cat says hello", "wood", 0.99],
   ["cat-gentle-03", "feline", "A curious, chirping cat call", "wood", 1.1],
@@ -658,6 +659,7 @@ var rarityTables = { salary: { Common: "100", Uncommon: "250", Rare: "1000", Leg
 var boostSchedule = [{ every: "5000", factor: 10, cycles: 1 }, { every: "1000", factor: 5, cycles: 4 }, { every: "500", factor: 3, cycles: 10 }, { every: "250", factor: 2, cycles: 20 }];
 var scoringPolicy = { recentReceipts: 100, companionIdentities: 3200, reorganizationEvery: "100", initialWarrants: "1", graceMs: 3e3, chaseMs: 15e3, fullRecoveryThroughMs: 4e3, minimumRecoveryFromMs: 14e3, heistLimit: 3, flightPersonalities: 13, partitionStyles: 12, departments: 8, loyaltyEvery: "10" };
 var financialRules = {
+  firingPenalty: operation("floorDivide", field("availablePoints"), integer(2)),
   budget: operation("floorDivide", product(field("openingScore"), integer(800)), integer(1e4)),
   stolen: operation("floorDivide", product(field("budget"), clamp(operation("subtract", field("elapsedMs"), integer(scoringPolicy.graceMs)), integer(0), integer(scoringPolicy.chaseMs - scoringPolicy.graceMs))), integer(scoringPolicy.chaseMs - scoringPolicy.graceMs)),
   recoveryBasisPoints: clamp(operation("subtract", integer(1e4), operation("floorDivide", product(integer(9), operation("max", integer(0), operation("subtract", field("elapsedMs"), integer(scoringPolicy.fullRecoveryThroughMs)))), integer(10))), integer(1e3), integer(1e4)),
@@ -817,6 +819,7 @@ var meritRules = [
 ];
 var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
 var badgeRules = [
+  { id: "fired", title: "Involuntary Separation", counter: "firings", target: "1", repeat: false, description: "Be fired after messes block every route while the Roomba is still locked. Recognition only." },
   ...[
     ["frictionless-leadership", "Frictionless Leadership", "Coat ten distinct square metres of floor in one drive. Retracing adds no area."],
     ["controlled-slide", "Controlled Slide", "Turn through 90 degrees while travelling one metre on polish without a collision."],

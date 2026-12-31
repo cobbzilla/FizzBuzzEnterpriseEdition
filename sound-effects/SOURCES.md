@@ -1,4 +1,6 @@
-# Recording sources — revision 8
+# Recording sources — revision 9
+
+The firing announcement was created and supplied by the repository owner on 31 December 2026 as fired.mp3. It is used with their permission, not labeled CC0. Its original MP3 and mono 48 kHz source are retained in data/user-sounds. The full recording is normalized with short boundary fades; playback repeats until acknowledgment.
 
 These 36 recordings were published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They supply 125 effects. The other 74 effects remain original synthesized designs. Source excerpts are pinned in `data/sound-sources/`; ordinary builds need no network or audio converter.
 

@@ -70,6 +70,7 @@ putting/impact-chair-caster.wav
 putting/impact-shoe.wav
 putting/roomba-ball-ingestion.wav
 putting/hole-in-none.wav
+feline/tablet-fired-loop.wav
 feline/cat-gentle-01.wav
 feline/cat-gentle-02.wav
 feline/cat-gentle-03.wav

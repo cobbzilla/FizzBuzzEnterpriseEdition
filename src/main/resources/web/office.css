@@ -358,3 +358,5 @@ body[data-desk=facilities]:has(.putting-hud:not([hidden])) :is(#office-fullscree
 .demo-page .camera-follow-options button[aria-pressed="true"]{border-color:#317266;background:#d7ede6;font-weight:700}
 .camera-follow-options button[aria-pressed="true"]::after{content:'✓';margin-left:auto}
 .camera-follow-options button:focus-visible{outline:3px solid #276a60;outline-offset:-3px}
+
+.tablet-fired{max-width:min(90vw,520px);padding:clamp(20px,5vw,45px);text-align:center;border:5px solid #9d2925;background:#fff5df;color:#3d1715;border-radius:12px}.tablet-fired::backdrop{background:#1c171be8}.tablet-fired h2{font-size:clamp(2rem,8vw,4rem);margin:0 0 18px}.tablet-fired #tablet-fired-confirm{display:block;width:100%;min-height:72px;font-size:clamp(1.3rem,5vw,2rem);font-weight:900;background:#9d2925;color:white;border:3px solid #3d1715;border-radius:8px;padding:18px 10px}.tablet-fired .sound-toggle{min-width:48px;min-height:48px}#tablet-obstruction-status{padding:12px;background:#fff0c7;border:2px solid #9b641f;font-weight:bold}

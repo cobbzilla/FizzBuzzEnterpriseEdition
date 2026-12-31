@@ -10,7 +10,7 @@
     if (!x || !decimal(x.mandate) || !text(x.strategy) || !text(x.catalogVersion) || x.seedPolicy !== seedPolicy || typeof x.discoveredAt !== "string" || !Number.isFinite(Date.parse(x.discoveredAt))) return false;
     const c = x.companion, a = x.assignment, f = a?.factors;
     if (!c || !["single", "pair"].includes(c.kind) || !Array.isArray(c.components) || !c.components.every(text) || !["Common", "Uncommon", "Rare", "Legendary", "Mythic"].includes(c.rarity) || !Number.isSafeInteger(c.weight) || c.weight < 1 || c.weight > 1e9) return false;
-    if (!["id", "emoji", "name", "category", "personality", "backstory", "energy", "goal"].every((key3) => text(c[key3]))) return false;
+    if (!["id", "emoji", "name", "category", "personality", "backstory", "energy", "goal"].every((key4) => text(c[key4]))) return false;
     if (!a || !decimal(a.ordinal) || a.ordinal === "0" || BigInt(a.ordinal) > BigInt(x.mandate) || !["Fizz", "Buzz", "FizzBuzz"].includes(a.flavor) || a.companionId !== c.id || !Number.isSafeInteger(a.ticket) || a.ticket < 0 || a.ticket >= 1e9) return false;
     const n = BigInt(a.ordinal), flavor = n % 15n === 0n ? "FizzBuzz" : n % 3n === 0n ? "Fizz" : n % 5n === 0n ? "Buzz" : "";
     return flavor === a.flavor && !!f && text(f.factors) && decimal(f.cofactor) && typeof f.complete === "boolean" && Number.isInteger(f.divisions) && f.divisions >= 0 && Number.isInteger(f.divisionBudget) && f.divisionBudget >= f.divisions && Number.isInteger(f.trialPrimeCeiling);
@@ -127,9 +127,9 @@
         case "cache-put": {
           if (!db) throw new Error("Transient proceedings cannot populate the retained cache");
           const separator = value.indexOf("|");
-          const key3 = value.slice(0, separator);
-          if (!/^\d{1,4}$/.test(key3) || Number(key3) > 1e3) throw new Error("Unratified cache key");
-          await transaction(db, "cache", "readwrite", (s) => s.put({ expires: Date.now() + 864e5, body: value.slice(separator + 1) }, key3));
+          const key4 = value.slice(0, separator);
+          if (!/^\d{1,4}$/.test(key4) || Number(key4) > 1e3) throw new Error("Unratified cache key");
+          await transaction(db, "cache", "readwrite", (s) => s.put({ expires: Date.now() + 864e5, body: value.slice(separator + 1) }, key4));
           return "STORED";
         }
         default:
@@ -704,7 +704,7 @@
   }
   function annotate(response, info) {
     const headers = new Headers(response.headers);
-    const safe = Object.fromEntries(["mode", "engine", "storage", "cache", "revision", "protocol", "narrative"].filter((key3) => info[key3] !== void 0).map((key3) => [key3, info[key3]]));
+    const safe = Object.fromEntries(["mode", "engine", "storage", "cache", "revision", "protocol", "narrative"].filter((key4) => info[key4] !== void 0).map((key4) => [key4, info[key4]]));
     headers.set("X-SlopBuzz-Execution-Runtime", JSON.stringify(safe).replace(/[^\x20-\x7e]/g, (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0")));
     return new Response(response.body, { status: response.status, headers });
   }
@@ -714,8 +714,8 @@
     if (!Number.isFinite(width2) || width2 < 1 || width2 > 6) throw new Error("A partition requires a comprehensible width.");
     const parts = [], add = (shape, color, size, position, angle2 = 0) => parts.push({ shape, color, size, position, angle: angle2 });
     const box = (color, w, h, d, x, y, z = 0, angle2 = 0) => add("box", color, [w, h, d], [x, y, z], angle2);
-    const spread = (spacing, callback) => {
-      const count = Math.max(1, Math.floor(width2 / spacing));
+    const spread = (spacing2, callback) => {
+      const count = Math.max(1, Math.floor(width2 / spacing2));
       for (let i = 0; i < count; i++) callback((i - (count - 1) / 2) * (width2 / count), i);
     };
     if (style === "hearts") {
@@ -1034,18 +1034,18 @@
       this.changed();
     }
     incidentStarted(kind, id) {
-      const key3 = kind + ":" + id;
-      if (this.candidates.has(key3) || this.resolved.has(key3)) return;
-      this.candidates.set(key3, { generation: this.generation, remaining: this.cooldownMs });
+      const key4 = kind + ":" + id;
+      if (this.candidates.has(key4) || this.resolved.has(key4)) return;
+      this.candidates.set(key4, { generation: this.generation, remaining: this.cooldownMs });
       while (this.candidates.size > 16) this.candidates.delete(this.candidates.keys().next().value);
     }
     incidentFinished(kind, id, success) {
-      const key3 = kind + ":" + id;
-      if (this.resolved.has(key3)) return;
-      this.resolved.add(key3);
+      const key4 = kind + ":" + id;
+      if (this.resolved.has(key4)) return;
+      this.resolved.add(key4);
       while (this.resolved.size > 128) this.resolved.delete(this.resolved.values().next().value);
-      const candidate = this.candidates.get(key3);
-      this.candidates.delete(key3);
+      const candidate = this.candidates.get(key4);
+      this.candidates.delete(key4);
       if (!success) return;
       if (kind === "heist") this.unlock();
       if (!this.unlocked || this.drive) return;
@@ -1236,8 +1236,8 @@
             else this.velocity.z = 0;
           }
         }
-        const distance5 = Math.hypot(d.pose.x - origin.x, d.pose.z - origin.z);
-        d.moving = !!(dx || dz) && distance5 > 1e-6;
+        const distance6 = Math.hypot(d.pose.x - origin.x, d.pose.z - origin.z);
+        d.moving = !!(dx || dz) && distance6 > 1e-6;
         if (d.moving) d.drivenMs += ms;
         d.sliding = !!slick && Math.hypot(this.velocity.x - target.x, this.velocity.z - target.z) > 0.16 && d.moving;
         if (blocked) {
@@ -1465,12 +1465,12 @@
       const s = saved, t = now();
       if (s?.version === 1 && Array.isArray(s.cells)) for (const row of s.cells.slice(0, 1e5)) {
         if (!Array.isArray(row) || row.length !== 2) continue;
-        const [key3, at] = row;
-        if (typeof key3 !== "string" || !Number.isFinite(at) || at > t || !polishStrength(at, t)) continue;
-        const room = key3.split(":")[0];
+        const [key4, at] = row;
+        if (typeof key4 !== "string" || !Number.isFinite(at) || at > t || !polishStrength(at, t)) continue;
+        const room = key4.split(":")[0];
         if (room === "c" ? s.estate !== estateKey(layout) : s.floors?.[room] !== this.floors[room]) continue;
-        const p = this.point(key3);
-        if (p && this.inBounds(p)) this.cells.set(key3, at);
+        const p = this.point(key4);
+        if (p && this.inBounds(p)) this.cells.set(key4, at);
       }
     }
     bindMask(mask) {
@@ -1510,8 +1510,8 @@
       const a = this.address(p);
       return a.room + ":" + Math.floor(a.p.x / tractionPolicy.cell) + ":" + Math.floor(a.p.z / tractionPolicy.cell);
     }
-    point(key3) {
-      const [room, x, z, ...extra] = key3.split(":");
+    point(key4) {
+      const [room, x, z, ...extra] = key4.split(":");
       if (extra.length || !/^(-?\d+)$/.test(x || "") || !/^(-?\d+)$/.test(z || "")) return;
       const p = { x: (Number(x) + 0.5) * tractionPolicy.cell, z: (Number(z) + 0.5) * tractionPolicy.cell };
       if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) return;
@@ -1528,25 +1528,25 @@
     }
     environment(layout, design) {
       const floors = floorKeys(layout, design), moved = estateKey(layout) !== estateKey(this.layout);
-      for (const key3 of this.cells.keys()) {
-        const room = key3.split(":")[0];
-        if (room === "c" ? moved : floors[room] !== this.floors[room]) this.remove(key3);
+      for (const key4 of this.cells.keys()) {
+        const room = key4.split(":")[0];
+        if (room === "c" ? moved : floors[room] !== this.floors[room]) this.remove(key4);
       }
       this.layout = layout;
       this.design = design;
       this.floors = floors;
       if (moved) this.previous = void 0;
     }
-    remove(key3) {
-      this.cells.delete(key3);
-      this.pending.delete(key3);
-      this.removed.add(key3);
+    remove(key4) {
+      this.cells.delete(key4);
+      this.pending.delete(key4);
+      this.removed.add(key4);
     }
     expire() {
       const now = this.now();
       if (now - this.lastPrune < 1e3) return;
       this.lastPrune = now;
-      for (const [key3, at] of this.cells) if (!polishStrength(at, now)) this.remove(key3);
+      for (const [key4, at] of this.cells) if (!polishStrength(at, now)) this.remove(key4);
     }
     /** A swept rear pad follows actual motion only. Caller performs vacuum cleanup first. */
     follow(robot, allow) {
@@ -1568,12 +1568,12 @@
       for (let i = 0; i <= steps; i++) for (let side = -0.225; side <= 0.226; side += 0.045) {
         const q = { x: a.x + (p.x - a.x) * i / steps + cx * side, z: a.z + (p.z - a.z) * i / steps + cz * side };
         if (!this.inBounds(q) || !floorClear(q, 0.035, this.layout, this.design) || this.mask(q)) continue;
-        const key3 = this.key(q), center = this.point(key3);
+        const key4 = this.key(q), center = this.point(key4);
         if (!floorClear(center, 0.035, this.layout, this.design) || this.mask(center)) continue;
-        this.cells.set(key3, now);
-        this.pending.set(key3, now);
-        this.removed.delete(key3);
-        this.area.add(key3);
+        this.cells.set(key4, now);
+        this.pending.set(key4, now);
+        this.removed.delete(key4);
+        this.area.add(key4);
       }
       if (this.area.size * tractionPolicy.cell ** 2 >= 10) this.award("frictionless-leadership");
     }
@@ -1592,7 +1592,7 @@
   // web/onboarding-model.ts
   function parseDossier(value) {
     const data = value;
-    if (!data || data.schema !== "slopbuzz-onboarding/v1" || typeof data.caseId !== "string" || !["MANDATE", "REHEARSAL"].includes(data.purpose) || !Number.isInteger(data.candidate) || !["APPROVED", "REJECTED"].includes(data.status) || !Array.isArray(data.steps) || data.steps.length !== 7 || data.steps.some((step) => !step || !["APPROVED", "REJECTED", "NOT_REACHED"].includes(step.state) || ["office", "rule", "received", "finding", "document"].some((key3) => typeof step[key3] !== "string"))) throw new Error("The personnel record has an unsupported format.");
+    if (!data || data.schema !== "slopbuzz-onboarding/v1" || typeof data.caseId !== "string" || !["MANDATE", "REHEARSAL"].includes(data.purpose) || !Number.isInteger(data.candidate) || !["APPROVED", "REJECTED"].includes(data.status) || !Array.isArray(data.steps) || data.steps.length !== 7 || data.steps.some((step) => !step || !["APPROVED", "REJECTED", "NOT_REACHED"].includes(step.state) || ["office", "rule", "received", "finding", "document"].some((key4) => typeof step[key4] !== "string"))) throw new Error("The personnel record has an unsupported format.");
     if (data.status === "APPROVED" && (data.candidate !== 1 || data.startingOrdinal !== 1 || data.steps.some((step) => step.state !== "APPROVED")) || data.status === "REJECTED" && (data.startingOrdinal !== null || !data.steps.some((step) => step.state === "REJECTED"))) throw new Error("The personnel verdict contradicts its recorded decisions.");
     return data;
   }
@@ -1610,7 +1610,7 @@
   var integer = (value) => ({ constant: String(value) });
   var field = (variable) => ({ variable });
   var operation = (op, ...args) => ({ op, args });
-  var lookup = (table, key3) => ({ lookup: table, key: key3 });
+  var lookup = (table, key4) => ({ lookup: table, key: key4 });
   var sum = (...args) => operation("add", ...args);
   var product = (...args) => operation("multiply", ...args);
   var clamp2 = (value, low, high) => operation("min", high, operation("max", low, value));
@@ -1718,6 +1718,7 @@
   var boostSchedule = [{ every: "5000", factor: 10, cycles: 1 }, { every: "1000", factor: 5, cycles: 4 }, { every: "500", factor: 3, cycles: 10 }, { every: "250", factor: 2, cycles: 20 }];
   var scoringPolicy = { recentReceipts: 100, companionIdentities: 3200, reorganizationEvery: "100", initialWarrants: "1", graceMs: 3e3, chaseMs: 15e3, fullRecoveryThroughMs: 4e3, minimumRecoveryFromMs: 14e3, heistLimit: 3, flightPersonalities: 13, partitionStyles: 12, departments: 8, loyaltyEvery: "10" };
   var financialRules = {
+    firingPenalty: operation("floorDivide", field("availablePoints"), integer(2)),
     budget: operation("floorDivide", product(field("openingScore"), integer(800)), integer(1e4)),
     stolen: operation("floorDivide", product(field("budget"), clamp2(operation("subtract", field("elapsedMs"), integer(scoringPolicy.graceMs)), integer(0), integer(scoringPolicy.chaseMs - scoringPolicy.graceMs))), integer(scoringPolicy.chaseMs - scoringPolicy.graceMs)),
     recoveryBasisPoints: clamp2(operation("subtract", integer(1e4), operation("floorDivide", product(integer(9), operation("max", integer(0), operation("subtract", field("elapsedMs"), integer(scoringPolicy.fullRecoveryThroughMs)))), integer(10))), integer(1e3), integer(1e4)),
@@ -1877,6 +1878,7 @@
   ];
   var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
   var badgeRules = [
+    { id: "fired", title: "Involuntary Separation", counter: "firings", target: "1", repeat: false, description: "Be fired after messes block every route while the Roomba is still locked. Recognition only." },
     ...[
       ["frictionless-leadership", "Frictionless Leadership", "Coat ten distinct square metres of floor in one drive. Retracing adds no area."],
       ["controlled-slide", "Controlled Slide", "Turn through 90 degrees while travelling one metre on polish without a collision."],
@@ -2028,9 +2030,9 @@
     if (mandate.trim() !== mandate || !/^[1-9][0-9]*$/.test(mandate) || !authority || !text2 || !cast.length) throw new Error("A flight needs an exact mandate, supplied text, authority and pilot.");
     const actors = [...new Map(cast.map((a) => [a.id, a])).values()].slice(0, 3);
     if (actors.some((a) => !a.id || !a.name || !a.emoji)) throw new Error("Anonymous pilots must first report to Personnel.");
-    const loops = holdingLoops(ordinal), key3 = ["paper-aviation-v1", source, mandate, ordinal, text2, authority, ...actors.map((a) => a.id)].join("|");
-    const alternatives = rooms.map((r) => r.id).filter((id) => id !== "publication").sort((a, b) => hash2(key3 + a) - hash2(key3 + b) || a.localeCompare(b));
-    return Object.freeze({ key: key3, ordinal, mandate, text: text2, loops, overflow: /0000$/.test(ordinal), tactic: personalityFor(actors[0].emoji).id, actors: Object.freeze(actors.map((a) => Object.freeze({ ...a }))), source, alternatives: Object.freeze(alternatives) });
+    const loops = holdingLoops(ordinal), key4 = ["paper-aviation-v1", source, mandate, ordinal, text2, authority, ...actors.map((a) => a.id)].join("|");
+    const alternatives = rooms.map((r) => r.id).filter((id) => id !== "publication").sort((a, b) => hash2(key4 + a) - hash2(key4 + b) || a.localeCompare(b));
+    return Object.freeze({ key: key4, ordinal, mandate, text: text2, loops, overflow: /0000$/.test(ordinal), tactic: personalityFor(actors[0].emoji).id, actors: Object.freeze(actors.map((a) => Object.freeze({ ...a }))), source, alternatives: Object.freeze(alternatives) });
   }
   function flightFinding(resolution, arrival) {
     return {
@@ -2175,8 +2177,8 @@
   }
   function planRace(mandate, ordinal, actors) {
     if (!/^[1-9][0-9]*$/.test(mandate) || !/^[1-9][0-9]*$/.test(ordinal) || BigInt(ordinal) > BigInt(mandate) || actors.length < 2 || actors.length > 3 || new Set(actors.map((a) => a.id)).size !== actors.length || actors.some((a) => !a.id || !a.name || !a.emoji || !["Common", "Uncommon", "Rare", "Legendary", "Mythic"].includes(a.rarity))) throw Error("A heat requires two or three distinct, actually appointed companions and a disclosed ordinal.");
-    const sealed = Object.freeze(actors.map((a) => Object.freeze({ ...a }))), key3 = [racePolicy.version, mandate, ordinal, ...actors.map((a) => a.id)].join("|");
-    return Object.freeze({ key: key3, mandate, ordinal, actors: sealed, host: sealed[0] });
+    const sealed = Object.freeze(actors.map((a) => Object.freeze({ ...a }))), key4 = [racePolicy.version, mandate, ordinal, ...actors.map((a) => a.id)].join("|");
+    return Object.freeze({ key: key4, mandate, ordinal, actors: sealed, host: sealed[0] });
   }
   function raceDurations(plan, index, route, handoff) {
     const actor = plan.actors[index], p = racePersonality(actor), variation = raceHash(plan.key + "|" + actor.id) % 451;
@@ -2344,10 +2346,10 @@
     try {
       const r = value;
       if (!r || r.rules !== portfolioRules || r.seedPolicy !== seedPolicy || typeof r.id !== "string" || !r.id || !decimal2(r.mandate) || !decimal2(r.through) || BigInt(r.through) > BigInt(r.mandate)) return;
-      if (!["active", "completed", "stopped", "replaced", "interrupted"].includes(r.status) || ![r.startedAt, r.updatedAt].every((d) => typeof d === "string" && Number.isFinite(Date.parse(d)))) return;
-      if (typeof r.catalogVersion !== "string" || !scoreRarities.every((tier) => decimal2(r.counts?.[tier])) || !["disabled", "unscored", "authorityChanges"].every((key3) => decimal2(r[key3]))) return;
+      if (!["active", "completed", "stopped", "replaced", "interrupted", "failed"].includes(r.status) || ![r.startedAt, r.updatedAt].every((d) => typeof d === "string" && Number.isFinite(Date.parse(d)))) return;
+      if (typeof r.catalogVersion !== "string" || !scoreRarities.every((tier) => decimal2(r.counts?.[tier])) || !["disabled", "unscored", "authorityChanges"].every((key4) => decimal2(r[key4]))) return;
       if (![r.initialAuthority, r.lastAuthority].every((p) => scorePolicies.includes(p))) return;
-      if (!r.authorities || Object.entries(r.authorities).some(([key3, count2]) => !scorePolicies.includes(key3) || !decimal2(count2))) return;
+      if (!r.authorities || Object.entries(r.authorities).some(([key4, count2]) => !scorePolicies.includes(key4) || !decimal2(count2))) return;
       if (!Array.isArray(r.seen) || r.seen.length > 3200 || r.seen.some((id) => typeof id !== "string" || !id) || new Set(r.seen).size !== r.seen.length) return;
       const count = appointmentCount(r), through = BigInt(r.through), eligible = through / 3n + through / 5n - through / 15n;
       if (count + BigInt(r.disabled) + BigInt(r.unscored) !== eligible || BigInt(r.seen.length) > count || Object.values(r.authorities).reduce((n, c) => n + BigInt(c), 0n) !== count) return;
@@ -2390,8 +2392,8 @@
         next.lastAuthority = authority;
       }
       if (!authority || unavailable) {
-        const key3 = authority ? "unscored" : "disabled";
-        next[key3] = String(BigInt(next[key3]) + BigInt(expected.size));
+        const key4 = authority ? "unscored" : "disabled";
+        next[key4] = String(BigInt(next[key4]) + BigInt(expected.size));
       } else {
         const seen = new Set(next.seen), ordinals = /* @__PURE__ */ new Set();
         if (finds.length !== expected.size) throw Error("Incomplete companion scoring evidence");
@@ -2508,8 +2510,8 @@
   var cabinetStorageKey = "slopbuzz:badge-cabinet:v2";
   var heistDebitIntervalMs = 500;
   var emptyFines = () => ({ pending: "0", assessed: "0", rounds: [], recent: [] });
-  var increment = (object, key3, amount) => object[key3] = String(BigInt(object[key3] || "0") + amount);
-  var netPoints = (r) => BigInt(r.gross) - BigInt(r.stolen) + BigInt(r.recovered) + BigInt(r.dividend) - BigInt(r.equipmentDebits || "0");
+  var increment = (object, key4, amount) => object[key4] = String(BigInt(object[key4] || "0") + amount);
+  var netPoints = (r) => BigInt(r.gross) - BigInt(r.stolen) + BigInt(r.recovered) + BigInt(r.dividend) - BigInt(r.equipmentDebits || "0") - BigInt(r.firingDebits || "0");
   function cycleAuthority(cycle) {
     const value = BigInt(cycle);
     if (value <= 1n) return { factor: 1, remaining: 0, milestone: "0" };
@@ -2532,9 +2534,12 @@
     try {
       const r = value;
       if (!r || r.rules !== scoringVersion || !/^[a-f0-9]{8}$/.test(r.identity) || !r.id || !decodePortfolio(r.verification) || r.verification.id !== r.id || r.verification.status !== r.status || ![r.startedAt, r.updatedAt].every((d) => Number.isFinite(Date.parse(d)))) return;
+      if (r.firingDebits !== void 0 && !decimal3(r.firingDebits)) return;
       if (r.equipmentDebits !== void 0 && !decimal3(r.equipmentDebits)) return;
       if (r.equipmentBeforeDividend !== void 0 && (!decimal3(r.equipmentBeforeDividend) || BigInt(r.equipmentBeforeDividend) > BigInt(r.equipmentDebits || "0"))) return;
       if (!["gross", "stolen", "recovered", "dividend", "warrants", "pendingResume"].every((k) => decimal3(r[k])) || BigInt(r.recovered) > BigInt(r.stolen) || netPoints(r) < 0n) return;
+      const fired = r.status === "failed", available = netPoints(r) + BigInt(r.firingDebits || "0");
+      if (BigInt(r.firingDebits || "0") !== (fired ? available / 2n : 0n) || fired && (r.counters?.firings !== "1" || r.badges?.fired !== "1" || r.dividend !== "0")) return;
       if (!Array.isArray(r.recent) || r.recent.length > scoringPolicy.recentReceipts || !Array.isArray(r.inspections) || r.inspections.length > 1e4 || Object.keys(r.identities).length > scoringPolicy.companionIdentities) return;
       for (const map of [r.counters, r.badges, r.identities, r.categories]) if (!map || Object.values(map).some((v) => !decimal3(v))) return;
       if (!r.buckets || Object.keys(r.buckets).length > 2e3 || Object.entries(r.buckets).some(([id, b]) => !/^\w+\|[1-9][0-9]*$/.test(id) || ![b.points, b.quantity, b.awards].every(decimal3))) return;
@@ -2897,11 +2902,11 @@
       if (rule.category === "Completion dividend") r.dividend = String(BigInt(r.dividend) + points);
       else r.gross = String(BigInt(r.gross) + points);
       increment(r.categories, rule.category, points);
-      const key3 = id + "|" + multiplier, bucket = r.buckets[key3] ??= { quantity: "0", points: "0", awards: "0" };
+      const key4 = id + "|" + multiplier, bucket = r.buckets[key4] ??= { quantity: "0", points: "0", awards: "0" };
       increment(bucket, "quantity", quantity);
       increment(bucket, "points", points);
       increment(bucket, "awards", 1n);
-      r.recent.push({ rule: id, quantity: String(quantity), factor: String(multiplier), points: String(points), at: this.clock(), detail: Object.entries(facts).filter(([key4]) => key4 !== "quantity").map(([key4, value]) => key4 + "=" + value).join("; ") });
+      r.recent.push({ rule: id, quantity: String(quantity), factor: String(multiplier), points: String(points), at: this.clock(), detail: Object.entries(facts).filter(([key5]) => key5 !== "quantity").map(([key5, value]) => key5 + "=" + value).join("; ") });
       if (r.recent.length > scoringPolicy.recentReceipts) r.recent.splice(0, r.recent.length - scoringPolicy.recentReceipts);
     }
     count(counter, amount = 1n) {
@@ -2945,10 +2950,10 @@
       if (this.presenting || !id || id.length > 150) return false;
       const badge = { cleanup: "felineCleanup", cleanupTen: "felineCleanupTen", dismissal: "felineDismissal", chauffeur: "felineChauffeur", caddie: "felineCaddie" }[kind];
       if (!badge) return false;
-      const r = this.active, key3 = (r?.id || "practice") + ":" + kind + ":" + id;
-      if (this.felineClaims.has(key3)) return false;
+      const r = this.active, key4 = (r?.id || "practice") + ":" + kind + ":" + id;
+      if (this.felineClaims.has(key4)) return false;
       if (r && r.id === runId) {
-        this.felineClaims.add(key3);
+        this.felineClaims.add(key4);
         if (kind === "cleanup") {
           this.count("felineCleanups");
           this.award("felineClean");
@@ -2986,11 +2991,11 @@
     custodialAward(rule, drive, receipt, runId) {
       const r = this.active, c = this.custodial;
       if (!r || r.id !== runId || !c || c.id !== drive || c.run !== r.id || !Number.isSafeInteger(receipt) || receipt < 0 || receipt > 12) return false;
-      const key3 = rule + ":" + receipt;
-      if (c.receipts.has(key3) || (c.counts[rule] || 0) >= (ruleById.get(rule)?.cap || 0)) return false;
+      const key4 = rule + ":" + receipt;
+      if (c.receipts.has(key4) || (c.counts[rule] || 0) >= (ruleById.get(rule)?.cap || 0)) return false;
       const capture = ["custodialStandard", "custodialAgile", "custodialExpert"].includes(rule);
       if (capture && (c.pests.has(receipt) || c.pests.size >= 12) || rule === "custodialEscape" && !c.pests.has(receipt)) return false;
-      c.receipts.add(key3);
+      c.receipts.add(key4);
       c.counts[rule] = (c.counts[rule] || 0) + 1;
       if (capture) c.pests.add(receipt);
       this.award(rule);
@@ -3014,9 +3019,9 @@
       for (const [ruleId, quantity] of Object.entries(work)) {
         const rule = ruleById.get(ruleId);
         if (!rule || !ruleId.startsWith(i.kind) || !Number.isSafeInteger(quantity) || quantity < 0) continue;
-        const key3 = actorIndex === void 0 ? ruleId : ruleId + "_" + actorIndex, total = BigInt(i.counts[ruleId] || "0"), before = BigInt(i.counts[key3] || "0"), count = BigInt(Math.min(quantity, rule.cap ?? 1)), remaining = BigInt(rule.cap ?? 1) - total, delta = count - before < remaining ? count - before : remaining;
+        const key4 = actorIndex === void 0 ? ruleId : ruleId + "_" + actorIndex, total = BigInt(i.counts[ruleId] || "0"), before = BigInt(i.counts[key4] || "0"), count = BigInt(Math.min(quantity, rule.cap ?? 1)), remaining = BigInt(rule.cap ?? 1) - total, delta = count - before < remaining ? count - before : remaining;
         if (delta > 0n) {
-          i.counts[key3] = String(before + delta);
+          i.counts[key4] = String(before + delta);
           i.counts[ruleId] = String(total + delta);
           this.pointActor = actorIndex;
           try {
@@ -3107,15 +3112,28 @@
       }
       const r = this.active;
       if (!r || !identity || identity.length > 200 || kind === "biography" && !r.identities[identity]) return;
-      const key3 = kind + "|" + identity;
-      if (r.inspections.includes(key3) || r.inspections.length >= 1e4) return;
-      r.inspections.push(key3);
+      const key4 = kind + "|" + identity;
+      if (r.inspections.includes(key4) || r.inspections.length >= 1e4) return;
+      r.inspections.push(key4);
       this.award(kind);
       if (kind === "department" && !r.departments.includes(identity)) {
         r.departments.push(identity);
         this.count("departments");
       }
       this.publish();
+    }
+    fire() {
+      const r = this.active;
+      if (this.presenting || !r || r.status !== "active") return false;
+      this.collectEquipmentFine();
+      const debit = evaluate(financialRules.firingPenalty, { availablePoints: netPoints(r) });
+      r.firingDebits = String(debit);
+      r.counters.firings = "1";
+      r.badges.fired = "1";
+      this.cabinet.fired ??= { firstEarned: this.clock(), tier: "1" };
+      this.queuePoints("penalty", debit, r.id);
+      this.finish("failed");
+      return true;
     }
     finish(status) {
       if (this.presenting) return;
@@ -3395,18 +3413,18 @@
 
   // web/office-actor-paths.ts
   var cache = /* @__PURE__ */ new Map();
-  function paths(key3, build) {
-    let value = cache.get(key3);
+  function paths(key4, build) {
+    let value = cache.get(key4);
     if (!value) {
       value = build();
-      cache.set(key3, value);
+      cache.set(key4, value);
       while (cache.size > 12) cache.delete(cache.keys().next().value);
     }
     return value;
   }
   function heistGround(s, layout) {
-    const book = addresses(layout), key3 = layoutToken(layout) + "|heist|" + s.plan.key;
-    const path = paths(key3, () => {
+    const book = addresses(layout), key4 = layoutToken(layout) + "|heist|" + s.plan.key;
+    const path = paths(key4, () => {
       const planner = routes(layout);
       return s.plan.rooms.slice(0, 3).map((room, i) => planner.route({ room, station: "desk" }, { room: s.plan.rooms[i + 1], station: "desk" }));
     })[s.leg];
@@ -3416,8 +3434,8 @@
     return { carrier, path, progress: t, positions: s.plan.actors.map((_, i) => i === s.holder ? carrier : book.local(s.plan.rooms[Math.min(3, s.leg + 1)], { x: i === 0 ? -1.5 : 1.5, y: 0, z: -1.6 })) };
   }
   function raceGround(s, layout) {
-    const key3 = layoutToken(layout) + "|race|" + s.route + "|" + s.supported;
-    const all = paths(key3, () => {
+    const key4 = layoutToken(layout) + "|race|" + s.route + "|" + s.supported;
+    const all = paths(key4, () => {
       const planner = routes(layout), rooms2 = ["personnel", "procurement", "notary", "publication"];
       return Array.from({ length: 3 }, (_, i) => rooms2.slice(1).map((to, leg) => leg === 1 && i === s.supported && s.route === "smooth" ? [...planner.route({ room: rooms2[leg], station: "entrance" }, { room: "premises", station: "entrance" }), ...planner.route({ room: "premises", station: "entrance" }, { room: to, station: "entrance" })] : planner.route({ room: rooms2[leg], station: "entrance" }, { room: to, station: "entrance" }))).flat();
     });
@@ -3459,15 +3477,15 @@
     const unique = [...new Map(companions.map((c) => [c.id, c])).values()].slice(0, 3);
     if (unique.some((c) => !c.id || !c.name || !c.emoji)) throw new Error("Anonymous suspects must first report to Personnel.");
     const actors = Object.freeze(unique.map((c) => Object.freeze({ ...c, tactic: heistTactic(c.emoji) })));
-    const key3 = ["stamp-heist-v1", source, mandate, ordinal, authority, ...actors.map((a) => a.id)].join("|");
-    let random2 = seed(key3);
+    const key4 = ["stamp-heist-v1", source, mandate, ordinal, authority, ...actors.map((a) => a.id)].join("|");
+    let random2 = seed(key4);
     const pool = [...destinations];
     for (let i = pool.length - 1; i > 0; i--) {
       random2 = Math.imul(random2, 1664525) + 1013904223 >>> 0;
       const j = random2 % (i + 1);
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    return Object.freeze({ key: key3, ordinal, mandate, source, actors, rooms: Object.freeze(["notary", ...pool.slice(0, 3)]) });
+    return Object.freeze({ key: key4, ordinal, mandate, source, actors, rooms: Object.freeze(["notary", ...pool.slice(0, 3)]) });
   }
   function heistFinding(resolution) {
     return {
@@ -3798,8 +3816,8 @@
       if (event.kind.startsWith("HR_") && hrIndex >= 0 && ["APPROVED", "REJECTED", "NOT_REACHED"].includes(status)) hrStates[hrIndex] = status;
       if (event.kind === "PREMISES_DISCOVERY") tenantCode = event.finding.match(/U\+[A-Fa-f0-9]{4,6}/)?.[0];
       const same = previous?.shot.room === room && previous.shot.anchor === anchor && (action !== "recruit" || previous.hrIndex === hrIndex);
-      const distance5 = previous ? Math.hypot(previous.shot.target.x - shot.target.x, previous.shot.target.z - shot.target.z) : 0;
-      const arriveMs = same ? 0 : previous?.shot.room === room ? 620 : 1350 + Math.round(distance5 * 15);
+      const distance6 = previous ? Math.hypot(previous.shot.target.x - shot.target.x, previous.shot.target.z - shot.target.z) : 0;
+      const arriveMs = same ? 0 : previous?.shot.room === room ? 620 : 1350 + Math.round(distance6 * 15);
       const [workMs, holdMs] = duration(action, event.kind);
       const step = { id: context.id + ":" + index, event, source: context.source || "recorded", ordinal: context.ordinal || event.ordinal || "", text: context.text || "", action, shot, hasFile: context.hasFile ?? !!context.ordinal, publication: event.kind === "PUBLICATION" || event.kind === "DISCLOSE_OBSERVED", arriveMs, workMs, holdMs, glyphs: [...glyphs], hrIndex, hrStates: [...hrStates], tenantCode };
       if (previous) step.origin = { room: previous.shot.room, station: previous.shot.anchor, hrIndex: previous.hrIndex };
@@ -3861,17 +3879,17 @@
       const starts = new Set([...visible].filter(([, line]) => /^(Fizz|Buzz|FizzBuzz)$/.test(line)).map(([n]) => String((BigInt(n) - 1n) / 100n * 100n + 1n)));
       const result = [];
       for (const offset of starts) {
-        const key3 = [mandate, strategy2, offset].join("|");
-        if (!this.windows.has(key3)) this.windows.set(key3, this.runtime.request(`/companions/window?start=${offset}&count=100&strategy=${encodeURIComponent(strategy2)}&seed=${mandate}`).then(async (r) => {
+        const key4 = [mandate, strategy2, offset].join("|");
+        if (!this.windows.has(key4)) this.windows.set(key4, this.runtime.request(`/companions/window?start=${offset}&count=100&strategy=${encodeURIComponent(strategy2)}&seed=${mandate}`).then(async (r) => {
           if (!r.ok) throw Error("Companion appointments unavailable.");
           const d = await r.json();
           if (d.schema !== "slopbuzz-companion-window/v2" || d.seedPolicy !== seedPolicy || d.mandateSeed !== mandate || d.catalogVersion !== catalog.version || d.strategy !== strategy2 || d.start !== offset || d.count !== 100 || !Array.isArray(d.assignments)) throw Error("Companion evidence belongs to a different charter.");
           return d.assignments;
         }).catch((error) => {
-          this.windows.delete(key3);
+          this.windows.delete(key4);
           throw error;
         }));
-        for (const assignment of await this.windows.get(key3)) {
+        for (const assignment of await this.windows.get(key4)) {
           const companion = entries.get(assignment.companionId);
           if (companion && visible.get(assignment.ordinal) === assignment.flavor) result.push({ companion, assignment, mandate, strategy: strategy2, catalogVersion: catalog.version, seedPolicy, discoveredAt: (/* @__PURE__ */ new Date()).toISOString() });
         }
@@ -4188,9 +4206,9 @@
       }
       r.status = "completed";
       r.owner = void 0;
-      const key3 = r.results.map((h) => h.course).join("|") + "|" + (r.results.some((h) => h.assisted) ? "assisted" : "clean") + (r.results.some((h) => h.prepared) ? ":prepared" : ""), total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0);
+      const key4 = r.results.map((h) => h.course).join("|") + "|" + (r.results.some((h) => h.assisted) ? "assisted" : "clean") + (r.results.some((h) => h.prepared) ? ":prepared" : ""), total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0);
       if (!r.practice && r.results.length === 3) {
-        this.bests[key3] = Math.min(this.bests[key3] ?? Infinity, total);
+        this.bests[key4] = Math.min(this.bests[key4] ?? Infinity, total);
         this.bests = Object.fromEntries(Object.entries(this.bests).slice(-60));
       }
       this.archive();
@@ -4334,9 +4352,9 @@
           spent += 1e-5;
         }
       }
-      for (const key3 of this.touching) {
-        const a = motions.find((m) => m.key === key3);
-        if (!a || length(sub(b, lerp(a.from, a.to, toFraction))) > a.radius + golfRadius + 0.04) this.touching.delete(key3);
+      for (const key4 of this.touching) {
+        const a = motions.find((m) => m.key === key4);
+        if (!a || length(sub(b, lerp(a.from, a.to, toFraction))) > a.radius + golfRadius + 0.04) this.touching.delete(key4);
       }
       if (!golfInside(c, b)) {
         this.drop();
@@ -4397,12 +4415,135 @@
     };
   }
 
+  // web/office-mess-navigation.ts
+  var spacing = 0.16;
+  var distance3 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  var key2 = (x, z) => x + ":" + z;
+  var MessNavigation = class {
+    nodes = /* @__PURE__ */ new Map();
+    layout;
+    design;
+    radius;
+    constructor(layout, design, radius) {
+      this.layout = layout;
+      this.design = design;
+      this.radius = radius;
+      const b = layout.bounds;
+      for (let x = Math.ceil(b.minX / spacing); x <= Math.floor(b.maxX / spacing); x++) for (let z = Math.ceil(b.minZ / spacing); z <= Math.floor(b.maxZ / spacing); z++) {
+        const p = { x: x * spacing, z: z * spacing };
+        if (floorClear(p, radius, layout, design)) this.nodes.set(key2(x, z), p);
+      }
+    }
+    staticClear(a, b) {
+      const n = Math.max(1, Math.ceil(distance3(a, b) / 0.08));
+      for (let i = 0; i <= n; i++) if (!floorClear({ x: a.x + (b.x - a.x) * i / n, z: a.z + (b.z - a.z) * i / n }, this.radius, this.layout, this.design)) return false;
+      return true;
+    }
+    path(from, to, clear, legacy = []) {
+      if (distance3(from, to) < 1e-7) return clear(from, to) ? [{ ...from }] : [];
+      if (clear(from, to) && this.staticClear(from, to)) return [{ ...from }, { ...to }];
+      const nodes = new Map(this.nodes), extra = /* @__PURE__ */ new Map();
+      const connect = (a, b) => {
+        extra.set(a, [...extra.get(a) || [], b]);
+        extra.set(b, [...extra.get(b) || [], a]);
+      };
+      const attach = (id, p) => {
+        nodes.set(id, p);
+        const x = Math.round(p.x / spacing), z = Math.round(p.z / spacing);
+        for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) {
+          const k = key2(x + dx, z + dz), q = this.nodes.get(k);
+          if (q && this.staticClear(p, q)) connect(id, k);
+        }
+      };
+      attach("start", from);
+      attach("end", to);
+      if (legacy.length) {
+        let previous = "start", serial = 0;
+        for (let i = 1; i < legacy.length; i++) {
+          const a = legacy[i - 1], b = legacy[i], n = Math.max(1, Math.ceil(distance3(a, b) / spacing));
+          for (let j = 1; j <= n; j++) {
+            const p = { x: a.x + (b.x - a.x) * j / n, z: a.z + (b.z - a.z) * j / n }, id = "route" + serial++;
+            attach(id, p);
+            connect(previous, id);
+            previous = id;
+          }
+        }
+        connect(previous, "end");
+      }
+      const heap = [], cost = /* @__PURE__ */ new Map([["start", 0]]), parents = /* @__PURE__ */ new Map();
+      const push = (item2) => {
+        heap.push(item2);
+        let i = heap.length - 1;
+        while (i) {
+          const p = i - 1 >> 1;
+          if (heap[p].rank <= item2.rank) break;
+          heap[i] = heap[p];
+          i = p;
+        }
+        heap[i] = item2;
+      };
+      const pop = () => {
+        const first = heap[0], last = heap.pop();
+        if (heap.length) {
+          let i = 0;
+          while (i * 2 + 1 < heap.length) {
+            let child = i * 2 + 1;
+            if (child + 1 < heap.length && heap[child + 1].rank < heap[child].rank) child++;
+            if (heap[child].rank >= last.rank) break;
+            heap[i] = heap[child];
+            i = child;
+          }
+          heap[i] = last;
+        }
+        return first;
+      };
+      push({ id: "start", cost: 0, rank: distance3(from, to) });
+      while (heap.length) {
+        const current = pop();
+        if (current.cost !== cost.get(current.id)) continue;
+        if (current.id === "end") {
+          const result = [];
+          for (let id = "end"; id; id = parents.get(id)) result.push(nodes.get(id));
+          result.reverse();
+          const compact2 = [];
+          for (const p2 of result) {
+            while (compact2.length >= 2) {
+              const a = compact2.at(-2), b = compact2.at(-1);
+              if (Math.abs((b.x - a.x) * (p2.z - b.z) - (b.z - a.z) * (p2.x - b.x)) > 1e-8) break;
+              compact2.pop();
+            }
+            compact2.push(p2);
+          }
+          return compact2;
+        }
+        const p = nodes.get(current.id), neighbors = [...extra.get(current.id) || []];
+        if (this.nodes.has(current.id)) {
+          const [x, z] = current.id.split(":").map(Number);
+          for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) if (dx || dz) {
+            const id = key2(x + dx, z + dz), q = this.nodes.get(id);
+            if (q && this.staticClear(p, q)) neighbors.push(id);
+          }
+        }
+        for (const id of neighbors) {
+          const q = nodes.get(id);
+          if (!clear(p, q)) continue;
+          const next = current.cost + distance3(p, q);
+          if (next >= (cost.get(id) ?? Infinity)) continue;
+          cost.set(id, next);
+          parents.set(id, current.id);
+          push({ id, cost: next, rank: next + distance3(q, to) });
+        }
+      }
+      return [];
+    }
+  };
+
   // web/office-feline-floor.ts
   var messRadius = 0.16;
   var cellSize = 0.6;
   var cell = (v) => Math.floor(v / cellSize);
-  var distance3 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  var key2 = (x, z) => x + ":" + z;
+  var distance4 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  var key3 = (x, z) => x + ":" + z;
   var FelineFloor = class {
     records = /* @__PURE__ */ new Map();
     worlds = /* @__PURE__ */ new Map();
@@ -4412,17 +4553,21 @@
     geometry = "";
     nodes = /* @__PURE__ */ new Map();
     reachable;
+    navigation = /* @__PURE__ */ new Map();
     changes = { revision: 0, added: [], removed: [] };
     revision = 0;
     constructor(saved = void 0, layout = foundingEstate, design) {
       this.layout = layout;
       this.design = design;
       if (Array.isArray(saved)) for (const v of saved) {
-        if (!v || !Number.isSafeInteger(v.id) || v.id < 1 || !Number.isSafeInteger(v.visit) || !["defecation", "hairball"].includes(v.kind) || ![v.x, v.z].every(Number.isFinite) || Math.abs(v.x) > 50 || Math.abs(v.z) > 50 || !layout.placements.some((p) => p.room === v.room) || this.records.has(v.id)) continue;
+        if (!v || !Number.isSafeInteger(v.id) || v.id < 1 || !Number.isSafeInteger(v.visit) || !["defecation", "hairball", "vomit"].includes(v.kind) || ![v.x, v.z].every(Number.isFinite) || Math.abs(v.x) > 50 || Math.abs(v.z) > 50 || !layout.placements.some((p) => p.room === v.room) || this.records.has(v.id)) continue;
         const record2 = { id: v.id, visit: v.visit, kind: v.kind, room: v.room, x: v.x, z: v.z };
         this.records.set(record2.id, Object.freeze(record2));
       }
       this.environment(layout, design, true);
+    }
+    get estate() {
+      return this.layout;
     }
     get size() {
       return this.records.size;
@@ -4445,7 +4590,7 @@
     index(record2) {
       const world = addresses(this.layout).local(record2.room, { x: record2.x, y: 0, z: record2.z }), entry = { ...record2, world: { x: world.x, z: world.z } };
       this.worlds.set(record2.id, entry);
-      const k = key2(cell(world.x), cell(world.z));
+      const k = key3(cell(world.x), cell(world.z));
       let set = this.cells.get(k);
       if (!set) this.cells.set(k, set = /* @__PURE__ */ new Set());
       set.add(record2.id);
@@ -4460,15 +4605,17 @@
         this.revision++;
       }
       if (force || identity !== this.geometry || this.design !== design) {
+        if (this.design !== design && identity === this.geometry && !force) this.revision++;
         this.reachable = void 0;
         this.nodes.clear();
+        this.navigation.clear();
       }
       this.geometry = identity;
       this.design = design;
     }
     query(a, b = a, radius = messRadius) {
       const result = [];
-      for (let x = cell(Math.min(a.x, b.x) - radius); x <= cell(Math.max(a.x, b.x) + radius); x++) for (let z = cell(Math.min(a.z, b.z) - radius); z <= cell(Math.max(a.z, b.z) + radius); z++) for (const id of this.cells.get(key2(x, z)) || []) {
+      for (let x = cell(Math.min(a.x, b.x) - radius); x <= cell(Math.max(a.x, b.x) + radius); x++) for (let z = cell(Math.min(a.z, b.z) - radius); z <= cell(Math.max(a.z, b.z) + radius); z++) for (const id of this.cells.get(key3(x, z)) || []) {
         const m = this.worlds.get(id);
         if (sweptDistance(m.world, a, b) <= radius) result.push(m);
       }
@@ -4490,7 +4637,7 @@
       if (!entry) return false;
       this.records.delete(id);
       this.worlds.delete(id);
-      const k = key2(cell(entry.world.x), cell(entry.world.z)), set = this.cells.get(k);
+      const k = key3(cell(entry.world.x), cell(entry.world.z)), set = this.cells.get(k);
       set?.delete(id);
       if (!set?.size) this.cells.delete(k);
       this.changes.removed.push(id);
@@ -4505,17 +4652,17 @@
     /** Flood-fill once per floor plan. Every candidate admits the whole Roomba, including its approach. */
     navigable() {
       if (this.reachable) return this.reachable;
-      const spacing = 0.32, { bounds } = this.layout, valid = /* @__PURE__ */ new Map();
-      for (let ix = Math.ceil(bounds.minX / spacing); ix <= Math.floor(bounds.maxX / spacing); ix++) for (let iz = Math.ceil(bounds.minZ / spacing); iz <= Math.floor(bounds.maxZ / spacing); iz++) {
-        const p = { x: ix * spacing, z: iz * spacing };
-        if (floorClear(p, custodialPolicy.radius, this.layout, this.design)) valid.set(key2(ix, iz), p);
+      const spacing2 = 0.32, { bounds } = this.layout, valid = /* @__PURE__ */ new Map();
+      for (let ix = Math.ceil(bounds.minX / spacing2); ix <= Math.floor(bounds.maxX / spacing2); ix++) for (let iz = Math.ceil(bounds.minZ / spacing2); iz <= Math.floor(bounds.maxZ / spacing2); iz++) {
+        const p = { x: ix * spacing2, z: iz * spacing2 };
+        if (floorClear(p, custodialPolicy.radius, this.layout, this.design)) valid.set(key3(ix, iz), p);
       }
-      const start = addresses(this.layout).local("reception", { x: 0, y: 0, z: 1.6 }), nearest = [...valid.entries()].sort((a, b) => distance3(a[1], start) - distance3(b[1], start))[0];
+      const start = addresses(this.layout).local("reception", { x: 0, y: 0, z: 1.6 }), nearest = [...valid.entries()].sort((a, b) => distance4(a[1], start) - distance4(b[1], start))[0];
       const queue = nearest ? [nearest[0]] : [], seen = new Set(queue);
       for (let i = 0; i < queue.length; i++) {
         const k = queue[i], p = valid.get(k), [x, z] = k.split(":").map(Number);
         for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const n = key2(x + dx, z + dz), next = valid.get(n);
+          const n = key3(x + dx, z + dz), next = valid.get(n);
           if (!next || seen.has(n) || !floorClear({ x: (p.x + next.x) / 2, z: (p.z + next.z) / 2 }, custodialPolicy.radius, this.layout, this.design)) continue;
           seen.add(n);
           queue.push(n);
@@ -4525,11 +4672,11 @@
       this.reachable = [...this.nodes.values()];
       return this.reachable;
     }
-    nearestOpen(preferred) {
-      const options = this.navigable().slice().sort((a, b) => distance3(a, preferred) - distance3(b, preferred));
+    nearestOpen(preferred, avoid) {
+      const options = this.navigable().slice().sort((a, b) => distance4(a, preferred) - distance4(b, preferred));
       for (const p of options) {
         const room = floorRoom(p, this.layout);
-        if (room && !this.query(p, p, messRadius * 2 + 0.02).length) return { room, ...floorLocal(p, addresses(this.layout).placement(room)), world: p };
+        if (room && (!avoid || distance4(p, avoid) > 0.43) && !this.query(p, p, messRadius * 2 + 0.02).length) return { room, ...floorLocal(p, addresses(this.layout).placement(room)), world: p };
       }
       return void 0;
     }
@@ -4538,119 +4685,145 @@
       const options = [...sites, ...plants], p = options[Math.floor(choice * options.length) % options.length];
       return addresses(this.layout).local(room, { ...p, y: 0 });
     }
-    /** A short grid path also supplies a real reachability/duration estimate for passenger trips. */
-    path(from, to) {
-      const points = this.navigable();
-      if (!points.length) return [];
-      const nearest = (p) => points.reduce((a2, b2) => distance3(a2, p) < distance3(b2, p) ? a2 : b2), a = nearest(from), b = nearest(to), k = (p) => key2(Math.round(p.x / 0.32), Math.round(p.z / 0.32)), start = k(a), end = k(b), queue = [start], parent = /* @__PURE__ */ new Map([[start, void 0]]);
-      for (let i = 0; i < queue.length && !parent.has(end); i++) {
-        const current = queue[i], [x, z] = current.split(":").map(Number);
-        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const next = key2(x + dx, z + dz);
-          if (this.nodes.has(next) && !parent.has(next)) {
-            parent.set(next, current);
-            queue.push(next);
-          }
+    /** The probability map uses actual furnishing positions; existing messes attract new deposits most strongly. */
+    placementWeight(room, p) {
+      const placement = addresses(this.layout).placement(room), local = floorLocal(p, placement);
+      let weight = 5e-3;
+      if (Math.abs(local.x) < 1.05 && Math.abs(local.z) < 0.65) weight = 8;
+      const corner = Math.min(...[-2.65, 2.65].flatMap((x) => [-2.2, 2.2].map((z) => Math.hypot(local.x - x, local.z - z))));
+      weight += 4 * Math.exp(-corner * corner / 0.3);
+      for (const solid of officeGolfSolids(room, placement.partition, this.design)) {
+        if (/wall|partition|skirting/.test(solid.name)) continue;
+        if (!solidClear(solid, local, 0.7)) weight = Math.max(weight, /plant/.test(solid.name) ? 12 : 8);
+      }
+      for (const mess of this.query(p, p, 1.1)) if (mess.room === room) {
+        const d = distance4(p, mess.world);
+        weight = Math.max(weight, 80 * Math.exp(-Math.pow((d - 0.42) / 0.45, 2)));
+      }
+      return weight;
+    }
+    depositSite(room, choice) {
+      const options = this.navigable().filter((p) => floorRoom(p, this.layout) === room && !this.query(p, p, messRadius * 2 + 0.02).length);
+      const weights = options.map((p) => this.placementWeight(room, p));
+      let ticket = Math.max(0, Math.min(0.999999999, choice)) * weights.reduce((a, b) => a + b, 0);
+      for (let i = 0; i < options.length; i++) {
+        ticket -= weights[i];
+        if (ticket <= 0) {
+          const p = options[i];
+          return { room, ...floorLocal(p, addresses(this.layout).placement(room)), world: p };
         }
       }
-      if (!parent.has(end)) return [];
-      const result = [];
-      for (let p = end; p !== void 0; p = parent.get(p)) result.push(this.nodes.get(p));
-      return result.reverse();
+    }
+    clear(a, b = a, radius = 0.18) {
+      return !this.query(a, b, messRadius + radius + 0.015).length;
+    }
+    /** New paths and every movement segment treat piles as solid obstacles. */
+    path(from, to, radius = custodialPolicy.radius, legacy = []) {
+      let navigation = this.navigation.get(radius);
+      if (!navigation) {
+        navigation = new MessNavigation(this.layout, this.design, radius);
+        this.navigation.set(radius, navigation);
+      }
+      return navigation.path(from, to, (a, b) => this.clear(a, b, radius), legacy);
     }
   };
   var TabletMessTravel = class {
     elapsed = 0;
+    blocked = false;
+    position;
     version = -1;
-    crossings = [];
-    seen = /* @__PURE__ */ new Set();
-    debt;
+    planned = [];
+    cursor = 1;
+    distance = 0;
     floor;
     path;
     arrival;
     duration;
+    layout;
     constructor(floor, path, arrival, duration2) {
       this.floor = floor;
+      this.layout = floor.estate;
       this.path = path;
       this.arrival = arrival;
       this.duration = duration2;
+      this.position = { ...path[0] || { x: 0, z: 0 } };
+      this.measure();
+    }
+    measure() {
+      this.distance = this.path.reduce((n, p, i) => n + (i ? distance4(this.path[i - 1], p) : 0), 0);
     }
     route(path, arrival = this.arrival, duration2 = this.duration) {
-      if (path !== this.path || arrival !== this.arrival) {
+      if (path !== this.path) {
+        if (this.layout !== this.floor.estate) {
+          const room = floorRoom(this.position, this.layout);
+          if (room) {
+            const local = floorLocal(this.position, addresses(this.layout).placement(room)), p = addresses(this.floor.estate).local(room, { ...local, y: 0 });
+            this.position = { x: p.x, z: p.z };
+          } else if (path[0] && this.path[0]) this.position = { x: this.position.x + path[0].x - this.path[0].x, z: this.position.z + path[0].z - this.path[0].z };
+          this.layout = this.floor.estate;
+        }
         this.path = path;
-        this.arrival = arrival;
-        this.duration = duration2;
         this.version = -1;
+        this.measure();
       }
+      this.arrival = arrival;
+      this.duration = duration2;
     }
     refresh() {
       if (this.version === this.floor.revision) return;
       this.version = this.floor.revision;
-      this.crossings = [];
-      let length2 = 0;
-      for (let i = 1; i < this.path.length; i++) length2 += distance3(this.path[i - 1], this.path[i]);
-      if (!length2 || !this.arrival) return;
-      let offset = 0;
-      const exits = /* @__PURE__ */ new Map();
+      const target = this.path.at(-1) || this.position;
+      let nearest = 0, best = Infinity;
       for (let i = 1; i < this.path.length; i++) {
-        const a = this.path[i - 1], b = this.path[i], segment = distance3(a, b);
-        if (!segment) continue;
-        const vx = (b.x - a.x) / segment, vz = (b.z - a.z) / segment;
-        for (const m of this.floor.query(a, b, messRadius)) {
-          const dx = m.world.x - a.x, dz = m.world.z - a.z, projection = dx * vx + dz * vz, perp = dx * dx + dz * dz - projection * projection, half = Math.sqrt(Math.max(0, messRadius * messRadius - perp)), entry = offset + Math.max(0, projection - half), exit = offset + Math.min(segment, projection + half), prior = exits.get(m.id);
-          exits.set(m.id, exit);
-          if (prior !== void 0 && entry <= prior + 1e-5) continue;
-          const at = entry / length2 * this.arrival, key3 = m.id + ":" + Math.round(entry * 1e4);
-          if (at + 1e-7 < this.elapsed || this.seen.has(key3)) continue;
-          this.crossings.push({ id: m.id, at, delay: m.kind === "defecation" ? 150 : 75, key: key3 });
+        const d = sweptDistance(this.position, this.path[i - 1], this.path[i]);
+        if (d < best) {
+          best = d;
+          nearest = i - 1;
         }
-        offset += segment;
       }
-      this.crossings.sort((a, b) => a.at - b.at);
+      const remaining = [this.position, ...this.path.slice(nearest + 1)];
+      this.planned = remaining.every((p, i) => this.floor.clear(i ? remaining[i - 1] : p, p, 0.2)) ? remaining.map((p) => ({ ...p })) : this.floor.path(this.position, target, 0.2, remaining);
+      this.cursor = 1;
+      this.blocked = this.planned.length === 0;
     }
     advance(ms, rate) {
-      this.refresh();
-      if (rate <= 0) return this.elapsed;
-      let time = Math.max(0, ms);
+      if (rate <= 0 || ms <= 0) return this.elapsed;
       if (!Number.isFinite(rate)) rate = 12;
-      while (time > 1e-8 && this.elapsed < this.duration) {
-        if (this.debt) {
-          if (!this.floor.has(this.debt.id)) this.debt = void 0;
-          else {
-            const spent = Math.min(time, this.debt.ms);
-            time -= spent;
-            this.debt.ms -= spent;
-            if (this.debt.ms > 1e-8) break;
-            this.debt = void 0;
-          }
-        }
-        const next = this.crossings.find((c) => !this.seen.has(c.key) && c.at >= this.elapsed - 1e-7);
-        const target = next?.at ?? this.duration, needed = Math.max(0, target - this.elapsed) / rate;
-        if (needed > time) {
-          this.elapsed = Math.min(this.duration, this.elapsed + time * rate);
-          break;
-        }
-        this.elapsed = target;
-        time -= needed;
-        if (next) {
-          this.seen.add(next.key);
-          this.debt = { id: next.id, ms: next.delay };
-        } else break;
+      if (this.elapsed >= this.arrival || !this.distance || !this.arrival) {
+        this.elapsed = Math.min(this.duration, this.elapsed + ms * rate);
+        return this.elapsed;
       }
+      this.refresh();
+      if (this.blocked) return this.elapsed;
+      const speed = this.distance / this.arrival;
+      const frameStart = { ...this.position };
+      let budget = ms * rate, move = budget * speed;
+      while (move > 0 && this.cursor < this.planned.length) {
+        const next = this.planned[this.cursor], d = distance4(this.position, next);
+        if (d < 1e-8) {
+          this.cursor++;
+          continue;
+        }
+        const used = Math.min(move, d);
+        const proposed = { x: this.position.x + (next.x - this.position.x) * used / d, z: this.position.z + (next.z - this.position.z) * used / d };
+        if (!this.floor.clear(frameStart, proposed, 0.2)) break;
+        this.position = proposed;
+        move -= used;
+        budget -= used / speed;
+        if (used >= d - 1e-8) this.cursor++;
+      }
+      this.elapsed = this.cursor === this.planned.length ? Math.min(this.duration, this.arrival + Math.max(0, budget)) : Math.min(this.arrival - 1e-3, this.elapsed + ms * rate);
       return this.elapsed;
-    }
-    get remainingDelay() {
-      return this.debt && this.floor.has(this.debt.id) ? this.debt.ms : 0;
     }
   };
 
   // web/office-feline-model.ts
   var felinePolicy = { firstVisitMinMs: 3e4, firstVisitMaxMs: 6e4, visitMinMs: 45e3, visitMaxMs: 9e4, gapMinMs: 18e4, gapMaxMs: 3e5, messChance: 0.6, defecationChance: 0.66, warningMs: 3e3, boardingMs: 1e3, boardingRemainingMs: 2e4 };
-  var distance4 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  var distance5 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   var finite3 = (n) => typeof n === "number" && Number.isFinite(n);
   var integer2 = (n) => Number.isSafeInteger(n) && Number(n) >= 0;
   var front2 = (p) => ({ x: p.x + Math.sin(p.yaw) * 0.19, z: p.z + Math.cos(p.yaw) * 0.19 });
-  var pathLength = (path) => path.reduce((n, p, i) => i ? n + distance4(path[i - 1], p) : 0, 0);
+  var pathLength = (path) => path.reduce((n, p, i) => i ? n + distance5(path[i - 1], p) : 0, 0);
   var FelineCoordinator = class {
     traction;
     slip = { x: 0, z: 0, ms: 0 };
@@ -4679,6 +4852,7 @@
     targetMode = "pest";
     contact = /* @__PURE__ */ new Set();
     previousRobot;
+    pathRevision = -1;
     reward;
     randomOverride;
     constructor(saved, messes, layout = foundingEstate, design, reward = () => {
@@ -4710,6 +4884,7 @@
           this.cat.mode = "walk";
           this.cat.modeMs = 0;
           this.cat.target = void 0;
+          this.cat.deposit = void 0;
         }
       }
       for (const m of this.floor.values()) this.messSerial = Math.max(this.messSerial, m.id);
@@ -4760,6 +4935,7 @@
         c.yaw += next.yaw - old.yaw;
         c.path = [];
         c.target = void 0;
+        c.deposit = void 0;
         c.offer = void 0;
         if (c.ride) {
           c.ride = void 0;
@@ -4774,7 +4950,8 @@
     }
     go(target, mode = "walk") {
       const c = this.cat;
-      c.path = this.floor.path(c, target);
+      c.path = this.floor.path(c, target, 0.18);
+      this.pathRevision = this.floor.revision;
       c.target = target;
       c.mode = mode;
     }
@@ -4810,15 +4987,24 @@
     }
     move(ms, speed = 1.15) {
       const c = this.cat, before = { x: c.x, z: c.z }, yaw = c.yaw;
+      if (c.target && this.pathRevision !== this.floor.revision) {
+        c.path = this.floor.path(c, c.target, 0.18);
+        this.pathRevision = this.floor.revision;
+      }
       let remaining = ms / 1e3 * speed;
       while (remaining > 0 && c.path.length) {
-        const target = c.path[0], d = distance4(c, target);
+        const target = c.path[0], d = distance5(c, target);
         if (d < 1e-3) {
           c.path.shift();
           continue;
         }
         c.yaw = Math.atan2(target.x - c.x, target.z - c.z);
-        const amount = Math.min(remaining, d);
+        const amount = Math.min(remaining, d), next = { x: c.x + (target.x - c.x) / d * amount, z: c.z + (target.z - c.z) / d * amount };
+        if (!this.floor.clear(c, next)) {
+          c.path = [];
+          break;
+        }
+        if (!this.floor.clear(before, next)) break;
         c.x += (target.x - c.x) / d * amount;
         c.z += (target.z - c.z) / d * amount;
         remaining -= amount;
@@ -4826,7 +5012,7 @@
       }
       if (c.mode === "walk" && !c.offer && !c.claim) {
         const strength = this.traction?.strength(before) || 0, turn = Math.abs(Math.atan2(Math.sin(c.yaw - yaw), Math.cos(c.yaw - yaw)));
-        if (strength && turn > 0.5 && c.elapsed - this.lastSlip > 3e3 && distance4(c, before) > 1e-4) {
+        if (strength && turn > 0.5 && c.elapsed - this.lastSlip > 3e3 && distance5(c, before) > 1e-4) {
           this.lastSlip = c.elapsed;
           this.slip = { x: Math.sin(yaw) * 0.6 * strength, z: Math.cos(yaw) * 0.6 * strength, ms: 250 };
           this.traction?.cue("cat-paw-scrabble", 2500);
@@ -4834,7 +5020,7 @@
         if (this.slip.ms > 0) {
           const dt = Math.min(ms, this.slip.ms) / 1e3, next = { x: c.x + this.slip.x * dt, z: c.z + this.slip.z * dt };
           this.slip.ms -= ms;
-          if (floorClear(next, 0.18, this.layout, this.design) && (!this.protectedBall || sweptDistance(this.protectedBall, before, next) > 0.4)) {
+          if (floorClear(next, 0.18, this.layout, this.design) && this.floor.clear(c, next) && (!this.protectedBall || sweptDistance(this.protectedBall, before, next) > 0.4)) {
             c.x = next.x;
             c.z = next.z;
           } else this.slip.ms = 0;
@@ -4842,11 +5028,18 @@
       } else this.slip.ms = 0;
       return !c.path.length;
     }
-    bump(key3, touching, message) {
+    tabletVomit(point) {
+      const spot = this.floor.nearestOpen({ x: point.x, z: point.z + 0.5 }, point);
+      if (!spot) return false;
+      const added = this.floor.add({ id: ++this.messSerial, visit: 0, kind: "vomit", room: spot.room, x: spot.x, z: spot.z });
+      if (added) this.sound("hairball", "The tabulator has rejected its working conditions.", point);
+      return added;
+    }
+    bump(key4, touching, message) {
       if (touching) {
-        if (!this.contact.has(key3)) this.sound("aggressive", message);
-        this.contact.add(key3);
-      } else this.contact.delete(key3);
+        if (!this.contact.has(key4)) this.sound("aggressive", message);
+        this.contact.add(key4);
+      } else this.contact.delete(key4);
     }
     /** Return body/paw motion for the same physical slice used by golf. */
     advance(ms, context) {
@@ -4923,7 +5116,7 @@
           c.x = b.pose.x - Math.sin(b.pose.yaw) * 0.09;
           c.z = b.pose.z - Math.cos(b.pose.yaw) * 0.09;
           c.yaw = b.pose.yaw;
-          if (distance4(c, c.ride.destination) < 0.6) {
+          if (distance5(c, c.ride.destination) < 0.6) {
             c.delivered = true;
             c.ride = void 0;
             const landing = this.floor.nearestOpen({ x: c.x + Math.cos(c.yaw) * 0.65, z: c.z - Math.sin(c.yaw) * 0.65 });
@@ -4941,16 +5134,16 @@
         }
       }
       if (b && !c.offer) {
-        const touch = b.moving && distance4(c, b.pose) < 0.46;
+        const touch = b.moving && distance5(c, b.pose) < 0.46;
         this.bump("roomba", touch, "The Chief Feline Officer objects to being rear-ended.");
         if (touch) {
           c.path = [];
-          c.x += Math.sin(b.pose.yaw) * 0.06;
-          c.z += Math.cos(b.pose.yaw) * 0.06;
+          const next = { x: c.x + Math.sin(b.pose.yaw) * 0.06, z: c.z + Math.cos(b.pose.yaw) * 0.06 };
+          if (this.floor.clear(c, next) && floorClear(next, 0.18, this.layout, this.design)) Object.assign(c, next);
         }
       }
-      if (r && c.mode !== "paw") this.bump("ball", r.ball.state === "rolling" && distance4(c, r.ball) < 0.26, "The Chief Feline Officer objects to golf-ball contact.");
-      if (r && distance4(c, golfWorld(r.course, r.course.cup)) < 0.4 && r.ball.state === "rolling" && distance4(c, r.ball) < 1) {
+      if (r && c.mode !== "paw") this.bump("ball", r.ball.state === "rolling" && distance5(c, r.ball) < 0.26, "The Chief Feline Officer objects to golf-ball contact.");
+      if (r && distance5(c, golfWorld(r.course, r.course.cup)) < 0.4 && r.ball.state === "rolling" && distance5(c, r.ball) < 1) {
         const point = this.floor.nearestOpen({ x: c.x + 0.8, z: c.z });
         if (point) {
           c.x = point.world.x;
@@ -4988,7 +5181,7 @@
           c.offer = void 0;
           c.mode = "walk";
         } else {
-          c.offer.still = !b.moving && distance4(c, b.pose) < 0.85 ? c.offer.still + dt : 0;
+          c.offer.still = !b.moving && distance5(c, b.pose) < 0.85 ? c.offer.still + dt : 0;
           c.mode = "board";
           if (c.offer.still >= 1e3) {
             c.ride = { drive: b.id, destination: c.offer.destination };
@@ -5031,11 +5224,11 @@
         } else {
           c.warning.remaining -= dt;
           c.mode = "crouch";
-          if (distance4(c, r.ball) > 0.48) {
+          if (distance5(c, r.ball) > 0.48) {
             if (!c.path.length) this.go(r.ball, "crouch");
             this.move(dt, 0.9);
           }
-          if (c.warning.remaining <= 0 && distance4(c, r.ball) < 0.5) {
+          if (c.warning.remaining <= 0 && distance5(c, r.ball) < 0.5) {
             const angle2 = Math.atan2(r.ball.x - c.x, r.ball.z - c.z);
             c.yaw = angle2;
             c.paw = { from: { x: r.ball.x - Math.sin(angle2) * 0.16, z: r.ball.z - Math.cos(angle2) * 0.16 }, to: { x: r.ball.x + Math.sin(angle2) * 0.16, z: r.ball.z + Math.cos(angle2) * 0.16 }, elapsed: 0, taps: this.random() < 0.5 ? 1 : 2 };
@@ -5047,10 +5240,12 @@
         }
       }
       if (c.mode === "mess") {
-        if (c.modeMs >= 1800 && c.target) {
-          const spot = this.floor.nearestOpen(c.target);
-          if (spot && distance4(spot.world, c) < 0.5 && this.floor.add({ id: ++this.messSerial, visit: c.visit, kind: c.mess, room: spot.room, x: spot.x, z: spot.z })) {
+        if (c.modeMs >= 1800 && c.deposit) {
+          const spot = c.deposit;
+          if (distance5(spot.world, c) < 0.6 && this.floor.add({ id: ++this.messSerial, visit: c.visit, kind: c.mess, room: spot.room, x: spot.x, z: spot.z })) {
             c.messDone = true;
+            c.deposit = void 0;
+            c.target = void 0;
             c.mode = "groom";
             c.modeMs = 0;
             c.decisionAt = c.elapsed + 2e3;
@@ -5058,28 +5253,49 @@
             c.mode = "walk";
             c.path = [];
             c.target = void 0;
+            c.deposit = void 0;
           }
         }
         return [];
       }
       if (!c.messDone && c.elapsed >= c.messAt) {
-        if (!c.target || c.mode !== "walk" || !c.path.length) {
-          const room = this.layout.placements[Math.floor(this.random() * this.layout.placements.length)].room, spot = this.floor.nearestOpen(c.target || this.floor.preferred(room, this.random()));
-          if (spot) this.go(spot.world);
-          else {
+        if (!c.deposit) {
+          c.messRoom ??= this.layout.placements[Math.floor(this.random() * this.layout.placements.length)].room;
+          const spot = this.floor.depositSite(c.messRoom, this.random());
+          if (spot) {
+            const approaches = Array.from({ length: 12 }, (_, i) => ({ x: spot.world.x + Math.sin(i * Math.PI / 6) * 0.43, z: spot.world.z + Math.cos(i * Math.PI / 6) * 0.43 })).filter((p) => floorClear(p, 0.18, this.layout, this.design) && this.floor.clear(p)).sort((a2, b2) => distance5(a2, c) - distance5(b2, c));
+            for (const approach of approaches) {
+              const path = this.floor.path(c, approach, 0.18);
+              if (path.length) {
+                c.deposit = spot;
+                c.path = path;
+                c.target = approach;
+                c.mode = "walk";
+                this.pathRevision = this.floor.revision;
+                break;
+              }
+            }
+          }
+          if (!c.deposit) {
             c.messAt = c.elapsed + 1e3;
             return [];
           }
         }
-        if (this.move(dt) && c.target && distance4(c, c.target) < 0.4) {
+        if (this.move(dt) && c.target && distance5(c, c.target) < 0.05) {
+          c.yaw = Math.atan2(c.deposit.world.x - c.x, c.deposit.world.z - c.z) + Math.PI;
           c.mode = "mess";
           c.modeMs = 0;
           this.sound(c.mess === "defecation" ? "defecate" : "hairball", c.mess === "defecation" ? "An unscheduled deposit is being processed." : "A hairball has failed its exit interview.");
         }
+        if (!c.path.length && c.mode === "walk" && c.target && distance5(c, c.target) >= 0.05) {
+          c.deposit = void 0;
+          c.target = void 0;
+          c.messAt = c.elapsed + 1e3;
+        }
         return [{ key: "cat-body", kind: "cat", name: "the Chief Feline Officer", radius: 0.18, from: before, to: c }];
       }
       const episode = r ? r.id + ":" + r.hole : "";
-      if (r && r.status === "active" && r.ball.state === "resting" && this.protectedRound !== r.id && !this.golfEpisodes.has(episode) && c.elapsed > 5e3 && distance4(c, r.ball) < 4) {
+      if (r && r.status === "active" && r.ball.state === "resting" && this.protectedRound !== r.id && !this.golfEpisodes.has(episode) && c.elapsed > 5e3 && distance5(c, r.ball) < 4) {
         this.golfEpisodes = new Set([...this.golfEpisodes].filter((k) => k.startsWith(r.id + ":")));
         this.golfEpisodes.add(episode);
         c.warning = { round: r.id, hole: r.hole, remaining: 3e3 };
@@ -5088,9 +5304,9 @@
         return [];
       }
       if (b && c.elapsed >= c.decisionAt && !c.offer) {
-        const pest = b.pests.filter((p) => p.state === "chasing").sort((a2, b2) => distance4(a2, c) - distance4(b2, c))[0];
-        if (pest && distance4(pest, c) < 1.5) {
-          if (distance4(pest, c) < 0.42 && context.robot.claimPest(b.id, pest.id)) {
+        const pest = b.pests.filter((p) => p.state === "chasing").sort((a2, b2) => distance5(a2, c) - distance5(b2, c))[0];
+        if (pest && distance5(pest, c) < 1.5) {
+          if (distance5(pest, c) < 0.42 && context.robot.claimPest(b.id, pest.id)) {
             c.claim = { drive: b.id, pest: pest.id, remaining: this.range(1500, 3500), eat: this.random() < 0.7 };
             c.mode = "play";
             this.sound("pest-play", "Feline management has claimed " + pest.species + ".");
@@ -5099,7 +5315,7 @@
           this.go(pest);
           c.decisionAt = c.elapsed + 500;
         }
-        if (!c.boardingOffered && !c.delivered && custodialPolicy.driveMs - b.elapsed >= 2e4 && distance4(c, b.pose) < 1.3 && this.random() < 0.02) {
+        if (!c.boardingOffered && !c.delivered && custodialPolicy.driveMs - b.elapsed >= 2e4 && distance5(c, b.pose) < 1.3 && this.random() < 0.02) {
           c.boardingOffered = true;
           const room = floorRoom(c, this.layout) || "reception", spot = this.floor.nearestOpen(addresses(this.layout).local(room, { x: 2.3, y: 0, z: 1.4 }));
           if (spot) {
@@ -5113,7 +5329,7 @@
           }
         }
       }
-      if (context.actors?.some((a2) => distance4(a2, c) < 0.8) || context.plane && c.mode !== "board") {
+      if (context.actors?.some((a2) => distance5(a2, c) < 0.8) || context.plane && c.mode !== "board") {
         if (c.elapsed >= c.decisionAt) {
           const away = this.floor.nearestOpen({ x: c.x + 1, z: c.z + 1 });
           if (away) this.go(away.world);
@@ -5143,9 +5359,9 @@
     key = "";
     path = [];
     route(step, layout) {
-      const key3 = layoutToken(layout) + "|" + step.origin?.room + "|" + step.origin?.station + "|" + step.shot.room + "|" + step.shot.anchor;
-      if (key3 !== this.key) {
-        this.key = key3;
+      const key4 = layoutToken(layout) + "|" + step.origin?.room + "|" + step.origin?.station + "|" + step.shot.room + "|" + step.shot.anchor;
+      if (key4 !== this.key) {
+        this.key = key4;
         this.path = step.origin ? routes(layout).route(step.origin, { room: step.shot.room, station: step.shot.anchor }) : [addresses(layout).resolve({ room: step.shot.room, station: step.shot.anchor })];
       }
       return this.path;
@@ -5165,8 +5381,8 @@
     pose(cue, layout) {
       const step = cue.step, to = shotFor(step.shot.room, step.shot.anchor, step.hrIndex, layout), t = cue.travel;
       const from = step.origin ? shotFor(step.origin.room, step.origin.station, step.origin.hrIndex, layout) : { ...to, target: { x: 0, y: 0.2, z: 0 }, alpha: -Math.PI / 2.6, beta: 0.88, radius: 33 };
-      const p = pointAlong(this.route(step, layout), t), cross = !!step.origin && step.origin.room !== step.shot.room;
-      const target = step.origin ? { x: p.x, y: lerp2(from.target.y, to.target.y, t) + Math.sin(t * Math.PI) * 0.3, z: p.z } : { x: lerp2(0, to.target.x, t), y: lerp2(0.2, to.target.y, t), z: lerp2(0, to.target.z, t) };
+      const p = cue.file ? { ...cue.file, y: 0 } : pointAlong(this.route(step, layout), t), cross = !!step.origin && step.origin.room !== step.shot.room;
+      const target = cue.file ? { x: p.x, y: to.target.y, z: p.z } : step.origin ? { x: p.x, y: lerp2(from.target.y, to.target.y, t) + Math.sin(t * Math.PI) * 0.3, z: p.z } : { x: lerp2(0, to.target.x, t), y: lerp2(0.2, to.target.y, t), z: lerp2(0, to.target.z, t) };
       return { target, file: { x: p.x, y: 0, z: p.z }, alpha: angle(from.alpha, to.alpha, t), beta: lerp2(from.beta, to.beta, t) - (cross ? Math.sin(t * Math.PI) * 0.12 : 0), radius: lerp2(from.radius, to.radius, t) + (cross ? Math.sin(t * Math.PI) * 5 : 0) };
     }
   };
@@ -5177,7 +5393,7 @@
     const policy = { ...defaultLivePolicy };
     if (!value || typeof value !== "object") return policy;
     const saved = value;
-    for (const key3 of ["companions", "roll", "hovering", "heists", "flights", "races", "cat", "pointsAnimations"]) if (typeof saved[key3] === "boolean") policy[key3] = saved[key3];
+    for (const key4 of ["companions", "roll", "hovering", "heists", "flights", "races", "cat", "pointsAnimations"]) if (typeof saved[key4] === "boolean") policy[key4] = saved[key4];
     if (typeof saved.cadence === "string" && ["1800", "800", "225", "0"].includes(saved.cadence)) policy.cadence = saved.cadence;
     if (typeof saved.authority === "string" && /^[a-z][a-z0-9-]{0,99}$/.test(saved.authority)) policy.authority = saved.authority;
     if (saved.runtime === "browser" || saved.runtime === "server") policy.runtime = saved.runtime;
@@ -5197,6 +5413,7 @@
     feline;
     director = new OfficeShotDirector();
     simulationRemainder = 0;
+    fired;
     evidence;
     sequence = 0;
     generation = 0;
@@ -5247,6 +5464,7 @@
       this.policy = readLivePolicy(policy);
       if (initial.current) {
         const status = initial.current.status;
+        if (status === "failed") this.fired = { acknowledged: false };
         this.status = status === "active" ? "interrupted" : status === "replaced" ? "stopped" : status;
         if (this.status === "interrupted") this.error = "The browser ended the live session. Saved evidence is retained; no numerical operation was resubmitted.";
       }
@@ -5256,7 +5474,8 @@
         this.mandate = saved.mandate;
         this.through = saved.through;
         this.policy = readLivePolicy(saved.policy);
-        this.status = ["completed", "stopped", "interrupted"].includes(saved.status) ? saved.status : "interrupted";
+        if (saved.status === "failed") this.fired = { acknowledged: saved.fired?.acknowledged === true };
+        this.status = ["completed", "stopped", "interrupted", "failed"].includes(saved.status) ? saved.status : "interrupted";
         if (this.status === "interrupted") this.error = "The browser ended the live session. Saved progress is retained; no numerical operation was resubmitted.";
       }
       this.estate = new RelocationCoordinator(layout);
@@ -5313,7 +5532,7 @@
       }
     }
     snapshot() {
-      return { tractionEvents: this.traction.cues, protocol: 1, session: this.session, sequence: this.sequence, run: this.runId, mandate: this.mandate, through: this.through, status: this.status, paused: this.paused, policy: this.policy, cue: this.cue, stepIndex: this.stepIndex, stepCount: this.stepCount, observed: this.observed, error: this.error, heist: this.heist.snapshot, flight: this.flight.snapshot, race: this.race.snapshot, custodial: this.custodial.snapshot, putting: this.putting.snapshot, feline: this.feline.snapshot, heistRecords: this.heist.records, flightRecords: this.flight.records, raceRecords: this.race.records, layout: this.estate.current, relocation: this.estate.relocation, design: this.design };
+      return { fired: this.fired, tractionEvents: this.traction.cues, protocol: 1, session: this.session, sequence: this.sequence, run: this.runId, mandate: this.mandate, through: this.through, status: this.status, paused: this.paused, policy: this.policy, cue: this.cue, stepIndex: this.stepIndex, stepCount: this.stepCount, observed: this.observed, error: this.error, heist: this.heist.snapshot, flight: this.flight.snapshot, race: this.race.snapshot, custodial: this.custodial.snapshot, putting: this.putting.snapshot, feline: this.feline.snapshot, heistRecords: this.heist.records, flightRecords: this.flight.records, raceRecords: this.race.records, layout: this.estate.current, relocation: this.estate.relocation, design: this.design };
     }
     joined() {
       return { kind: "joined", traction: this.traction.saved(), messes: this.feline.floor.all(), snapshot: this.snapshot(), score: this.scoring.snapshot(), pending: String(this.scoring.pendingPoints), discoveries: this.discoveries.snapshot(), folios: this.folios, finds: this.finds, packet: this.packet, headers: this.headers };
@@ -5384,10 +5603,15 @@
       const run = this.runId;
       if (command.run !== run) return this.reject(command, "The run changed before this action arrived.");
       const action = command.action;
+      if (this.status === "failed" && action.kind !== "acknowledge-fired" && action.kind !== "inspect" && !(this.fired?.acknowledged && action.kind === "start")) return this.reject(command, "You\u2019ve been fired. This run is over.");
       this.commands.set(command.id, "accepted");
       while (this.commands.size > 2048) this.commands.delete(this.commands.keys().next().value);
       try {
         switch (action.kind) {
+          case "acknowledge-fired":
+            if (this.status !== "failed" || !this.fired) throw Error("No dismissal is awaiting acknowledgment.");
+            this.fired.acknowledged = true;
+            break;
           case "feline-spray":
             if (this.paused || !this.feline.spray(action.round, view, this.putting, this.policy.hovering ? this.scoring.runId : void 0)) throw Error("No feline golf approach is available to dismiss.");
             break;
@@ -5508,8 +5732,24 @@
       this.waiters.clear();
       this.publish();
     }
+    fire() {
+      if (this.status === "failed") return;
+      ++this.generation;
+      this.putting.suspend();
+      this.custodial.stop();
+      this.incidents.finish("cancelled");
+      this.estate.finish();
+      this.scoring.fire();
+      this.status = "failed";
+      this.fired = { acknowledged: false };
+      this.paused = false;
+      this.discoveries.finish();
+      this.emit({ kind: "discoveries", state: this.discoveries.snapshot() });
+      this.publish();
+    }
     start(mandate, policy, design) {
       this.stop("replaced");
+      this.fired = void 0;
       const generation = ++this.generation;
       this.mandate = mandate;
       this.policy = { ...policy };
@@ -5670,7 +5910,7 @@
         if (!this.current(generation)) return false;
         if (!await this.unheld(generation)) return false;
         this.stepIndex = index;
-        let elapsed = 0, manual = false;
+        let elapsed = 0, manual = false, blockedMs = 0, vomited = false;
         const travel = new TabletMessTravel(this.feline.floor, this.director.route(step, this.estate.current), step.arriveMs, stepDuration(step));
         this.cue = cueAt(step, 0);
         this.publish();
@@ -5682,7 +5922,22 @@
           manual ||= this.stepCredit;
           travel.route(this.director.route(step, this.estate.current));
           elapsed = travel.advance(this.advanceMs, this.stepCredit ? 1e6 : rate === Infinity ? 12 : rate);
-          this.cue = cueAt(step, elapsed);
+          if (travel.blocked) {
+            blockedMs += this.advanceMs;
+            if (!vomited) {
+              this.feline.tabletVomit(travel.position);
+              vomited = true;
+            }
+            this.cue = { ...cueAt(step, elapsed), file: { ...travel.position }, blocked: true, vomiting: blockedMs < 1800, vomitPhase: Math.min(1, blockedMs / 1800) };
+            if (blockedMs >= 1800 && !this.custodial.snapshot.unlocked) {
+              this.fire();
+              return false;
+            }
+          } else {
+            blockedMs = 0;
+            vomited = false;
+            this.cue = { ...cueAt(step, elapsed), file: { ...travel.position } };
+          }
         }
         this.stepCredit = false;
         this.cue = cueAt(step, stepDuration(step));
@@ -5747,10 +6002,10 @@
         await new Promise((resolve, reject) => {
           const tx = db.transaction("state", "readonly"), r = tx.objectStore("state").getAllKeys();
           r.onsuccess = () => {
-            for (const key3 of r.result) {
-              const read = tx.objectStore("state").get(key3);
+            for (const key4 of r.result) {
+              const read = tx.objectStore("state").get(key4);
               read.onsuccess = () => {
-                if (typeof read.result === "string") store.values.set(String(key3), read.result);
+                if (typeof read.result === "string") store.values.set(String(key4), read.result);
               };
             }
           };
@@ -5760,32 +6015,32 @@
       } catch {
         store.db = void 0;
       }
-      for (const key3 of liveLegacyKeys) if (!store.values.has(key3) && typeof legacy[key3] === "string") {
-        store.values.set(key3, legacy[key3]);
-        store.mark(key3);
+      for (const key4 of liveLegacyKeys) if (!store.values.has(key4) && typeof legacy[key4] === "string") {
+        store.values.set(key4, legacy[key4]);
+        store.mark(key4);
       }
       if (!store.getItem("feline-imported")) {
-        for (const [key3, value] of Object.entries(legacy)) if (/^slopbuzz:feline:v1:mess:[1-9][0-9]*$/.test(key3)) store.setItem("feline-mess:" + key3.split(":").at(-1), value);
+        for (const [key4, value] of Object.entries(legacy)) if (/^slopbuzz:feline:v1:mess:[1-9][0-9]*$/.test(key4)) store.setItem("feline-mess:" + key4.split(":").at(-1), value);
         store.setItem("feline-imported", "true");
       }
       return store;
     }
-    getItem(key3) {
-      return this.values.get(key3) || null;
+    getItem(key4) {
+      return this.values.get(key4) || null;
     }
     entries(prefix) {
-      return [...this.values].filter(([key3]) => key3.startsWith(prefix));
+      return [...this.values].filter(([key4]) => key4.startsWith(prefix));
     }
-    setItem(key3, value) {
-      if (this.values.get(key3) === value) return;
-      this.values.set(key3, value);
-      this.mark(key3);
+    setItem(key4, value) {
+      if (this.values.get(key4) === value) return;
+      this.values.set(key4, value);
+      this.mark(key4);
     }
-    removeItem(key3) {
-      if (this.values.delete(key3)) this.mark(key3);
+    removeItem(key4) {
+      if (this.values.delete(key4)) this.mark(key4);
     }
-    mark(key3) {
-      this.changedKeys.add(key3);
+    mark(key4) {
+      this.changedKeys.add(key4);
       this.dirty = true;
       if (!this.pending) {
         this.pending = true;
@@ -5801,13 +6056,13 @@
       this.flushing = (async () => {
         while (this.dirty && this.db) {
           this.dirty = false;
-          const values = [...this.changedKeys].map((key3) => [key3, this.values.get(key3)]), db = this.db;
+          const values = [...this.changedKeys].map((key4) => [key4, this.values.get(key4)]), db = this.db;
           this.changedKeys.clear();
           try {
             await new Promise((resolve, reject) => {
               const tx = db.transaction("state", "readwrite");
-              for (const [key3, value] of values) if (value === void 0) tx.objectStore("state").delete(key3);
-              else tx.objectStore("state").put(value, key3);
+              for (const [key4, value] of values) if (value === void 0) tx.objectStore("state").delete(key4);
+              else tx.objectStore("state").put(value, key4);
               tx.oncomplete = () => resolve();
               tx.onerror = () => reject(tx.error);
               tx.onabort = () => reject(tx.error);
@@ -5950,8 +6205,8 @@
               }
             }
             const storage = await LiveOfficeStorage.open("slopbuzz:live-office:" + message.scope, message.legacy);
-            const scoreStorage = { getItem: (key3) => storage.getItem(key3), setItem: (key3, value) => {
-              storage.setItem(key3, value);
+            const scoreStorage = { getItem: (key4) => storage.getItem(key4), setItem: (key4, value) => {
+              storage.setItem(key4, value);
               if (!storage.persistent) throw Error("Persistent score storage is unavailable.");
             } };
             const scoring = new EnterpriseScoringService(scoreStorage);

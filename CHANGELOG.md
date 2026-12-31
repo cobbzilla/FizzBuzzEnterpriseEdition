@@ -5,6 +5,10 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-31 — `feat/feline-obstructions`
+
+**Occupational Sanitation and Involuntary Separation Protocol.** Replaced mess-crossing delays with obstacle-aware tablet and feline routing. Introduced room-specific deposit probability maps favoring existing messes, furnishings and plants while preserving historical deposits. Established cleanup-dependent resumption and terminal dismissal when custodial privileges remain unearned, with a single fifty-percent current-run net adjustment and recognition-only achievement. Integrated the owner-supplied dismissal announcement, explicit final-score acknowledgment, shared-session persistence and updated published accounting rules.
+
 ## 2026-12-30 — `feat/free-camera-view`
 
 **Independent Observation and Unassigned View Authority.** Established permanent

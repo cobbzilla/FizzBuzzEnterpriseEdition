@@ -276,3 +276,30 @@ test('slow persistence retains one in-flight transaction and coalesces later rec
   writes[0].transaction.oncomplete!();await Promise.resolve();assert.equal(writes.length,2);assert.equal(writes[1].values.get('score'),'10000');writes[1].transaction.oncomplete!();await store.flush();assert.equal(writes.length,2);
  }finally{if(original)Object.defineProperty(globalThis,'indexedDB',original);else Reflect.deleteProperty(globalThis,'indexedDB');}
 });
+
+function obstructionFixture(){
+ const f=fixture({companions:false,cat:false,cadence:'800'}),original=f.runtime.proclamation;
+ f.runtime.proclamation=async path=>{const response=await original(path),packet=await response.json();packet.trace.events=packet.trace.events.flatMap((e:{ordinal:string})=>[{...e,kind:'CONTINUATION',office:'Continuation',finding:'Continue processing.',document:''},e]);return Response.json(packet);};return f;
+}
+test('locked cleaner blockage vomits once, fires once, rejects resume and acknowledges a terminal score',async()=>{
+ const f=obstructionFixture();f.start('100');await f.until(s=>!!s.cue?.step.origin&&!!s.cue.file&&s.cue.travel>0&&s.cue.travel<1);
+ const {floorRoom,floorLocal}=await import('../web/office-custodial-model.ts'),{addresses}=await import('../web/office-layout.ts');
+ const p=f.engine.snapshot().cue!.file!,layout=f.engine.estate.current,room=floorRoom(p,layout)||'reception';
+ for(let i=0;i<8;i++){const angle=i*Math.PI/4,q={x:p.x+Math.sin(angle)*.48,z:p.z+Math.cos(angle)*.48},local=floorLocal(q,addresses(layout).placement(room));assert(f.engine.feline.floor.add({id:100+i,visit:1,room,...local,kind:'defecation'}));}
+ const before=netPoints(f.scoring.snapshot().current!);await f.until(s=>s.status==='failed');const failed=f.engine.snapshot(),score=f.scoring.snapshot().current!;
+ assert.equal(score.firingDebits,String(before/2n));assert.equal(netPoints(score),before-before/2n);assert.equal(score.dividend,'0');assert.equal(score.badges.fired,'1');assert.equal(f.engine.feline.floor.all().filter(m=>m.kind==='vomit').length,1);
+ for(let i=0;i<30;i++)await f.tick();assert.equal(f.engine.snapshot().observed,failed.observed);assert.equal(f.engine.snapshot().through,failed.through);assert.deepEqual(f.scoring.snapshot().current,score);
+ assert.equal(f.command({kind:'pause',value:false}),false);assert.equal(f.command({kind:'custodial-start'}),false);assert(f.command({kind:'acknowledge-fired'}));assert.equal(f.engine.snapshot().status,'failed');assert.equal(f.engine.snapshot().fired?.acknowledged,true);
+ const restored=new LiveOfficeEngine('restored',f.runtime,new EnterpriseScoringService({getItem:k=>f.storage.get(k)||null,setItem:(k,v)=>f.storage.set(k,v)}),layout,undefined,originalDesign(),undefined,undefined,undefined,f.engine.snapshot(),f.engine.feline.saved(),f.engine.feline.floor.all());
+ assert.equal(restored.snapshot().status,'failed');assert.equal(restored.snapshot().fired?.acknowledged,true);assert.equal(restored.scoring.snapshot().current!.firingDebits,score.firingDebits);
+});
+
+test('unlocked cleaner cooldown keeps ticking during blockage; only clearing a route resumes production',async()=>{
+ const f=obstructionFixture();f.start('100');f.engine.custodial.unlock();assert(f.command({kind:'custodial-start'}));assert(f.command({kind:'custodial-end',drive:f.engine.custodial.snapshot.serial}));
+ await f.until(s=>!!s.cue?.step.origin&&!!s.cue.file&&s.cue.travel>0&&s.cue.travel<1);
+ const {floorRoom,floorLocal}=await import('../web/office-custodial-model.ts'),{addresses}=await import('../web/office-layout.ts'),p=f.engine.snapshot().cue!.file!,layout=f.engine.estate.current,room=floorRoom(p,layout)||'reception';
+ for(let i=0;i<8;i++){const angle=i*Math.PI/4,q={x:p.x+Math.sin(angle)*.48,z:p.z+Math.cos(angle)*.48};assert(f.engine.feline.floor.add({id:100+i,visit:1,room,...floorLocal(q,addresses(layout).placement(room)),kind:'defecation'}));}
+ await f.until(s=>!!s.cue?.blocked);const observed=f.engine.snapshot().observed,cooldown=f.engine.custodial.snapshot.cooldownMs;for(let i=0;i<30;i++)await f.tick();assert(f.engine.custodial.snapshot.cooldownMs<cooldown);assert.equal(f.engine.snapshot().status,'running');assert.equal(f.engine.snapshot().observed,observed);assert.equal(f.engine.feline.floor.all().filter(m=>m.kind==='vomit').length,1);
+ await f.until(s=>s.custodial?.cooldownMs===0);assert(f.command({kind:'custodial-start'}));await f.tick();assert(f.engine.snapshot().cue?.blocked);assert.equal(f.engine.snapshot().observed,observed);
+ for(const m of f.engine.feline.floor.all())f.engine.feline.floor.remove(m.id);await f.until(s=>s.observed>observed);assert.equal(f.scoring.snapshot().current!.firingDebits,undefined);f.command({kind:'stop'});
+});

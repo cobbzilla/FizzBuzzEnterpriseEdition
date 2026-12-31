@@ -22,7 +22,7 @@ export interface EquipmentFines {pending:string;assessed:string;rounds:string[];
 const emptyFines=():EquipmentFines=>({pending:'0',assessed:'0',rounds:[],recent:[]});
 export interface IncidentAccount {id:string;kind:'flight'|'heist'|'race';ordinal:string;rarity:Rarity;boost:number;counts:Record<string,string>;opening:string;budget:string;stolen:string;recovered:string;elapsed:number;settled:boolean;recoveryBasisPoints:string;resumed:boolean}
 export interface ScoringRun {
- publicationProtocol?:1;revision?:number;closedHeists?:IncidentAccount[];equipmentDebits?:string;equipmentBeforeDividend?:string;
+ firingDebits?:string;publicationProtocol?:1;revision?:number;closedHeists?:IncidentAccount[];equipmentDebits?:string;equipmentBeforeDividend?:string;
  publicationInterrupted?:{revision:number;updatedAt:string;incident?:IncidentAccount;closedHeists?:IncidentAccount[]};
  rules:typeof scoringVersion;identity:string;id:string;status:PortfolioStatus;startedAt:string;updatedAt:string;
  verification:PortfolioReceipt;conditions:Record<string,string>;gross:string;stolen:string;recovered:string;dividend:string;
@@ -32,7 +32,7 @@ export interface ScoringRun {
 }
 export interface ScoringState {current?:ScoringRun;saved?:ScoringRun;legacy?:PortfolioReceipt;cabinet:Record<string,BadgeUnlock>;persistent:boolean;equipment?:EquipmentFines}
 const increment=(object:Record<string,string>,key:string,amount:bigint)=>object[key]=String(BigInt(object[key]||'0')+amount);
-export const netPoints=(r:ScoringRun)=>BigInt(r.gross)-BigInt(r.stolen)+BigInt(r.recovered)+BigInt(r.dividend)-BigInt(r.equipmentDebits||'0');
+export const netPoints=(r:ScoringRun)=>BigInt(r.gross)-BigInt(r.stolen)+BigInt(r.recovered)+BigInt(r.dividend)-BigInt(r.equipmentDebits||'0')-BigInt(r.firingDebits||'0');
 export function cycleAuthority(cycle:string|bigint):{factor:number;remaining:number;milestone:string}{
  const value=BigInt(cycle);if(value<=1n)return {factor:1,remaining:0,milestone:'0'};
  // Windows do not overlap. A milestone grants only its strongest authority, beginning next cycle.
@@ -50,9 +50,11 @@ const decimal=(s:unknown):s is string=>typeof s==='string'&&/^(0|[1-9][0-9]*)$/.
 export function decodeScoringRun(value:unknown):ScoringRun|undefined {
  try{
   const r=value as ScoringRun;if(!r||r.rules!==scoringVersion||!/^[a-f0-9]{8}$/.test(r.identity)||!r.id||!decodePortfolio(r.verification)||r.verification.id!==r.id||r.verification.status!==r.status||![r.startedAt,r.updatedAt].every(d=>Number.isFinite(Date.parse(d))))return;
+  if(r.firingDebits!==undefined&&!decimal(r.firingDebits))return;
   if(r.equipmentDebits!==undefined&&!decimal(r.equipmentDebits))return;
   if(r.equipmentBeforeDividend!==undefined&&(!decimal(r.equipmentBeforeDividend)||BigInt(r.equipmentBeforeDividend)>BigInt(r.equipmentDebits||'0')))return;
   if(!['gross','stolen','recovered','dividend','warrants','pendingResume'].every(k=>decimal(r[k as keyof ScoringRun]))||BigInt(r.recovered)>BigInt(r.stolen)||netPoints(r)<0n)return;
+  const fired=r.status==='failed',available=netPoints(r)+BigInt(r.firingDebits||'0');if(BigInt(r.firingDebits||'0')!==(fired?available/2n:0n)||fired&&(r.counters?.firings!=='1'||r.badges?.fired!=='1'||r.dividend!=='0'))return;
   if(!Array.isArray(r.recent)||r.recent.length>scoringPolicy.recentReceipts||!Array.isArray(r.inspections)||r.inspections.length>10000||Object.keys(r.identities).length>scoringPolicy.companionIdentities)return;
   for(const map of [r.counters,r.badges,r.identities,r.categories])if(!map||Object.values(map).some(v=>!decimal(v)))return;
   if(!r.buckets||Object.keys(r.buckets).length>2000||Object.entries(r.buckets).some(([id,b])=>!/^\w+\|[1-9][0-9]*$/.test(id)||![b.points,b.quantity,b.awards].every(decimal)))return;
@@ -302,6 +304,12 @@ export class EnterpriseScoringService {
   const r=this.active;if(!r||!identity||identity.length>200||kind==='biography'&&!r.identities[identity])return;
   const key=kind+'|'+identity;if(r.inspections.includes(key)||r.inspections.length>=10000)return;r.inspections.push(key);this.award(kind);
   if(kind==='department'&&!r.departments.includes(identity)){r.departments.push(identity);this.count('departments');}this.publish();
+ }
+ fire(){
+  const r=this.active;if(this.presenting||!r||r.status!=='active')return false;
+  this.collectEquipmentFine();const debit=evaluate(financialRules.firingPenalty,{availablePoints:netPoints(r)});
+  r.firingDebits=String(debit);r.counters.firings='1';r.badges.fired='1';this.cabinet.fired??={firstEarned:this.clock(),tier:'1'};
+  this.queuePoints('penalty',debit,r.id);this.finish('failed');return true;
  }
  finish(status:Exclude<PortfolioStatus,'active'>){
   if(this.presenting)return;

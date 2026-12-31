@@ -1,117 +1,210 @@
 // Generated from web/*.ts by scripts/build.ts. Do not edit.
 
-// web/office-camera-follow-model.ts
-var cameraSubjectLabels = { tabulator: "Follow tablet", free: "Follow nothing", cat: "Cat", flight: "Paper airplane", race: "Chair race" };
-function cameraSubjects(source) {
-  const result = [{ kind: "tabulator" }, { kind: "free" }];
-  for (const kind of ["cat", "flight", "race"]) if (source[kind] !== void 0) result.push({ kind, instance: (source.session || "local") + ":" + source[kind] });
-  return result;
+// web/office-live-state.ts
+var liveTraction = { saved: void 0, revision: 0 };
+var liveFelineMesses = /* @__PURE__ */ new Map();
+var liveOffice = { listeners: /* @__PURE__ */ new Set(), synchronizing: false };
+var cancelLocalIncidents = /* @__PURE__ */ new Set();
+var liveRunning = () => !!liveOffice.snapshot && ["requesting", "running"].includes(liveOffice.snapshot.status);
+function observeLiveOffice(listener) {
+  liveOffice.listeners.add(listener);
+  return () => liveOffice.listeners.delete(listener);
 }
-var sameCameraSubject = (a, b) => a.kind === b.kind && a.instance === b.instance;
-var CameraFollowModel = class {
-  selected = { kind: "tabulator" };
-  options = cameraSubjects({});
-  lock;
-  update(source, lock, allowAutomatic = true) {
-    const options = cameraSubjects(source), arrivals = options.filter((s) => s.instance !== void 0 && !this.options.some((old) => sameCameraSubject(old, s)));
-    this.options = options;
-    this.lock = lock;
-    if (!this.options.some((s) => sameCameraSubject(s, this.selected))) this.selected = { kind: "tabulator" };
-    const arrival = arrivals.at(-1);
-    if (arrival && !lock && allowAutomatic && this.selected.kind !== "free") {
-      this.selected = { ...arrival };
-      return true;
+function attachLiveOffice(connection) {
+  liveOffice.connection = connection;
+  connection.subscribe((event) => {
+    if (event.kind === "joined") {
+      liveTraction.saved = event.traction;
+      liveTraction.revision++;
     }
-    return false;
-  }
-  get enabled() {
-    return true;
-  }
-  choose(subject) {
-    if (!this.options.some((s) => sameCameraSubject(s, subject))) return false;
-    this.selected = { ...subject };
-    return true;
-  }
-};
+    if (event.kind === "traction" && liveTraction.saved) {
+      const cells = new Map(liveTraction.saved.cells);
+      for (const [key5, at] of event.delta.set) cells.set(key5, at);
+      for (const key5 of event.delta.removed) cells.delete(key5);
+      liveTraction.saved = { ...liveTraction.saved, cells: [...cells], estate: event.delta.estate ?? liveTraction.saved.estate, floors: event.delta.floors ?? liveTraction.saved.floors };
+      liveTraction.revision++;
+    }
+  });
+  connection.subscribe((event) => {
+    if (event.kind === "joined") {
+      liveFelineMesses.clear();
+      for (const m of event.messes || []) liveFelineMesses.set(m.id, m);
+    }
+    if (event.kind === "feline-messes") {
+      for (const m of event.delta.added) liveFelineMesses.set(m.id, m);
+      for (const id of event.delta.removed) liveFelineMesses.delete(id);
+    }
+  });
+  connection.subscribe((event) => {
+    if (event.kind !== "snapshot" && event.kind !== "joined") return;
+    liveOffice.synchronizing = event.kind === "joined";
+    try {
+      if (event.snapshot.run !== liveOffice.snapshot?.run) for (const cancel of cancelLocalIncidents) cancel();
+      liveOffice.snapshot = event.snapshot;
+      for (const listener of liveOffice.listeners) listener();
+    } finally {
+      liveOffice.synchronizing = false;
+    }
+  });
+}
+function liveIncident(model2, local5) {
+  cancelLocalIncidents.add(() => {
+    const value = local5;
+    if (value.active) value.finish("cancelled");
+  });
+  const methods = { heist: ["intercept", "follow", "recover", "finish"], flight: ["turn", "destination", "land", "finish"], race: ["support", "chooseRoute", "chooseHandoff", "finish"] };
+  return new Proxy(local5, { get(target, key5) {
+    const state = liveOffice.snapshot, remote2 = !!state?.run && liveRunning();
+    if (key5 === "subscribe") return (listener) => {
+      const off = target.subscribe(listener), remoteOff = observeLiveOffice(listener);
+      return () => {
+        off();
+        remoteOff();
+      };
+    };
+    if (remote2) {
+      if (key5 === "snapshot") return state[model2];
+      if (key5 === "active") return !!state[model2];
+      if (key5 === "records") return state[`${model2}Records`];
+      if (typeof key5 === "string" && methods[model2].includes(key5)) return (...args) => {
+        const incident = state[model2];
+        if (incident) liveOffice.connection?.command({ kind: "incident", model: model2, incident: incident.id, method: key5, args });
+      };
+      if (["start", "advance", "recordPoints", "relocated"].includes(String(key5))) return () => false;
+    }
+    if (key5 === "records" && state?.run) return [...state[`${model2}Records`], ...Reflect.get(target, key5, target)];
+    const value = Reflect.get(target, key5, target);
+    if (typeof value === "function" && typeof key5 === "string" && methods[model2].includes(key5) && key5 !== "finish") return (...args) => {
+      document.dispatchEvent(new Event("putting-yield"));
+      return value.apply(target, args);
+    };
+    return typeof value === "function" ? value.bind(target) : value;
+  } });
+}
+function liveIncidentGate(local5) {
+  return new Proxy(local5, { get(target, key5) {
+    if (liveRunning()) {
+      const s = liveOffice.snapshot;
+      if (key5 === "active") return !!(s.heist || s.flight || s.race);
+      if (key5 === "kind") return s.heist ? "heist" : s.flight ? "flight" : s.race ? "race" : void 0;
+      if (["begin", "finish", "acquire", "release", "record", "admits", "requestRace", "cancelRace"].includes(String(key5))) return () => false;
+    }
+    if (key5 === "subscribe") return (listener) => {
+      const off = target.subscribe(listener), remoteOff = observeLiveOffice(listener);
+      return () => {
+        off();
+        remoteOff();
+      };
+    };
+    const value = Reflect.get(target, key5, target);
+    return typeof value === "function" ? value.bind(target) : value;
+  } });
+}
+function liveEstate(local5) {
+  let previous;
+  const listeners4 = /* @__PURE__ */ new Set();
+  observeLiveOffice(() => {
+    const s = liveOffice.snapshot, prior = previous;
+    const before = prior?.relocation, after = s.relocation;
+    previous = s;
+    if (!s.run) return;
+    const changed = prior?.run && (prior.layout.seed !== s.layout.seed || prior.layout.edition !== s.layout.edition);
+    const event = after ? { kind: before?.id === after.id ? "progress" : "staged", relocation: after } : before ? { kind: s.layout.edition === before.to.edition ? "committed" : "cancelled", relocation: { ...before, progress: 1 } } : changed ? { kind: "committed", relocation: { id: s.layout.edition, from: prior.layout, to: s.layout, progress: 1, phase: "returning" } } : void 0;
+    if (event) for (const listener of listeners4) listener(event);
+  });
+  return new Proxy(local5, { get(target, key5) {
+    if (key5 === "subscribe") return (listener) => {
+      listeners4.add(listener);
+      const off = target.subscribe(listener);
+      return () => {
+        listeners4.delete(listener);
+        off();
+      };
+    };
+    const s = liveOffice.snapshot;
+    if (s?.run) {
+      if (key5 === "current") return s.layout;
+      if (key5 === "relocation") return s.relocation;
+      if (key5 === "moving") return !!s.relocation;
+      if (key5 === "displayed") return s.relocation && s.relocation.progress >= 0.72 ? s.relocation.to : s.layout;
+      if (key5 === "advance") return () => {
+      };
+      if (["request", "reorganize"].includes(String(key5))) return () => {
+        liveOffice.connection?.command({ kind: "estate", method: key5 });
+        return s.layout;
+      };
+      if (["finish", "cancel"].includes(String(key5))) return () => false;
+    }
+    const value = Reflect.get(target, key5, target);
+    return typeof value === "function" ? value.bind(target) : value;
+  } });
+}
 
-// web/office-camera-controls.ts
-var clamp = (n, min, max) => Math.max(min, Math.min(max, n));
-var OfficeCameraOrbit = class {
-  yaw = 0;
-  tilt = 0;
-  scale = 1;
-  maximum = 60;
-  standardDistance = 5.2;
-  subject = "tabulator";
-  followDistance = 5.2;
-  scales = /* @__PURE__ */ new Map();
-  freeCenter;
-  freeHome;
-  freeBounds;
-  freeDistance = 5.2;
-  freeFov = 0.8;
-  extent(estateRadius) {
-    if (Number.isFinite(estateRadius)) this.maximum = clamp(estateRadius * 1.8, 30, 150);
-  }
-  rotate(x, y) {
-    if (!Number.isFinite(x + y)) return;
-    this.yaw = Math.atan2(Math.sin(this.yaw - x), Math.cos(this.yaw - x));
-    this.tilt = clamp(this.tilt - y, -1, 1);
-  }
-  zoom(factor) {
-    if (Number.isFinite(factor) && factor > 0) this.scale = clamp(this.scale * factor, 3.2 / this.followDistance, this.maximum / this.followDistance);
-  }
-  reset() {
-    this.yaw = 0;
-    this.tilt = 0;
-    this.scale = 1;
-    if (this.subject === "free" && this.freeHome) this.freeCenter = { ...this.freeHome };
-  }
-  apply(base, tracking = true) {
-    return { alpha: base.alpha + this.yaw, beta: clamp(base.beta + this.tilt, 0.28, 1.3), radius: clamp((tracking ? this.standardDistance : base.radius) * this.scale, 3.2, this.maximum) };
-  }
-  follow(kind, distance6 = 5.2) {
-    if (this.subject !== kind) {
-      this.scales.set(this.subject, this.scale);
-      this.scale = this.scales.get(kind) ?? 1;
-      this.subject = kind;
-    }
-    this.followDistance = distance6;
-    return this.apply({ alpha: -Math.PI / 2.6, beta: 0.88, radius: distance6 }, false);
-  }
-  beginFree() {
-    this.freeCenter = void 0;
-  }
-  freeView(base, bounds) {
-    if (!this.freeCenter) {
-      if (this.subject !== "free") this.scales.set(this.subject, this.scale);
-      this.subject = "free";
-      this.scale = 1;
-      this.freeDistance = base.radius;
-      this.freeFov = base.fov ?? 0.8;
-      this.freeCenter = { x: base.target.x, y: base.target.y, z: base.target.z };
-      this.freeHome = { ...this.freeCenter };
-      this.yaw = base.alpha + Math.PI / 2.6;
-      this.tilt = base.beta - 0.88;
-    }
-    this.freeBounds = bounds;
-    this.clampFree();
-    return { ...this.follow("free", this.freeDistance), target: { ...this.freeCenter } };
-  }
-  clampFree() {
-    if (this.freeCenter && this.freeBounds) {
-      this.freeCenter.x = clamp(this.freeCenter.x, this.freeBounds.minX, this.freeBounds.maxX);
-      this.freeCenter.z = clamp(this.freeCenter.z, this.freeBounds.minZ, this.freeBounds.maxZ);
-    }
-  }
-  panPixels(x, y, height) {
-    if (!this.freeCenter || this.subject !== "free" || !Number.isFinite(x + y + height) || height <= 0) return;
-    const { alpha, beta, radius } = this.follow("free", this.freeDistance), unit = 2 * radius * Math.tan(this.freeFov / 2) / height, depth2 = y / Math.max(0.2, Math.cos(beta));
-    this.freeCenter.x += (Math.sin(alpha) * x - Math.cos(alpha) * depth2) * unit;
-    this.freeCenter.z += (-Math.cos(alpha) * x - Math.sin(alpha) * depth2) * unit;
-    this.clampFree();
-  }
-};
+// web/sound-traction-catalog.ts
+var tractionSoundDefinitions = [
+  ["traction-pad-lower", "traction", "Buffing attachment: small mechanical latch and cloth contact", "wood", 0.36],
+  ["traction-pad-lift", "traction", "Buffing attachment: latch release and light lift", "wood", 0.3],
+  ["traction-polisher-loop", "traction", "Quiet real vacuum motor with textured cloth buffing Foley", "wheels", 2],
+  ["traction-wheel-glide-01", "traction", "Short rubber-like friction from a chair on tile", "wheels", 0.4],
+  ["traction-wheel-glide-02", "traction", "A separate brief tile friction contact", "wheels", 0.46],
+  ["traction-wheel-grip-return", "traction", "Softened caster contact as wheel grip returns", "wheels", 0.23],
+  ["traction-shoe-skid-01", "traction", "Cloth scuff and wooden foot contact", "wood", 0.38],
+  ["traction-shoe-skid-02", "traction", "A different physical scuff and lighter foot contact", "wood", 0.41],
+  ["traction-cat-paw-scrabble-01", "traction", "Uneven tiny physical claw-like taps, comic paw Foley", "wood", 0.4],
+  ["traction-cat-paw-scrabble-02", "traction", "A second uneven paw-scrabble performance", "wood", 0.43],
+  ["traction-golf-slick-roll", "traction", "Single hard ball rolling freely on wood", "wheels", 0.62]
+];
+
+// web/sound-feline-catalog.ts
+var felineSoundDefinitions = [
+  ["tablet-fired-loop", "feline", "User-created firing announcement; repeats until dismissal is acknowledged", "wood", 8.342833333333333],
+  ["cat-gentle-01", "feline", "Cat greeting: short natural meow", "wood", 1.35],
+  ["cat-gentle-02", "feline", "Azul the orange cat says hello", "wood", 0.99],
+  ["cat-gentle-03", "feline", "A curious, chirping cat call", "wood", 1.1],
+  ["cat-gentle-04", "feline", "A second playful cat greeting", "wood", 1.1],
+  ["cat-aggressive-01", "feline", "First recorded growling meow", "wood", 2.1],
+  ["cat-aggressive-02", "feline", "Second recorded feline complaint", "wood", 1.9],
+  ["cat-aggressive-03", "feline", "Third recorded indignant cat call", "wood", 1.5],
+  ["cat-aggressive-04", "feline", "Fourth recorded growling objection", "wood", 2.1],
+  ["cat-aggressive-05", "feline", "Comic feline protest, performed by a human", "wood", 1.49],
+  ["cat-defecate-01", "feline", "Unscheduled deposit: soft muddy plop and paw shuffle", "wood", 1.6],
+  ["cat-defecate-02", "feline", "Unscheduled deposit: two wet mud contacts", "wood", 1.6],
+  ["cat-defecate-03", "feline", "Unscheduled deposit: short squelch and low thump", "wood", 1.6],
+  ["cat-defecate-04", "feline", "Unscheduled deposit: longer wet plop", "wood", 1.6],
+  ["cat-hairball-01", "feline", "Hairball Foley: first performed cough and soft landing", "wood", 1.8],
+  ["cat-hairball-02", "feline", "Hairball Foley: two small hacks and a flop", "wood", 1.8],
+  ["cat-hairball-03", "feline", "Hairball Foley: a rougher cough and landing", "wood", 1.8],
+  ["cat-hairball-04", "feline", "Hairball Foley: rapid coughs and a soft drop", "wood", 1.8],
+  ["cat-purr-loop", "feline", "Quiet, naturally recorded cat purring", "wood", 2],
+  ["cat-paw-ball", "feline", "Soft physical ball tap under a paw", "wood", 0.3],
+  ["cat-hop", "feline", "Light soft landing", "wood", 0.32],
+  ["cat-scamper", "feline", "Quick recorded cloth footfalls", "wood", 0.85],
+  ["cat-pest-play", "feline", "Small taps and dry paper flicks", "wood", 0.45],
+  ["cat-pest-eat", "feline", "Recorded mouth click and a tiny paper crunch", "wood", 0.6],
+  ["spray-trigger", "feline", "Actual spray bottle trigger click", "wood", 0.16],
+  ["spray-water", "feline", "Actual water mist from a spray bottle", "wood", 0.55],
+  ["roomba-defecation-clean", "feline", "Wet pickup with a real vacuum motor underneath", "wood", 0.7],
+  ["roomba-hairball-clean", "feline", "Dry fiber pickup and vacuum motor", "wood", 0.65]
+];
+
+// web/sound-putting-catalog.ts
+var puttingSoundDefinitions = [
+  ["golf-putt-soft", "putting", "Light contact from an actual golf-club recording", "wood", 0.24],
+  ["golf-putt-firm", "putting", "Firm recorded golf-club contact", "wood", 0.32],
+  ["golf-roll-felt-loop", "putting", "A real rolling ball, filtered and quieted for felt Foley", "wheels", 1.2],
+  ["golf-roll-wood-loop", "putting", "A single marble rolling on a wooden floor", "wheels", 1.4],
+  ["golf-impact-wood", "putting", "Hard ball contact and a wooden end-stop", "wood", 0.24],
+  ["golf-impact-metal", "putting", "Hard contact with a short glass resonance as metal Foley", "wood", 0.34],
+  ["golf-impact-rubber", "putting", "Softened golf contact and a cork tock", "wood", 0.25],
+  ["golf-sand-settle", "putting", "A short recorded cloth contact used as sand Foley", "paper", 0.32],
+  ["golf-cup-drop", "putting", "An actual golf ball dropping into the cup", "wood", 0.85],
+  ["golf-ball-return", "putting", "A wooden mechanism and returned ball clunk", "wood", 0.48],
+  ["golf-applause", "putting", "A small group of deliberately uncomfortable claps", "wood", 1.8],
+  ["golf-impact-chair-caster", "putting", "Recorded chair caster and ball contact", "wood", 0.35],
+  ["golf-impact-shoe", "putting", "Cloth scuff and a soft ball tap", "wood", 0.3],
+  ["golf-roomba-ball-ingestion", "putting", "Hard ball clatter, toy-bin rattle and real Roomba motor", "wood", 0.95],
+  ["golf-hole-in-none", "putting", "A recorded spring twang and two sheepish claps", "wood", 1.25]
+];
 
 // web/office-content.ts
 var prop = (id, name, object, story, a, aa, b, bb) => ({ id, name, object, story, actions: [{ label: a, answer: aa }, { label: b, answer: bb }] });
@@ -367,8 +460,8 @@ function partitionParts(style, width2) {
   if (!Number.isFinite(width2) || width2 < 1 || width2 > 6) throw new Error("A partition requires a comprehensible width.");
   const parts = [], add = (shape, color, size, position, angle2 = 0) => parts.push({ shape, color, size, position, angle: angle2 });
   const box = (color, w, h, d, x, y, z = 0, angle2 = 0) => add("box", color, [w, h, d], [x, y, z], angle2);
-  const spread = (spacing, callback) => {
-    const count = Math.max(1, Math.floor(width2 / spacing));
+  const spread = (spacing2, callback) => {
+    const count = Math.max(1, Math.floor(width2 / spacing2));
     for (let i = 0; i < count; i++) callback((i - (count - 1) / 2) * (width2 / count), i);
   };
   if (style === "hearts") {
@@ -541,7 +634,7 @@ var pestCatalog = [
   { id: "weevil", name: "Weevil", color: "#94834e", legs: 6, size: 0.08, tier: "standard", motion: "stutter" },
   { id: "stink-bug", name: "Stink bug", color: "#678047", legs: 6, size: 0.1, tier: "agile", motion: "shuffle" }
 ];
-var clamp2 = (n, min, max) => Math.max(min, Math.min(max, n));
+var clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 var finite = (v) => typeof v === "number" && Number.isFinite(v);
 var positive = (n) => finite(n) && n > 0 && n <= custodialPolicy.cooldownMs;
 var distance2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -573,7 +666,7 @@ function floorClear(p, radius, layout2, design) {
   return true;
 }
 function sweptDistance(p, a, b) {
-  const dx = b.x - a.x, dz = b.z - a.z, d = dx * dx + dz * dz, t = d ? clamp2(((p.x - a.x) * dx + (p.z - a.z) * dz) / d, 0, 1) : 0;
+  const dx = b.x - a.x, dz = b.z - a.z, d = dx * dx + dz * dz, t = d ? clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / d, 0, 1) : 0;
   return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
 }
 var front = (pose) => ({ x: pose.x + Math.sin(pose.yaw) * 0.19, z: pose.z + Math.cos(pose.yaw) * 0.19 });
@@ -687,18 +780,18 @@ var CustodialCoordinator = class {
     this.changed();
   }
   incidentStarted(kind, id) {
-    const key4 = kind + ":" + id;
-    if (this.candidates.has(key4) || this.resolved.has(key4)) return;
-    this.candidates.set(key4, { generation: this.generation, remaining: this.cooldownMs });
+    const key5 = kind + ":" + id;
+    if (this.candidates.has(key5) || this.resolved.has(key5)) return;
+    this.candidates.set(key5, { generation: this.generation, remaining: this.cooldownMs });
     while (this.candidates.size > 16) this.candidates.delete(this.candidates.keys().next().value);
   }
   incidentFinished(kind, id, success) {
-    const key4 = kind + ":" + id;
-    if (this.resolved.has(key4)) return;
-    this.resolved.add(key4);
+    const key5 = kind + ":" + id;
+    if (this.resolved.has(key5)) return;
+    this.resolved.add(key5);
     while (this.resolved.size > 128) this.resolved.delete(this.resolved.values().next().value);
-    const candidate = this.candidates.get(key4);
-    this.candidates.delete(key4);
+    const candidate = this.candidates.get(key5);
+    this.candidates.delete(key5);
     if (!success) return;
     if (kind === "heist") this.unlock();
     if (!this.unlocked || this.drive) return;
@@ -773,7 +866,7 @@ var CustodialCoordinator = class {
   steer(owner, id, forward, turn, active) {
     const d = this.drive;
     if (!d || d.id !== id || d.owner !== owner || d.phase !== "driving" || ![forward, turn].every(finite)) return false;
-    this.input = { forward: clamp2(forward, -1, 1), turn: clamp2(turn, -1, 1), active: active === true, at: this.clock };
+    this.input = { forward: clamp(forward, -1, 1), turn: clamp(turn, -1, 1), active: active === true, at: this.clock };
     if (!active) this.hardStop();
     this.driverLastSeen = this.clock;
     return true;
@@ -889,8 +982,8 @@ var CustodialCoordinator = class {
           else this.velocity.z = 0;
         }
       }
-      const distance6 = Math.hypot(d.pose.x - origin.x, d.pose.z - origin.z);
-      d.moving = !!(dx || dz) && distance6 > 1e-6;
+      const distance7 = Math.hypot(d.pose.x - origin.x, d.pose.z - origin.z);
+      d.moving = !!(dx || dz) && distance7 > 1e-6;
       if (d.moving) d.drivenMs += ms;
       d.sliding = !!slick && Math.hypot(this.velocity.x - target.x, this.velocity.z - target.z) > 0.16 && d.moving;
       if (blocked) {
@@ -981,6 +1074,975 @@ var CustodialCoordinator = class {
   }
 };
 
+// web/sound-custodial-catalog.ts
+var custodialSoundDefinitions = [
+  ["robot-start", "custodial", "Roomba starts: recorded motor engaging", "wood", 2.4],
+  ["robot-idle-loop", "custodial", "Roomba waiting: subdued real vacuum motor", "wood", 2],
+  ["robot-hardfloor-loop", "custodial", "Roomba on hard floor: recorded brush and motor", "wood", 3],
+  ["robot-carpet-loop", "custodial", "Roomba on carpet: softened recorded motor and brush", "wood", 3],
+  ["robot-turn", "custodial", "Roomba steering: short mechanical adjustment", "wood", 0.35],
+  ["robot-bumper", "custodial", "Roomba bumper: soft physical contact", "wood", 0.25],
+  ["robot-debris-pickup", "custodial", "Paper scrap enters the brush with a small crackle", "wood", 0.3],
+  ["robot-wind-down", "custodial", "Roomba parking: real motor winding down", "wood", 2],
+  ["robot-dock", "custodial", "Roomba finishes parking: gentle mechanical seating", "wood", 0.45],
+  ["robot-stop", "custodial", "Roomba stops: recorded motor release", "wood", 0.65],
+  ...pestCatalog.flatMap((p) => [
+    [`pest-${p.id}-spawn`, "custodial", `${p.name} appears: its own recorded Foley cue`, "wood", 0.45],
+    [`pest-${p.id}-move-loop`, "custodial", `${p.name} moves: a distinctive miniature foot rhythm`, "wood", 1],
+    [`pest-${p.id}-capture`, "custodial", `${p.name} captured: a distinct comic collection sound`, "wood", 0.55]
+  ])
+];
+var custodialSoundFile = (id) => id.startsWith("robot-") ? `custodial/robot/${id}.wav` : `custodial/pests/${id.replace(/^pest-/, "").replace(/-(spawn|move-loop|capture)$/, "")}/${id.endsWith("-spawn") ? "spawn" : id.endsWith("-capture") ? "capture" : "move"}.wav`;
+
+// web/sound-catalog.ts
+var soundDefinitions = [
+  ...tractionSoundDefinitions,
+  ...custodialSoundDefinitions,
+  ...puttingSoundDefinitions,
+  ...felineSoundDefinitions,
+  ["ui-button-click", "controls", "Accepted action: recorded typewriter key click", "key", 0.12],
+  ["ui-toggle-on", "controls", "Enable an option: upward switch", "switch-up", 0.16],
+  ["ui-toggle-off", "controls", "Disable an option: downward switch", "switch-down", 0.16],
+  ["ui-panel-open", "controls", "Open a panel: brief folder rustle", "paper", 0.28],
+  ["ui-panel-close", "controls", "Close a panel: soft cardboard flap", "flap", 0.2],
+  ["ui-department-change", "controls", "Change department: index cards shuffled and tapped flat", "shuffle", 0.32],
+  ["ui-paper-inspect", "controls", "Inspect evidence: crisp page turn and fingertip contact", "paper", 0.4],
+  ["ui-copy-confirmed", "controls", "Copy succeeded: recorded mechanical key and return", "key", 0.25],
+  ["mandate-authorized", "mandates", "Start a mandate: lever ratchet and decisive stamp thud", "authorize", 0.8],
+  ["mandate-paused", "mandates", "Pause: mechanism settling", "switch-down", 0.25],
+  ["mandate-resumed", "mandates", "Resume: mechanism engaging", "switch-up", 0.25],
+  ["mandate-stopped", "mandates", "Stop: recorded wooden drawer closing with a thud", "drawer", 0.95],
+  ["mandate-completed", "mandates", "Complete: miniature corporate fanfare", "fanfare", 1.4],
+  ["mandate-zero-completed", "mandates", "Produce nothing: one dignified triangle", "triangle", 1.1],
+  ["mandate-rejected", "mandates", "Invalid mandate: questioning wooden knocks", "objection", 0.4],
+  ["runtime-cache-hit", "mandates", "Reuse approved work: archive mechanism and one receipt bell", "memory", 0.7],
+  ["runtime-request-failed", "mandates", "Operation failed: subdued descending cue", "descending", 0.6],
+  ["file-arrives", "production", "File reaches desk: short envelope slide and tray slap", "mail-pop", 0.3],
+  ["committee-vote", "production", "Ballot decision: wooden voting click", "wood", 0.12],
+  ["approval-stamp", "production", "Approval: stamp THUD made from a recorded wooden impact", "stamp", 0.28],
+  ["rejection-stamp", "production", "Rejection: two impatient recorded impact thuds", "reject", 0.48],
+  ["personnel-hired", "production", "Number One hired: badge clip and warm welcome", "welcome", 0.8],
+  ["premises-survey", "production", "Survey premises: tape-measure ratchet and metal end stop", "tape", 0.35],
+  ["premises-tenant-found", "production", "Invisible tenant found: curious plink", "curious", 0.32],
+  ["premises-eviction", "production", "Evict tenant: springy boing and departing whistle", "evict", 0.45],
+  ["premises-lease", "production", "Issue lease: key jingle and paper seal", "lease", 0.5],
+  ["glyph-requisition", "production", "Request letters: real mechanical typewriter clatter", "typewriter", 0.7],
+  ["glyph-delivery", "production", "Receive letters: heavy cardboard crate lands and settles", "crate", 0.3],
+  ["glyph-accepted", "production", "Accept glyph: inspection tick", "wood", 0.1],
+  ["glyph-assembled", "production", "Assemble word: irregular plastic snap-fit clicks", "assembly", 0.45],
+  ["notary-seal", "production", "Notarize output: recorded mechanism click and heavy wooden thud", "seal", 0.45],
+  ["printer-line", "production", "Print completed line: actual Epson laser-printer mechanism", "printer", 1.1],
+  ["audit-filed", "production", "Append audit: recorded drawer travel and latch", "file", 0.35],
+  ["output-number", "output", "Disclose numeral: recorded Hermes typewriter strike", "key", 0.14],
+  ["output-fizz", "output", "Disclose Fizz: three rising bubble pops", "fizz", 0.25],
+  ["output-buzz", "output", "Disclose Buzz: friendly rounded reed", "buzz", 0.24],
+  ["output-fizzbuzz", "output", "Disclose FizzBuzz: soda bubbles around a brief buzzy flutter", "fizzbuzz", 0.42],
+  ["companion-common", "companions", "Common appointment: friendly wooden pop", "wood", 0.18],
+  ["companion-uncommon", "companions", "Uncommon appointment: two mallet notes", "double", 0.4],
+  ["companion-rare", "companions", "Rare appointment: sparkling flourish", "sparkle", 0.7],
+  ["companion-legendary", "companions", "Legendary appointment: miniature brass and bells", "fanfare", 1.2],
+  ["companion-mythic", "companions", "Mythic appointment: improbably grand celestial flourish", "celestial", 1.9],
+  ["companion-new-discovery", "companions", "New companion discovered: bookmark sparkle", "sparkle", 0.55],
+  ["companion-retained", "companions", "Retained employment: stamp and warm chord", "welcome", 0.7],
+  ["companion-departure", "companions", "Companions depart: scuttle and suitcase snap", "departure", 0.6],
+  ["points-pending", "recognition", "Pending work: quiet counting tick", "wood", 0.1],
+  ["points-banked", "recognition", "Points banked: compact cash register", "register", 0.4],
+  ["points-stolen", "recognition", "Theft deduction: downward coin tumble", "coins-down", 0.4],
+  ["points-recovered", "recognition", "Recovered points: upward coin return", "coins-up", 0.45],
+  ["score-boost-start", "recognition", "Multiplier starts: accelerating ratchet, motor and small spring", "windup", 0.65],
+  ["score-boost-end", "recognition", "Multiplier ends: mechanism winds down", "winddown", 0.5],
+  ["badge-unlocked", "recognition", "Badge earned: medal clink and flourish", "medal", 0.95],
+  ["leaderboard-qualified", "recognition", "Newly qualifies: modest victory signal", "double", 0.6],
+  ["leaderboard-submitted", "recognition", "Submission confirmed: official receipt stamp", "seal", 0.45],
+  ["heist-stamp-snatch", "heists", "Stamp stolen: rubber squeak, suction pop and quick snap", "snatch", 0.45],
+  ["heist-sneak-loop", "heists", "Active chase: uneven soft shoe taps and scuffs", "steps", 2],
+  ["heist-stamp-handoff", "heists", "Stamp changes holder: quick hand sweep and contact", "swish", 0.25],
+  ["heist-trail-revealed", "heists", "Footprints revealed: detective taps", "detective", 0.5],
+  ["heist-wrong-suspect", "heists", "Innocent suspect: indignant raspberry-like splutter", "wobble", 0.5],
+  ["heist-biscuit-offered", "heists", "Biscuit accepted: dry crumbly crunches and a small gulp", "crunch", 0.5],
+  ["heist-caught", "heists", "Thief intercepted: two emphatic brass chords, ta-DA!", "catch", 0.95],
+  ["heist-escaped", "heists", "Chase times out: sheepish descending flourish", "descending", 0.7],
+  ["heist-stamp-returned", "heists", "Stamp returns: recorded wooden set-down thump", "stamp", 0.3],
+  ["flight-paper-fold", "aviation", "Folding phase: three short paper creases", "fold", 0.65],
+  ["flight-launch", "aviation", "Takeoff: actual Embraer 175 engines accelerating", "launch", 2.8],
+  ["flight-glide-loop", "aviation", "Cruise: recorded jet airliner passing overhead", "air", 4],
+  ["flight-fan-turn", "aviation", "Fan setting changes: recorded key click and electric fan motor", "fan", 0.65],
+  ["flight-gust", "aviation", "Pass an active fan: real electric fan recording", "swish", 0.65],
+  ["flight-rerouted", "aviation", "Destination accepted: cockpit switch and two navigation beeps", "reroute", 0.4],
+  ["flight-holding-loop", "aviation", "Holding pattern: recorded cabin engine rumble during climb", "air-hold", 4.8],
+  ["flight-land", "aviation", "Arrival: recorded airliner pass-by fading into the distance", "landing", 2.2],
+  ["race-grid-assembly", "racing", "Grid assembles: actual chair casters rattling over concrete", "chairs", 1],
+  ["race-countdown-tick", "racing", "Countdown stage: bureaucratic clock tick", "clock", 0.15],
+  ["race-start", "racing", "Race begins: short, ridiculous air-horn blast", "race-start", 0.55],
+  ["race-casters-loop", "racing", "Racing: real plastic caster rattle, grit and uneven floor knocks", "wheels", 4],
+  ["race-corner-squeak", "racing", "Cornering: recorded chair friction on tile", "squeak", 0.7],
+  ["race-route-selected", "racing", "Route choice accepted: indicator and chirp", "switch-up", 0.25],
+  ["race-handoff-stamp", "racing", "Stopped exchange: recorded caster knock and stamp-impact Foley", "handoff", 0.5],
+  ["race-handoff-rolling", "racing", "Rolling exchange: real caster rattle and floor-joint knock", "swish", 0.55],
+  ["race-finish", "racing", "Racer finishes: finish-line bell", "bell", 0.6],
+  ["race-golden-caster", "racing", "Golden Caster awarded: toy-band fanfare and comic spring", "caster-award", 1.5],
+  ["relocation-announced", "facilities", "Reorganization starts: two attention knocks and a memo flap", "announce", 0.65],
+  ["relocation-box-tape", "facilities", "Packing: cardboard thump, short tape tear and snap", "packing", 0.6],
+  ["relocation-furniture-slide", "facilities", "Moving: actual chair dragged across a tiled floor", "scrape", 1.2],
+  ["relocation-wall-click", "facilities", "Partitions settle: plastic and wood snap-fit clacks", "assembly", 0.45],
+  ["relocation-unpack", "facilities", "Unpacking: cardboard flaps and packing-paper rustle", "shuffle", 0.55],
+  ["relocation-complete", "facilities", "Move completed: self-congratulatory flourish", "fanfare", 1],
+  ["office-door-open", "facilities", "Enter office or room: friendly latch", "door", 0.45],
+  ["office-footsteps-loop", "facilities", "Walk through office: alternating steps", "steps", 2.4],
+  ["prop-ticket-dispenser", "props", "Reception ticket: recorded printer feed mechanism", "ticket", 0.8],
+  ["prop-suggestion-shredder", "props", "Feedback processed: grinding motor and intermittent paper crunch", "shred", 0.85],
+  ["prop-chair-squeak", "props", "Orientation chair: real chair movement on tile", "squeak", 0.8],
+  ["prop-forklift-beep", "props", "Tiny forklift: miniature warehouse beep", "beep", 0.45],
+  ["prop-phone-ring", "props", "Supplier telephone: muffled office ring", "phone", 0.8],
+  ["prop-gavel-tap", "props", "Fictional court: small officious gavel", "gavel", 0.3],
+  ["prop-drawer-open", "props", "Stored memory: actual wooden drawer opening and end-stop clunk", "drawer", 0.95],
+  ["prop-clock-wind", "props", "Expiry clock: small metal winding ratchet", "windup", 0.55],
+  ["prop-confetti-pop", "props", "Celebration budget: pop, little burst and fluttering paper", "confetti", 0.5],
+  ["prop-whiteboard-scribble", "props", "Corporate strategy: irregular rubbery marker squeaks and friction", "marker", 0.7],
+  ["prop-coffee-pour", "props", "Coffee request: uneven bubble glugs and a tiny cup clink", "pour", 0.9]
+];
+var quietGroups = ["production", "output"];
+var soundEffects = soundDefinitions.map(([id, group, description, recipe, duration2]) => ({
+  id,
+  group,
+  description,
+  recipe,
+  duration: duration2,
+  file: group === "traction" ? `traction/${id.replace(/^traction-/, "")}.wav` : group === "feline" ? `feline/${id}.wav` : group === "putting" ? `putting/${id.replace(/^golf-/, "")}.wav` : group === "custodial" ? custodialSoundFile(id) : `${group}/${id}.wav`,
+  gain: group === "traction" ? id.endsWith("-loop") ? 0.09 : 0.36 : group === "feline" ? id === "cat-purr-loop" ? 0.08 : id.includes("aggressive") ? 0.36 : 0.5 : group === "putting" ? id.endsWith("-loop") ? 0.08 : 0.5 : id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group) ? 0.38 : group === "controls" ? 0.4 : 0.65,
+  loop: id.endsWith("-loop")
+}));
+var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
+var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
+var audioPolicy = { maxVoices: 24, maxLoops: 5, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 16 * 1024 * 1024, defaultVolume: 0.35 };
+var soundSequences = {
+  "Questionable Traction": tractionSoundDefinitions.map((s) => s[0]),
+  "Chief Feline Officer": felineSoundDefinitions.map((s) => s[0]),
+  "Mandatory Putting": puttingSoundDefinitions.map((s) => s[0]),
+  "Roomba drive": ["robot-start", "robot-idle-loop", "robot-hardfloor-loop", "robot-turn", "robot-carpet-loop", "robot-bumper", "robot-debris-pickup", "robot-wind-down", "robot-dock", "robot-stop"],
+  ...Object.fromEntries(pestCatalog.map((p) => [p.name + " chase", [`pest-${p.id}-spawn`, `pest-${p.id}-move-loop`, `pest-${p.id}-capture`]])),
+  "Recorded wheels & aircraft": ["race-grid-assembly", "race-casters-loop", "race-corner-squeak", "race-handoff-rolling", "flight-launch", "flight-glide-loop", "flight-holding-loop", "flight-land"],
+  "Recorded office objects": ["glyph-requisition", "printer-line", "prop-ticket-dispenser", "prop-drawer-open", "mandate-stopped", "approval-stamp", "notary-seal", "prop-chair-squeak", "relocation-furniture-slide"],
+  "Stamp, jet & ta-da": ["approval-stamp", "notary-seal", "flight-launch", "flight-glide-loop", "flight-land", "heist-caught"],
+  "Mixed palette": ["file-arrives", "glyph-requisition", "glyph-delivery", "glyph-assembled", "premises-eviction", "printer-line", "output-fizz", "heist-wrong-suspect", "heist-biscuit-offered", "heist-caught", "prop-coffee-pour"],
+  "Production cycle": ["mandate-authorized", "file-arrives", "committee-vote", "approval-stamp", "glyph-requisition", "glyph-delivery", "glyph-assembled", "notary-seal", "printer-line", "output-fizzbuzz", "audit-filed", "points-banked"],
+  "Stamp heist": ["heist-stamp-snatch", "heist-sneak-loop", "heist-stamp-handoff", "heist-trail-revealed", "heist-wrong-suspect", "heist-caught", "heist-stamp-returned", "points-recovered"],
+  "Paper flight": ["flight-paper-fold", "flight-launch", "flight-glide-loop", "flight-fan-turn", "flight-gust", "flight-rerouted", "flight-holding-loop", "flight-land"],
+  "Chair race": ["race-grid-assembly", "race-countdown-tick", "race-countdown-tick", "race-start", "race-casters-loop", "race-corner-squeak", "race-handoff-stamp", "race-handoff-rolling", "race-finish", "race-golden-caster"]
+};
+
+// web/sound-policy.ts
+var soundPreferenceKey = "slopbuzz:sound:v1";
+function readSoundPreference(raw) {
+  try {
+    const value = JSON.parse(raw || "null");
+    if (value && typeof value.enabled === "boolean" && typeof value.volume === "number" && Number.isFinite(value.volume) && value.volume >= 0 && value.volume <= 1) return { enabled: value.enabled, volume: value.volume };
+  } catch {
+  }
+  return { enabled: true, volume: audioPolicy.defaultVolume };
+}
+var SoundAdmission = class {
+  seen = /* @__PURE__ */ new Set();
+  reset() {
+    this.seen.clear();
+  }
+  admit(effect, now, key5, eligible = true) {
+    if (key5) {
+      if (this.seen.has(key5)) return false;
+      this.seen.add(key5);
+      while (this.seen.size > 1024) this.seen.delete(this.seen.values().next().value);
+    }
+    return eligible && Number.isFinite(now);
+  }
+  get retainedIdentities() {
+    return this.seen.size;
+  }
+};
+
+// web/release-assets.ts
+var scope = new URL("../", import.meta.url).href;
+var releaseFile = (path) => new URL(
+  (typeof RELEASE_ASSET_DIRECTORY === "string" ? RELEASE_ASSET_DIRECTORY : "") + path,
+  scope
+);
+var releaseAsset = (path) => new URL((typeof RELEASE_ASSET_DIRECTORY === "string" ? RELEASE_ASSET_DIRECTORY : "assets/") + path, scope);
+
+// web/sound.ts
+var audioSymbol = /* @__PURE__ */ Symbol.for("slopbuzz.audio.v1");
+function soundCue(id, key5, scope2 = "demo") {
+  if (typeof window !== "undefined") void window[audioSymbol]?.play(id, key5, scope2);
+}
+function soundLoop(id, scope2) {
+  if (typeof window !== "undefined") window[audioSymbol]?.loop(id, scope2);
+}
+function stopSoundScope(scope2) {
+  if (typeof window !== "undefined") window[audioSymbol]?.stopScope(scope2);
+}
+function finishSoundScope(scope2) {
+  if (typeof window !== "undefined") window[audioSymbol]?.finishScope(scope2);
+}
+function demoSound() {
+  return window[audioSymbol];
+}
+var DemoSound = class {
+  preference;
+  context;
+  master;
+  mix;
+  admission = new SoundAdmission();
+  voices = /* @__PURE__ */ new Set();
+  buffers = /* @__PURE__ */ new Map();
+  pending = /* @__PURE__ */ new Map();
+  loaders = 0;
+  waiting = [];
+  bytes = 0;
+  epoch = 0;
+  scopes = /* @__PURE__ */ new Map();
+  paused = false;
+  disposed = false;
+  unavailable = false;
+  // Count repeated cues instead of allocating a node or closure for each queued award.
+  queued = /* @__PURE__ */ new Map();
+  lastStart = /* @__PURE__ */ new Map();
+  drainTimer;
+  downloads = /* @__PURE__ */ new Set();
+  downloadGeneration = 0;
+  leaving = false;
+  loops = /* @__PURE__ */ new Map();
+  loopStarting = /* @__PURE__ */ new Set();
+  listeners = [];
+  scopeMix = /* @__PURE__ */ new Map();
+  run;
+  runScopes = /* @__PURE__ */ new Set(["production", "output", "companions", "recognition", "ui", "flight", "heist", "race", "office-completion"]);
+  constructor() {
+    let stored = null;
+    try {
+      stored = localStorage.getItem(soundPreferenceKey);
+    } catch {
+    }
+    this.preference = readSoundPreference(stored);
+    const listen = (target, name, fn) => {
+      target.addEventListener(name, fn);
+      this.listeners.push(() => target.removeEventListener(name, fn));
+    };
+    const activate = (event) => {
+      if (event.isTrusted && this.visible() && this.preference.enabled) void this.unlock();
+    };
+    listen(document, "pointerdown", activate);
+    listen(document, "keydown", activate);
+    const activity = (event) => {
+      const away = !this.eligible();
+      if (away || event && ["site-page-change", "demo-desk-change", "score-dialog-change"].includes(event.type)) {
+        this.epoch++;
+        this.stopAll();
+      }
+      if (away) void this.context?.suspend().catch(() => {
+      });
+      else if (this.context?.state === "suspended") void this.context.resume().then(() => {
+        this.drain();
+        this.refreshLoops();
+      }).catch(() => {
+      });
+      else this.refreshLoops();
+      this.sync();
+    };
+    for (const name of ["visibilitychange", "site-page-change", "demo-desk-change", "score-dialog-change", "live-audio-change"]) listen(document, name, activity);
+    for (const name of ["blur", "focus"]) listen(window, name, activity);
+    listen(window, "pageshow", () => {
+      this.leaving = false;
+      activity();
+    });
+    listen(window, "beforeunload", () => {
+      this.leaving = true;
+      this.cancelDownloads();
+      this.epoch++;
+      this.stopAll();
+    });
+    listen(window, "storage", (event) => {
+      if (event.key === soundPreferenceKey) {
+        this.preference = readSoundPreference(event.newValue);
+        this.applyPreference(false);
+      }
+    });
+    listen(window, "pagehide", (event) => {
+      this.cancelDownloads();
+      if (event.persisted) {
+        this.epoch++;
+        this.stopAll();
+        void this.context?.suspend().catch(() => {
+        });
+      } else this.dispose();
+    });
+    this.controls();
+    this.sync();
+  }
+  visible() {
+    return !document.hidden && document.hasFocus() && document.body.dataset.sitePage === "demo";
+  }
+  eligible() {
+    return document.body.dataset.liveAudio !== "false" && !this.disposed && !this.leaving && this.visible() && this.preference.enabled && this.preference.volume > 0;
+  }
+  sceneEligible(scope2) {
+    if (scope2 === "firing") return !!document.querySelector("#tablet-fired[open]");
+    if (this.runScopes.has(scope2) && this.run && (!this.run.scored || !this.run.active)) return false;
+    if (scope2 === "run-completion") return !!this.run?.scored && ["observe", "facilities"].includes(document.body.dataset.desk || "") && !document.querySelector("dialog[open]:not(#office-fullscreen):not(#office-modal)");
+    if (scope2 === "ui") return true;
+    if (scope2.startsWith("feline") && !["observe", "facilities"].includes(document.body.dataset.desk || "")) return false;
+    if (scope2.startsWith("putting") && !["observe", "facilities"].includes(document.body.dataset.desk || "")) return false;
+    if (scope2.startsWith("custodial") && !["observe", "facilities"].includes(document.body.dataset.desk || "")) return false;
+    if ([...document.querySelectorAll("dialog[open]")].some((dialog) => !["office-fullscreen", "office-modal"].includes(dialog.id))) return false;
+    if (["production", "output", "companions"].includes(scope2) && document.body.dataset.desk !== "observe" && !(document.body.dataset.desk === "facilities" && document.querySelector('#office-experience[data-tour-mode="live"]:not([hidden])'))) return false;
+    if (scope2 === "office-completion" && !["observe", "facilities"].includes(document.body.dataset.desk || "")) return false;
+    if (["flight", "heist", "race"].includes(scope2)) return [...document.querySelectorAll("." + (scope2 === "flight" ? "flight" : scope2 === "heist" ? "heist" : "race") + "-panel")].some((panel) => !panel.hidden && panel.getClientRects().length > 0);
+    return true;
+  }
+  async unlock() {
+    if (!this.eligible()) return;
+    try {
+      if (!this.context) {
+        this.context = new AudioContext({ latencyHint: "interactive" });
+        this.master = this.context.createGain();
+        this.mix = this.context.createDynamicsCompressor();
+        this.mix.threshold.value = -12;
+        this.mix.knee.value = 12;
+        this.mix.ratio.value = 8;
+        this.mix.attack.value = 3e-3;
+        this.mix.release.value = 0.12;
+        this.master.gain.value = this.preference.volume;
+        this.mix.connect(this.master);
+        this.master.connect(this.context.destination);
+      }
+      this.preload(["mandate-authorized", "mandate-paused", "mandate-resumed", "mandate-stopped", "mandate-completed", "output-number", "output-fizz", "output-buzz", "output-fizzbuzz"]);
+      this.preloadGroup("recognition");
+      await this.context.resume();
+      this.unavailable = false;
+      this.sync();
+      this.drain();
+      this.refreshLoops();
+    } catch {
+      this.unavailable = true;
+      this.sync();
+    }
+  }
+  async buffer(id, priority = false) {
+    const cached = this.buffers.get(id);
+    if (cached) {
+      this.buffers.delete(id);
+      this.buffers.set(id, cached);
+      return cached;
+    }
+    if (this.pending.has(id)) {
+      if (priority) {
+        const index = this.waiting.findIndex((item2) => item2.id === id);
+        if (index > 0) this.waiting.unshift(this.waiting.splice(index, 1)[0]);
+      }
+      return this.pending.get(id);
+    }
+    if (!this.context || this.disposed) return;
+    const generation = this.downloadGeneration;
+    const task = (async () => {
+      if (this.loaders >= 3) await new Promise((resume) => {
+        const item2 = { id, resume };
+        if (priority) this.waiting.unshift(item2);
+        else this.waiting.push(item2);
+      });
+      this.loaders++;
+      const controller = new AbortController();
+      let timeout;
+      try {
+        if (this.disposed || this.leaving || generation !== this.downloadGeneration) return;
+        this.downloads.add(controller);
+        timeout = setTimeout(() => controller.abort(), 3e4);
+        const response = await fetch(releaseAsset("sounds/" + soundById.get(id).file), { signal: controller.signal });
+        if (!response.ok) return;
+        const bytes = await response.arrayBuffer();
+        if (bytes.byteLength > (id === "tablet-fired-loop" ? 1024 : 512) * 1024) return;
+        const buffer = await this.context.decodeAudioData(bytes);
+        if (this.disposed || generation !== this.downloadGeneration) return;
+        const size = buffer.length * buffer.numberOfChannels * 4;
+        while (this.bytes + size > audioPolicy.maxBufferBytes && this.buffers.size) {
+          const oldest = this.buffers.keys().next().value;
+          const old = this.buffers.get(oldest);
+          this.bytes -= old.length * old.numberOfChannels * 4;
+          this.buffers.delete(oldest);
+        }
+        if (size <= audioPolicy.maxBufferBytes) {
+          this.buffers.set(id, buffer);
+          this.bytes += size;
+        }
+        return buffer;
+      } catch {
+        if (!controller.signal.aborted && generation === this.downloadGeneration) this.cancelDownloads();
+        return void 0;
+      } finally {
+        clearTimeout(timeout);
+        this.downloads.delete(controller);
+        this.loaders--;
+        this.waiting.shift()?.resume();
+      }
+    })();
+    this.pending.set(id, task);
+    try {
+      return await task;
+    } finally {
+      this.pending.delete(id);
+    }
+  }
+  cancelDownloads() {
+    this.downloadGeneration++;
+    for (const controller of this.downloads) controller.abort();
+  }
+  preload(ids) {
+    if (!this.eligible() || !this.context) return;
+    for (const id of ids) void this.buffer(id);
+  }
+  preloadGroup(group) {
+    this.preload(soundEffects.filter((s) => s.group === group).map((s) => s.id));
+  }
+  async play(id, key5, scope2 = "demo", loop = false) {
+    const effect = soundById.get(id);
+    const at = performance.now(), epoch = this.epoch, generation = this.scopes.get(scope2) || 0;
+    const eligible = this.eligible() && this.sceneEligible(scope2) && this.context?.state === "running" && (!this.paused || scope2 === "ui");
+    if (!this.admission.admit(effect, at, key5, !!eligible)) return;
+    if (!loop) {
+      const queueKey = scope2 + "\0" + id, queued = this.queued.get(queueKey);
+      if (queued) {
+        queued.count++;
+        this.drain();
+        return;
+      }
+      const cue = { id, scope: scope2, count: 1 };
+      this.queued.set(queueKey, cue);
+      this.syncDiagnostics();
+      const buffer2 = await this.buffer(id, true);
+      if (this.queued.get(queueKey) !== cue) return;
+      if (!buffer2) {
+        this.queued.delete(queueKey);
+        this.syncDiagnostics();
+        return;
+      }
+      cue.buffer = buffer2;
+      this.drain();
+      return;
+    }
+    const buffer = await this.buffer(id, true);
+    if (!buffer || epoch !== this.epoch || generation !== (this.scopes.get(scope2) || 0) || !this.eligible() || !this.sceneEligible(scope2) || this.paused || this.context?.state !== "running" || this.loops.get(scope2) !== id) return;
+    for (const voice of [...this.voices]) if (voice.loop && voice.scope === scope2) this.stopVoice(voice);
+    const loops = [...this.voices].filter((v) => v.loop);
+    if (loops.length >= audioPolicy.maxLoops) this.stopVoice(loops[0]);
+    this.startVoice(id, scope2, buffer, true, this.context.currentTime);
+  }
+  drain() {
+    clearTimeout(this.drainTimer);
+    this.drainTimer = void 0;
+    if (!this.eligible() || this.context?.state !== "running") return;
+    const now = this.context.currentTime;
+    let next = Infinity;
+    for (const [key5, cue] of [...this.queued]) {
+      if (!this.sceneEligible(cue.scope)) {
+        this.queued.delete(key5);
+        continue;
+      }
+      if ([...this.voices].filter((voice) => !voice.loop).length >= audioPolicy.maxVoices - audioPolicy.maxLoops) break;
+      if (!cue.buffer || this.paused && cue.scope !== "ui") continue;
+      const when = Math.max(now, (this.lastStart.get(cue.id) ?? -Infinity) + audioPolicy.retriggerGapMs / 1e3);
+      if (when > now + 0.02) {
+        next = Math.min(next, when);
+        continue;
+      }
+      this.queued.delete(key5);
+      if (--cue.count) this.queued.set(key5, cue);
+      this.lastStart.set(cue.id, when);
+      this.startVoice(cue.id, cue.scope, cue.buffer, false, when);
+      if (cue.count) next = Math.min(next, when + audioPolicy.retriggerGapMs / 1e3);
+    }
+    if (Number.isFinite(next) && [...this.voices].filter((voice) => !voice.loop).length < audioPolicy.maxVoices - audioPolicy.maxLoops) this.drainTimer = setTimeout(() => this.drain(), Math.max(1, (next - now - 0.02) * 1e3));
+    this.syncDiagnostics();
+  }
+  startVoice(id, scope2, buffer, loop, when) {
+    const effect = soundById.get(id);
+    let started;
+    try {
+      const source = this.context.createBufferSource(), gain = this.context.createGain(), mix = this.scopeMix.get(scope2), panner = this.context.createStereoPanner?.();
+      source.buffer = buffer;
+      source.loop = loop;
+      gain.gain.value = effect.gain * (mix?.level ?? 1);
+      source.connect(gain);
+      if (panner) {
+        panner.pan.value = mix?.pan ?? 0;
+        gain.connect(panner);
+        panner.connect(this.mix);
+      } else gain.connect(this.mix);
+      const voice = { source, gain, panner, loop, id, scope: scope2 };
+      started = voice;
+      this.voices.add(voice);
+      source.onended = () => {
+        source.disconnect();
+        gain.disconnect();
+        panner?.disconnect();
+        this.voices.delete(voice);
+        document.dispatchEvent(new CustomEvent("sound-ended", { detail: { id, scope: scope2, loop, interrupted: false } }));
+        this.drain();
+        this.syncDiagnostics();
+      };
+      source.start(when);
+      this.syncDiagnostics();
+      document.dispatchEvent(new CustomEvent("sound-played", { detail: { id, scope: scope2, loop, when } }));
+    } catch {
+      if (started) this.stopVoice(started);
+    }
+  }
+  loop(id, scope2) {
+    if (this.loops.get(scope2) === id) return;
+    for (const voice of [...this.voices]) if (voice.loop && voice.scope === scope2) this.stopVoice(voice);
+    if (id) this.loops.set(scope2, id);
+    else this.loops.delete(scope2);
+    this.refreshLoops();
+  }
+  refreshLoops() {
+    if (!this.eligible() || this.paused || this.context?.state !== "running") return;
+    for (const [scope2, id] of [...this.loops].filter(([scope3]) => this.sceneEligible(scope3)).slice(-audioPolicy.maxLoops)) {
+      if (this.loopStarting.has(scope2) || [...this.voices].some((v) => v.loop && v.id === id && v.scope === scope2)) continue;
+      const epoch = this.epoch;
+      this.loopStarting.add(scope2);
+      void this.play(id, void 0, scope2, true).finally(() => {
+        this.loopStarting.delete(scope2);
+        if (epoch !== this.epoch || this.loops.get(scope2) !== id) this.refreshLoops();
+      });
+    }
+  }
+  mixScope(scope2, level, pan = 0) {
+    const mix = { level: Math.max(0, Math.min(1, level)), pan: Math.max(-1, Math.min(1, pan)) };
+    this.scopeMix.set(scope2, mix);
+    for (const v of this.voices) if (v.scope === scope2) {
+      v.gain.gain.setValueAtTime(soundById.get(v.id).gain * mix.level, this.context.currentTime);
+      v.panner?.pan.setValueAtTime(mix.pan, this.context.currentTime);
+    }
+  }
+  finishScope(scope2) {
+    this.loop(void 0, scope2);
+  }
+  stopScope(scope2) {
+    this.scopes.set(scope2, (this.scopes.get(scope2) || 0) + 1);
+    this.loops.delete(scope2);
+    for (const [key5, cue] of this.queued) if (cue.scope === scope2) this.queued.delete(key5);
+    for (const voice of [...this.voices]) if (voice.scope === scope2) this.stopVoice(voice);
+    this.drain();
+  }
+  stopVoice(voice) {
+    voice.source.onended = null;
+    try {
+      voice.source.stop();
+    } catch {
+    }
+    voice.source.disconnect();
+    voice.gain.disconnect();
+    voice.panner?.disconnect();
+    this.voices.delete(voice);
+    document.dispatchEvent(new CustomEvent("sound-ended", { detail: { id: voice.id, scope: voice.scope, loop: voice.loop, interrupted: true } }));
+    this.syncDiagnostics();
+  }
+  stopAll() {
+    clearTimeout(this.drainTimer);
+    this.drainTimer = void 0;
+    this.queued.clear();
+    this.lastStart.clear();
+    for (const voice of [...this.voices]) this.stopVoice(voice);
+    this.syncDiagnostics();
+  }
+  setPaused(value) {
+    if (this.paused === value) return;
+    this.paused = value;
+    this.epoch++;
+    this.stopAll();
+    if (!value) this.refreshLoops();
+  }
+  stop() {
+    this.epoch++;
+    this.stopAll();
+    this.loops.clear();
+  }
+  /** A terminated run cannot be revived by a late snapshot or decoded sound. */
+  setRun(id, scored, active) {
+    if (this.run?.id !== id) {
+      this.stopRun();
+      this.run = { id, scored, active: scored && active };
+      return;
+    }
+    const ending = this.run.active && (!scored || !active);
+    this.run.scored = scored;
+    if (ending) this.stopRun();
+  }
+  stopRun() {
+    if (this.run) this.run.active = false;
+    for (const scope2 of this.runScopes) this.stopScope(scope2);
+    this.stopScope("run-completion");
+  }
+  begin() {
+    this.stop();
+    this.scopes.clear();
+    this.admission.reset();
+    this.paused = false;
+  }
+  setEnabled(enabled) {
+    this.preference.enabled = enabled;
+    this.applyPreference();
+    if (enabled) void this.unlock();
+  }
+  applyPreference(save3 = true) {
+    if (save3) try {
+      localStorage.setItem(soundPreferenceKey, JSON.stringify(this.preference));
+    } catch {
+    }
+    if (this.master && this.context) this.master.gain.setValueAtTime(this.preference.volume, this.context.currentTime);
+    if (!this.preference.enabled || !this.preference.volume) {
+      this.epoch++;
+      this.stopAll();
+      void this.context?.suspend().catch(() => {
+      });
+    } else if (this.context && this.eligible()) void this.context.resume().then(() => {
+      this.drain();
+      this.refreshLoops();
+    }).catch(() => {
+    });
+    this.sync();
+  }
+  controls() {
+    const createButton = (host) => {
+      const button2 = document.createElement("button");
+      button2.type = "button";
+      button2.className = "sound-toggle";
+      button2.dataset.soundToggle = "";
+      button2.addEventListener("click", () => this.setEnabled(!this.preference.enabled));
+      host.append(button2);
+    };
+    const nav = document.querySelector(".demo-departments") || document.querySelector('[aria-label="Demo departments"]') || document.querySelector(".demo-workspace");
+    if (nav) createButton(nav);
+    for (const host of [document.querySelector(".watch-transport"), document.querySelector(".office-toolbar")]) if (host) {
+      const group = document.createElement("span");
+      group.className = "demo-activity-controls";
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", "Sound and office activities");
+      host.append(group);
+      createButton(group);
+    }
+    const settings = document.getElementById("watch-settings");
+    if (settings) {
+      const label = document.createElement("label");
+      label.className = "sound-volume";
+      label.textContent = "Sound volume ";
+      const input = document.createElement("input");
+      input.type = "range";
+      input.min = "0";
+      input.max = "100";
+      input.value = String(this.preference.volume * 100);
+      input.dataset.soundVolume = "";
+      input.addEventListener("input", () => {
+        this.preference.volume = Number(input.value) / 100;
+        this.applyPreference();
+      });
+      label.append(input);
+      settings.append(label);
+    }
+    const old = document.getElementById("office-sound");
+    if (old) old.addEventListener("change", () => this.setEnabled(old.checked));
+  }
+  sync() {
+    for (const button2 of document.querySelectorAll("[data-sound-toggle]")) {
+      if (button2.dataset.enabled !== String(this.preference.enabled)) {
+        button2.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4V4Z"/>' + (this.preference.enabled ? '<path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>' : '<path d="m16 9 6 6m0-6-6 6"/>') + "</svg>";
+      }
+      button2.setAttribute("aria-label", this.preference.enabled ? "Mute sound" : "Unmute sound");
+      button2.title = this.preference.enabled ? this.unavailable ? "Sound unavailable in this browser. Mute sound." : this.context?.state === "running" ? "Mute sound" : "Sound on \xB7 starts with your next interaction" : "Unmute sound";
+      button2.dataset.enabled = String(this.preference.enabled);
+    }
+    const old = document.getElementById("office-sound");
+    if (old) old.checked = this.preference.enabled;
+    for (const input of document.querySelectorAll("[data-sound-volume]")) input.value = String(this.preference.volume * 100);
+    this.syncDiagnostics();
+  }
+  syncDiagnostics() {
+    document.documentElement.dataset.soundState = this.disposed ? "closed" : !this.preference.enabled ? "muted" : this.unavailable ? "unavailable" : this.context?.state === "running" ? "running" : "waiting";
+    document.documentElement.dataset.soundVoices = String(this.voices.size);
+    document.documentElement.dataset.soundQueued = String([...this.queued.values()].reduce((count, cue) => count + cue.count, 0));
+  }
+  dispose() {
+    this.disposed = true;
+    this.cancelDownloads();
+    this.epoch++;
+    this.stopAll();
+    this.loops.clear();
+    this.buffers.clear();
+    this.bytes = 0;
+    for (const remove of this.listeners) remove();
+    this.listeners = [];
+    void this.context?.close().catch(() => {
+    });
+    this.sync();
+  }
+};
+function initializeSound() {
+  const host = window;
+  return host[audioSymbol] ??= new DemoSound();
+}
+
+// web/companion-story.ts
+function node(tag, text2) {
+  const n = document.createElement(tag);
+  if (text2) n.textContent = text2;
+  return n;
+}
+function characterStory(c) {
+  const fragment = document.createDocumentFragment();
+  const glyph = node("span", c.emoji);
+  glyph.className = "companion-glyph";
+  glyph.setAttribute("aria-hidden", "true");
+  fragment.append(glyph, node("p", (c.kind === "pair" ? "Themed emoji pair" : "Single emoji") + " \xB7 " + c.category + " \xB7 " + c.rarity + " \xB7 target frequency: " + c.weight.toLocaleString() + " of 1,000,000,000 tickets."));
+  const dl = node("dl");
+  for (const [label, value] of [["Personality", c.personality], ["Previously in this extraordinary career", c.backstory], ["Motivating energy", c.energy], ["Ultimate goal", c.goal]]) dl.append(node("dt", label), node("dd", value));
+  fragment.append(dl);
+  return fragment;
+}
+
+// web/playback-controls.ts
+var paths = {
+  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
+  camera: "M3 7h4l2-3h6l2 3h4v13H3V7Zm13 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
+  pause: "M9 5v14M15 5v14",
+  play: "M8 5l11 7-11 7V5Z",
+  stop: "M6 6h12v12H6Z",
+  next: "M5 5l10 7-10 7V5ZM19 5v14",
+  options: "M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM18 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
+  evidence: "M14 3H5v18h8M14 3l5 5h-5V3ZM8 8h3M8 12h3M8 16h3M20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 20l2 2",
+  waive: "M3 5l8 7-8 7V5ZM12 5l8 7-8 7V5ZM22 5v14",
+  fullscreen: "M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5",
+  restore: "M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5",
+  tour: "m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15",
+  external: "M14 3h7v7m0-7L10 14M10 3H3v18h18v-7",
+  roomba: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM8 7h8M5 16a8 8 0 0 0 14 0",
+  "roomba-ready": "M18 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12.5 13a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM6 9h8M4 17a7 7 0 0 0 12 0M19 2l1.2 2.8L23 6l-2.8 1.2L19 10l-1.2-2.8L15 6l2.8-1.2L19 2Z",
+  putting: "M13 3v13m0-13 7 3-7 3M13 14c-8 0-8 6 0 6s8-6 0-6M6 20a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"
+};
+function playbackIcon(button2, icon, label) {
+  button2.setAttribute("aria-label", label);
+  button2.title = label;
+  button2.classList.add("playback-icon");
+  if (button2.dataset.icon === icon) return;
+  const svg2 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg2.setAttribute("viewBox", "0 0 24 24");
+  svg2.setAttribute("aria-hidden", "true");
+  svg2.setAttribute("focusable", "false");
+  svg2.setAttribute("fill", "none");
+  svg2.setAttribute("stroke", "currentColor");
+  svg2.setAttribute("stroke-width", "2");
+  svg2.setAttribute("stroke-linecap", "round");
+  svg2.setAttribute("stroke-linejoin", "round");
+  const path = document.createElementNS(svg2.namespaceURI, "path");
+  path.setAttribute("d", paths[icon]);
+  svg2.append(path);
+  button2.dataset.icon = icon;
+  button2.replaceChildren(svg2);
+}
+
+// web/office-fired-view.ts
+var FiredDesk = class {
+  dialog = document.createElement("dialog");
+  button = node("button", "You\u2019ve been FIRED!");
+  mute = node("button");
+  run;
+  acknowledged = false;
+  local = false;
+  status = node("p");
+  restore;
+  finalScore;
+  constructor(finalScore) {
+    this.finalScore = finalScore;
+    this.dialog.id = "tablet-fired";
+    this.dialog.className = "tablet-fired";
+    this.dialog.setAttribute("aria-labelledby", "tablet-fired-title");
+    const title2 = node("h2", "GAME OVER");
+    title2.id = "tablet-fired-title";
+    const message = node("p", "The office is impassable. Management has blamed the tablet.");
+    this.button.id = "tablet-fired-confirm";
+    this.button.type = this.mute.type = "button";
+    this.mute.dataset.soundToggle = "";
+    this.mute.className = "sound-toggle";
+    playbackIcon(this.mute, "options", "Mute sound");
+    this.dialog.append(title2, message, this.button, node("p", "50% of this run\u2019s net points lost \xB7 Involuntary Separation earned"), this.mute);
+    document.body.append(this.dialog);
+    this.status.id = "tablet-obstruction-status";
+    this.status.hidden = true;
+    document.querySelector("#supervision-pane")?.append(this.status);
+    this.dialog.addEventListener("cancel", (event) => event.preventDefault());
+    this.mute.addEventListener("click", () => demoSound().setEnabled(!demoSound().preference.enabled));
+    this.button.addEventListener("click", () => {
+      stopSoundScope("firing");
+      if (this.local) this.dismiss();
+      else {
+        this.button.disabled = true;
+        liveOffice.connection?.command({ kind: "acknowledge-fired" });
+      }
+    });
+    observeLiveOffice(() => this.refresh());
+    this.refresh();
+    addEventListener("pagehide", () => stopSoundScope("firing"));
+  }
+  failLocal(run) {
+    this.local = true;
+    this.open(run);
+  }
+  open(run) {
+    if (this.run !== run) {
+      this.run = run;
+      this.acknowledged = false;
+      this.button.disabled = false;
+    }
+    if (this.acknowledged) return;
+    if (!this.dialog.open) {
+      this.restore = document.activeElement instanceof HTMLElement ? document.activeElement : void 0;
+      this.dialog.showModal();
+      this.button.focus();
+      demoSound().setEnabled(demoSound().preference.enabled);
+    }
+    soundLoop("tablet-fired-loop", "firing");
+  }
+  dismiss() {
+    if (this.acknowledged) return;
+    this.acknowledged = true;
+    stopSoundScope("firing");
+    this.dialog.close();
+    this.finalScore(this.restore || document.getElementById("portfolio-open"));
+  }
+  refresh() {
+    const s = liveOffice.snapshot;
+    if (!s) return;
+    this.status.hidden = !s.cue?.blocked || s.status === "failed";
+    this.status.textContent = s.cue?.blocked ? s.custodial?.cooldownMs ? "Route blocked. Roomba cooling down\u2026" : "Route blocked. Drive the Roomba to clear a path." : "";
+    if (s.status === "failed" && s.run) {
+      this.local = false;
+      if (!s.fired?.acknowledged) this.open(s.run);
+      else if (this.run === s.run) this.dismiss();
+    } else {
+      stopSoundScope("firing");
+      if (this.dialog.open) this.dialog.close();
+      this.run = void 0;
+    }
+  }
+};
+
+// web/office-camera-follow-model.ts
+var cameraSubjectLabels = { tabulator: "Follow tablet", free: "Follow nothing", cat: "Cat", flight: "Paper airplane", race: "Chair race" };
+function cameraSubjects(source) {
+  const result = [{ kind: "tabulator" }, { kind: "free" }];
+  for (const kind of ["cat", "flight", "race"]) if (source[kind] !== void 0) result.push({ kind, instance: (source.session || "local") + ":" + source[kind] });
+  return result;
+}
+var sameCameraSubject = (a, b) => a.kind === b.kind && a.instance === b.instance;
+var CameraFollowModel = class {
+  selected = { kind: "tabulator" };
+  options = cameraSubjects({});
+  lock;
+  update(source, lock, allowAutomatic = true) {
+    const options = cameraSubjects(source), arrivals = options.filter((s) => s.instance !== void 0 && !this.options.some((old) => sameCameraSubject(old, s)));
+    this.options = options;
+    this.lock = lock;
+    if (!this.options.some((s) => sameCameraSubject(s, this.selected))) this.selected = { kind: "tabulator" };
+    const arrival = arrivals.at(-1);
+    if (arrival && !lock && allowAutomatic && this.selected.kind !== "free") {
+      this.selected = { ...arrival };
+      return true;
+    }
+    return false;
+  }
+  get enabled() {
+    return true;
+  }
+  choose(subject) {
+    if (!this.options.some((s) => sameCameraSubject(s, subject))) return false;
+    this.selected = { ...subject };
+    return true;
+  }
+};
+
+// web/office-camera-controls.ts
+var clamp2 = (n, min, max) => Math.max(min, Math.min(max, n));
+var OfficeCameraOrbit = class {
+  yaw = 0;
+  tilt = 0;
+  scale = 1;
+  maximum = 60;
+  standardDistance = 5.2;
+  subject = "tabulator";
+  followDistance = 5.2;
+  scales = /* @__PURE__ */ new Map();
+  freeCenter;
+  freeHome;
+  freeBounds;
+  freeDistance = 5.2;
+  freeFov = 0.8;
+  extent(estateRadius) {
+    if (Number.isFinite(estateRadius)) this.maximum = clamp2(estateRadius * 1.8, 30, 150);
+  }
+  rotate(x, y) {
+    if (!Number.isFinite(x + y)) return;
+    this.yaw = Math.atan2(Math.sin(this.yaw - x), Math.cos(this.yaw - x));
+    this.tilt = clamp2(this.tilt - y, -1, 1);
+  }
+  zoom(factor) {
+    if (Number.isFinite(factor) && factor > 0) this.scale = clamp2(this.scale * factor, 3.2 / this.followDistance, this.maximum / this.followDistance);
+  }
+  reset() {
+    this.yaw = 0;
+    this.tilt = 0;
+    this.scale = 1;
+    if (this.subject === "free" && this.freeHome) this.freeCenter = { ...this.freeHome };
+  }
+  apply(base, tracking = true) {
+    return { alpha: base.alpha + this.yaw, beta: clamp2(base.beta + this.tilt, 0.28, 1.3), radius: clamp2((tracking ? this.standardDistance : base.radius) * this.scale, 3.2, this.maximum) };
+  }
+  follow(kind, distance7 = 5.2) {
+    if (this.subject !== kind) {
+      this.scales.set(this.subject, this.scale);
+      this.scale = this.scales.get(kind) ?? 1;
+      this.subject = kind;
+    }
+    this.followDistance = distance7;
+    return this.apply({ alpha: -Math.PI / 2.6, beta: 0.88, radius: distance7 }, false);
+  }
+  beginFree() {
+    this.freeCenter = void 0;
+  }
+  freeView(base, bounds) {
+    if (!this.freeCenter) {
+      if (this.subject !== "free") this.scales.set(this.subject, this.scale);
+      this.subject = "free";
+      this.scale = 1;
+      this.freeDistance = base.radius;
+      this.freeFov = base.fov ?? 0.8;
+      this.freeCenter = { x: base.target.x, y: base.target.y, z: base.target.z };
+      this.freeHome = { ...this.freeCenter };
+      this.yaw = base.alpha + Math.PI / 2.6;
+      this.tilt = base.beta - 0.88;
+    }
+    this.freeBounds = bounds;
+    this.clampFree();
+    return { ...this.follow("free", this.freeDistance), target: { ...this.freeCenter } };
+  }
+  clampFree() {
+    if (this.freeCenter && this.freeBounds) {
+      this.freeCenter.x = clamp2(this.freeCenter.x, this.freeBounds.minX, this.freeBounds.maxX);
+      this.freeCenter.z = clamp2(this.freeCenter.z, this.freeBounds.minZ, this.freeBounds.maxZ);
+    }
+  }
+  panPixels(x, y, height) {
+    if (!this.freeCenter || this.subject !== "free" || !Number.isFinite(x + y + height) || height <= 0) return;
+    const { alpha, beta, radius } = this.follow("free", this.freeDistance), unit = 2 * radius * Math.tan(this.freeFov / 2) / height, depth2 = y / Math.max(0.2, Math.cos(beta));
+    this.freeCenter.x += (Math.sin(alpha) * x - Math.cos(alpha) * depth2) * unit;
+    this.freeCenter.z += (-Math.cos(alpha) * x - Math.sin(alpha) * depth2) * unit;
+    this.clampFree();
+  }
+};
+
 // web/office-putting-course.ts
 var golfHoles = [
   { room: "reception", name: "Take a Number", par: 2, hint: "The direct-service opening is accepting applications." },
@@ -1067,12 +2129,135 @@ function makeGolfCourse(hole, layout2, design) {
   }
 }
 
+// web/office-mess-navigation.ts
+var spacing = 0.16;
+var distance3 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+var key = (x, z) => x + ":" + z;
+var MessNavigation = class {
+  nodes = /* @__PURE__ */ new Map();
+  layout;
+  design;
+  radius;
+  constructor(layout2, design, radius) {
+    this.layout = layout2;
+    this.design = design;
+    this.radius = radius;
+    const b = layout2.bounds;
+    for (let x = Math.ceil(b.minX / spacing); x <= Math.floor(b.maxX / spacing); x++) for (let z = Math.ceil(b.minZ / spacing); z <= Math.floor(b.maxZ / spacing); z++) {
+      const p = { x: x * spacing, z: z * spacing };
+      if (floorClear(p, radius, layout2, design)) this.nodes.set(key(x, z), p);
+    }
+  }
+  staticClear(a, b) {
+    const n = Math.max(1, Math.ceil(distance3(a, b) / 0.08));
+    for (let i = 0; i <= n; i++) if (!floorClear({ x: a.x + (b.x - a.x) * i / n, z: a.z + (b.z - a.z) * i / n }, this.radius, this.layout, this.design)) return false;
+    return true;
+  }
+  path(from, to, clear, legacy = []) {
+    if (distance3(from, to) < 1e-7) return clear(from, to) ? [{ ...from }] : [];
+    if (clear(from, to) && this.staticClear(from, to)) return [{ ...from }, { ...to }];
+    const nodes = new Map(this.nodes), extra = /* @__PURE__ */ new Map();
+    const connect = (a, b) => {
+      extra.set(a, [...extra.get(a) || [], b]);
+      extra.set(b, [...extra.get(b) || [], a]);
+    };
+    const attach = (id, p) => {
+      nodes.set(id, p);
+      const x = Math.round(p.x / spacing), z = Math.round(p.z / spacing);
+      for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) {
+        const k = key(x + dx, z + dz), q = this.nodes.get(k);
+        if (q && this.staticClear(p, q)) connect(id, k);
+      }
+    };
+    attach("start", from);
+    attach("end", to);
+    if (legacy.length) {
+      let previous = "start", serial = 0;
+      for (let i = 1; i < legacy.length; i++) {
+        const a = legacy[i - 1], b = legacy[i], n = Math.max(1, Math.ceil(distance3(a, b) / spacing));
+        for (let j = 1; j <= n; j++) {
+          const p = { x: a.x + (b.x - a.x) * j / n, z: a.z + (b.z - a.z) * j / n }, id = "route" + serial++;
+          attach(id, p);
+          connect(previous, id);
+          previous = id;
+        }
+      }
+      connect(previous, "end");
+    }
+    const heap = [], cost = /* @__PURE__ */ new Map([["start", 0]]), parents = /* @__PURE__ */ new Map();
+    const push = (item2) => {
+      heap.push(item2);
+      let i = heap.length - 1;
+      while (i) {
+        const p = i - 1 >> 1;
+        if (heap[p].rank <= item2.rank) break;
+        heap[i] = heap[p];
+        i = p;
+      }
+      heap[i] = item2;
+    };
+    const pop = () => {
+      const first = heap[0], last = heap.pop();
+      if (heap.length) {
+        let i = 0;
+        while (i * 2 + 1 < heap.length) {
+          let child = i * 2 + 1;
+          if (child + 1 < heap.length && heap[child + 1].rank < heap[child].rank) child++;
+          if (heap[child].rank >= last.rank) break;
+          heap[i] = heap[child];
+          i = child;
+        }
+        heap[i] = last;
+      }
+      return first;
+    };
+    push({ id: "start", cost: 0, rank: distance3(from, to) });
+    while (heap.length) {
+      const current = pop();
+      if (current.cost !== cost.get(current.id)) continue;
+      if (current.id === "end") {
+        const result = [];
+        for (let id = "end"; id; id = parents.get(id)) result.push(nodes.get(id));
+        result.reverse();
+        const compact2 = [];
+        for (const p2 of result) {
+          while (compact2.length >= 2) {
+            const a = compact2.at(-2), b = compact2.at(-1);
+            if (Math.abs((b.x - a.x) * (p2.z - b.z) - (b.z - a.z) * (p2.x - b.x)) > 1e-8) break;
+            compact2.pop();
+          }
+          compact2.push(p2);
+        }
+        return compact2;
+      }
+      const p = nodes.get(current.id), neighbors = [...extra.get(current.id) || []];
+      if (this.nodes.has(current.id)) {
+        const [x, z] = current.id.split(":").map(Number);
+        for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) if (dx || dz) {
+          const id = key(x + dx, z + dz), q = this.nodes.get(id);
+          if (q && this.staticClear(p, q)) neighbors.push(id);
+        }
+      }
+      for (const id of neighbors) {
+        const q = nodes.get(id);
+        if (!clear(p, q)) continue;
+        const next = current.cost + distance3(p, q);
+        if (next >= (cost.get(id) ?? Infinity)) continue;
+        cost.set(id, next);
+        parents.set(id, current.id);
+        push({ id, cost: next, rank: next + distance3(q, to) });
+      }
+    }
+    return [];
+  }
+};
+
 // web/office-feline-floor.ts
 var messRadius = 0.16;
 var cellSize = 0.6;
 var cell = (v) => Math.floor(v / cellSize);
-var distance3 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-var key = (x, z) => x + ":" + z;
+var distance4 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+var key2 = (x, z) => x + ":" + z;
 var FelineFloor = class {
   records = /* @__PURE__ */ new Map();
   worlds = /* @__PURE__ */ new Map();
@@ -1082,17 +2267,21 @@ var FelineFloor = class {
   geometry = "";
   nodes = /* @__PURE__ */ new Map();
   reachable;
+  navigation = /* @__PURE__ */ new Map();
   changes = { revision: 0, added: [], removed: [] };
   revision = 0;
   constructor(saved = void 0, layout2 = foundingEstate, design) {
     this.layout = layout2;
     this.design = design;
     if (Array.isArray(saved)) for (const v of saved) {
-      if (!v || !Number.isSafeInteger(v.id) || v.id < 1 || !Number.isSafeInteger(v.visit) || !["defecation", "hairball"].includes(v.kind) || ![v.x, v.z].every(Number.isFinite) || Math.abs(v.x) > 50 || Math.abs(v.z) > 50 || !layout2.placements.some((p) => p.room === v.room) || this.records.has(v.id)) continue;
+      if (!v || !Number.isSafeInteger(v.id) || v.id < 1 || !Number.isSafeInteger(v.visit) || !["defecation", "hairball", "vomit"].includes(v.kind) || ![v.x, v.z].every(Number.isFinite) || Math.abs(v.x) > 50 || Math.abs(v.z) > 50 || !layout2.placements.some((p) => p.room === v.room) || this.records.has(v.id)) continue;
       const record2 = { id: v.id, visit: v.visit, kind: v.kind, room: v.room, x: v.x, z: v.z };
       this.records.set(record2.id, Object.freeze(record2));
     }
     this.environment(layout2, design, true);
+  }
+  get estate() {
+    return this.layout;
   }
   get size() {
     return this.records.size;
@@ -1115,7 +2304,7 @@ var FelineFloor = class {
   index(record2) {
     const world = addresses(this.layout).local(record2.room, { x: record2.x, y: 0, z: record2.z }), entry = { ...record2, world: { x: world.x, z: world.z } };
     this.worlds.set(record2.id, entry);
-    const k = key(cell(world.x), cell(world.z));
+    const k = key2(cell(world.x), cell(world.z));
     let set = this.cells.get(k);
     if (!set) this.cells.set(k, set = /* @__PURE__ */ new Set());
     set.add(record2.id);
@@ -1130,15 +2319,17 @@ var FelineFloor = class {
       this.revision++;
     }
     if (force || identity !== this.geometry || this.design !== design) {
+      if (this.design !== design && identity === this.geometry && !force) this.revision++;
       this.reachable = void 0;
       this.nodes.clear();
+      this.navigation.clear();
     }
     this.geometry = identity;
     this.design = design;
   }
   query(a, b = a, radius = messRadius) {
     const result = [];
-    for (let x = cell(Math.min(a.x, b.x) - radius); x <= cell(Math.max(a.x, b.x) + radius); x++) for (let z = cell(Math.min(a.z, b.z) - radius); z <= cell(Math.max(a.z, b.z) + radius); z++) for (const id of this.cells.get(key(x, z)) || []) {
+    for (let x = cell(Math.min(a.x, b.x) - radius); x <= cell(Math.max(a.x, b.x) + radius); x++) for (let z = cell(Math.min(a.z, b.z) - radius); z <= cell(Math.max(a.z, b.z) + radius); z++) for (const id of this.cells.get(key2(x, z)) || []) {
       const m = this.worlds.get(id);
       if (sweptDistance(m.world, a, b) <= radius) result.push(m);
     }
@@ -1160,7 +2351,7 @@ var FelineFloor = class {
     if (!entry) return false;
     this.records.delete(id);
     this.worlds.delete(id);
-    const k = key(cell(entry.world.x), cell(entry.world.z)), set = this.cells.get(k);
+    const k = key2(cell(entry.world.x), cell(entry.world.z)), set = this.cells.get(k);
     set?.delete(id);
     if (!set?.size) this.cells.delete(k);
     this.changes.removed.push(id);
@@ -1175,17 +2366,17 @@ var FelineFloor = class {
   /** Flood-fill once per floor plan. Every candidate admits the whole Roomba, including its approach. */
   navigable() {
     if (this.reachable) return this.reachable;
-    const spacing = 0.32, { bounds } = this.layout, valid = /* @__PURE__ */ new Map();
-    for (let ix = Math.ceil(bounds.minX / spacing); ix <= Math.floor(bounds.maxX / spacing); ix++) for (let iz = Math.ceil(bounds.minZ / spacing); iz <= Math.floor(bounds.maxZ / spacing); iz++) {
-      const p = { x: ix * spacing, z: iz * spacing };
-      if (floorClear(p, custodialPolicy.radius, this.layout, this.design)) valid.set(key(ix, iz), p);
+    const spacing2 = 0.32, { bounds } = this.layout, valid = /* @__PURE__ */ new Map();
+    for (let ix = Math.ceil(bounds.minX / spacing2); ix <= Math.floor(bounds.maxX / spacing2); ix++) for (let iz = Math.ceil(bounds.minZ / spacing2); iz <= Math.floor(bounds.maxZ / spacing2); iz++) {
+      const p = { x: ix * spacing2, z: iz * spacing2 };
+      if (floorClear(p, custodialPolicy.radius, this.layout, this.design)) valid.set(key2(ix, iz), p);
     }
-    const start = addresses(this.layout).local("reception", { x: 0, y: 0, z: 1.6 }), nearest = [...valid.entries()].sort((a, b) => distance3(a[1], start) - distance3(b[1], start))[0];
+    const start = addresses(this.layout).local("reception", { x: 0, y: 0, z: 1.6 }), nearest = [...valid.entries()].sort((a, b) => distance4(a[1], start) - distance4(b[1], start))[0];
     const queue = nearest ? [nearest[0]] : [], seen = new Set(queue);
     for (let i = 0; i < queue.length; i++) {
       const k = queue[i], p = valid.get(k), [x, z] = k.split(":").map(Number);
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const n = key(x + dx, z + dz), next = valid.get(n);
+        const n = key2(x + dx, z + dz), next = valid.get(n);
         if (!next || seen.has(n) || !floorClear({ x: (p.x + next.x) / 2, z: (p.z + next.z) / 2 }, custodialPolicy.radius, this.layout, this.design)) continue;
         seen.add(n);
         queue.push(n);
@@ -1195,11 +2386,11 @@ var FelineFloor = class {
     this.reachable = [...this.nodes.values()];
     return this.reachable;
   }
-  nearestOpen(preferred) {
-    const options = this.navigable().slice().sort((a, b) => distance3(a, preferred) - distance3(b, preferred));
+  nearestOpen(preferred, avoid) {
+    const options = this.navigable().slice().sort((a, b) => distance4(a, preferred) - distance4(b, preferred));
     for (const p of options) {
       const room = floorRoom(p, this.layout);
-      if (room && !this.query(p, p, messRadius * 2 + 0.02).length) return { room, ...floorLocal(p, addresses(this.layout).placement(room)), world: p };
+      if (room && (!avoid || distance4(p, avoid) > 0.43) && !this.query(p, p, messRadius * 2 + 0.02).length) return { room, ...floorLocal(p, addresses(this.layout).placement(room)), world: p };
     }
     return void 0;
   }
@@ -1208,119 +2399,145 @@ var FelineFloor = class {
     const options = [...sites, ...plants], p = options[Math.floor(choice * options.length) % options.length];
     return addresses(this.layout).local(room, { ...p, y: 0 });
   }
-  /** A short grid path also supplies a real reachability/duration estimate for passenger trips. */
-  path(from, to) {
-    const points = this.navigable();
-    if (!points.length) return [];
-    const nearest = (p) => points.reduce((a2, b2) => distance3(a2, p) < distance3(b2, p) ? a2 : b2), a = nearest(from), b = nearest(to), k = (p) => key(Math.round(p.x / 0.32), Math.round(p.z / 0.32)), start = k(a), end = k(b), queue = [start], parent = /* @__PURE__ */ new Map([[start, void 0]]);
-    for (let i = 0; i < queue.length && !parent.has(end); i++) {
-      const current = queue[i], [x, z] = current.split(":").map(Number);
-      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const next = key(x + dx, z + dz);
-        if (this.nodes.has(next) && !parent.has(next)) {
-          parent.set(next, current);
-          queue.push(next);
-        }
+  /** The probability map uses actual furnishing positions; existing messes attract new deposits most strongly. */
+  placementWeight(room, p) {
+    const placement = addresses(this.layout).placement(room), local5 = floorLocal(p, placement);
+    let weight = 5e-3;
+    if (Math.abs(local5.x) < 1.05 && Math.abs(local5.z) < 0.65) weight = 8;
+    const corner = Math.min(...[-2.65, 2.65].flatMap((x) => [-2.2, 2.2].map((z) => Math.hypot(local5.x - x, local5.z - z))));
+    weight += 4 * Math.exp(-corner * corner / 0.3);
+    for (const solid of officeGolfSolids(room, placement.partition, this.design)) {
+      if (/wall|partition|skirting/.test(solid.name)) continue;
+      if (!solidClear(solid, local5, 0.7)) weight = Math.max(weight, /plant/.test(solid.name) ? 12 : 8);
+    }
+    for (const mess of this.query(p, p, 1.1)) if (mess.room === room) {
+      const d = distance4(p, mess.world);
+      weight = Math.max(weight, 80 * Math.exp(-Math.pow((d - 0.42) / 0.45, 2)));
+    }
+    return weight;
+  }
+  depositSite(room, choice) {
+    const options = this.navigable().filter((p) => floorRoom(p, this.layout) === room && !this.query(p, p, messRadius * 2 + 0.02).length);
+    const weights = options.map((p) => this.placementWeight(room, p));
+    let ticket = Math.max(0, Math.min(0.999999999, choice)) * weights.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < options.length; i++) {
+      ticket -= weights[i];
+      if (ticket <= 0) {
+        const p = options[i];
+        return { room, ...floorLocal(p, addresses(this.layout).placement(room)), world: p };
       }
     }
-    if (!parent.has(end)) return [];
-    const result = [];
-    for (let p = end; p !== void 0; p = parent.get(p)) result.push(this.nodes.get(p));
-    return result.reverse();
+  }
+  clear(a, b = a, radius = 0.18) {
+    return !this.query(a, b, messRadius + radius + 0.015).length;
+  }
+  /** New paths and every movement segment treat piles as solid obstacles. */
+  path(from, to, radius = custodialPolicy.radius, legacy = []) {
+    let navigation = this.navigation.get(radius);
+    if (!navigation) {
+      navigation = new MessNavigation(this.layout, this.design, radius);
+      this.navigation.set(radius, navigation);
+    }
+    return navigation.path(from, to, (a, b) => this.clear(a, b, radius), legacy);
   }
 };
 var TabletMessTravel = class {
   elapsed = 0;
+  blocked = false;
+  position;
   version = -1;
-  crossings = [];
-  seen = /* @__PURE__ */ new Set();
-  debt;
+  planned = [];
+  cursor = 1;
+  distance = 0;
   floor;
   path;
   arrival;
   duration;
+  layout;
   constructor(floor2, path, arrival, duration2) {
     this.floor = floor2;
+    this.layout = floor2.estate;
     this.path = path;
     this.arrival = arrival;
     this.duration = duration2;
+    this.position = { ...path[0] || { x: 0, z: 0 } };
+    this.measure();
+  }
+  measure() {
+    this.distance = this.path.reduce((n, p, i) => n + (i ? distance4(this.path[i - 1], p) : 0), 0);
   }
   route(path, arrival = this.arrival, duration2 = this.duration) {
-    if (path !== this.path || arrival !== this.arrival) {
+    if (path !== this.path) {
+      if (this.layout !== this.floor.estate) {
+        const room = floorRoom(this.position, this.layout);
+        if (room) {
+          const local5 = floorLocal(this.position, addresses(this.layout).placement(room)), p = addresses(this.floor.estate).local(room, { ...local5, y: 0 });
+          this.position = { x: p.x, z: p.z };
+        } else if (path[0] && this.path[0]) this.position = { x: this.position.x + path[0].x - this.path[0].x, z: this.position.z + path[0].z - this.path[0].z };
+        this.layout = this.floor.estate;
+      }
       this.path = path;
-      this.arrival = arrival;
-      this.duration = duration2;
       this.version = -1;
+      this.measure();
     }
+    this.arrival = arrival;
+    this.duration = duration2;
   }
   refresh() {
     if (this.version === this.floor.revision) return;
     this.version = this.floor.revision;
-    this.crossings = [];
-    let length2 = 0;
-    for (let i = 1; i < this.path.length; i++) length2 += distance3(this.path[i - 1], this.path[i]);
-    if (!length2 || !this.arrival) return;
-    let offset = 0;
-    const exits = /* @__PURE__ */ new Map();
+    const target = this.path.at(-1) || this.position;
+    let nearest = 0, best = Infinity;
     for (let i = 1; i < this.path.length; i++) {
-      const a = this.path[i - 1], b = this.path[i], segment = distance3(a, b);
-      if (!segment) continue;
-      const vx = (b.x - a.x) / segment, vz = (b.z - a.z) / segment;
-      for (const m of this.floor.query(a, b, messRadius)) {
-        const dx = m.world.x - a.x, dz = m.world.z - a.z, projection = dx * vx + dz * vz, perp = dx * dx + dz * dz - projection * projection, half = Math.sqrt(Math.max(0, messRadius * messRadius - perp)), entry = offset + Math.max(0, projection - half), exit = offset + Math.min(segment, projection + half), prior = exits.get(m.id);
-        exits.set(m.id, exit);
-        if (prior !== void 0 && entry <= prior + 1e-5) continue;
-        const at = entry / length2 * this.arrival, key4 = m.id + ":" + Math.round(entry * 1e4);
-        if (at + 1e-7 < this.elapsed || this.seen.has(key4)) continue;
-        this.crossings.push({ id: m.id, at, delay: m.kind === "defecation" ? 150 : 75, key: key4 });
+      const d = sweptDistance(this.position, this.path[i - 1], this.path[i]);
+      if (d < best) {
+        best = d;
+        nearest = i - 1;
       }
-      offset += segment;
     }
-    this.crossings.sort((a, b) => a.at - b.at);
+    const remaining = [this.position, ...this.path.slice(nearest + 1)];
+    this.planned = remaining.every((p, i) => this.floor.clear(i ? remaining[i - 1] : p, p, 0.2)) ? remaining.map((p) => ({ ...p })) : this.floor.path(this.position, target, 0.2, remaining);
+    this.cursor = 1;
+    this.blocked = this.planned.length === 0;
   }
   advance(ms, rate) {
-    this.refresh();
-    if (rate <= 0) return this.elapsed;
-    let time = Math.max(0, ms);
+    if (rate <= 0 || ms <= 0) return this.elapsed;
     if (!Number.isFinite(rate)) rate = 12;
-    while (time > 1e-8 && this.elapsed < this.duration) {
-      if (this.debt) {
-        if (!this.floor.has(this.debt.id)) this.debt = void 0;
-        else {
-          const spent = Math.min(time, this.debt.ms);
-          time -= spent;
-          this.debt.ms -= spent;
-          if (this.debt.ms > 1e-8) break;
-          this.debt = void 0;
-        }
-      }
-      const next = this.crossings.find((c) => !this.seen.has(c.key) && c.at >= this.elapsed - 1e-7);
-      const target = next?.at ?? this.duration, needed = Math.max(0, target - this.elapsed) / rate;
-      if (needed > time) {
-        this.elapsed = Math.min(this.duration, this.elapsed + time * rate);
-        break;
-      }
-      this.elapsed = target;
-      time -= needed;
-      if (next) {
-        this.seen.add(next.key);
-        this.debt = { id: next.id, ms: next.delay };
-      } else break;
+    if (this.elapsed >= this.arrival || !this.distance || !this.arrival) {
+      this.elapsed = Math.min(this.duration, this.elapsed + ms * rate);
+      return this.elapsed;
     }
+    this.refresh();
+    if (this.blocked) return this.elapsed;
+    const speed = this.distance / this.arrival;
+    const frameStart = { ...this.position };
+    let budget = ms * rate, move = budget * speed;
+    while (move > 0 && this.cursor < this.planned.length) {
+      const next = this.planned[this.cursor], d = distance4(this.position, next);
+      if (d < 1e-8) {
+        this.cursor++;
+        continue;
+      }
+      const used = Math.min(move, d);
+      const proposed = { x: this.position.x + (next.x - this.position.x) * used / d, z: this.position.z + (next.z - this.position.z) * used / d };
+      if (!this.floor.clear(frameStart, proposed, 0.2)) break;
+      this.position = proposed;
+      move -= used;
+      budget -= used / speed;
+      if (used >= d - 1e-8) this.cursor++;
+    }
+    this.elapsed = this.cursor === this.planned.length ? Math.min(this.duration, this.arrival + Math.max(0, budget)) : Math.min(this.arrival - 1e-3, this.elapsed + ms * rate);
     return this.elapsed;
-  }
-  get remainingDelay() {
-    return this.debt && this.floor.has(this.debt.id) ? this.debt.ms : 0;
   }
 };
 
 // web/office-feline-model.ts
 var felinePolicy = { firstVisitMinMs: 3e4, firstVisitMaxMs: 6e4, visitMinMs: 45e3, visitMaxMs: 9e4, gapMinMs: 18e4, gapMaxMs: 3e5, messChance: 0.6, defecationChance: 0.66, warningMs: 3e3, boardingMs: 1e3, boardingRemainingMs: 2e4 };
-var distance4 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+var distance5 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 var finite2 = (n) => typeof n === "number" && Number.isFinite(n);
 var integer = (n) => Number.isSafeInteger(n) && Number(n) >= 0;
 var front2 = (p) => ({ x: p.x + Math.sin(p.yaw) * 0.19, z: p.z + Math.cos(p.yaw) * 0.19 });
-var pathLength = (path) => path.reduce((n, p, i) => i ? n + distance4(path[i - 1], p) : 0, 0);
+var pathLength = (path) => path.reduce((n, p, i) => i ? n + distance5(path[i - 1], p) : 0, 0);
 var FelineCoordinator = class {
   traction;
   slip = { x: 0, z: 0, ms: 0 };
@@ -1349,6 +2566,7 @@ var FelineCoordinator = class {
   targetMode = "pest";
   contact = /* @__PURE__ */ new Set();
   previousRobot;
+  pathRevision = -1;
   reward;
   randomOverride;
   constructor(saved, messes, layout2 = foundingEstate, design, reward = () => {
@@ -1380,6 +2598,7 @@ var FelineCoordinator = class {
         this.cat.mode = "walk";
         this.cat.modeMs = 0;
         this.cat.target = void 0;
+        this.cat.deposit = void 0;
       }
     }
     for (const m of this.floor.values()) this.messSerial = Math.max(this.messSerial, m.id);
@@ -1430,6 +2649,7 @@ var FelineCoordinator = class {
       c.yaw += next.yaw - old.yaw;
       c.path = [];
       c.target = void 0;
+      c.deposit = void 0;
       c.offer = void 0;
       if (c.ride) {
         c.ride = void 0;
@@ -1444,7 +2664,8 @@ var FelineCoordinator = class {
   }
   go(target, mode = "walk") {
     const c = this.cat;
-    c.path = this.floor.path(c, target);
+    c.path = this.floor.path(c, target, 0.18);
+    this.pathRevision = this.floor.revision;
     c.target = target;
     c.mode = mode;
   }
@@ -1480,15 +2701,24 @@ var FelineCoordinator = class {
   }
   move(ms, speed = 1.15) {
     const c = this.cat, before = { x: c.x, z: c.z }, yaw = c.yaw;
+    if (c.target && this.pathRevision !== this.floor.revision) {
+      c.path = this.floor.path(c, c.target, 0.18);
+      this.pathRevision = this.floor.revision;
+    }
     let remaining = ms / 1e3 * speed;
     while (remaining > 0 && c.path.length) {
-      const target = c.path[0], d = distance4(c, target);
+      const target = c.path[0], d = distance5(c, target);
       if (d < 1e-3) {
         c.path.shift();
         continue;
       }
       c.yaw = Math.atan2(target.x - c.x, target.z - c.z);
-      const amount = Math.min(remaining, d);
+      const amount = Math.min(remaining, d), next = { x: c.x + (target.x - c.x) / d * amount, z: c.z + (target.z - c.z) / d * amount };
+      if (!this.floor.clear(c, next)) {
+        c.path = [];
+        break;
+      }
+      if (!this.floor.clear(before, next)) break;
       c.x += (target.x - c.x) / d * amount;
       c.z += (target.z - c.z) / d * amount;
       remaining -= amount;
@@ -1496,7 +2726,7 @@ var FelineCoordinator = class {
     }
     if (c.mode === "walk" && !c.offer && !c.claim) {
       const strength = this.traction?.strength(before) || 0, turn = Math.abs(Math.atan2(Math.sin(c.yaw - yaw), Math.cos(c.yaw - yaw)));
-      if (strength && turn > 0.5 && c.elapsed - this.lastSlip > 3e3 && distance4(c, before) > 1e-4) {
+      if (strength && turn > 0.5 && c.elapsed - this.lastSlip > 3e3 && distance5(c, before) > 1e-4) {
         this.lastSlip = c.elapsed;
         this.slip = { x: Math.sin(yaw) * 0.6 * strength, z: Math.cos(yaw) * 0.6 * strength, ms: 250 };
         this.traction?.cue("cat-paw-scrabble", 2500);
@@ -1504,7 +2734,7 @@ var FelineCoordinator = class {
       if (this.slip.ms > 0) {
         const dt = Math.min(ms, this.slip.ms) / 1e3, next = { x: c.x + this.slip.x * dt, z: c.z + this.slip.z * dt };
         this.slip.ms -= ms;
-        if (floorClear(next, 0.18, this.layout, this.design) && (!this.protectedBall || sweptDistance(this.protectedBall, before, next) > 0.4)) {
+        if (floorClear(next, 0.18, this.layout, this.design) && this.floor.clear(c, next) && (!this.protectedBall || sweptDistance(this.protectedBall, before, next) > 0.4)) {
           c.x = next.x;
           c.z = next.z;
         } else this.slip.ms = 0;
@@ -1512,11 +2742,18 @@ var FelineCoordinator = class {
     } else this.slip.ms = 0;
     return !c.path.length;
   }
-  bump(key4, touching, message) {
+  tabletVomit(point) {
+    const spot = this.floor.nearestOpen({ x: point.x, z: point.z + 0.5 }, point);
+    if (!spot) return false;
+    const added = this.floor.add({ id: ++this.messSerial, visit: 0, kind: "vomit", room: spot.room, x: spot.x, z: spot.z });
+    if (added) this.sound("hairball", "The tabulator has rejected its working conditions.", point);
+    return added;
+  }
+  bump(key5, touching, message) {
     if (touching) {
-      if (!this.contact.has(key4)) this.sound("aggressive", message);
-      this.contact.add(key4);
-    } else this.contact.delete(key4);
+      if (!this.contact.has(key5)) this.sound("aggressive", message);
+      this.contact.add(key5);
+    } else this.contact.delete(key5);
   }
   /** Return body/paw motion for the same physical slice used by golf. */
   advance(ms, context) {
@@ -1593,7 +2830,7 @@ var FelineCoordinator = class {
         c.x = b.pose.x - Math.sin(b.pose.yaw) * 0.09;
         c.z = b.pose.z - Math.cos(b.pose.yaw) * 0.09;
         c.yaw = b.pose.yaw;
-        if (distance4(c, c.ride.destination) < 0.6) {
+        if (distance5(c, c.ride.destination) < 0.6) {
           c.delivered = true;
           c.ride = void 0;
           const landing = this.floor.nearestOpen({ x: c.x + Math.cos(c.yaw) * 0.65, z: c.z - Math.sin(c.yaw) * 0.65 });
@@ -1611,16 +2848,16 @@ var FelineCoordinator = class {
       }
     }
     if (b && !c.offer) {
-      const touch = b.moving && distance4(c, b.pose) < 0.46;
+      const touch = b.moving && distance5(c, b.pose) < 0.46;
       this.bump("roomba", touch, "The Chief Feline Officer objects to being rear-ended.");
       if (touch) {
         c.path = [];
-        c.x += Math.sin(b.pose.yaw) * 0.06;
-        c.z += Math.cos(b.pose.yaw) * 0.06;
+        const next = { x: c.x + Math.sin(b.pose.yaw) * 0.06, z: c.z + Math.cos(b.pose.yaw) * 0.06 };
+        if (this.floor.clear(c, next) && floorClear(next, 0.18, this.layout, this.design)) Object.assign(c, next);
       }
     }
-    if (r && c.mode !== "paw") this.bump("ball", r.ball.state === "rolling" && distance4(c, r.ball) < 0.26, "The Chief Feline Officer objects to golf-ball contact.");
-    if (r && distance4(c, golfWorld(r.course, r.course.cup)) < 0.4 && r.ball.state === "rolling" && distance4(c, r.ball) < 1) {
+    if (r && c.mode !== "paw") this.bump("ball", r.ball.state === "rolling" && distance5(c, r.ball) < 0.26, "The Chief Feline Officer objects to golf-ball contact.");
+    if (r && distance5(c, golfWorld(r.course, r.course.cup)) < 0.4 && r.ball.state === "rolling" && distance5(c, r.ball) < 1) {
       const point = this.floor.nearestOpen({ x: c.x + 0.8, z: c.z });
       if (point) {
         c.x = point.world.x;
@@ -1658,7 +2895,7 @@ var FelineCoordinator = class {
         c.offer = void 0;
         c.mode = "walk";
       } else {
-        c.offer.still = !b.moving && distance4(c, b.pose) < 0.85 ? c.offer.still + dt : 0;
+        c.offer.still = !b.moving && distance5(c, b.pose) < 0.85 ? c.offer.still + dt : 0;
         c.mode = "board";
         if (c.offer.still >= 1e3) {
           c.ride = { drive: b.id, destination: c.offer.destination };
@@ -1701,11 +2938,11 @@ var FelineCoordinator = class {
       } else {
         c.warning.remaining -= dt;
         c.mode = "crouch";
-        if (distance4(c, r.ball) > 0.48) {
+        if (distance5(c, r.ball) > 0.48) {
           if (!c.path.length) this.go(r.ball, "crouch");
           this.move(dt, 0.9);
         }
-        if (c.warning.remaining <= 0 && distance4(c, r.ball) < 0.5) {
+        if (c.warning.remaining <= 0 && distance5(c, r.ball) < 0.5) {
           const angle2 = Math.atan2(r.ball.x - c.x, r.ball.z - c.z);
           c.yaw = angle2;
           c.paw = { from: { x: r.ball.x - Math.sin(angle2) * 0.16, z: r.ball.z - Math.cos(angle2) * 0.16 }, to: { x: r.ball.x + Math.sin(angle2) * 0.16, z: r.ball.z + Math.cos(angle2) * 0.16 }, elapsed: 0, taps: this.random() < 0.5 ? 1 : 2 };
@@ -1717,10 +2954,12 @@ var FelineCoordinator = class {
       }
     }
     if (c.mode === "mess") {
-      if (c.modeMs >= 1800 && c.target) {
-        const spot = this.floor.nearestOpen(c.target);
-        if (spot && distance4(spot.world, c) < 0.5 && this.floor.add({ id: ++this.messSerial, visit: c.visit, kind: c.mess, room: spot.room, x: spot.x, z: spot.z })) {
+      if (c.modeMs >= 1800 && c.deposit) {
+        const spot = c.deposit;
+        if (distance5(spot.world, c) < 0.6 && this.floor.add({ id: ++this.messSerial, visit: c.visit, kind: c.mess, room: spot.room, x: spot.x, z: spot.z })) {
           c.messDone = true;
+          c.deposit = void 0;
+          c.target = void 0;
           c.mode = "groom";
           c.modeMs = 0;
           c.decisionAt = c.elapsed + 2e3;
@@ -1728,28 +2967,49 @@ var FelineCoordinator = class {
           c.mode = "walk";
           c.path = [];
           c.target = void 0;
+          c.deposit = void 0;
         }
       }
       return [];
     }
     if (!c.messDone && c.elapsed >= c.messAt) {
-      if (!c.target || c.mode !== "walk" || !c.path.length) {
-        const room = this.layout.placements[Math.floor(this.random() * this.layout.placements.length)].room, spot = this.floor.nearestOpen(c.target || this.floor.preferred(room, this.random()));
-        if (spot) this.go(spot.world);
-        else {
+      if (!c.deposit) {
+        c.messRoom ??= this.layout.placements[Math.floor(this.random() * this.layout.placements.length)].room;
+        const spot = this.floor.depositSite(c.messRoom, this.random());
+        if (spot) {
+          const approaches = Array.from({ length: 12 }, (_, i) => ({ x: spot.world.x + Math.sin(i * Math.PI / 6) * 0.43, z: spot.world.z + Math.cos(i * Math.PI / 6) * 0.43 })).filter((p) => floorClear(p, 0.18, this.layout, this.design) && this.floor.clear(p)).sort((a2, b2) => distance5(a2, c) - distance5(b2, c));
+          for (const approach of approaches) {
+            const path = this.floor.path(c, approach, 0.18);
+            if (path.length) {
+              c.deposit = spot;
+              c.path = path;
+              c.target = approach;
+              c.mode = "walk";
+              this.pathRevision = this.floor.revision;
+              break;
+            }
+          }
+        }
+        if (!c.deposit) {
           c.messAt = c.elapsed + 1e3;
           return [];
         }
       }
-      if (this.move(dt) && c.target && distance4(c, c.target) < 0.4) {
+      if (this.move(dt) && c.target && distance5(c, c.target) < 0.05) {
+        c.yaw = Math.atan2(c.deposit.world.x - c.x, c.deposit.world.z - c.z) + Math.PI;
         c.mode = "mess";
         c.modeMs = 0;
         this.sound(c.mess === "defecation" ? "defecate" : "hairball", c.mess === "defecation" ? "An unscheduled deposit is being processed." : "A hairball has failed its exit interview.");
       }
+      if (!c.path.length && c.mode === "walk" && c.target && distance5(c, c.target) >= 0.05) {
+        c.deposit = void 0;
+        c.target = void 0;
+        c.messAt = c.elapsed + 1e3;
+      }
       return [{ key: "cat-body", kind: "cat", name: "the Chief Feline Officer", radius: 0.18, from: before, to: c }];
     }
     const episode = r ? r.id + ":" + r.hole : "";
-    if (r && r.status === "active" && r.ball.state === "resting" && this.protectedRound !== r.id && !this.golfEpisodes.has(episode) && c.elapsed > 5e3 && distance4(c, r.ball) < 4) {
+    if (r && r.status === "active" && r.ball.state === "resting" && this.protectedRound !== r.id && !this.golfEpisodes.has(episode) && c.elapsed > 5e3 && distance5(c, r.ball) < 4) {
       this.golfEpisodes = new Set([...this.golfEpisodes].filter((k) => k.startsWith(r.id + ":")));
       this.golfEpisodes.add(episode);
       c.warning = { round: r.id, hole: r.hole, remaining: 3e3 };
@@ -1758,9 +3018,9 @@ var FelineCoordinator = class {
       return [];
     }
     if (b && c.elapsed >= c.decisionAt && !c.offer) {
-      const pest = b.pests.filter((p) => p.state === "chasing").sort((a2, b2) => distance4(a2, c) - distance4(b2, c))[0];
-      if (pest && distance4(pest, c) < 1.5) {
-        if (distance4(pest, c) < 0.42 && context.robot.claimPest(b.id, pest.id)) {
+      const pest = b.pests.filter((p) => p.state === "chasing").sort((a2, b2) => distance5(a2, c) - distance5(b2, c))[0];
+      if (pest && distance5(pest, c) < 1.5) {
+        if (distance5(pest, c) < 0.42 && context.robot.claimPest(b.id, pest.id)) {
           c.claim = { drive: b.id, pest: pest.id, remaining: this.range(1500, 3500), eat: this.random() < 0.7 };
           c.mode = "play";
           this.sound("pest-play", "Feline management has claimed " + pest.species + ".");
@@ -1769,7 +3029,7 @@ var FelineCoordinator = class {
         this.go(pest);
         c.decisionAt = c.elapsed + 500;
       }
-      if (!c.boardingOffered && !c.delivered && custodialPolicy.driveMs - b.elapsed >= 2e4 && distance4(c, b.pose) < 1.3 && this.random() < 0.02) {
+      if (!c.boardingOffered && !c.delivered && custodialPolicy.driveMs - b.elapsed >= 2e4 && distance5(c, b.pose) < 1.3 && this.random() < 0.02) {
         c.boardingOffered = true;
         const room = floorRoom(c, this.layout) || "reception", spot = this.floor.nearestOpen(addresses(this.layout).local(room, { x: 2.3, y: 0, z: 1.4 }));
         if (spot) {
@@ -1783,7 +3043,7 @@ var FelineCoordinator = class {
         }
       }
     }
-    if (context.actors?.some((a2) => distance4(a2, c) < 0.8) || context.plane && c.mode !== "board") {
+    if (context.actors?.some((a2) => distance5(a2, c) < 0.8) || context.plane && c.mode !== "board") {
       if (c.elapsed >= c.decisionAt) {
         const away = this.floor.nearestOpen({ x: c.x + 1, z: c.z + 1 });
         if (away) this.go(away.world);
@@ -1805,146 +3065,6 @@ var FelineCoordinator = class {
     return [{ key: "cat-body", kind: "cat", name: "the Chief Feline Officer", radius: 0.18, from: before, to: { x: c.x, z: c.z } }];
   }
 };
-
-// web/office-live-state.ts
-var liveTraction = { saved: void 0, revision: 0 };
-var liveFelineMesses = /* @__PURE__ */ new Map();
-var liveOffice = { listeners: /* @__PURE__ */ new Set(), synchronizing: false };
-var cancelLocalIncidents = /* @__PURE__ */ new Set();
-var liveRunning = () => !!liveOffice.snapshot && ["requesting", "running"].includes(liveOffice.snapshot.status);
-function observeLiveOffice(listener) {
-  liveOffice.listeners.add(listener);
-  return () => liveOffice.listeners.delete(listener);
-}
-function attachLiveOffice(connection) {
-  liveOffice.connection = connection;
-  connection.subscribe((event) => {
-    if (event.kind === "joined") {
-      liveTraction.saved = event.traction;
-      liveTraction.revision++;
-    }
-    if (event.kind === "traction" && liveTraction.saved) {
-      const cells = new Map(liveTraction.saved.cells);
-      for (const [key4, at] of event.delta.set) cells.set(key4, at);
-      for (const key4 of event.delta.removed) cells.delete(key4);
-      liveTraction.saved = { ...liveTraction.saved, cells: [...cells], estate: event.delta.estate ?? liveTraction.saved.estate, floors: event.delta.floors ?? liveTraction.saved.floors };
-      liveTraction.revision++;
-    }
-  });
-  connection.subscribe((event) => {
-    if (event.kind === "joined") {
-      liveFelineMesses.clear();
-      for (const m of event.messes || []) liveFelineMesses.set(m.id, m);
-    }
-    if (event.kind === "feline-messes") {
-      for (const m of event.delta.added) liveFelineMesses.set(m.id, m);
-      for (const id of event.delta.removed) liveFelineMesses.delete(id);
-    }
-  });
-  connection.subscribe((event) => {
-    if (event.kind !== "snapshot" && event.kind !== "joined") return;
-    liveOffice.synchronizing = event.kind === "joined";
-    try {
-      if (event.snapshot.run !== liveOffice.snapshot?.run) for (const cancel of cancelLocalIncidents) cancel();
-      liveOffice.snapshot = event.snapshot;
-      for (const listener of liveOffice.listeners) listener();
-    } finally {
-      liveOffice.synchronizing = false;
-    }
-  });
-}
-function liveIncident(model2, local5) {
-  cancelLocalIncidents.add(() => {
-    const value = local5;
-    if (value.active) value.finish("cancelled");
-  });
-  const methods = { heist: ["intercept", "follow", "recover", "finish"], flight: ["turn", "destination", "land", "finish"], race: ["support", "chooseRoute", "chooseHandoff", "finish"] };
-  return new Proxy(local5, { get(target, key4) {
-    const state = liveOffice.snapshot, remote2 = !!state?.run && liveRunning();
-    if (key4 === "subscribe") return (listener) => {
-      const off = target.subscribe(listener), remoteOff = observeLiveOffice(listener);
-      return () => {
-        off();
-        remoteOff();
-      };
-    };
-    if (remote2) {
-      if (key4 === "snapshot") return state[model2];
-      if (key4 === "active") return !!state[model2];
-      if (key4 === "records") return state[`${model2}Records`];
-      if (typeof key4 === "string" && methods[model2].includes(key4)) return (...args) => {
-        const incident = state[model2];
-        if (incident) liveOffice.connection?.command({ kind: "incident", model: model2, incident: incident.id, method: key4, args });
-      };
-      if (["start", "advance", "recordPoints", "relocated"].includes(String(key4))) return () => false;
-    }
-    if (key4 === "records" && state?.run) return [...state[`${model2}Records`], ...Reflect.get(target, key4, target)];
-    const value = Reflect.get(target, key4, target);
-    if (typeof value === "function" && typeof key4 === "string" && methods[model2].includes(key4) && key4 !== "finish") return (...args) => {
-      document.dispatchEvent(new Event("putting-yield"));
-      return value.apply(target, args);
-    };
-    return typeof value === "function" ? value.bind(target) : value;
-  } });
-}
-function liveIncidentGate(local5) {
-  return new Proxy(local5, { get(target, key4) {
-    if (liveRunning()) {
-      const s = liveOffice.snapshot;
-      if (key4 === "active") return !!(s.heist || s.flight || s.race);
-      if (key4 === "kind") return s.heist ? "heist" : s.flight ? "flight" : s.race ? "race" : void 0;
-      if (["begin", "finish", "acquire", "release", "record", "admits", "requestRace", "cancelRace"].includes(String(key4))) return () => false;
-    }
-    if (key4 === "subscribe") return (listener) => {
-      const off = target.subscribe(listener), remoteOff = observeLiveOffice(listener);
-      return () => {
-        off();
-        remoteOff();
-      };
-    };
-    const value = Reflect.get(target, key4, target);
-    return typeof value === "function" ? value.bind(target) : value;
-  } });
-}
-function liveEstate(local5) {
-  let previous;
-  const listeners4 = /* @__PURE__ */ new Set();
-  observeLiveOffice(() => {
-    const s = liveOffice.snapshot, prior = previous;
-    const before = prior?.relocation, after = s.relocation;
-    previous = s;
-    if (!s.run) return;
-    const changed = prior?.run && (prior.layout.seed !== s.layout.seed || prior.layout.edition !== s.layout.edition);
-    const event = after ? { kind: before?.id === after.id ? "progress" : "staged", relocation: after } : before ? { kind: s.layout.edition === before.to.edition ? "committed" : "cancelled", relocation: { ...before, progress: 1 } } : changed ? { kind: "committed", relocation: { id: s.layout.edition, from: prior.layout, to: s.layout, progress: 1, phase: "returning" } } : void 0;
-    if (event) for (const listener of listeners4) listener(event);
-  });
-  return new Proxy(local5, { get(target, key4) {
-    if (key4 === "subscribe") return (listener) => {
-      listeners4.add(listener);
-      const off = target.subscribe(listener);
-      return () => {
-        listeners4.delete(listener);
-        off();
-      };
-    };
-    const s = liveOffice.snapshot;
-    if (s?.run) {
-      if (key4 === "current") return s.layout;
-      if (key4 === "relocation") return s.relocation;
-      if (key4 === "moving") return !!s.relocation;
-      if (key4 === "displayed") return s.relocation && s.relocation.progress >= 0.72 ? s.relocation.to : s.layout;
-      if (key4 === "advance") return () => {
-      };
-      if (["request", "reorganize"].includes(String(key4))) return () => {
-        liveOffice.connection?.command({ kind: "estate", method: key4 });
-        return s.layout;
-      };
-      if (["finish", "cancel"].includes(String(key4))) return () => false;
-    }
-    const value = Reflect.get(target, key4, target);
-    return typeof value === "function" ? value.bind(target) : value;
-  } });
-}
 
 // web/office-relocation-model.ts
 var relocationDuration = 12500;
@@ -2096,13 +3216,13 @@ var amenities = {
 var OfficeEstate = class extends RelocationCoordinator {
 };
 var estateRecords = { notice: "", history: [] };
-var key2 = "slopbuzz:estate:v1";
+var key3 = "slopbuzz:estate:v1";
 var initial = foundingEstate;
 try {
   const url = new URL(location.href), token = url.searchParams.get("estate");
   let saved;
   try {
-    const raw = sessionStorage.getItem(key2);
+    const raw = sessionStorage.getItem(key3);
     if (raw) saved = readEstateSession(raw);
   } catch {
     estateRecords.notice = "Facilities could not read its saved minutes. This arrangement remains available for the current visit.";
@@ -2131,7 +3251,7 @@ officeEstate.subscribe((event) => {
   estateRecords.history.push(estateMemo(event.relocation.from, event.relocation.to));
   estateRecords.history = estateRecords.history.slice(-10);
   try {
-    sessionStorage.setItem(key2, writeEstateSession(officeEstate.current, estateRecords.history));
+    sessionStorage.setItem(key3, writeEstateSession(officeEstate.current, estateRecords.history));
   } catch {
     estateRecords.notice = "Facilities cannot save this visit in tab storage. The current arrangement and its minutes remain available until this page closes.";
   }
@@ -2777,7 +3897,7 @@ var OfficeIncidentCoordinator = class {
 var officeIncidents = liveIncidentGate(new OfficeIncidentCoordinator());
 
 // web/office-design.ts
-var storage = (kind) => ({ getItem: (key4) => window[kind].getItem(key4), setItem: (key4, value) => window[kind].setItem(key4, value), removeItem: (key4) => window[kind].removeItem(key4) });
+var storage = (kind) => ({ getItem: (key5) => window[kind].getItem(key5), setItem: (key5, value) => window[kind].setItem(key5, value), removeItem: (key5) => window[kind].removeItem(key5) });
 var officeDesign = new OfficeDesignStore(storage("localStorage"), storage("sessionStorage"), () => crypto.randomUUID(), new URL(location.href).searchParams.get("decor"), async (write) => {
   if (navigator.locks) await navigator.locks.request("slopbuzz:office-design-write", write);
   else write();
@@ -2825,11 +3945,11 @@ var floor;
 var revision = -1;
 var layout = "";
 function felineFloorView() {
-  const s = officeFeline.snapshot, key4 = layoutToken(officeEstate.current);
-  if (!floor || revision !== s?.messRevision || layout !== key4) {
+  const s = officeFeline.snapshot, key5 = layoutToken(officeEstate.current);
+  if (!floor || revision !== s?.messRevision || layout !== key5) {
     floor = new FelineFloor([...officeFeline.messes()], officeEstate.current, officeDesign.approved);
     revision = s?.messRevision ?? 0;
-    layout = key4;
+    layout = key5;
   }
   return floor;
 }
@@ -2843,7 +3963,7 @@ function felineGuideTargets(d) {
     nearby = floor2.query(d.pose, d.pose, radius);
     if (nearby.length >= 12 || nearby.length === floor2.size) break;
   }
-  return nearby.sort((a, b) => Math.hypot(a.world.x - d.pose.x, a.world.z - d.pose.z) - Math.hypot(b.world.x - d.pose.x, b.world.z - d.pose.z)).map((m) => ({ id: -m.id, kind: "mess", name: m.kind === "hairball" ? "Hairball" : "Unscheduled deposit", ...m.world }));
+  return nearby.sort((a, b) => Math.hypot(a.world.x - d.pose.x, a.world.z - d.pose.z) - Math.hypot(b.world.x - d.pose.x, b.world.z - d.pose.z)).map((m) => ({ id: -m.id, kind: "mess", name: m.kind === "vomit" ? "Tablet vomit" : m.kind === "hairball" ? "Hairball" : "Unscheduled deposit", ...m.world }));
 }
 var sprayBottleSvg = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 12h11l2 15H8l2-15Zm2-1V6h8v6M12 6V3h12l3 4h-7m0 1 4 5M5 6H2m3-3L3 1m2 8-2 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function drawFelineMap(ctx, project, scale) {
@@ -2852,7 +3972,7 @@ function drawFelineMap(ctx, project, scale) {
   for (const m of felineFloorView().worldValues()) {
     const p = project(m.world);
     if (p.x < -20 || p.y < -20 || p.x > ctx.canvas.width + 20 || p.y > ctx.canvas.height + 20) continue;
-    ctx.fillStyle = m.kind === "defecation" ? "#68472e" : "#ba936b";
+    ctx.fillStyle = m.kind === "defecation" ? "#68472e" : m.kind === "vomit" ? "#acaa50" : "#ba936b";
     ctx.strokeStyle = "#fff0cb";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -2957,12 +4077,12 @@ var TractionCoordinator = class {
     const s = saved, t = now();
     if (s?.version === 1 && Array.isArray(s.cells)) for (const row of s.cells.slice(0, 1e5)) {
       if (!Array.isArray(row) || row.length !== 2) continue;
-      const [key4, at] = row;
-      if (typeof key4 !== "string" || !Number.isFinite(at) || at > t || !polishStrength(at, t)) continue;
-      const room = key4.split(":")[0];
+      const [key5, at] = row;
+      if (typeof key5 !== "string" || !Number.isFinite(at) || at > t || !polishStrength(at, t)) continue;
+      const room = key5.split(":")[0];
       if (room === "c" ? s.estate !== estateKey(layout2) : s.floors?.[room] !== this.floors[room]) continue;
-      const p = this.point(key4);
-      if (p && this.inBounds(p)) this.cells.set(key4, at);
+      const p = this.point(key5);
+      if (p && this.inBounds(p)) this.cells.set(key5, at);
     }
   }
   bindMask(mask) {
@@ -3002,8 +4122,8 @@ var TractionCoordinator = class {
     const a = this.address(p);
     return a.room + ":" + Math.floor(a.p.x / tractionPolicy.cell) + ":" + Math.floor(a.p.z / tractionPolicy.cell);
   }
-  point(key4) {
-    const [room, x, z, ...extra] = key4.split(":");
+  point(key5) {
+    const [room, x, z, ...extra] = key5.split(":");
     if (extra.length || !/^(-?\d+)$/.test(x || "") || !/^(-?\d+)$/.test(z || "")) return;
     const p = { x: (Number(x) + 0.5) * tractionPolicy.cell, z: (Number(z) + 0.5) * tractionPolicy.cell };
     if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) return;
@@ -3020,25 +4140,25 @@ var TractionCoordinator = class {
   }
   environment(layout2, design) {
     const floors = floorKeys(layout2, design), moved = estateKey(layout2) !== estateKey(this.layout);
-    for (const key4 of this.cells.keys()) {
-      const room = key4.split(":")[0];
-      if (room === "c" ? moved : floors[room] !== this.floors[room]) this.remove(key4);
+    for (const key5 of this.cells.keys()) {
+      const room = key5.split(":")[0];
+      if (room === "c" ? moved : floors[room] !== this.floors[room]) this.remove(key5);
     }
     this.layout = layout2;
     this.design = design;
     this.floors = floors;
     if (moved) this.previous = void 0;
   }
-  remove(key4) {
-    this.cells.delete(key4);
-    this.pending.delete(key4);
-    this.removed.add(key4);
+  remove(key5) {
+    this.cells.delete(key5);
+    this.pending.delete(key5);
+    this.removed.add(key5);
   }
   expire() {
     const now = this.now();
     if (now - this.lastPrune < 1e3) return;
     this.lastPrune = now;
-    for (const [key4, at] of this.cells) if (!polishStrength(at, now)) this.remove(key4);
+    for (const [key5, at] of this.cells) if (!polishStrength(at, now)) this.remove(key5);
   }
   /** A swept rear pad follows actual motion only. Caller performs vacuum cleanup first. */
   follow(robot, allow) {
@@ -3060,12 +4180,12 @@ var TractionCoordinator = class {
     for (let i = 0; i <= steps; i++) for (let side = -0.225; side <= 0.226; side += 0.045) {
       const q = { x: a.x + (p.x - a.x) * i / steps + cx * side, z: a.z + (p.z - a.z) * i / steps + cz * side };
       if (!this.inBounds(q) || !floorClear(q, 0.035, this.layout, this.design) || this.mask(q)) continue;
-      const key4 = this.key(q), center = this.point(key4);
+      const key5 = this.key(q), center = this.point(key5);
       if (!floorClear(center, 0.035, this.layout, this.design) || this.mask(center)) continue;
-      this.cells.set(key4, now);
-      this.pending.set(key4, now);
-      this.removed.delete(key4);
-      this.area.add(key4);
+      this.cells.set(key5, now);
+      this.pending.set(key5, now);
+      this.removed.delete(key5);
+      this.area.add(key5);
     }
     if (this.area.size * tractionPolicy.cell ** 2 >= 10) this.award("frictionless-leadership");
   }
@@ -3098,18 +4218,18 @@ var raceStyle = { chairColors: ["#bd3654", "#216d8a", "#78603c"], gold: "#efbc42
 
 // web/office-actor-paths.ts
 var cache = /* @__PURE__ */ new Map();
-function paths(key4, build) {
-  let value = cache.get(key4);
+function paths2(key5, build) {
+  let value = cache.get(key5);
   if (!value) {
     value = build();
-    cache.set(key4, value);
+    cache.set(key5, value);
     while (cache.size > 12) cache.delete(cache.keys().next().value);
   }
   return value;
 }
 function heistGround(s, layout2) {
-  const book = addresses(layout2), key4 = layoutToken(layout2) + "|heist|" + s.plan.key;
-  const path = paths(key4, () => {
+  const book = addresses(layout2), key5 = layoutToken(layout2) + "|heist|" + s.plan.key;
+  const path = paths2(key5, () => {
     const planner = routes(layout2);
     return s.plan.rooms.slice(0, 3).map((room, i) => planner.route({ room, station: "desk" }, { room: s.plan.rooms[i + 1], station: "desk" }));
   })[s.leg];
@@ -3119,8 +4239,8 @@ function heistGround(s, layout2) {
   return { carrier, path, progress: t, positions: s.plan.actors.map((_, i) => i === s.holder ? carrier : book.local(s.plan.rooms[Math.min(3, s.leg + 1)], { x: i === 0 ? -1.5 : 1.5, y: 0, z: -1.6 })) };
 }
 function raceGround(s, layout2) {
-  const key4 = layoutToken(layout2) + "|race|" + s.route + "|" + s.supported;
-  const all = paths(key4, () => {
+  const key5 = layoutToken(layout2) + "|race|" + s.route + "|" + s.supported;
+  const all = paths2(key5, () => {
     const planner = routes(layout2), rooms2 = ["personnel", "procurement", "notary", "publication"];
     return Array.from({ length: 3 }, (_, i) => rooms2.slice(1).map((to, leg) => leg === 1 && i === s.supported && s.route === "smooth" ? [...planner.route({ room: rooms2[leg], station: "entrance" }, { room: "premises", station: "entrance" }), ...planner.route({ room: "premises", station: "entrance" }, { room: to, station: "entrance" })] : planner.route({ room: rooms2[leg], station: "entrance" }, { room: to, station: "entrance" }))).flat();
   });
@@ -3146,7 +4266,7 @@ function incidentGroundActors(layout2, heist, race) {
 var integer2 = (value) => ({ constant: String(value) });
 var field = (variable) => ({ variable });
 var operation = (op, ...args) => ({ op, args });
-var lookup = (table, key4) => ({ lookup: table, key: key4 });
+var lookup = (table, key5) => ({ lookup: table, key: key5 });
 var sum = (...args) => operation("add", ...args);
 var product = (...args) => operation("multiply", ...args);
 var clamp3 = (value, low, high) => operation("min", high, operation("max", low, value));
@@ -3264,6 +4384,7 @@ var rarityTables = { salary: { Common: "100", Uncommon: "250", Rare: "1000", Leg
 var boostSchedule = [{ every: "5000", factor: 10, cycles: 1 }, { every: "1000", factor: 5, cycles: 4 }, { every: "500", factor: 3, cycles: 10 }, { every: "250", factor: 2, cycles: 20 }];
 var scoringPolicy = { recentReceipts: 100, companionIdentities: 3200, reorganizationEvery: "100", initialWarrants: "1", graceMs: 3e3, chaseMs: 15e3, fullRecoveryThroughMs: 4e3, minimumRecoveryFromMs: 14e3, heistLimit: 3, flightPersonalities: 13, partitionStyles: 12, departments: 8, loyaltyEvery: "10" };
 var financialRules = {
+  firingPenalty: operation("floorDivide", field("availablePoints"), integer2(2)),
   budget: operation("floorDivide", product(field("openingScore"), integer2(800)), integer2(1e4)),
   stolen: operation("floorDivide", product(field("budget"), clamp3(operation("subtract", field("elapsedMs"), integer2(scoringPolicy.graceMs)), integer2(0), integer2(scoringPolicy.chaseMs - scoringPolicy.graceMs))), integer2(scoringPolicy.chaseMs - scoringPolicy.graceMs)),
   recoveryBasisPoints: clamp3(operation("subtract", integer2(1e4), operation("floorDivide", product(integer2(9), operation("max", integer2(0), operation("subtract", field("elapsedMs"), integer2(scoringPolicy.fullRecoveryThroughMs)))), integer2(10))), integer2(1e3), integer2(1e4)),
@@ -3423,6 +4544,7 @@ var meritRules = [
 ];
 var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
 var badgeRules = [
+  { id: "fired", title: "Involuntary Separation", counter: "firings", target: "1", repeat: false, description: "Be fired after messes block every route while the Roomba is still locked. Recognition only." },
   ...[
     ["frictionless-leadership", "Frictionless Leadership", "Coat ten distinct square metres of floor in one drive. Retracing adds no area."],
     ["controlled-slide", "Controlled Slide", "Turn through 90 degrees while travelling one metre on polish without a collision."],
@@ -3498,15 +4620,15 @@ function planHeist(mandate, ordinal, authority, companions2, source = "encounter
   const unique = [...new Map(companions2.map((c) => [c.id, c])).values()].slice(0, 3);
   if (unique.some((c) => !c.id || !c.name || !c.emoji)) throw new Error("Anonymous suspects must first report to Personnel.");
   const actors = Object.freeze(unique.map((c) => Object.freeze({ ...c, tactic: heistTactic(c.emoji) })));
-  const key4 = ["stamp-heist-v1", source, mandate, ordinal, authority, ...actors.map((a) => a.id)].join("|");
-  let random2 = seed(key4);
+  const key5 = ["stamp-heist-v1", source, mandate, ordinal, authority, ...actors.map((a) => a.id)].join("|");
+  let random2 = seed(key5);
   const pool = [...destinations];
   for (let i = pool.length - 1; i > 0; i--) {
     random2 = Math.imul(random2, 1664525) + 1013904223 >>> 0;
     const j = random2 % (i + 1);
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return Object.freeze({ key: key4, ordinal, mandate, source, actors, rooms: Object.freeze(["notary", ...pool.slice(0, 3)]) });
+  return Object.freeze({ key: key5, ordinal, mandate, source, actors, rooms: Object.freeze(["notary", ...pool.slice(0, 3)]) });
 }
 function heistFinding(resolution) {
   return {
@@ -3712,800 +4834,6 @@ var PresentationScheduler = class {
   }
 };
 
-// web/companion-story.ts
-function node(tag, text2) {
-  const n = document.createElement(tag);
-  if (text2) n.textContent = text2;
-  return n;
-}
-function characterStory(c) {
-  const fragment = document.createDocumentFragment();
-  const glyph = node("span", c.emoji);
-  glyph.className = "companion-glyph";
-  glyph.setAttribute("aria-hidden", "true");
-  fragment.append(glyph, node("p", (c.kind === "pair" ? "Themed emoji pair" : "Single emoji") + " \xB7 " + c.category + " \xB7 " + c.rarity + " \xB7 target frequency: " + c.weight.toLocaleString() + " of 1,000,000,000 tickets."));
-  const dl = node("dl");
-  for (const [label, value] of [["Personality", c.personality], ["Previously in this extraordinary career", c.backstory], ["Motivating energy", c.energy], ["Ultimate goal", c.goal]]) dl.append(node("dt", label), node("dd", value));
-  fragment.append(dl);
-  return fragment;
-}
-
-// web/sound-traction-catalog.ts
-var tractionSoundDefinitions = [
-  ["traction-pad-lower", "traction", "Buffing attachment: small mechanical latch and cloth contact", "wood", 0.36],
-  ["traction-pad-lift", "traction", "Buffing attachment: latch release and light lift", "wood", 0.3],
-  ["traction-polisher-loop", "traction", "Quiet real vacuum motor with textured cloth buffing Foley", "wheels", 2],
-  ["traction-wheel-glide-01", "traction", "Short rubber-like friction from a chair on tile", "wheels", 0.4],
-  ["traction-wheel-glide-02", "traction", "A separate brief tile friction contact", "wheels", 0.46],
-  ["traction-wheel-grip-return", "traction", "Softened caster contact as wheel grip returns", "wheels", 0.23],
-  ["traction-shoe-skid-01", "traction", "Cloth scuff and wooden foot contact", "wood", 0.38],
-  ["traction-shoe-skid-02", "traction", "A different physical scuff and lighter foot contact", "wood", 0.41],
-  ["traction-cat-paw-scrabble-01", "traction", "Uneven tiny physical claw-like taps, comic paw Foley", "wood", 0.4],
-  ["traction-cat-paw-scrabble-02", "traction", "A second uneven paw-scrabble performance", "wood", 0.43],
-  ["traction-golf-slick-roll", "traction", "Single hard ball rolling freely on wood", "wheels", 0.62]
-];
-
-// web/sound-feline-catalog.ts
-var felineSoundDefinitions = [
-  ["cat-gentle-01", "feline", "Cat greeting: short natural meow", "wood", 1.35],
-  ["cat-gentle-02", "feline", "Azul the orange cat says hello", "wood", 0.99],
-  ["cat-gentle-03", "feline", "A curious, chirping cat call", "wood", 1.1],
-  ["cat-gentle-04", "feline", "A second playful cat greeting", "wood", 1.1],
-  ["cat-aggressive-01", "feline", "First recorded growling meow", "wood", 2.1],
-  ["cat-aggressive-02", "feline", "Second recorded feline complaint", "wood", 1.9],
-  ["cat-aggressive-03", "feline", "Third recorded indignant cat call", "wood", 1.5],
-  ["cat-aggressive-04", "feline", "Fourth recorded growling objection", "wood", 2.1],
-  ["cat-aggressive-05", "feline", "Comic feline protest, performed by a human", "wood", 1.49],
-  ["cat-defecate-01", "feline", "Unscheduled deposit: soft muddy plop and paw shuffle", "wood", 1.6],
-  ["cat-defecate-02", "feline", "Unscheduled deposit: two wet mud contacts", "wood", 1.6],
-  ["cat-defecate-03", "feline", "Unscheduled deposit: short squelch and low thump", "wood", 1.6],
-  ["cat-defecate-04", "feline", "Unscheduled deposit: longer wet plop", "wood", 1.6],
-  ["cat-hairball-01", "feline", "Hairball Foley: first performed cough and soft landing", "wood", 1.8],
-  ["cat-hairball-02", "feline", "Hairball Foley: two small hacks and a flop", "wood", 1.8],
-  ["cat-hairball-03", "feline", "Hairball Foley: a rougher cough and landing", "wood", 1.8],
-  ["cat-hairball-04", "feline", "Hairball Foley: rapid coughs and a soft drop", "wood", 1.8],
-  ["cat-purr-loop", "feline", "Quiet, naturally recorded cat purring", "wood", 2],
-  ["cat-paw-ball", "feline", "Soft physical ball tap under a paw", "wood", 0.3],
-  ["cat-hop", "feline", "Light soft landing", "wood", 0.32],
-  ["cat-scamper", "feline", "Quick recorded cloth footfalls", "wood", 0.85],
-  ["cat-pest-play", "feline", "Small taps and dry paper flicks", "wood", 0.45],
-  ["cat-pest-eat", "feline", "Recorded mouth click and a tiny paper crunch", "wood", 0.6],
-  ["spray-trigger", "feline", "Actual spray bottle trigger click", "wood", 0.16],
-  ["spray-water", "feline", "Actual water mist from a spray bottle", "wood", 0.55],
-  ["roomba-defecation-clean", "feline", "Wet pickup with a real vacuum motor underneath", "wood", 0.7],
-  ["roomba-hairball-clean", "feline", "Dry fiber pickup and vacuum motor", "wood", 0.65]
-];
-
-// web/sound-putting-catalog.ts
-var puttingSoundDefinitions = [
-  ["golf-putt-soft", "putting", "Light contact from an actual golf-club recording", "wood", 0.24],
-  ["golf-putt-firm", "putting", "Firm recorded golf-club contact", "wood", 0.32],
-  ["golf-roll-felt-loop", "putting", "A real rolling ball, filtered and quieted for felt Foley", "wheels", 1.2],
-  ["golf-roll-wood-loop", "putting", "A single marble rolling on a wooden floor", "wheels", 1.4],
-  ["golf-impact-wood", "putting", "Hard ball contact and a wooden end-stop", "wood", 0.24],
-  ["golf-impact-metal", "putting", "Hard contact with a short glass resonance as metal Foley", "wood", 0.34],
-  ["golf-impact-rubber", "putting", "Softened golf contact and a cork tock", "wood", 0.25],
-  ["golf-sand-settle", "putting", "A short recorded cloth contact used as sand Foley", "paper", 0.32],
-  ["golf-cup-drop", "putting", "An actual golf ball dropping into the cup", "wood", 0.85],
-  ["golf-ball-return", "putting", "A wooden mechanism and returned ball clunk", "wood", 0.48],
-  ["golf-applause", "putting", "A small group of deliberately uncomfortable claps", "wood", 1.8],
-  ["golf-impact-chair-caster", "putting", "Recorded chair caster and ball contact", "wood", 0.35],
-  ["golf-impact-shoe", "putting", "Cloth scuff and a soft ball tap", "wood", 0.3],
-  ["golf-roomba-ball-ingestion", "putting", "Hard ball clatter, toy-bin rattle and real Roomba motor", "wood", 0.95],
-  ["golf-hole-in-none", "putting", "A recorded spring twang and two sheepish claps", "wood", 1.25]
-];
-
-// web/sound-custodial-catalog.ts
-var custodialSoundDefinitions = [
-  ["robot-start", "custodial", "Roomba starts: recorded motor engaging", "wood", 2.4],
-  ["robot-idle-loop", "custodial", "Roomba waiting: subdued real vacuum motor", "wood", 2],
-  ["robot-hardfloor-loop", "custodial", "Roomba on hard floor: recorded brush and motor", "wood", 3],
-  ["robot-carpet-loop", "custodial", "Roomba on carpet: softened recorded motor and brush", "wood", 3],
-  ["robot-turn", "custodial", "Roomba steering: short mechanical adjustment", "wood", 0.35],
-  ["robot-bumper", "custodial", "Roomba bumper: soft physical contact", "wood", 0.25],
-  ["robot-debris-pickup", "custodial", "Paper scrap enters the brush with a small crackle", "wood", 0.3],
-  ["robot-wind-down", "custodial", "Roomba parking: real motor winding down", "wood", 2],
-  ["robot-dock", "custodial", "Roomba finishes parking: gentle mechanical seating", "wood", 0.45],
-  ["robot-stop", "custodial", "Roomba stops: recorded motor release", "wood", 0.65],
-  ...pestCatalog.flatMap((p) => [
-    [`pest-${p.id}-spawn`, "custodial", `${p.name} appears: its own recorded Foley cue`, "wood", 0.45],
-    [`pest-${p.id}-move-loop`, "custodial", `${p.name} moves: a distinctive miniature foot rhythm`, "wood", 1],
-    [`pest-${p.id}-capture`, "custodial", `${p.name} captured: a distinct comic collection sound`, "wood", 0.55]
-  ])
-];
-var custodialSoundFile = (id) => id.startsWith("robot-") ? `custodial/robot/${id}.wav` : `custodial/pests/${id.replace(/^pest-/, "").replace(/-(spawn|move-loop|capture)$/, "")}/${id.endsWith("-spawn") ? "spawn" : id.endsWith("-capture") ? "capture" : "move"}.wav`;
-
-// web/sound-catalog.ts
-var soundDefinitions = [
-  ...tractionSoundDefinitions,
-  ...custodialSoundDefinitions,
-  ...puttingSoundDefinitions,
-  ...felineSoundDefinitions,
-  ["ui-button-click", "controls", "Accepted action: recorded typewriter key click", "key", 0.12],
-  ["ui-toggle-on", "controls", "Enable an option: upward switch", "switch-up", 0.16],
-  ["ui-toggle-off", "controls", "Disable an option: downward switch", "switch-down", 0.16],
-  ["ui-panel-open", "controls", "Open a panel: brief folder rustle", "paper", 0.28],
-  ["ui-panel-close", "controls", "Close a panel: soft cardboard flap", "flap", 0.2],
-  ["ui-department-change", "controls", "Change department: index cards shuffled and tapped flat", "shuffle", 0.32],
-  ["ui-paper-inspect", "controls", "Inspect evidence: crisp page turn and fingertip contact", "paper", 0.4],
-  ["ui-copy-confirmed", "controls", "Copy succeeded: recorded mechanical key and return", "key", 0.25],
-  ["mandate-authorized", "mandates", "Start a mandate: lever ratchet and decisive stamp thud", "authorize", 0.8],
-  ["mandate-paused", "mandates", "Pause: mechanism settling", "switch-down", 0.25],
-  ["mandate-resumed", "mandates", "Resume: mechanism engaging", "switch-up", 0.25],
-  ["mandate-stopped", "mandates", "Stop: recorded wooden drawer closing with a thud", "drawer", 0.95],
-  ["mandate-completed", "mandates", "Complete: miniature corporate fanfare", "fanfare", 1.4],
-  ["mandate-zero-completed", "mandates", "Produce nothing: one dignified triangle", "triangle", 1.1],
-  ["mandate-rejected", "mandates", "Invalid mandate: questioning wooden knocks", "objection", 0.4],
-  ["runtime-cache-hit", "mandates", "Reuse approved work: archive mechanism and one receipt bell", "memory", 0.7],
-  ["runtime-request-failed", "mandates", "Operation failed: subdued descending cue", "descending", 0.6],
-  ["file-arrives", "production", "File reaches desk: short envelope slide and tray slap", "mail-pop", 0.3],
-  ["committee-vote", "production", "Ballot decision: wooden voting click", "wood", 0.12],
-  ["approval-stamp", "production", "Approval: stamp THUD made from a recorded wooden impact", "stamp", 0.28],
-  ["rejection-stamp", "production", "Rejection: two impatient recorded impact thuds", "reject", 0.48],
-  ["personnel-hired", "production", "Number One hired: badge clip and warm welcome", "welcome", 0.8],
-  ["premises-survey", "production", "Survey premises: tape-measure ratchet and metal end stop", "tape", 0.35],
-  ["premises-tenant-found", "production", "Invisible tenant found: curious plink", "curious", 0.32],
-  ["premises-eviction", "production", "Evict tenant: springy boing and departing whistle", "evict", 0.45],
-  ["premises-lease", "production", "Issue lease: key jingle and paper seal", "lease", 0.5],
-  ["glyph-requisition", "production", "Request letters: real mechanical typewriter clatter", "typewriter", 0.7],
-  ["glyph-delivery", "production", "Receive letters: heavy cardboard crate lands and settles", "crate", 0.3],
-  ["glyph-accepted", "production", "Accept glyph: inspection tick", "wood", 0.1],
-  ["glyph-assembled", "production", "Assemble word: irregular plastic snap-fit clicks", "assembly", 0.45],
-  ["notary-seal", "production", "Notarize output: recorded mechanism click and heavy wooden thud", "seal", 0.45],
-  ["printer-line", "production", "Print completed line: actual Epson laser-printer mechanism", "printer", 1.1],
-  ["audit-filed", "production", "Append audit: recorded drawer travel and latch", "file", 0.35],
-  ["output-number", "output", "Disclose numeral: recorded Hermes typewriter strike", "key", 0.14],
-  ["output-fizz", "output", "Disclose Fizz: three rising bubble pops", "fizz", 0.25],
-  ["output-buzz", "output", "Disclose Buzz: friendly rounded reed", "buzz", 0.24],
-  ["output-fizzbuzz", "output", "Disclose FizzBuzz: soda bubbles around a brief buzzy flutter", "fizzbuzz", 0.42],
-  ["companion-common", "companions", "Common appointment: friendly wooden pop", "wood", 0.18],
-  ["companion-uncommon", "companions", "Uncommon appointment: two mallet notes", "double", 0.4],
-  ["companion-rare", "companions", "Rare appointment: sparkling flourish", "sparkle", 0.7],
-  ["companion-legendary", "companions", "Legendary appointment: miniature brass and bells", "fanfare", 1.2],
-  ["companion-mythic", "companions", "Mythic appointment: improbably grand celestial flourish", "celestial", 1.9],
-  ["companion-new-discovery", "companions", "New companion discovered: bookmark sparkle", "sparkle", 0.55],
-  ["companion-retained", "companions", "Retained employment: stamp and warm chord", "welcome", 0.7],
-  ["companion-departure", "companions", "Companions depart: scuttle and suitcase snap", "departure", 0.6],
-  ["points-pending", "recognition", "Pending work: quiet counting tick", "wood", 0.1],
-  ["points-banked", "recognition", "Points banked: compact cash register", "register", 0.4],
-  ["points-stolen", "recognition", "Theft deduction: downward coin tumble", "coins-down", 0.4],
-  ["points-recovered", "recognition", "Recovered points: upward coin return", "coins-up", 0.45],
-  ["score-boost-start", "recognition", "Multiplier starts: accelerating ratchet, motor and small spring", "windup", 0.65],
-  ["score-boost-end", "recognition", "Multiplier ends: mechanism winds down", "winddown", 0.5],
-  ["badge-unlocked", "recognition", "Badge earned: medal clink and flourish", "medal", 0.95],
-  ["leaderboard-qualified", "recognition", "Newly qualifies: modest victory signal", "double", 0.6],
-  ["leaderboard-submitted", "recognition", "Submission confirmed: official receipt stamp", "seal", 0.45],
-  ["heist-stamp-snatch", "heists", "Stamp stolen: rubber squeak, suction pop and quick snap", "snatch", 0.45],
-  ["heist-sneak-loop", "heists", "Active chase: uneven soft shoe taps and scuffs", "steps", 2],
-  ["heist-stamp-handoff", "heists", "Stamp changes holder: quick hand sweep and contact", "swish", 0.25],
-  ["heist-trail-revealed", "heists", "Footprints revealed: detective taps", "detective", 0.5],
-  ["heist-wrong-suspect", "heists", "Innocent suspect: indignant raspberry-like splutter", "wobble", 0.5],
-  ["heist-biscuit-offered", "heists", "Biscuit accepted: dry crumbly crunches and a small gulp", "crunch", 0.5],
-  ["heist-caught", "heists", "Thief intercepted: two emphatic brass chords, ta-DA!", "catch", 0.95],
-  ["heist-escaped", "heists", "Chase times out: sheepish descending flourish", "descending", 0.7],
-  ["heist-stamp-returned", "heists", "Stamp returns: recorded wooden set-down thump", "stamp", 0.3],
-  ["flight-paper-fold", "aviation", "Folding phase: three short paper creases", "fold", 0.65],
-  ["flight-launch", "aviation", "Takeoff: actual Embraer 175 engines accelerating", "launch", 2.8],
-  ["flight-glide-loop", "aviation", "Cruise: recorded jet airliner passing overhead", "air", 4],
-  ["flight-fan-turn", "aviation", "Fan setting changes: recorded key click and electric fan motor", "fan", 0.65],
-  ["flight-gust", "aviation", "Pass an active fan: real electric fan recording", "swish", 0.65],
-  ["flight-rerouted", "aviation", "Destination accepted: cockpit switch and two navigation beeps", "reroute", 0.4],
-  ["flight-holding-loop", "aviation", "Holding pattern: recorded cabin engine rumble during climb", "air-hold", 4.8],
-  ["flight-land", "aviation", "Arrival: recorded airliner pass-by fading into the distance", "landing", 2.2],
-  ["race-grid-assembly", "racing", "Grid assembles: actual chair casters rattling over concrete", "chairs", 1],
-  ["race-countdown-tick", "racing", "Countdown stage: bureaucratic clock tick", "clock", 0.15],
-  ["race-start", "racing", "Race begins: short, ridiculous air-horn blast", "race-start", 0.55],
-  ["race-casters-loop", "racing", "Racing: real plastic caster rattle, grit and uneven floor knocks", "wheels", 4],
-  ["race-corner-squeak", "racing", "Cornering: recorded chair friction on tile", "squeak", 0.7],
-  ["race-route-selected", "racing", "Route choice accepted: indicator and chirp", "switch-up", 0.25],
-  ["race-handoff-stamp", "racing", "Stopped exchange: recorded caster knock and stamp-impact Foley", "handoff", 0.5],
-  ["race-handoff-rolling", "racing", "Rolling exchange: real caster rattle and floor-joint knock", "swish", 0.55],
-  ["race-finish", "racing", "Racer finishes: finish-line bell", "bell", 0.6],
-  ["race-golden-caster", "racing", "Golden Caster awarded: toy-band fanfare and comic spring", "caster-award", 1.5],
-  ["relocation-announced", "facilities", "Reorganization starts: two attention knocks and a memo flap", "announce", 0.65],
-  ["relocation-box-tape", "facilities", "Packing: cardboard thump, short tape tear and snap", "packing", 0.6],
-  ["relocation-furniture-slide", "facilities", "Moving: actual chair dragged across a tiled floor", "scrape", 1.2],
-  ["relocation-wall-click", "facilities", "Partitions settle: plastic and wood snap-fit clacks", "assembly", 0.45],
-  ["relocation-unpack", "facilities", "Unpacking: cardboard flaps and packing-paper rustle", "shuffle", 0.55],
-  ["relocation-complete", "facilities", "Move completed: self-congratulatory flourish", "fanfare", 1],
-  ["office-door-open", "facilities", "Enter office or room: friendly latch", "door", 0.45],
-  ["office-footsteps-loop", "facilities", "Walk through office: alternating steps", "steps", 2.4],
-  ["prop-ticket-dispenser", "props", "Reception ticket: recorded printer feed mechanism", "ticket", 0.8],
-  ["prop-suggestion-shredder", "props", "Feedback processed: grinding motor and intermittent paper crunch", "shred", 0.85],
-  ["prop-chair-squeak", "props", "Orientation chair: real chair movement on tile", "squeak", 0.8],
-  ["prop-forklift-beep", "props", "Tiny forklift: miniature warehouse beep", "beep", 0.45],
-  ["prop-phone-ring", "props", "Supplier telephone: muffled office ring", "phone", 0.8],
-  ["prop-gavel-tap", "props", "Fictional court: small officious gavel", "gavel", 0.3],
-  ["prop-drawer-open", "props", "Stored memory: actual wooden drawer opening and end-stop clunk", "drawer", 0.95],
-  ["prop-clock-wind", "props", "Expiry clock: small metal winding ratchet", "windup", 0.55],
-  ["prop-confetti-pop", "props", "Celebration budget: pop, little burst and fluttering paper", "confetti", 0.5],
-  ["prop-whiteboard-scribble", "props", "Corporate strategy: irregular rubbery marker squeaks and friction", "marker", 0.7],
-  ["prop-coffee-pour", "props", "Coffee request: uneven bubble glugs and a tiny cup clink", "pour", 0.9]
-];
-var quietGroups = ["production", "output"];
-var soundEffects = soundDefinitions.map(([id, group, description, recipe, duration2]) => ({
-  id,
-  group,
-  description,
-  recipe,
-  duration: duration2,
-  file: group === "traction" ? `traction/${id.replace(/^traction-/, "")}.wav` : group === "feline" ? `feline/${id}.wav` : group === "putting" ? `putting/${id.replace(/^golf-/, "")}.wav` : group === "custodial" ? custodialSoundFile(id) : `${group}/${id}.wav`,
-  gain: group === "traction" ? id.endsWith("-loop") ? 0.09 : 0.36 : group === "feline" ? id === "cat-purr-loop" ? 0.08 : id.includes("aggressive") ? 0.36 : 0.5 : group === "putting" ? id.endsWith("-loop") ? 0.08 : 0.5 : id.startsWith("robot-") ? 0.13 : id.startsWith("pest-") ? id.endsWith("-loop") ? 0.13 : 0.6 : id.endsWith("-loop") ? 0.18 : quietGroups.includes(group) ? 0.38 : group === "controls" ? 0.4 : 0.65,
-  loop: id.endsWith("-loop")
-}));
-var soundById = new Map(soundEffects.map((effect) => [effect.id, effect]));
-var soundGroups = [...new Set(soundEffects.map((effect) => effect.group))];
-var audioPolicy = { maxVoices: 24, maxLoops: 5, retriggerGapMs: 60, maxBufferBytes: 16 * 1024 * 1024, maxPackBytes: 16 * 1024 * 1024, defaultVolume: 0.35 };
-var soundSequences = {
-  "Questionable Traction": tractionSoundDefinitions.map((s) => s[0]),
-  "Chief Feline Officer": felineSoundDefinitions.map((s) => s[0]),
-  "Mandatory Putting": puttingSoundDefinitions.map((s) => s[0]),
-  "Roomba drive": ["robot-start", "robot-idle-loop", "robot-hardfloor-loop", "robot-turn", "robot-carpet-loop", "robot-bumper", "robot-debris-pickup", "robot-wind-down", "robot-dock", "robot-stop"],
-  ...Object.fromEntries(pestCatalog.map((p) => [p.name + " chase", [`pest-${p.id}-spawn`, `pest-${p.id}-move-loop`, `pest-${p.id}-capture`]])),
-  "Recorded wheels & aircraft": ["race-grid-assembly", "race-casters-loop", "race-corner-squeak", "race-handoff-rolling", "flight-launch", "flight-glide-loop", "flight-holding-loop", "flight-land"],
-  "Recorded office objects": ["glyph-requisition", "printer-line", "prop-ticket-dispenser", "prop-drawer-open", "mandate-stopped", "approval-stamp", "notary-seal", "prop-chair-squeak", "relocation-furniture-slide"],
-  "Stamp, jet & ta-da": ["approval-stamp", "notary-seal", "flight-launch", "flight-glide-loop", "flight-land", "heist-caught"],
-  "Mixed palette": ["file-arrives", "glyph-requisition", "glyph-delivery", "glyph-assembled", "premises-eviction", "printer-line", "output-fizz", "heist-wrong-suspect", "heist-biscuit-offered", "heist-caught", "prop-coffee-pour"],
-  "Production cycle": ["mandate-authorized", "file-arrives", "committee-vote", "approval-stamp", "glyph-requisition", "glyph-delivery", "glyph-assembled", "notary-seal", "printer-line", "output-fizzbuzz", "audit-filed", "points-banked"],
-  "Stamp heist": ["heist-stamp-snatch", "heist-sneak-loop", "heist-stamp-handoff", "heist-trail-revealed", "heist-wrong-suspect", "heist-caught", "heist-stamp-returned", "points-recovered"],
-  "Paper flight": ["flight-paper-fold", "flight-launch", "flight-glide-loop", "flight-fan-turn", "flight-gust", "flight-rerouted", "flight-holding-loop", "flight-land"],
-  "Chair race": ["race-grid-assembly", "race-countdown-tick", "race-countdown-tick", "race-start", "race-casters-loop", "race-corner-squeak", "race-handoff-stamp", "race-handoff-rolling", "race-finish", "race-golden-caster"]
-};
-
-// web/sound-policy.ts
-var soundPreferenceKey = "slopbuzz:sound:v1";
-function readSoundPreference(raw) {
-  try {
-    const value = JSON.parse(raw || "null");
-    if (value && typeof value.enabled === "boolean" && typeof value.volume === "number" && Number.isFinite(value.volume) && value.volume >= 0 && value.volume <= 1) return { enabled: value.enabled, volume: value.volume };
-  } catch {
-  }
-  return { enabled: true, volume: audioPolicy.defaultVolume };
-}
-var SoundAdmission = class {
-  seen = /* @__PURE__ */ new Set();
-  reset() {
-    this.seen.clear();
-  }
-  admit(effect, now, key4, eligible = true) {
-    if (key4) {
-      if (this.seen.has(key4)) return false;
-      this.seen.add(key4);
-      while (this.seen.size > 1024) this.seen.delete(this.seen.values().next().value);
-    }
-    return eligible && Number.isFinite(now);
-  }
-  get retainedIdentities() {
-    return this.seen.size;
-  }
-};
-
-// web/release-assets.ts
-var scope = new URL("../", import.meta.url).href;
-var releaseFile = (path) => new URL(
-  (typeof RELEASE_ASSET_DIRECTORY === "string" ? RELEASE_ASSET_DIRECTORY : "") + path,
-  scope
-);
-var releaseAsset = (path) => new URL((typeof RELEASE_ASSET_DIRECTORY === "string" ? RELEASE_ASSET_DIRECTORY : "assets/") + path, scope);
-
-// web/sound.ts
-var audioSymbol = /* @__PURE__ */ Symbol.for("slopbuzz.audio.v1");
-function soundCue(id, key4, scope2 = "demo") {
-  if (typeof window !== "undefined") void window[audioSymbol]?.play(id, key4, scope2);
-}
-function soundLoop(id, scope2) {
-  if (typeof window !== "undefined") window[audioSymbol]?.loop(id, scope2);
-}
-function stopSoundScope(scope2) {
-  if (typeof window !== "undefined") window[audioSymbol]?.stopScope(scope2);
-}
-function finishSoundScope(scope2) {
-  if (typeof window !== "undefined") window[audioSymbol]?.finishScope(scope2);
-}
-function demoSound() {
-  return window[audioSymbol];
-}
-var DemoSound = class {
-  preference;
-  context;
-  master;
-  mix;
-  admission = new SoundAdmission();
-  voices = /* @__PURE__ */ new Set();
-  buffers = /* @__PURE__ */ new Map();
-  pending = /* @__PURE__ */ new Map();
-  loaders = 0;
-  waiting = [];
-  bytes = 0;
-  epoch = 0;
-  scopes = /* @__PURE__ */ new Map();
-  paused = false;
-  disposed = false;
-  unavailable = false;
-  // Count repeated cues instead of allocating a node or closure for each queued award.
-  queued = /* @__PURE__ */ new Map();
-  lastStart = /* @__PURE__ */ new Map();
-  drainTimer;
-  downloads = /* @__PURE__ */ new Set();
-  downloadGeneration = 0;
-  leaving = false;
-  loops = /* @__PURE__ */ new Map();
-  loopStarting = /* @__PURE__ */ new Set();
-  listeners = [];
-  scopeMix = /* @__PURE__ */ new Map();
-  run;
-  runScopes = /* @__PURE__ */ new Set(["production", "output", "companions", "recognition", "ui", "flight", "heist", "race", "office-completion"]);
-  constructor() {
-    let stored = null;
-    try {
-      stored = localStorage.getItem(soundPreferenceKey);
-    } catch {
-    }
-    this.preference = readSoundPreference(stored);
-    const listen = (target, name, fn) => {
-      target.addEventListener(name, fn);
-      this.listeners.push(() => target.removeEventListener(name, fn));
-    };
-    const activate = (event) => {
-      if (event.isTrusted && this.visible() && this.preference.enabled) void this.unlock();
-    };
-    listen(document, "pointerdown", activate);
-    listen(document, "keydown", activate);
-    const activity = (event) => {
-      const away = !this.eligible();
-      if (away || event && ["site-page-change", "demo-desk-change", "score-dialog-change"].includes(event.type)) {
-        this.epoch++;
-        this.stopAll();
-      }
-      if (away) void this.context?.suspend().catch(() => {
-      });
-      else if (this.context?.state === "suspended") void this.context.resume().then(() => {
-        this.drain();
-        this.refreshLoops();
-      }).catch(() => {
-      });
-      else this.refreshLoops();
-      this.sync();
-    };
-    for (const name of ["visibilitychange", "site-page-change", "demo-desk-change", "score-dialog-change", "live-audio-change"]) listen(document, name, activity);
-    for (const name of ["blur", "focus"]) listen(window, name, activity);
-    listen(window, "pageshow", () => {
-      this.leaving = false;
-      activity();
-    });
-    listen(window, "beforeunload", () => {
-      this.leaving = true;
-      this.cancelDownloads();
-      this.epoch++;
-      this.stopAll();
-    });
-    listen(window, "storage", (event) => {
-      if (event.key === soundPreferenceKey) {
-        this.preference = readSoundPreference(event.newValue);
-        this.applyPreference(false);
-      }
-    });
-    listen(window, "pagehide", (event) => {
-      this.cancelDownloads();
-      if (event.persisted) {
-        this.epoch++;
-        this.stopAll();
-        void this.context?.suspend().catch(() => {
-        });
-      } else this.dispose();
-    });
-    this.controls();
-    this.sync();
-  }
-  visible() {
-    return !document.hidden && document.hasFocus() && document.body.dataset.sitePage === "demo";
-  }
-  eligible() {
-    return document.body.dataset.liveAudio !== "false" && !this.disposed && !this.leaving && this.visible() && this.preference.enabled && this.preference.volume > 0;
-  }
-  sceneEligible(scope2) {
-    if (this.runScopes.has(scope2) && this.run && (!this.run.scored || !this.run.active)) return false;
-    if (scope2 === "run-completion") return !!this.run?.scored && ["observe", "facilities"].includes(document.body.dataset.desk || "") && !document.querySelector("dialog[open]:not(#office-fullscreen):not(#office-modal)");
-    if (scope2 === "ui") return true;
-    if (scope2.startsWith("feline") && !["observe", "facilities"].includes(document.body.dataset.desk || "")) return false;
-    if (scope2.startsWith("putting") && !["observe", "facilities"].includes(document.body.dataset.desk || "")) return false;
-    if (scope2.startsWith("custodial") && !["observe", "facilities"].includes(document.body.dataset.desk || "")) return false;
-    if ([...document.querySelectorAll("dialog[open]")].some((dialog) => !["office-fullscreen", "office-modal"].includes(dialog.id))) return false;
-    if (["production", "output", "companions"].includes(scope2) && document.body.dataset.desk !== "observe" && !(document.body.dataset.desk === "facilities" && document.querySelector('#office-experience[data-tour-mode="live"]:not([hidden])'))) return false;
-    if (scope2 === "office-completion" && !["observe", "facilities"].includes(document.body.dataset.desk || "")) return false;
-    if (["flight", "heist", "race"].includes(scope2)) return [...document.querySelectorAll("." + (scope2 === "flight" ? "flight" : scope2 === "heist" ? "heist" : "race") + "-panel")].some((panel) => !panel.hidden && panel.getClientRects().length > 0);
-    return true;
-  }
-  async unlock() {
-    if (!this.eligible()) return;
-    try {
-      if (!this.context) {
-        this.context = new AudioContext({ latencyHint: "interactive" });
-        this.master = this.context.createGain();
-        this.mix = this.context.createDynamicsCompressor();
-        this.mix.threshold.value = -12;
-        this.mix.knee.value = 12;
-        this.mix.ratio.value = 8;
-        this.mix.attack.value = 3e-3;
-        this.mix.release.value = 0.12;
-        this.master.gain.value = this.preference.volume;
-        this.mix.connect(this.master);
-        this.master.connect(this.context.destination);
-      }
-      this.preload(["mandate-authorized", "mandate-paused", "mandate-resumed", "mandate-stopped", "mandate-completed", "output-number", "output-fizz", "output-buzz", "output-fizzbuzz"]);
-      this.preloadGroup("recognition");
-      await this.context.resume();
-      this.unavailable = false;
-      this.sync();
-      this.drain();
-      this.refreshLoops();
-    } catch {
-      this.unavailable = true;
-      this.sync();
-    }
-  }
-  async buffer(id, priority = false) {
-    const cached = this.buffers.get(id);
-    if (cached) {
-      this.buffers.delete(id);
-      this.buffers.set(id, cached);
-      return cached;
-    }
-    if (this.pending.has(id)) {
-      if (priority) {
-        const index = this.waiting.findIndex((item2) => item2.id === id);
-        if (index > 0) this.waiting.unshift(this.waiting.splice(index, 1)[0]);
-      }
-      return this.pending.get(id);
-    }
-    if (!this.context || this.disposed) return;
-    const generation = this.downloadGeneration;
-    const task = (async () => {
-      if (this.loaders >= 3) await new Promise((resume) => {
-        const item2 = { id, resume };
-        if (priority) this.waiting.unshift(item2);
-        else this.waiting.push(item2);
-      });
-      this.loaders++;
-      const controller = new AbortController();
-      let timeout;
-      try {
-        if (this.disposed || this.leaving || generation !== this.downloadGeneration) return;
-        this.downloads.add(controller);
-        timeout = setTimeout(() => controller.abort(), 3e4);
-        const response = await fetch(releaseAsset("sounds/" + soundById.get(id).file), { signal: controller.signal });
-        if (!response.ok) return;
-        const bytes = await response.arrayBuffer();
-        if (bytes.byteLength > 512 * 1024) return;
-        const buffer = await this.context.decodeAudioData(bytes);
-        if (this.disposed || generation !== this.downloadGeneration) return;
-        const size = buffer.length * buffer.numberOfChannels * 4;
-        while (this.bytes + size > audioPolicy.maxBufferBytes && this.buffers.size) {
-          const oldest = this.buffers.keys().next().value;
-          const old = this.buffers.get(oldest);
-          this.bytes -= old.length * old.numberOfChannels * 4;
-          this.buffers.delete(oldest);
-        }
-        if (size <= audioPolicy.maxBufferBytes) {
-          this.buffers.set(id, buffer);
-          this.bytes += size;
-        }
-        return buffer;
-      } catch {
-        if (!controller.signal.aborted && generation === this.downloadGeneration) this.cancelDownloads();
-        return void 0;
-      } finally {
-        clearTimeout(timeout);
-        this.downloads.delete(controller);
-        this.loaders--;
-        this.waiting.shift()?.resume();
-      }
-    })();
-    this.pending.set(id, task);
-    try {
-      return await task;
-    } finally {
-      this.pending.delete(id);
-    }
-  }
-  cancelDownloads() {
-    this.downloadGeneration++;
-    for (const controller of this.downloads) controller.abort();
-  }
-  preload(ids) {
-    if (!this.eligible() || !this.context) return;
-    for (const id of ids) void this.buffer(id);
-  }
-  preloadGroup(group) {
-    this.preload(soundEffects.filter((s) => s.group === group).map((s) => s.id));
-  }
-  async play(id, key4, scope2 = "demo", loop = false) {
-    const effect = soundById.get(id);
-    const at = performance.now(), epoch = this.epoch, generation = this.scopes.get(scope2) || 0;
-    const eligible = this.eligible() && this.sceneEligible(scope2) && this.context?.state === "running" && (!this.paused || scope2 === "ui");
-    if (!this.admission.admit(effect, at, key4, !!eligible)) return;
-    if (!loop) {
-      const queueKey = scope2 + "\0" + id, queued = this.queued.get(queueKey);
-      if (queued) {
-        queued.count++;
-        this.drain();
-        return;
-      }
-      const cue = { id, scope: scope2, count: 1 };
-      this.queued.set(queueKey, cue);
-      this.syncDiagnostics();
-      const buffer2 = await this.buffer(id, true);
-      if (this.queued.get(queueKey) !== cue) return;
-      if (!buffer2) {
-        this.queued.delete(queueKey);
-        this.syncDiagnostics();
-        return;
-      }
-      cue.buffer = buffer2;
-      this.drain();
-      return;
-    }
-    const buffer = await this.buffer(id, true);
-    if (!buffer || epoch !== this.epoch || generation !== (this.scopes.get(scope2) || 0) || !this.eligible() || !this.sceneEligible(scope2) || this.paused || this.context?.state !== "running" || this.loops.get(scope2) !== id) return;
-    for (const voice of [...this.voices]) if (voice.loop && voice.scope === scope2) this.stopVoice(voice);
-    const loops = [...this.voices].filter((v) => v.loop);
-    if (loops.length >= audioPolicy.maxLoops) this.stopVoice(loops[0]);
-    this.startVoice(id, scope2, buffer, true, this.context.currentTime);
-  }
-  drain() {
-    clearTimeout(this.drainTimer);
-    this.drainTimer = void 0;
-    if (!this.eligible() || this.context?.state !== "running") return;
-    const now = this.context.currentTime;
-    let next = Infinity;
-    for (const [key4, cue] of [...this.queued]) {
-      if (!this.sceneEligible(cue.scope)) {
-        this.queued.delete(key4);
-        continue;
-      }
-      if ([...this.voices].filter((voice) => !voice.loop).length >= audioPolicy.maxVoices - audioPolicy.maxLoops) break;
-      if (!cue.buffer || this.paused && cue.scope !== "ui") continue;
-      const when = Math.max(now, (this.lastStart.get(cue.id) ?? -Infinity) + audioPolicy.retriggerGapMs / 1e3);
-      if (when > now + 0.02) {
-        next = Math.min(next, when);
-        continue;
-      }
-      this.queued.delete(key4);
-      if (--cue.count) this.queued.set(key4, cue);
-      this.lastStart.set(cue.id, when);
-      this.startVoice(cue.id, cue.scope, cue.buffer, false, when);
-      if (cue.count) next = Math.min(next, when + audioPolicy.retriggerGapMs / 1e3);
-    }
-    if (Number.isFinite(next) && [...this.voices].filter((voice) => !voice.loop).length < audioPolicy.maxVoices - audioPolicy.maxLoops) this.drainTimer = setTimeout(() => this.drain(), Math.max(1, (next - now - 0.02) * 1e3));
-    this.syncDiagnostics();
-  }
-  startVoice(id, scope2, buffer, loop, when) {
-    const effect = soundById.get(id);
-    let started;
-    try {
-      const source = this.context.createBufferSource(), gain = this.context.createGain(), mix = this.scopeMix.get(scope2), panner = this.context.createStereoPanner?.();
-      source.buffer = buffer;
-      source.loop = loop;
-      gain.gain.value = effect.gain * (mix?.level ?? 1);
-      source.connect(gain);
-      if (panner) {
-        panner.pan.value = mix?.pan ?? 0;
-        gain.connect(panner);
-        panner.connect(this.mix);
-      } else gain.connect(this.mix);
-      const voice = { source, gain, panner, loop, id, scope: scope2 };
-      started = voice;
-      this.voices.add(voice);
-      source.onended = () => {
-        source.disconnect();
-        gain.disconnect();
-        panner?.disconnect();
-        this.voices.delete(voice);
-        document.dispatchEvent(new CustomEvent("sound-ended", { detail: { id, scope: scope2, loop, interrupted: false } }));
-        this.drain();
-        this.syncDiagnostics();
-      };
-      source.start(when);
-      this.syncDiagnostics();
-      document.dispatchEvent(new CustomEvent("sound-played", { detail: { id, scope: scope2, loop, when } }));
-    } catch {
-      if (started) this.stopVoice(started);
-    }
-  }
-  loop(id, scope2) {
-    if (this.loops.get(scope2) === id) return;
-    for (const voice of [...this.voices]) if (voice.loop && voice.scope === scope2) this.stopVoice(voice);
-    if (id) this.loops.set(scope2, id);
-    else this.loops.delete(scope2);
-    this.refreshLoops();
-  }
-  refreshLoops() {
-    if (!this.eligible() || this.paused || this.context?.state !== "running") return;
-    for (const [scope2, id] of [...this.loops].filter(([scope3]) => this.sceneEligible(scope3)).slice(-audioPolicy.maxLoops)) {
-      if (this.loopStarting.has(scope2) || [...this.voices].some((v) => v.loop && v.id === id && v.scope === scope2)) continue;
-      const epoch = this.epoch;
-      this.loopStarting.add(scope2);
-      void this.play(id, void 0, scope2, true).finally(() => {
-        this.loopStarting.delete(scope2);
-        if (epoch !== this.epoch || this.loops.get(scope2) !== id) this.refreshLoops();
-      });
-    }
-  }
-  mixScope(scope2, level, pan = 0) {
-    const mix = { level: Math.max(0, Math.min(1, level)), pan: Math.max(-1, Math.min(1, pan)) };
-    this.scopeMix.set(scope2, mix);
-    for (const v of this.voices) if (v.scope === scope2) {
-      v.gain.gain.setValueAtTime(soundById.get(v.id).gain * mix.level, this.context.currentTime);
-      v.panner?.pan.setValueAtTime(mix.pan, this.context.currentTime);
-    }
-  }
-  finishScope(scope2) {
-    this.loop(void 0, scope2);
-  }
-  stopScope(scope2) {
-    this.scopes.set(scope2, (this.scopes.get(scope2) || 0) + 1);
-    this.loops.delete(scope2);
-    for (const [key4, cue] of this.queued) if (cue.scope === scope2) this.queued.delete(key4);
-    for (const voice of [...this.voices]) if (voice.scope === scope2) this.stopVoice(voice);
-    this.drain();
-  }
-  stopVoice(voice) {
-    voice.source.onended = null;
-    try {
-      voice.source.stop();
-    } catch {
-    }
-    voice.source.disconnect();
-    voice.gain.disconnect();
-    voice.panner?.disconnect();
-    this.voices.delete(voice);
-    document.dispatchEvent(new CustomEvent("sound-ended", { detail: { id: voice.id, scope: voice.scope, loop: voice.loop, interrupted: true } }));
-    this.syncDiagnostics();
-  }
-  stopAll() {
-    clearTimeout(this.drainTimer);
-    this.drainTimer = void 0;
-    this.queued.clear();
-    this.lastStart.clear();
-    for (const voice of [...this.voices]) this.stopVoice(voice);
-    this.syncDiagnostics();
-  }
-  setPaused(value) {
-    if (this.paused === value) return;
-    this.paused = value;
-    this.epoch++;
-    this.stopAll();
-    if (!value) this.refreshLoops();
-  }
-  stop() {
-    this.epoch++;
-    this.stopAll();
-    this.loops.clear();
-  }
-  /** A terminated run cannot be revived by a late snapshot or decoded sound. */
-  setRun(id, scored, active) {
-    if (this.run?.id !== id) {
-      this.stopRun();
-      this.run = { id, scored, active: scored && active };
-      return;
-    }
-    const ending = this.run.active && (!scored || !active);
-    this.run.scored = scored;
-    if (ending) this.stopRun();
-  }
-  stopRun() {
-    if (this.run) this.run.active = false;
-    for (const scope2 of this.runScopes) this.stopScope(scope2);
-    this.stopScope("run-completion");
-  }
-  begin() {
-    this.stop();
-    this.scopes.clear();
-    this.admission.reset();
-    this.paused = false;
-  }
-  setEnabled(enabled) {
-    this.preference.enabled = enabled;
-    this.applyPreference();
-    if (enabled) void this.unlock();
-  }
-  applyPreference(save3 = true) {
-    if (save3) try {
-      localStorage.setItem(soundPreferenceKey, JSON.stringify(this.preference));
-    } catch {
-    }
-    if (this.master && this.context) this.master.gain.setValueAtTime(this.preference.volume, this.context.currentTime);
-    if (!this.preference.enabled || !this.preference.volume) {
-      this.epoch++;
-      this.stopAll();
-      void this.context?.suspend().catch(() => {
-      });
-    } else if (this.context && this.eligible()) void this.context.resume().then(() => {
-      this.drain();
-      this.refreshLoops();
-    }).catch(() => {
-    });
-    this.sync();
-  }
-  controls() {
-    const createButton = (host) => {
-      const button2 = document.createElement("button");
-      button2.type = "button";
-      button2.className = "sound-toggle";
-      button2.dataset.soundToggle = "";
-      button2.addEventListener("click", () => this.setEnabled(!this.preference.enabled));
-      host.append(button2);
-    };
-    const nav = document.querySelector(".demo-departments") || document.querySelector('[aria-label="Demo departments"]') || document.querySelector(".demo-workspace");
-    if (nav) createButton(nav);
-    for (const host of [document.querySelector(".watch-transport"), document.querySelector(".office-toolbar")]) if (host) {
-      const group = document.createElement("span");
-      group.className = "demo-activity-controls";
-      group.setAttribute("role", "group");
-      group.setAttribute("aria-label", "Sound and office activities");
-      host.append(group);
-      createButton(group);
-    }
-    const settings = document.getElementById("watch-settings");
-    if (settings) {
-      const label = document.createElement("label");
-      label.className = "sound-volume";
-      label.textContent = "Sound volume ";
-      const input = document.createElement("input");
-      input.type = "range";
-      input.min = "0";
-      input.max = "100";
-      input.value = String(this.preference.volume * 100);
-      input.dataset.soundVolume = "";
-      input.addEventListener("input", () => {
-        this.preference.volume = Number(input.value) / 100;
-        this.applyPreference();
-      });
-      label.append(input);
-      settings.append(label);
-    }
-    const old = document.getElementById("office-sound");
-    if (old) old.addEventListener("change", () => this.setEnabled(old.checked));
-  }
-  sync() {
-    for (const button2 of document.querySelectorAll("[data-sound-toggle]")) {
-      if (button2.dataset.enabled !== String(this.preference.enabled)) {
-        button2.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4V4Z"/>' + (this.preference.enabled ? '<path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>' : '<path d="m16 9 6 6m0-6-6 6"/>') + "</svg>";
-      }
-      button2.setAttribute("aria-label", this.preference.enabled ? "Mute sound" : "Unmute sound");
-      button2.title = this.preference.enabled ? this.unavailable ? "Sound unavailable in this browser. Mute sound." : this.context?.state === "running" ? "Mute sound" : "Sound on \xB7 starts with your next interaction" : "Unmute sound";
-      button2.dataset.enabled = String(this.preference.enabled);
-    }
-    const old = document.getElementById("office-sound");
-    if (old) old.checked = this.preference.enabled;
-    for (const input of document.querySelectorAll("[data-sound-volume]")) input.value = String(this.preference.volume * 100);
-    this.syncDiagnostics();
-  }
-  syncDiagnostics() {
-    document.documentElement.dataset.soundState = this.disposed ? "closed" : !this.preference.enabled ? "muted" : this.unavailable ? "unavailable" : this.context?.state === "running" ? "running" : "waiting";
-    document.documentElement.dataset.soundVoices = String(this.voices.size);
-    document.documentElement.dataset.soundQueued = String([...this.queued.values()].reduce((count, cue) => count + cue.count, 0));
-  }
-  dispose() {
-    this.disposed = true;
-    this.cancelDownloads();
-    this.epoch++;
-    this.stopAll();
-    this.loops.clear();
-    this.buffers.clear();
-    this.bytes = 0;
-    for (const remove of this.listeners) remove();
-    this.listeners = [];
-    void this.context?.close().catch(() => {
-    });
-    this.sync();
-  }
-};
-function initializeSound() {
-  const host = window;
-  return host[audioSymbol] ??= new DemoSound();
-}
-
 // web/runtime-protocol.ts
 var runtimeProtocol = 1;
 function isTransientOperation(path, method = "GET") {
@@ -4647,7 +4975,7 @@ function explainedPath(path) {
 }
 function annotate(response, info) {
   const headers = new Headers(response.headers);
-  const safe = Object.fromEntries(["mode", "engine", "storage", "cache", "revision", "protocol", "narrative"].filter((key4) => info[key4] !== void 0).map((key4) => [key4, info[key4]]));
+  const safe = Object.fromEntries(["mode", "engine", "storage", "cache", "revision", "protocol", "narrative"].filter((key5) => info[key5] !== void 0).map((key5) => [key5, info[key5]]));
   headers.set("X-SlopBuzz-Execution-Runtime", JSON.stringify(safe).replace(/[^\x20-\x7e]/g, (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0")));
   return new Response(response.body, { status: response.status, headers });
 }
@@ -4664,7 +4992,7 @@ function validDiscovery(x) {
   if (!x || !decimal(x.mandate) || !text(x.strategy) || !text(x.catalogVersion) || x.seedPolicy !== seedPolicy || typeof x.discoveredAt !== "string" || !Number.isFinite(Date.parse(x.discoveredAt))) return false;
   const c = x.companion, a = x.assignment, f = a?.factors;
   if (!c || !["single", "pair"].includes(c.kind) || !Array.isArray(c.components) || !c.components.every(text) || !["Common", "Uncommon", "Rare", "Legendary", "Mythic"].includes(c.rarity) || !Number.isSafeInteger(c.weight) || c.weight < 1 || c.weight > 1e9) return false;
-  if (!["id", "emoji", "name", "category", "personality", "backstory", "energy", "goal"].every((key4) => text(c[key4]))) return false;
+  if (!["id", "emoji", "name", "category", "personality", "backstory", "energy", "goal"].every((key5) => text(c[key5]))) return false;
   if (!a || !decimal(a.ordinal) || a.ordinal === "0" || BigInt(a.ordinal) > BigInt(x.mandate) || !["Fizz", "Buzz", "FizzBuzz"].includes(a.flavor) || a.companionId !== c.id || !Number.isSafeInteger(a.ticket) || a.ticket < 0 || a.ticket >= 1e9) return false;
   const n = BigInt(a.ordinal), flavor = n % 15n === 0n ? "FizzBuzz" : n % 3n === 0n ? "Fizz" : n % 5n === 0n ? "Buzz" : "";
   return flavor === a.flavor && !!f && text(f.factors) && decimal(f.cofactor) && typeof f.complete === "boolean" && Number.isInteger(f.divisions) && f.divisions >= 0 && Number.isInteger(f.divisionBudget) && f.divisionBudget >= f.divisions && Number.isInteger(f.trialPrimeCeiling);
@@ -4714,10 +5042,10 @@ function decodePortfolio(value) {
   try {
     const r = value;
     if (!r || r.rules !== portfolioRules || r.seedPolicy !== seedPolicy || typeof r.id !== "string" || !r.id || !decimal2(r.mandate) || !decimal2(r.through) || BigInt(r.through) > BigInt(r.mandate)) return;
-    if (!["active", "completed", "stopped", "replaced", "interrupted"].includes(r.status) || ![r.startedAt, r.updatedAt].every((d) => typeof d === "string" && Number.isFinite(Date.parse(d)))) return;
-    if (typeof r.catalogVersion !== "string" || !scoreRarities.every((tier) => decimal2(r.counts?.[tier])) || !["disabled", "unscored", "authorityChanges"].every((key4) => decimal2(r[key4]))) return;
+    if (!["active", "completed", "stopped", "replaced", "interrupted", "failed"].includes(r.status) || ![r.startedAt, r.updatedAt].every((d) => typeof d === "string" && Number.isFinite(Date.parse(d)))) return;
+    if (typeof r.catalogVersion !== "string" || !scoreRarities.every((tier) => decimal2(r.counts?.[tier])) || !["disabled", "unscored", "authorityChanges"].every((key5) => decimal2(r[key5]))) return;
     if (![r.initialAuthority, r.lastAuthority].every((p) => scorePolicies.includes(p))) return;
-    if (!r.authorities || Object.entries(r.authorities).some(([key4, count2]) => !scorePolicies.includes(key4) || !decimal2(count2))) return;
+    if (!r.authorities || Object.entries(r.authorities).some(([key5, count2]) => !scorePolicies.includes(key5) || !decimal2(count2))) return;
     if (!Array.isArray(r.seen) || r.seen.length > 3200 || r.seen.some((id) => typeof id !== "string" || !id) || new Set(r.seen).size !== r.seen.length) return;
     const count = appointmentCount(r), through = BigInt(r.through), eligible = through / 3n + through / 5n - through / 15n;
     if (count + BigInt(r.disabled) + BigInt(r.unscored) !== eligible || BigInt(r.seen.length) > count || Object.values(r.authorities).reduce((n, c) => n + BigInt(c), 0n) !== count) return;
@@ -4760,8 +5088,8 @@ var PortfolioRun = class {
       next.lastAuthority = authority;
     }
     if (!authority || unavailable) {
-      const key4 = authority ? "unscored" : "disabled";
-      next[key4] = String(BigInt(next[key4]) + BigInt(expected.size));
+      const key5 = authority ? "unscored" : "disabled";
+      next[key5] = String(BigInt(next[key5]) + BigInt(expected.size));
     } else {
       const seen = new Set(next.seen), ordinals = /* @__PURE__ */ new Set();
       if (finds.length !== expected.size) throw Error("Incomplete companion scoring evidence");
@@ -4878,8 +5206,8 @@ var scoringStorageKey = "slopbuzz:enterprise-score:v2";
 var cabinetStorageKey = "slopbuzz:badge-cabinet:v2";
 var heistDebitIntervalMs = 500;
 var emptyFines = () => ({ pending: "0", assessed: "0", rounds: [], recent: [] });
-var increment = (object, key4, amount) => object[key4] = String(BigInt(object[key4] || "0") + amount);
-var netPoints = (r) => BigInt(r.gross) - BigInt(r.stolen) + BigInt(r.recovered) + BigInt(r.dividend) - BigInt(r.equipmentDebits || "0");
+var increment = (object, key5, amount) => object[key5] = String(BigInt(object[key5] || "0") + amount);
+var netPoints = (r) => BigInt(r.gross) - BigInt(r.stolen) + BigInt(r.recovered) + BigInt(r.dividend) - BigInt(r.equipmentDebits || "0") - BigInt(r.firingDebits || "0");
 function cycleAuthority(cycle) {
   const value = BigInt(cycle);
   if (value <= 1n) return { factor: 1, remaining: 0, milestone: "0" };
@@ -4902,9 +5230,12 @@ function decodeScoringRun(value) {
   try {
     const r = value;
     if (!r || r.rules !== scoringVersion || !/^[a-f0-9]{8}$/.test(r.identity) || !r.id || !decodePortfolio(r.verification) || r.verification.id !== r.id || r.verification.status !== r.status || ![r.startedAt, r.updatedAt].every((d) => Number.isFinite(Date.parse(d)))) return;
+    if (r.firingDebits !== void 0 && !decimal3(r.firingDebits)) return;
     if (r.equipmentDebits !== void 0 && !decimal3(r.equipmentDebits)) return;
     if (r.equipmentBeforeDividend !== void 0 && (!decimal3(r.equipmentBeforeDividend) || BigInt(r.equipmentBeforeDividend) > BigInt(r.equipmentDebits || "0"))) return;
     if (!["gross", "stolen", "recovered", "dividend", "warrants", "pendingResume"].every((k) => decimal3(r[k])) || BigInt(r.recovered) > BigInt(r.stolen) || netPoints(r) < 0n) return;
+    const fired = r.status === "failed", available = netPoints(r) + BigInt(r.firingDebits || "0");
+    if (BigInt(r.firingDebits || "0") !== (fired ? available / 2n : 0n) || fired && (r.counters?.firings !== "1" || r.badges?.fired !== "1" || r.dividend !== "0")) return;
     if (!Array.isArray(r.recent) || r.recent.length > scoringPolicy.recentReceipts || !Array.isArray(r.inspections) || r.inspections.length > 1e4 || Object.keys(r.identities).length > scoringPolicy.companionIdentities) return;
     for (const map of [r.counters, r.badges, r.identities, r.categories]) if (!map || Object.values(map).some((v) => !decimal3(v))) return;
     if (!r.buckets || Object.keys(r.buckets).length > 2e3 || Object.entries(r.buckets).some(([id, b]) => !/^\w+\|[1-9][0-9]*$/.test(id) || ![b.points, b.quantity, b.awards].every(decimal3))) return;
@@ -5267,11 +5598,11 @@ var EnterpriseScoringService = class {
     if (rule.category === "Completion dividend") r.dividend = String(BigInt(r.dividend) + points);
     else r.gross = String(BigInt(r.gross) + points);
     increment(r.categories, rule.category, points);
-    const key4 = id + "|" + multiplier, bucket = r.buckets[key4] ??= { quantity: "0", points: "0", awards: "0" };
+    const key5 = id + "|" + multiplier, bucket = r.buckets[key5] ??= { quantity: "0", points: "0", awards: "0" };
     increment(bucket, "quantity", quantity);
     increment(bucket, "points", points);
     increment(bucket, "awards", 1n);
-    r.recent.push({ rule: id, quantity: String(quantity), factor: String(multiplier), points: String(points), at: this.clock(), detail: Object.entries(facts).filter(([key5]) => key5 !== "quantity").map(([key5, value]) => key5 + "=" + value).join("; ") });
+    r.recent.push({ rule: id, quantity: String(quantity), factor: String(multiplier), points: String(points), at: this.clock(), detail: Object.entries(facts).filter(([key6]) => key6 !== "quantity").map(([key6, value]) => key6 + "=" + value).join("; ") });
     if (r.recent.length > scoringPolicy.recentReceipts) r.recent.splice(0, r.recent.length - scoringPolicy.recentReceipts);
   }
   count(counter, amount = 1n) {
@@ -5315,10 +5646,10 @@ var EnterpriseScoringService = class {
     if (this.presenting || !id || id.length > 150) return false;
     const badge = { cleanup: "felineCleanup", cleanupTen: "felineCleanupTen", dismissal: "felineDismissal", chauffeur: "felineChauffeur", caddie: "felineCaddie" }[kind];
     if (!badge) return false;
-    const r = this.active, key4 = (r?.id || "practice") + ":" + kind + ":" + id;
-    if (this.felineClaims.has(key4)) return false;
+    const r = this.active, key5 = (r?.id || "practice") + ":" + kind + ":" + id;
+    if (this.felineClaims.has(key5)) return false;
     if (r && r.id === runId) {
-      this.felineClaims.add(key4);
+      this.felineClaims.add(key5);
       if (kind === "cleanup") {
         this.count("felineCleanups");
         this.award("felineClean");
@@ -5356,11 +5687,11 @@ var EnterpriseScoringService = class {
   custodialAward(rule, drive, receipt, runId) {
     const r = this.active, c = this.custodial;
     if (!r || r.id !== runId || !c || c.id !== drive || c.run !== r.id || !Number.isSafeInteger(receipt) || receipt < 0 || receipt > 12) return false;
-    const key4 = rule + ":" + receipt;
-    if (c.receipts.has(key4) || (c.counts[rule] || 0) >= (ruleById.get(rule)?.cap || 0)) return false;
+    const key5 = rule + ":" + receipt;
+    if (c.receipts.has(key5) || (c.counts[rule] || 0) >= (ruleById.get(rule)?.cap || 0)) return false;
     const capture = ["custodialStandard", "custodialAgile", "custodialExpert"].includes(rule);
     if (capture && (c.pests.has(receipt) || c.pests.size >= 12) || rule === "custodialEscape" && !c.pests.has(receipt)) return false;
-    c.receipts.add(key4);
+    c.receipts.add(key5);
     c.counts[rule] = (c.counts[rule] || 0) + 1;
     if (capture) c.pests.add(receipt);
     this.award(rule);
@@ -5384,9 +5715,9 @@ var EnterpriseScoringService = class {
     for (const [ruleId, quantity] of Object.entries(work)) {
       const rule = ruleById.get(ruleId);
       if (!rule || !ruleId.startsWith(i.kind) || !Number.isSafeInteger(quantity) || quantity < 0) continue;
-      const key4 = actorIndex === void 0 ? ruleId : ruleId + "_" + actorIndex, total = BigInt(i.counts[ruleId] || "0"), before = BigInt(i.counts[key4] || "0"), count = BigInt(Math.min(quantity, rule.cap ?? 1)), remaining = BigInt(rule.cap ?? 1) - total, delta = count - before < remaining ? count - before : remaining;
+      const key5 = actorIndex === void 0 ? ruleId : ruleId + "_" + actorIndex, total = BigInt(i.counts[ruleId] || "0"), before = BigInt(i.counts[key5] || "0"), count = BigInt(Math.min(quantity, rule.cap ?? 1)), remaining = BigInt(rule.cap ?? 1) - total, delta = count - before < remaining ? count - before : remaining;
       if (delta > 0n) {
-        i.counts[key4] = String(before + delta);
+        i.counts[key5] = String(before + delta);
         i.counts[ruleId] = String(total + delta);
         this.pointActor = actorIndex;
         try {
@@ -5477,15 +5808,28 @@ var EnterpriseScoringService = class {
     }
     const r = this.active;
     if (!r || !identity || identity.length > 200 || kind === "biography" && !r.identities[identity]) return;
-    const key4 = kind + "|" + identity;
-    if (r.inspections.includes(key4) || r.inspections.length >= 1e4) return;
-    r.inspections.push(key4);
+    const key5 = kind + "|" + identity;
+    if (r.inspections.includes(key5) || r.inspections.length >= 1e4) return;
+    r.inspections.push(key5);
     this.award(kind);
     if (kind === "department" && !r.departments.includes(identity)) {
       r.departments.push(identity);
       this.count("departments");
     }
     this.publish();
+  }
+  fire() {
+    const r = this.active;
+    if (this.presenting || !r || r.status !== "active") return false;
+    this.collectEquipmentFine();
+    const debit = evaluate(financialRules.firingPenalty, { availablePoints: netPoints(r) });
+    r.firingDebits = String(debit);
+    r.counters.firings = "1";
+    r.badges.fired = "1";
+    this.cabinet.fired ??= { firstEarned: this.clock(), tier: "1" };
+    this.queuePoints("penalty", debit, r.id);
+    this.finish("failed");
+    return true;
   }
   finish(status) {
     if (this.presenting) return;
@@ -5575,8 +5919,8 @@ var LiveOfficeConnection = class {
     if (this.joined) {
       if (message.kind === "traction" && this.joined.traction) {
         const cells = new Map(this.joined.traction.cells);
-        for (const [key4, at] of message.delta.set) cells.set(key4, at);
-        for (const key4 of message.delta.removed) cells.delete(key4);
+        for (const [key5, at] of message.delta.set) cells.set(key5, at);
+        for (const key5 of message.delta.removed) cells.delete(key5);
         this.joined.traction = { ...this.joined.traction, cells: [...cells], estate: message.delta.estate ?? this.joined.traction.estate, floors: message.delta.floors ?? this.joined.traction.floors };
       }
       if (message.kind === "feline-messes") {
@@ -5668,12 +6012,12 @@ var LiveOfficeConnection = class {
     try {
       const keys = [...liveLegacyKeys];
       for (let i = 0; i < localStorage.length; i++) {
-        const key4 = localStorage.key(i);
-        if (key4 && /^slopbuzz:feline:v1:mess:[1-9][0-9]*$/.test(key4)) keys.push(key4);
+        const key5 = localStorage.key(i);
+        if (key5 && /^slopbuzz:feline:v1:mess:[1-9][0-9]*$/.test(key5)) keys.push(key5);
       }
-      for (const key4 of keys) {
-        const value = localStorage.getItem(key4);
-        if (value) legacy[key4] = value;
+      for (const key5 of keys) {
+        const value = localStorage.getItem(key5);
+        if (value) legacy[key5] = value;
       }
     } catch {
     }
@@ -5891,11 +6235,11 @@ function createDiscoveryStore(storage2) {
       return [];
     }
   };
-  const write = (key4, value) => {
+  const write = (key5, value) => {
     try {
       if (!storage2) throw new Error("Storage unavailable");
-      if (value === void 0) storage2.removeItem(key4);
-      else if (storage2.getItem(key4) !== value) storage2.setItem(key4, value);
+      if (value === void 0) storage2.removeItem(key5);
+      else if (storage2.getItem(key5) !== value) storage2.setItem(key5, value);
       persistent = true;
     } catch {
       persistent = false;
@@ -5907,8 +6251,8 @@ function createDiscoveryStore(storage2) {
     const pending = [];
     try {
       if (storage2) for (let i = 0; i < storage2.length; i++) {
-        const key4 = storage2.key(i);
-        if (key4?.startsWith(provisionalDiscoveryPrefix) && !closed.has(key4)) pending.push(decodeDiscoveries(storage2.getItem(key4)));
+        const key5 = storage2.key(i);
+        if (key5?.startsWith(provisionalDiscoveryPrefix) && !closed.has(key5)) pending.push(decodeDiscoveries(storage2.getItem(key5)));
       }
     } catch {
       persistent = false;
@@ -5936,12 +6280,12 @@ function createDiscoveryStore(storage2) {
   }, settleAll() {
     for (const run of [...active.values()]) run.complete();
   }, beginRun() {
-    const key4 = provisionalDiscoveryPrefix + crypto.randomUUID();
+    const key5 = provisionalDiscoveryPrefix + crypto.randomUUID();
     let state = "active";
     const retire = () => {
-      closed.add(key4);
-      active.delete(key4);
-      write(key4);
+      closed.add(key5);
+      active.delete(key5);
+      write(key5);
     };
     const run = { finds: [], complete() {
       if (state !== "active") return;
@@ -5950,7 +6294,7 @@ function createDiscoveryStore(storage2) {
       retire();
       reconcile();
     } };
-    active.set(key4, run);
+    active.set(key5, run);
     return { remember(incoming) {
       if (state === "withdrawn") return;
       if (state === "complete") {
@@ -5958,7 +6302,7 @@ function createDiscoveryStore(storage2) {
         return;
       }
       run.finds = rarestDiscoveries(run.finds, incoming);
-      write(key4, encodeDiscoveries(run.finds));
+      write(key5, encodeDiscoveries(run.finds));
       reconcile();
     }, complete: () => run.complete(), withdraw() {
       if (state !== "active") return;
@@ -6184,8 +6528,8 @@ var CompanionDesk = class {
     return this.enabled.checked ? this.policy.value || "factor-resonance-v1" : void 0;
   }
   appointments(start, mandate, policy, version) {
-    const key4 = mandate + "|" + policy + "|" + start;
-    let batch = this.batches.get(key4);
+    const key5 = mandate + "|" + policy + "|" + start;
+    let batch = this.batches.get(key5);
     if (!batch) {
       batch = (async () => {
         const reply = await request("/companions/window?start=" + start + "&count=100&strategy=" + policy + "&seed=" + mandate);
@@ -6194,9 +6538,9 @@ var CompanionDesk = class {
         if (data.schema !== "slopbuzz-companion-window/v2" || data.seedPolicy !== seedPolicy || data.mandateSeed !== mandate || data.catalogVersion !== version || data.strategy !== policy || data.start !== start || data.count !== 100 || !Array.isArray(data.assignments)) throw new Error("Assignment evidence belongs to a different charter.");
         return data.assignments;
       })();
-      this.batches.set(key4, batch);
+      this.batches.set(key5, batch);
       batch.catch(() => {
-        if (this.batches.get(key4) === batch) this.batches.delete(key4);
+        if (this.batches.get(key5) === batch) this.batches.delete(key5);
       });
     }
     while (this.batches.size > 12) this.batches.delete(this.batches.keys().next().value);
@@ -6253,7 +6597,7 @@ var CompanionDesk = class {
     }
   }
   render() {
-    const rows = [...this.visible.keys()].map((key4) => this.assigned.get(key4)).filter((a) => !!a).slice(-100);
+    const rows = [...this.visible.keys()].map((key5) => this.assigned.get(key5)).filter((a) => !!a).slice(-100);
     const signature = rows.map((a) => a.ordinal + ":" + a.companionId).join("|");
     if (signature === this.lastSignature) return;
     if ((!this.following || this.list.contains(document.activeElement) || this.dialog.open) && this.list.childElementCount) {
@@ -6405,11 +6749,11 @@ var StampHeistDesk = class {
   }
   remember(discovery) {
     if (!this.active || discovery.mandate !== this.mandate) return;
-    const ordinal = discovery.assignment.ordinal, key4 = discovery.strategy + "|" + ordinal;
+    const ordinal = discovery.assignment.ordinal, key5 = discovery.strategy + "|" + ordinal;
     this.companions.set(ordinal, discovery);
     while (this.companions.size > 100) this.companions.delete(this.companions.keys().next().value);
-    if (this.seen.has(key4)) return;
-    this.seen.add(key4);
+    if (this.seen.has(key5)) return;
+    this.seen.add(key5);
     while (this.seen.size > 1e3) this.seen.delete(this.seen.values().next().value);
     if (!this.enabled || !this.mayInterrupt() || !officeIncidents.admits("heist", ordinal) || officeEstate.moving || this.count >= 3 || !heistEligible(ordinal) || BigInt(ordinal) - BigInt(this.last) < 30n) return;
     const previous = [...this.companions.values()].filter((d) => d.strategy === discovery.strategy && BigInt(d.assignment.ordinal) < BigInt(ordinal)).sort((a, b) => BigInt(a.assignment.ordinal) > BigInt(b.assignment.ordinal) ? -1 : 1);
@@ -6459,9 +6803,9 @@ var StampHeistDesk = class {
   }
   records() {
     const last = officeHeist.records.at(-1), target = document.getElementById("heist-records");
-    const key4 = officeHeist.records.map((r) => r.id + ":" + r.resolution).join("|");
-    if (target.dataset.records === key4) return;
-    target.dataset.records = key4;
+    const key5 = officeHeist.records.map((r) => r.id + ":" + r.resolution).join("|");
+    if (target.dataset.records === key5) return;
+    target.dataset.records = key5;
     target.replaceChildren(...officeHeist.records.slice().reverse().map((r) => node("li", `${r.plan.source === "rehearsal" ? "Security rehearsal" : "Ordinal " + r.plan.ordinal}: ${r.plan.actors[0].name}. ${r.finding}`)));
     if (last) document.getElementById("heist-rehearsal-status").textContent = last.finding + " Numerical output and companion appointments retain their existing records.";
   }
@@ -6584,10 +6928,10 @@ var officeTraction = {
     const model2 = liveOffice.connection ? remote : local;
     if (!model2) return;
     model2.environment(layout2, design);
-    const key4 = revision2 + ":" + Math.floor(Date.now() / 250) + ":" + layout2.seed + ":" + layout2.edition;
-    if (stamp !== key4) {
-      stamp = key4;
-      view = { revision: key4, points: model2.saved().cells.flatMap(([k]) => {
+    const key5 = revision2 + ":" + Math.floor(Date.now() / 250) + ":" + layout2.seed + ":" + layout2.edition;
+    if (stamp !== key5) {
+      stamp = key5;
+      view = { revision: key5, points: model2.saved().cells.flatMap(([k]) => {
         const p = model2.point(k), strength = p ? model2.strength(p) : 0;
         return p && strength ? [{ x: p.x, z: p.z, strength }] : [];
       }), strength: (p) => model2.strength(p) };
@@ -6690,8 +7034,8 @@ function golfAimPath(course, ball, angle2) {
     for (const [origin, delta, min, end2] of [[a.x, b.x - a.x, bounds.minX, bounds.maxX], [a.z, b.z - a.z, bounds.minZ, bounds.maxZ]]) if (Math.abs(delta) > 1e-8) max = Math.min(max, Math.max(0, ((delta > 0 ? end2 : min) - origin) / delta));
     return max;
   };
-  const distance6 = bounded(ball, v, Math.hypot(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ));
-  const hit = golfContact(course, ball, v, distance6), end = { x: ball.x + v.x * (hit?.t ?? distance6), z: ball.z + v.z * (hit?.t ?? distance6) }, path = [{ x: ball.x, z: ball.z }, end];
+  const distance7 = bounded(ball, v, Math.hypot(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ));
+  const hit = golfContact(course, ball, v, distance7), end = { x: ball.x + v.x * (hit?.t ?? distance7), z: ball.z + v.z * (hit?.t ?? distance7) }, path = [{ x: ball.x, z: ball.z }, end];
   if (hit) {
     const d = (1 + restitution(hit.material)) * dot(v, hit.normal), bounce = { x: v.x - d * hit.normal.x, z: v.z - d * hit.normal.z }, speed = Math.hypot(bounce.x, bounce.z);
     bounce.x /= speed;
@@ -6951,9 +7295,9 @@ var PuttingCoordinator = class {
     }
     r.status = "completed";
     r.owner = void 0;
-    const key4 = r.results.map((h) => h.course).join("|") + "|" + (r.results.some((h) => h.assisted) ? "assisted" : "clean") + (r.results.some((h) => h.prepared) ? ":prepared" : ""), total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0);
+    const key5 = r.results.map((h) => h.course).join("|") + "|" + (r.results.some((h) => h.assisted) ? "assisted" : "clean") + (r.results.some((h) => h.prepared) ? ":prepared" : ""), total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0);
     if (!r.practice && r.results.length === 3) {
-      this.bests[key4] = Math.min(this.bests[key4] ?? Infinity, total);
+      this.bests[key5] = Math.min(this.bests[key5] ?? Infinity, total);
       this.bests = Object.fromEntries(Object.entries(this.bests).slice(-60));
     }
     this.archive();
@@ -7097,9 +7441,9 @@ var PuttingCoordinator = class {
         spent += 1e-5;
       }
     }
-    for (const key4 of this.touching) {
-      const a = motions.find((m) => m.key === key4);
-      if (!a || length(sub(b, lerp(a.from, a.to, toFraction))) > a.radius + golfRadius + 0.04) this.touching.delete(key4);
+    for (const key5 of this.touching) {
+      const a = motions.find((m) => m.key === key5);
+      if (!a || length(sub(b, lerp(a.from, a.to, toFraction))) > a.radius + golfRadius + 0.04) this.touching.delete(key5);
     }
     if (!golfInside(c, b)) {
       this.drop();
@@ -7154,8 +7498,8 @@ function racePersonality(actor) {
 }
 function planRace(mandate, ordinal, actors) {
   if (!/^[1-9][0-9]*$/.test(mandate) || !/^[1-9][0-9]*$/.test(ordinal) || BigInt(ordinal) > BigInt(mandate) || actors.length < 2 || actors.length > 3 || new Set(actors.map((a) => a.id)).size !== actors.length || actors.some((a) => !a.id || !a.name || !a.emoji || !["Common", "Uncommon", "Rare", "Legendary", "Mythic"].includes(a.rarity))) throw Error("A heat requires two or three distinct, actually appointed companions and a disclosed ordinal.");
-  const sealed = Object.freeze(actors.map((a) => Object.freeze({ ...a }))), key4 = [racePolicy.version, mandate, ordinal, ...actors.map((a) => a.id)].join("|");
-  return Object.freeze({ key: key4, mandate, ordinal, actors: sealed, host: sealed[0] });
+  const sealed = Object.freeze(actors.map((a) => Object.freeze({ ...a }))), key5 = [racePolicy.version, mandate, ordinal, ...actors.map((a) => a.id)].join("|");
+  return Object.freeze({ key: key5, mandate, ordinal, actors: sealed, host: sealed[0] });
 }
 function raceDurations(plan, index, route, handoff) {
   const actor = plan.actors[index], p = racePersonality(actor), variation = raceHash(plan.key + "|" + actor.id) % 451;
@@ -7357,11 +7701,11 @@ var ChairRaceDesk = class {
       });
     }
     for (const prefix2 of ["office", "supervision"]) new RacePanel(prefix2);
-    let key4 = "";
+    let key5 = "";
     officeRace.subscribe(() => {
       const signature = officeRace.records.map((r) => r.id + ":" + r.resolution + ":" + r.points).join("|");
-      if (signature === key4) return;
-      key4 = signature;
+      if (signature === key5) return;
+      key5 = signature;
       document.getElementById("race-records")?.replaceChildren(...officeRace.records.slice().reverse().map((r) => node("li", `Heat at ${r.plan.ordinal}: ${r.finding}${r.points === void 0 ? "" : " " + BigInt(r.points).toLocaleString() + " points earned."}`)));
     });
   }
@@ -7685,9 +8029,9 @@ function planFlight(mandate, ordinal, text2, authority, cast, source = "encounte
   if (mandate.trim() !== mandate || !/^[1-9][0-9]*$/.test(mandate) || !authority || !text2 || !cast.length) throw new Error("A flight needs an exact mandate, supplied text, authority and pilot.");
   const actors = [...new Map(cast.map((a) => [a.id, a])).values()].slice(0, 3);
   if (actors.some((a) => !a.id || !a.name || !a.emoji)) throw new Error("Anonymous pilots must first report to Personnel.");
-  const loops = holdingLoops(ordinal), key4 = ["paper-aviation-v1", source, mandate, ordinal, text2, authority, ...actors.map((a) => a.id)].join("|");
-  const alternatives = rooms.map((r) => r.id).filter((id) => id !== "publication").sort((a, b) => hash2(key4 + a) - hash2(key4 + b) || a.localeCompare(b));
-  return Object.freeze({ key: key4, ordinal, mandate, text: text2, loops, overflow: /0000$/.test(ordinal), tactic: personalityFor(actors[0].emoji).id, actors: Object.freeze(actors.map((a) => Object.freeze({ ...a }))), source, alternatives: Object.freeze(alternatives) });
+  const loops = holdingLoops(ordinal), key5 = ["paper-aviation-v1", source, mandate, ordinal, text2, authority, ...actors.map((a) => a.id)].join("|");
+  const alternatives = rooms.map((r) => r.id).filter((id) => id !== "publication").sort((a, b) => hash2(key5 + a) - hash2(key5 + b) || a.localeCompare(b));
+  return Object.freeze({ key: key5, ordinal, mandate, text: text2, loops, overflow: /0000$/.test(ordinal), tactic: personalityFor(actors[0].emoji).id, actors: Object.freeze(actors.map((a) => Object.freeze({ ...a }))), source, alternatives: Object.freeze(alternatives) });
 }
 function flightFinding(resolution, arrival) {
   return {
@@ -7897,9 +8241,9 @@ var PaperAviationDesk = class {
     if (officeFlight.start(planFlight(this.mandate, ordinal, d.assignment.flavor, d.strategy, cast))) officeIncidents.record("flight", ordinal);
   }
   records() {
-    const target = document.getElementById("flight-records"), key4 = officeFlight.records.map((r) => r.id + ":" + r.resolution).join("|");
-    if (target.dataset.records === key4) return;
-    target.dataset.records = key4;
+    const target = document.getElementById("flight-records"), key5 = officeFlight.records.map((r) => r.id + ":" + r.resolution).join("|");
+    if (target.dataset.records === key5) return;
+    target.dataset.records = key5;
     target.replaceChildren(...officeFlight.records.slice().reverse().map((r) => node("li", `${r.plan.source === "rehearsal" ? "Test flight" : "Flight"} ${r.plan.ordinal} \xB7 ${r.plan.actors[0].name} \xB7 ${r.plan.loops} holding pattern${r.plan.loops === 1 ? "" : "s"}. ${r.finding}`)));
     const last = officeFlight.records.at(-1);
     if (last) document.getElementById("flight-status").textContent = last.finding;
@@ -8129,8 +8473,8 @@ function initializeCustodial(scoring2) {
 }
 
 // web/office-feline.ts
-var key3 = "slopbuzz:feline:v1";
-var prefix = key3 + ":mess:";
+var key4 = "slopbuzz:feline:v1";
+var prefix = key4 + ":mess:";
 var listeners3 = /* @__PURE__ */ new Set();
 var local4;
 var putting;
@@ -8150,6 +8494,13 @@ var officeFeline = {
   },
   get floor() {
     return local4?.floor;
+  },
+  vomit(point) {
+    if (!liveOffice.connection) {
+      local4?.tabletVomit(point);
+      save2();
+      for (const listener of listeners3) listener();
+    }
   },
   messes() {
     return liveOffice.connection ? liveFelineMesses.values() : local4?.floor.values() || (/* @__PURE__ */ new Map()).values();
@@ -8188,7 +8539,7 @@ function save2() {
   for (const m of delta.added) pendingMesses.set(m.id, m);
   for (const id of delta.removed) pendingMesses.set(id, null);
   try {
-    localStorage.setItem(key3, JSON.stringify(local4.saved()));
+    localStorage.setItem(key4, JSON.stringify(local4.saved()));
     for (const [id, m] of pendingMesses) {
       if (m) localStorage.setItem(prefix + id, JSON.stringify(m));
       else localStorage.removeItem(prefix + id);
@@ -8205,7 +8556,7 @@ function initializeFeline(model2, score2) {
   scoring = score2;
   let saved, messes = [];
   try {
-    saved = JSON.parse(localStorage.getItem(key3) || "null");
+    saved = JSON.parse(localStorage.getItem(key4) || "null");
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (k.startsWith(prefix)) try {
@@ -8254,46 +8605,6 @@ var officeCameraFollow = {
   }
 };
 for (const source of [officeFeline, officeFlight, officeRace]) source.subscribe(refresh);
-
-// web/playback-controls.ts
-var paths2 = {
-  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
-  camera: "M3 7h4l2-3h6l2 3h4v13H3V7Zm13 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
-  pause: "M9 5v14M15 5v14",
-  play: "M8 5l11 7-11 7V5Z",
-  stop: "M6 6h12v12H6Z",
-  next: "M5 5l10 7-10 7V5ZM19 5v14",
-  options: "M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM18 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
-  evidence: "M14 3H5v18h8M14 3l5 5h-5V3ZM8 8h3M8 12h3M8 16h3M20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 20l2 2",
-  waive: "M3 5l8 7-8 7V5ZM12 5l8 7-8 7V5ZM22 5v14",
-  fullscreen: "M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5",
-  restore: "M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5",
-  tour: "m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15",
-  external: "M14 3h7v7m0-7L10 14M10 3H3v18h18v-7",
-  roomba: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM8 7h8M5 16a8 8 0 0 0 14 0",
-  "roomba-ready": "M18 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12.5 13a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM6 9h8M4 17a7 7 0 0 0 12 0M19 2l1.2 2.8L23 6l-2.8 1.2L19 10l-1.2-2.8L15 6l2.8-1.2L19 2Z",
-  putting: "M13 3v13m0-13 7 3-7 3M13 14c-8 0-8 6 0 6s8-6 0-6M6 20a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"
-};
-function playbackIcon(button2, icon, label) {
-  button2.setAttribute("aria-label", label);
-  button2.title = label;
-  button2.classList.add("playback-icon");
-  if (button2.dataset.icon === icon) return;
-  const svg2 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg2.setAttribute("viewBox", "0 0 24 24");
-  svg2.setAttribute("aria-hidden", "true");
-  svg2.setAttribute("focusable", "false");
-  svg2.setAttribute("fill", "none");
-  svg2.setAttribute("stroke", "currentColor");
-  svg2.setAttribute("stroke-width", "2");
-  svg2.setAttribute("stroke-linecap", "round");
-  svg2.setAttribute("stroke-linejoin", "round");
-  const path = document.createElementNS(svg2.namespaceURI, "path");
-  path.setAttribute("d", paths2[icon]);
-  svg2.append(path);
-  button2.dataset.icon = icon;
-  button2.replaceChildren(svg2);
-}
 
 // web/office-camera-follow-view.ts
 var glyphs = { tabulator: "\u25A3", free: "", cat: "\u{1F408}", flight: "\u27A4", race: "\u{1FA91}" };
@@ -8774,10 +9085,10 @@ var PuttingDesk = class {
         this.cancel();
         return;
       }
-      const key4 = e.code, kind = key4 === "ArrowLeft" || key4 === "KeyA" ? "left" : key4 === "ArrowRight" || key4 === "KeyD" ? "right" : (key4 === "Space" || key4 === "Enter") && (e.target === this.shoot || e.target === this.map || e.target === document.getElementById("office-canvas")) ? "putt" : void 0;
+      const key5 = e.code, kind = key5 === "ArrowLeft" || key5 === "KeyA" ? "left" : key5 === "ArrowRight" || key5 === "KeyD" ? "right" : (key5 === "Space" || key5 === "Enter") && (e.target === this.shoot || e.target === this.map || e.target === document.getElementById("office-canvas")) ? "putt" : void 0;
       if (kind) {
         e.preventDefault();
-        if (!e.repeat) this.beginHold(kind, "key:" + key4);
+        if (!e.repeat) this.beginHold(kind, "key:" + key5);
       }
     });
     document.addEventListener("keyup", (e) => {
@@ -9182,9 +9493,9 @@ var PuttingDesk = class {
     this.hud.dataset.hole = String(r.hole);
     this.hud.dataset.strokes = String(r.strokes);
     this.resultTitle.textContent = r.status === "completed" ? "Round complete" : r.notice;
-    const key4 = JSON.stringify([r.results, r.status, r.strokes, s.history, s.bests]);
-    if (key4 !== this.cardKey) {
-      this.cardKey = key4;
+    const key5 = JSON.stringify([r.results, r.status, r.strokes, s.history, s.bests]);
+    if (key5 !== this.cardKey) {
+      this.cardKey = key5;
       const head = node("tr");
       for (const text2 of ["Hole", "Par", "Strokes", "Result"]) head.append(node("th", text2));
       const rows = [0, 1, 2].map((h) => {
@@ -9193,8 +9504,8 @@ var PuttingDesk = class {
         return row;
       });
       this.score.replaceChildren(head, ...rows);
-      const courseKeys = [0, 1, 2].map((h) => r.results.find((v) => v.hole === h)?.course || this.courseKeys[h]), compatible = Object.entries(s.bests).filter(([key5]) => key5.split("|").slice(0, 3).every((key6, i) => key6 === courseKeys[i])), describe2 = (kind) => {
-        const values = compatible.filter(([key5]) => key5.endsWith("|" + kind)).map(([, n]) => n);
+      const courseKeys = [0, 1, 2].map((h) => r.results.find((v) => v.hole === h)?.course || this.courseKeys[h]), compatible = Object.entries(s.bests).filter(([key6]) => key6.split("|").slice(0, 3).every((key7, i) => key7 === courseKeys[i])), describe2 = (kind) => {
+        const values = compatible.filter(([key6]) => key6.endsWith("|" + kind)).map(([, n]) => n);
         return values.length ? String(Math.min(...values)) : "\u2014";
       };
       const total = r.results.reduce((sum2, h) => sum2 + h.strokes, 0) + (r.results.some((h) => h.hole === r.hole) ? 0 : r.strokes), relative = total - r.results.reduce((sum2, h) => sum2 + h.par, 0);
@@ -9367,7 +9678,7 @@ var PuttingDesk = class {
 var walkingCodes = /* @__PURE__ */ new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
 
 // web/office-custodial-guide.ts
-var distance5 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+var distance6 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 var CustodialGuide = class {
   key = "";
   width = 0;
@@ -9385,9 +9696,9 @@ var CustodialGuide = class {
     this.next = now + 250;
     this.roster = roster;
     if (!pests.length) return this.latest = void 0;
-    const key4 = layoutToken(layout2) + "|" + (design ? designToken(design) : "");
-    if (key4 !== this.key) {
-      this.key = key4;
+    const key5 = layoutToken(layout2) + "|" + (design ? designToken(design) : "");
+    if (key5 !== this.key) {
+      this.key = key5;
       const b = layout2.bounds;
       this.cell = Math.max(0.32, Math.sqrt((b.maxX - b.minX) * (b.maxZ - b.minZ) / 6e3));
       this.minX = b.minX;
@@ -9398,7 +9709,7 @@ var CustodialGuide = class {
     }
     const clear = (p) => floorClear(p, custodialPolicy.radius, layout2, design);
     const segment = (a, b) => {
-      const n = Math.ceil(distance5(a, b) / 0.14);
+      const n = Math.ceil(distance6(a, b) / 0.14);
       for (let i = 0; i <= n; i++) if (!clear({ x: a.x + (b.x - a.x) * i / Math.max(1, n), z: a.z + (b.z - a.z) * i / Math.max(1, n) })) return false;
       return true;
     };
@@ -9413,7 +9724,7 @@ var CustodialGuide = class {
         const nx = x + dx, nz = z + dz, index = nz * this.width + nx;
         if (nx >= 0 && nx < this.width && nz >= 0 && nz < this.height && walkable(index) && segment(p, point(index))) found.push(index);
       }
-      return found.sort((a, b) => distance5(p, point(a)) - distance5(p, point(b)));
+      return found.sort((a, b) => distance6(p, point(a)) - distance6(p, point(b)));
     };
     let parents, steps;
     const search = () => {
@@ -9441,7 +9752,7 @@ var CustodialGuide = class {
     const candidates = [];
     for (const pest of pests) {
       if (segment(d.pose, pest)) {
-        candidates.push({ id: pest.id, species: pest.species, kind: pest.kind, name: pest.name, distance: distance5(d.pose, pest), target: pest, waypoint: pest });
+        candidates.push({ id: pest.id, species: pest.species, kind: pest.kind, name: pest.name, distance: distance6(d.pose, pest), target: pest, waypoint: pest });
         continue;
       }
       if (!parents) search();
@@ -9457,7 +9768,7 @@ var CustodialGuide = class {
       path.reverse();
       let total = 0, prior = d.pose;
       for (const p of path) {
-        total += distance5(prior, p);
+        total += distance6(prior, p);
         prior = p;
       }
       let waypoint = path[0];
@@ -10005,34 +10316,34 @@ function installOfficeSounds() {
 function installCustodialSounds() {
   let previous = officeCustodial.snapshot?.drive, duckUntil = 0, lastTurn = 0;
   const pestScopes = /* @__PURE__ */ new Set();
-  const emit4 = (id, key4) => {
-    if (!liveOffice.synchronizing) soundCue(id, key4, "custodial-effects");
+  const emit4 = (id, key5) => {
+    if (!liveOffice.synchronizing) soundCue(id, key5, "custodial-effects");
   };
   const off = officeCustodial.subscribe(() => {
     const next = officeCustodial.snapshot?.drive, now = performance.now();
     if (next) {
-      const same = previous?.id === next.id, key4 = "custodial:" + next.id;
+      const same = previous?.id === next.id, key5 = "custodial:" + next.id;
       if (!same) {
         for (const scope2 of pestScopes) demoSound().stopScope(scope2);
         pestScopes.clear();
         demoSound().preloadGroup("custodial");
-        emit4("robot-start", key4 + ":start");
+        emit4("robot-start", key5 + ":start");
       }
-      if (next.phase === "parking" && previous?.phase === "driving") emit4("robot-wind-down", key4 + ":wind-down");
-      if (next.bump && next.bump !== previous?.bump) emit4("robot-bumper", key4 + ":bump:" + next.bump);
+      if (next.phase === "parking" && previous?.phase === "driving") emit4("robot-wind-down", key5 + ":wind-down");
+      if (next.bump && next.bump !== previous?.bump) emit4("robot-bumper", key5 + ":bump:" + next.bump);
       if (same && Math.abs(next.pose.yaw - previous.pose.yaw) > 0.05 && now - lastTurn > 1500) {
         lastTurn = now;
-        emit4("robot-turn", key4 + ":turn:" + Math.floor(now));
+        emit4("robot-turn", key5 + ":turn:" + Math.floor(now));
       }
-      for (const scrap of next.scraps) if (scrap.cleaned && !previous?.scraps.find((s) => s.id === scrap.id)?.cleaned) emit4("robot-debris-pickup", key4 + ":scrap:" + scrap.id);
+      for (const scrap of next.scraps) if (scrap.cleaned && !previous?.scraps.find((s) => s.id === scrap.id)?.cleaned) emit4("robot-debris-pickup", key5 + ":scrap:" + scrap.id);
       for (const p of next.pests) {
         const before = same ? previous?.pests.find((v) => v.id === p.id) : void 0;
         if (!before) {
-          emit4(`pest-${p.species}-spawn`, key4 + ":spawn:" + p.id);
+          emit4(`pest-${p.species}-spawn`, key5 + ":spawn:" + p.id);
           duckUntil = now + 650;
         }
         if (p.state === "captured" && before?.state !== "captured") {
-          emit4(`pest-${p.species}-capture`, key4 + ":capture:" + p.id);
+          emit4(`pest-${p.species}-capture`, key5 + ":capture:" + p.id);
           duckUntil = now + 650;
         }
       }
@@ -10127,10 +10438,10 @@ var SoundRecognition = class {
 };
 
 // web/live-office-discoveries.ts
-function presentLiveDiscoveries(state, storage2, store, key4, changedRun) {
+function presentLiveDiscoveries(state, storage2, store, key5, changedRun) {
   store.remember(state.settled);
-  if (state.run) storage2.setItem(key4, encodeDiscoveries(state.provisional));
-  else storage2.removeItem(key4);
+  if (state.run) storage2.setItem(key5, encodeDiscoveries(state.provisional));
+  else storage2.removeItem(key5);
   store.reconcile(changedRun);
 }
 
@@ -11126,7 +11437,7 @@ var OfficeDesignEditor = class {
     this.map.replaceChildren();
     const rect = (x, z, w, d, color) => {
       const r = svg("rect");
-      for (const [key4, value] of Object.entries({ x: x * 100 + 320, y: z * 100 + 300, width: w * 100, height: d * 100, fill: color })) r.setAttribute(key4, String(value));
+      for (const [key5, value] of Object.entries({ x: x * 100 + 320, y: z * 100 + 300, width: w * 100, height: d * 100, fill: color })) r.setAttribute(key5, String(value));
       this.map.append(r);
     };
     rect(-3.2, -2.8, 6.4, 5.6, "#eee3cc");
@@ -11471,8 +11782,8 @@ function officeCacheKey(base, url) {
 // web/office-pack.ts
 var officePackKey = (base = scope, url = releaseAsset("office-world.js")) => officeCacheKey(base, url);
 async function saveOfficePack() {
-  const url = releaseAsset("office-world.js"), key4 = officePackKey();
-  if (!key4) throw new Error("This deployment does not publish a versioned offline building.");
+  const url = releaseAsset("office-world.js"), key5 = officePackKey();
+  if (!key5) throw new Error("This deployment does not publish a versioned offline building.");
   const manifestReply = await fetch(releaseAsset("office-pack.json"));
   if (!manifestReply.ok) throw new Error("The building manifest could not be obtained.");
   const manifest = parseOfficeManifest(await manifestReply.json());
@@ -11480,7 +11791,7 @@ async function saveOfficePack() {
   if (!reply.ok) throw new Error("The building could not be downloaded.");
   const bytes = await reply.arrayBuffer();
   await verifyOfficePackage(manifest, bytes);
-  const cache2 = await caches.open(key4);
+  const cache2 = await caches.open(key5);
   await cache2.put(url, new Response(bytes, { headers: { "Content-Type": "text/javascript; charset=UTF-8", "Cache-Control": "public, max-age=31536000, immutable" } }));
   return bytes.byteLength;
 }
@@ -12174,9 +12485,9 @@ var OfficeTourDesk = class {
     byId2("office-companion-story").hidden = !d;
   }
   updateRoute() {
-    const file = this.archive.current(), route = routeFor(file), key4 = (file?.ordinal || "") + "|" + route.map((s) => s.room + ":" + s.source).join("|") + "|" + this.completedZero;
-    if (key4 === this.routeKey) return;
-    this.routeKey = key4;
+    const file = this.archive.current(), route = routeFor(file), key5 = (file?.ordinal || "") + "|" + route.map((s) => s.room + ":" + s.source).join("|") + "|" + this.completedZero;
+    if (key5 === this.routeKey) return;
+    this.routeKey = key5;
     this.routeIndex = -1;
     byId2("office-route-status").textContent = file ? "Recorded route summary for " + file.ordinal + " \xB7 " + file.text + ". " + (this.archive.mode !== "mandate" ? "This is retained playback. " : "") + "The moving file illustrates these stops; it does not measure execution time." : this.completedZero ? "Zero\u2019s mandate is complete. No numerical file was needed. The estate\u2019s overhead remains fully funded." : "Run a mandate to supply a recorded file. Every room is open for fictional inspection.";
     byId2("office-route").replaceChildren(...route.map((s, i) => {
@@ -12398,8 +12709,8 @@ function planOfficeSteps(events, context, ensureDisclosure = false) {
     if (event.kind.startsWith("HR_") && hrIndex >= 0 && ["APPROVED", "REJECTED", "NOT_REACHED"].includes(status)) hrStates[hrIndex] = status;
     if (event.kind === "PREMISES_DISCOVERY") tenantCode = event.finding.match(/U\+[A-Fa-f0-9]{4,6}/)?.[0];
     const same = previous?.shot.room === room && previous.shot.anchor === anchor && (action !== "recruit" || previous.hrIndex === hrIndex);
-    const distance6 = previous ? Math.hypot(previous.shot.target.x - shot.target.x, previous.shot.target.z - shot.target.z) : 0;
-    const arriveMs = same ? 0 : previous?.shot.room === room ? 620 : 1350 + Math.round(distance6 * 15);
+    const distance7 = previous ? Math.hypot(previous.shot.target.x - shot.target.x, previous.shot.target.z - shot.target.z) : 0;
+    const arriveMs = same ? 0 : previous?.shot.room === room ? 620 : 1350 + Math.round(distance7 * 15);
     const [workMs, holdMs] = duration(action, event.kind);
     const step = { id: context.id + ":" + index, event, source: context.source || "recorded", ordinal: context.ordinal || event.ordinal || "", text: context.text || "", action, shot, hasFile: context.hasFile ?? !!context.ordinal, publication: event.kind === "PUBLICATION" || event.kind === "DISCLOSE_OBSERVED", arriveMs, workMs, holdMs, glyphs: [...glyphs2], hrIndex, hrStates: [...hrStates], tenantCode };
     if (previous) step.origin = { room: previous.shot.room, station: previous.shot.anchor, hrIndex: previous.hrIndex };
@@ -12461,9 +12772,9 @@ var OfficeShotDirector = class {
   key = "";
   path = [];
   route(step, layout2) {
-    const key4 = layoutToken(layout2) + "|" + step.origin?.room + "|" + step.origin?.station + "|" + step.shot.room + "|" + step.shot.anchor;
-    if (key4 !== this.key) {
-      this.key = key4;
+    const key5 = layoutToken(layout2) + "|" + step.origin?.room + "|" + step.origin?.station + "|" + step.shot.room + "|" + step.shot.anchor;
+    if (key5 !== this.key) {
+      this.key = key5;
       this.path = step.origin ? routes(layout2).route(step.origin, { room: step.shot.room, station: step.shot.anchor }) : [addresses(layout2).resolve({ room: step.shot.room, station: step.shot.anchor })];
     }
     return this.path;
@@ -12483,8 +12794,8 @@ var OfficeShotDirector = class {
   pose(cue, layout2) {
     const step = cue.step, to = shotFor(step.shot.room, step.shot.anchor, step.hrIndex, layout2), t = cue.travel;
     const from = step.origin ? shotFor(step.origin.room, step.origin.station, step.origin.hrIndex, layout2) : { ...to, target: { x: 0, y: 0.2, z: 0 }, alpha: -Math.PI / 2.6, beta: 0.88, radius: 33 };
-    const p = pointAlong(this.route(step, layout2), t), cross = !!step.origin && step.origin.room !== step.shot.room;
-    const target = step.origin ? { x: p.x, y: lerp2(from.target.y, to.target.y, t) + Math.sin(t * Math.PI) * 0.3, z: p.z } : { x: lerp2(0, to.target.x, t), y: lerp2(0.2, to.target.y, t), z: lerp2(0, to.target.z, t) };
+    const p = cue.file ? { ...cue.file, y: 0 } : pointAlong(this.route(step, layout2), t), cross = !!step.origin && step.origin.room !== step.shot.room;
+    const target = cue.file ? { x: p.x, y: to.target.y, z: p.z } : step.origin ? { x: p.x, y: lerp2(from.target.y, to.target.y, t) + Math.sin(t * Math.PI) * 0.3, z: p.z } : { x: lerp2(0, to.target.x, t), y: lerp2(0.2, to.target.y, t), z: lerp2(0, to.target.z, t) };
     return { target, file: { x: p.x, y: 0, z: p.z }, alpha: angle(from.alpha, to.alpha, t), beta: lerp2(from.beta, to.beta, t) - (cross ? Math.sin(t * Math.PI) * 0.12 : 0), radius: lerp2(from.radius, to.radius, t) + (cross ? Math.sin(t * Math.PI) * 5 : 0) };
   }
 };
@@ -13004,6 +13315,7 @@ var OfficeSupervisionDesk = class {
       const director = new OfficeShotDirector();
       step = { ...step, arriveMs: director.duration(step, officeEstate.current) };
       let layoutKey = layoutToken(officeEstate.current), arrivalFrames = director.minimumFrames(step, officeEstate.current);
+      let blockedMs = 0, vomited = false;
       let travel;
       const clock = new ObservationClock(step, (elapsed, requested, delta) => {
         const floor2 = officeFeline.floor;
@@ -13011,7 +13323,18 @@ var OfficeSupervisionDesk = class {
         travel ??= new TabletMessTravel(floor2, director.route(step, officeEstate.current), step.arriveMs, stepDuration(step));
         travel.elapsed = elapsed;
         travel.route(director.route(step, officeEstate.current), step.arriveMs, stepDuration(step));
-        return delta > 0 ? travel.advance(delta, requested / delta) : elapsed;
+        const next = delta > 0 ? travel.advance(delta, requested / delta) : elapsed;
+        if (travel.blocked) {
+          blockedMs += delta;
+          if (!vomited) {
+            officeFeline.vomit(travel.position);
+            vomited = true;
+          }
+        } else {
+          blockedMs = 0;
+          vomited = false;
+        }
+        return next;
       });
       let shown = false, published = false, worked = false, manual = false, settled = false, clockAt = 0;
       const reportWork = () => {
@@ -13034,13 +13357,13 @@ var OfficeSupervisionDesk = class {
           finish(false);
           return;
         }
-        const key4 = layoutToken(officeEstate.current);
-        if (key4 !== layoutKey) {
+        const key5 = layoutToken(officeEstate.current);
+        if (key5 !== layoutKey) {
           const arrival = director.duration(step, officeEstate.current);
           clock.elapsed = rebaseObservation(clock.elapsed, step.arriveMs, arrival);
           step.arriveMs = arrival;
           arrivalFrames = director.minimumFrames(step, officeEstate.current);
-          layoutKey = key4;
+          layoutKey = key5;
           this.updateScene(step);
         }
         this.activity();
@@ -13062,6 +13385,17 @@ var OfficeSupervisionDesk = class {
         const painting = this.sceneActive && this.ready && !this.fallback;
         clockAt = Math.max(clockAt, painting ? this.paintedAt : now);
         const cue = clock.tick(clockAt, allow, manual, this.governor.budget(this.cadence.value, step, clock.elapsed, arrivalFrames, this.sceneActive, this.media.matches));
+        if (travel) {
+          cue.file = { ...travel.position };
+          cue.blocked = travel.blocked;
+          cue.vomiting = travel.blocked && blockedMs < 1800;
+          cue.vomitPhase = Math.min(1, blockedMs / 1800);
+        }
+        if (travel?.blocked && blockedMs >= 1800 && !officeCustodial.snapshot?.unlocked) {
+          document.dispatchEvent(new Event("tablet-fired"));
+          finish(false);
+          return;
+        }
         this.latestCue = cue;
         document.dispatchEvent(new CustomEvent("office-live-cue", { detail: cue }));
         if (this.ready) this.renderer?.direct(cue);
@@ -13378,7 +13712,7 @@ var previousReferral = "";
 function prepareSharedEncounter(input) {
   const query = new URL(location.href).searchParams, limit = query.get("limit");
   if (limit === null) return;
-  const referral = ["limit", "ordinal", "authority", "catalog", "companion", "seedPolicy"].map((key4) => query.get(key4) || "").join("|");
+  const referral = ["limit", "ordinal", "authority", "catalog", "companion", "seedPolicy"].map((key5) => query.get(key5) || "").join("|");
   if (referral === previousReferral) return;
   let mandate;
   try {
@@ -13441,6 +13775,7 @@ function prepareSharedEncounter(input) {
 // web/scoring-badges.ts
 var plane = '<path d="m12 28 42-16-15 37-7-15-20-6Zm20 6 22-22M32 34l-3 14 10-9"/>';
 var badgeArtwork = {
+  fired: '<rect x="15" y="5" width="34" height="46" rx="4"/><path d="m23 17 18 18m0-18L23 35M25 44h14M8 59h48m-39-5 8-7 8 7 8-5 7 5"/>',
   ...pestBadgeArtwork,
   "frictionless-leadership": '<ellipse cx="32" cy="40" rx="23" ry="13"/><path d="M9 40v8c0 16 46 16 46 0v-8M20 40h24M17 8l3 7 8 2-8 3-3 7-3-7-8-3 8-2m32-9 3 6 6 2-6 2-3 6-2-6-6-2 6-2z"/>',
   "controlled-slide": '<path d="M9 55c40 0 5-34 35-34M8 45c29 0-2-34 35-34m-7-6 8 6-8 6"/><ellipse cx="47" cy="43" rx="12" ry="8"/><path d="M35 43v6c0 10 24 10 24 0v-6"/>',
@@ -13605,6 +13940,10 @@ var PortfolioDesk = class extends EnterpriseScoringService {
       this.render();
     }, 250);
   }
+  showFinal(invoker) {
+    this.selected.value = "current";
+    this.open("breakdown", invoker);
+  }
   open(tab, invoker) {
     this.tab = tab;
     this.invoker = invoker;
@@ -13665,16 +14004,16 @@ var PortfolioDesk = class extends EnterpriseScoringService {
       if (visible3) financialAnnouncer = live;
     }
     if (incident?.kind === "heist" && financialAnnouncer) {
-      const stage = incident.settled ? "settled" : incident.elapsed < scoringPolicy.graceMs ? "grace" : Number(incident.recoveryBasisPoints) <= 1e3 ? "minimum" : Number(incident.recoveryBasisPoints) <= 5e3 ? "half" : "theft", key4 = incident.id + "|" + stage;
-      if (key4 !== this.lastFinancialStage) {
-        this.lastFinancialStage = key4;
+      const stage = incident.settled ? "settled" : incident.elapsed < scoringPolicy.graceMs ? "grace" : Number(incident.recoveryBasisPoints) <= 1e3 ? "minimum" : Number(incident.recoveryBasisPoints) <= 5e3 ? "half" : "theft", key5 = incident.id + "|" + stage;
+      if (key5 !== this.lastFinancialStage) {
+        this.lastFinancialStage = key5;
         financialAnnouncer.textContent = activity;
       }
     }
     if (last && BigInt(last.points) >= 10000n) {
-      const key4 = current.id + "|" + last.at + "|" + last.rule + "|" + last.points;
-      if (key4 !== this.lastMilestone) {
-        this.lastMilestone = key4;
+      const key5 = current.id + "|" + last.at + "|" + last.rule + "|" + last.points;
+      if (key5 !== this.lastMilestone) {
+        this.lastMilestone = key5;
         const announcer = document.getElementById("score-announcement");
         if (announcer) announcer.textContent = activity;
       }
@@ -13685,9 +14024,9 @@ var PortfolioDesk = class extends EnterpriseScoringService {
       this.inventory = inventory;
       const selected = this.selected.value;
       this.selected.replaceChildren();
-      for (const [key4, r, label] of [["current", current, "Current / latest run"], ["saved", saved, "Previous banked run"], ["legacy", legacy, "Legacy companion portfolio"]]) if (r) {
+      for (const [key5, r, label] of [["current", current, "Current / latest run"], ["saved", saved, "Previous banked run"], ["legacy", legacy, "Legacy companion portfolio"]]) if (r) {
         const option = node("option", label);
-        option.value = key4;
+        option.value = key5;
         this.selected.append(option);
       }
       if ([...this.selected.options].some((o) => o.value === selected)) this.selected.value = selected;
@@ -13699,19 +14038,19 @@ var PortfolioDesk = class extends EnterpriseScoringService {
     for (const button2 of this.dialog.querySelectorAll("[data-score-tab]")) button2.setAttribute("aria-pressed", String(button2.dataset.scoreTab === this.tab));
     this.dialog.querySelector("#score-rules-link").href = new URL(old ? "scoring/companion-portfolio-v1/" : receipt && receipt.identity !== rulesIdentity ? `scoring/${receipt.rules}/${receipt.identity}/` : "scoring/", scope).href;
     const set = (id, text2) => this.dialog.querySelector("#" + id).textContent = text2;
-    const statuses = { active: "Earning points", completed: "Mandate complete \xB7 points banked", stopped: "Proceedings stopped \xB7 points banked", replaced: "Replaced mandate \xB7 points banked", interrupted: "Interrupted proceedings \xB7 points banked" };
+    const statuses = { active: "Earning points", completed: "Mandate complete \xB7 points banked", stopped: "Proceedings stopped \xB7 points banked", replaced: "Replaced mandate \xB7 points banked", interrupted: "Interrupted proceedings \xB7 points banked", failed: "You\u2019ve been FIRED! \xB7 Final score" };
     set("portfolio-status", verification ? (old ? "Legacy rules \xB7 " : "") + statuses[verification.status] : "Authorize a mandate to start earning.");
     set("portfolio-total", formatPoints(receipt ? netPoints(receipt) : old ? portfolioPoints(old) : 0n));
     set("portfolio-appearances", formatPoints(verification ? appointmentCount(verification) : 0n));
     set("portfolio-distinct", formatPoints(BigInt(verification?.seen.length || 0)));
-    set("score-reconciliation", receipt ? `${formatPoints(BigInt(receipt.gross))} earned \u2212 ${formatPoints(BigInt(receipt.stolen))} stolen + ${formatPoints(BigInt(receipt.recovered))} recovered + ${formatPoints(BigInt(receipt.dividend))} completion dividend${BigInt(receipt.equipmentDebits || "0") > 0n ? " \u2212 " + formatPoints(BigInt(receipt.equipmentDebits)) + " Roomba equipment fines" : ""} = ${formatPoints(netPoints(receipt))} net points.` : old ? "This historical receipt retains its original companion-only rates." : "No work has been credited yet.");
+    set("score-reconciliation", receipt ? `${formatPoints(BigInt(receipt.gross))} earned \u2212 ${formatPoints(BigInt(receipt.stolen))} stolen + ${formatPoints(BigInt(receipt.recovered))} recovered + ${formatPoints(BigInt(receipt.dividend))} completion dividend${BigInt(receipt.equipmentDebits || "0") > 0n ? " \u2212 " + formatPoints(BigInt(receipt.equipmentDebits)) + " Roomba equipment fines" : ""}${receipt.status === "failed" ? " \u2212 " + formatPoints(BigInt(receipt.firingDebits || "0")) + " firing penalty (50%)" : ""} = ${formatPoints(netPoints(receipt))} net points.` : old ? "This historical receipt retains its original companion-only rates." : "No work has been credited yet.");
     set("portfolio-coverage", `${formatPoints(BigInt(verification?.disabled || "0"))} appointments disclosed with companions disabled.` + (receipt?.partial ? " Some procedural or appointment evidence was unavailable; this is a partial score. Numerical output remains valid." : ""));
     for (const details of this.dialog.querySelectorAll("[data-score-category]")) {
       details.hidden = !!old;
       const category = details.dataset.scoreCategory;
       details.querySelector("[data-category-total]").textContent = formatPoints(BigInt(receipt?.categories[category] || "0"));
-      const rows = Object.entries(receipt?.buckets || {}).filter(([key4]) => ruleById.get(key4.split("|")[0])?.category === category).map(([key4, bucket]) => {
-        const [id, factor] = key4.split("|"), rule = ruleById.get(id), row = node("tr"), label = node("th", rule.title);
+      const rows = Object.entries(receipt?.buckets || {}).filter(([key5]) => ruleById.get(key5.split("|")[0])?.category === category).map(([key5, bucket]) => {
+        const [id, factor] = key5.split("|"), rule = ruleById.get(id), row = node("tr"), label = node("th", rule.title);
         label.scope = "row";
         label.append(node("small", describe(rule.formula, (value) => formatPoints(BigInt(value)))));
         row.append(label, node("td", formatPoints(BigInt(bucket.quantity))), node("td", "\xD7" + formatPoints(BigInt(factor))), node("td", formatPoints(BigInt(bucket.points))));
@@ -14994,7 +15333,7 @@ function trackUsage(detail) {
 // web/onboarding-model.ts
 function parseDossier(value) {
   const data = value;
-  if (!data || data.schema !== "slopbuzz-onboarding/v1" || typeof data.caseId !== "string" || !["MANDATE", "REHEARSAL"].includes(data.purpose) || !Number.isInteger(data.candidate) || !["APPROVED", "REJECTED"].includes(data.status) || !Array.isArray(data.steps) || data.steps.length !== 7 || data.steps.some((step) => !step || !["APPROVED", "REJECTED", "NOT_REACHED"].includes(step.state) || ["office", "rule", "received", "finding", "document"].some((key4) => typeof step[key4] !== "string"))) throw new Error("The personnel record has an unsupported format.");
+  if (!data || data.schema !== "slopbuzz-onboarding/v1" || typeof data.caseId !== "string" || !["MANDATE", "REHEARSAL"].includes(data.purpose) || !Number.isInteger(data.candidate) || !["APPROVED", "REJECTED"].includes(data.status) || !Array.isArray(data.steps) || data.steps.length !== 7 || data.steps.some((step) => !step || !["APPROVED", "REJECTED", "NOT_REACHED"].includes(step.state) || ["office", "rule", "received", "finding", "document"].some((key5) => typeof step[key5] !== "string"))) throw new Error("The personnel record has an unsupported format.");
   if (data.status === "APPROVED" && (data.candidate !== 1 || data.startingOrdinal !== 1 || data.steps.some((step) => step.state !== "APPROVED")) || data.status === "REJECTED" && (data.startingOrdinal !== null || !data.steps.some((step) => step.state === "REJECTED"))) throw new Error("The personnel verdict contradicts its recorded decisions.");
   return data;
 }
@@ -15763,11 +16102,11 @@ var ChronicleLanguage = class {
   constructor(random2 = Math.random) {
     this.random = random2;
   }
-  pick(key4, options) {
-    let bag = this.bags.get(key4);
+  pick(key5, options) {
+    let bag = this.bags.get(key5);
     if (!bag) {
       bag = { remaining: [] };
-      this.bags.set(key4, bag);
+      this.bags.set(key5, bag);
     }
     if (!bag.remaining.length) {
       bag.remaining = options.map((_, index2) => index2);
@@ -16263,11 +16602,11 @@ var ExecutiveChronicle = class {
     return article;
   }
   trim() {
-    for (const [key4, article] of this.rendered) {
+    for (const [key5, article] of this.rendered) {
       if (this.rendered.size <= 24) break;
       if (article.contains(document.activeElement)) continue;
       article.remove();
-      this.rendered.delete(key4);
+      this.rendered.delete(key5);
       this.collapsed++;
     }
     let notice = this.entries.querySelector(".chronicle-archive-note");
@@ -16296,11 +16635,11 @@ var ExecutiveChronicle = class {
   }
   rehearsal(data, count) {
     this.pauseIfReading();
-    const key4 = `rehearsal-${data.caseId}`;
-    let article = this.entries.querySelector(`[data-rehearsal="${CSS.escape(key4)}"]`);
+    const key5 = `rehearsal-${data.caseId}`;
+    let article = this.entries.querySelector(`[data-rehearsal="${CSS.escape(key5)}"]`);
     if (!article) {
       article = node2("article", void 0, "chronicle-note");
-      article.dataset.rehearsal = key4;
+      article.dataset.rehearsal = key5;
       this.entries.prepend(article);
     }
     let prose = this.rehearsals.get(data);
@@ -17040,15 +17379,15 @@ var DemoWorkspace = class {
     this.companyMenu(false);
     byId("company-menu").hidden = desk !== "observe";
     this.settings(false);
-    for (const key4 of desks2) byId("desk-" + key4).hidden = key4 !== desk;
+    for (const key5 of desks2) byId("desk-" + key5).hidden = key5 !== desk;
     this.updateRunBanner();
     const url = deskURL(new URL(location.href), desk);
     if (push && readDesk(new URL(location.href)) !== desk) history.pushState({ ...history.state }, "", url);
     this.retainDesk(desk);
     document.querySelectorAll("[data-desk-link]").forEach((link) => {
-      const key4 = link.dataset.deskLink;
-      link.href = deskURL(new URL(location.href), key4).href;
-      if (key4 === desk) link.setAttribute("aria-current", "page");
+      const key5 = link.dataset.deskLink;
+      link.href = deskURL(new URL(location.href), key5).href;
+      if (key5 === desk) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     });
     this.layout();
@@ -17321,6 +17660,18 @@ var companions = new CompanionDesk({ remember: (discovery) => {
   });
 } });
 var portfolio = new PortfolioDesk(!liveConnection);
+var firedDesk = new FiredDesk((invoker) => portfolio.showFinal(invoker));
+document.addEventListener("tablet-fired", () => {
+  if (liveConnection || !productionActive) return;
+  const run = portfolio.runId;
+  portfolio.fire();
+  ++mandateSequence;
+  reading = false;
+  supervision.interrupt();
+  finishProduction("failed");
+  readingControls();
+  if (run) firedDesk.failLocal(run);
+});
 if (liveConnection) {
   portfolio.presenter((category, identity) => liveConnection.command({ kind: "inspect", category, identity }));
   if (liveConnection.joined) portfolio.present(liveConnection.joined.score);
@@ -18015,6 +18366,7 @@ function installLiveView() {
           setText("run-status", "Mandate complete. " + (streaming ? s.through + " lines disclosed." : "All " + s.through + " lines are visible."));
           if (s.mandate === "0") byId("output").textContent = "The zero-number mandate produces no lines.";
         }
+        if (s.status === "failed") setText("run-status", "GAME OVER \xB7 You\u2019ve been fired.");
         if (s.status === "stopped") setText("run-status", "Proceedings stopped. Already disclosed lines remain visible.");
         if (s.status === "interrupted") setText("run-status", s.error ? "The mandate could not be completed: " + s.error : "The live run was interrupted. Its saved evidence is retained.");
       }
@@ -18127,9 +18479,9 @@ function installLiveView() {
   let designKey = "";
   officeDesign.subscribe(() => {
     if (applyingLive || !connection.snapshot?.run) return;
-    const key4 = JSON.stringify([officeDesign.approved, officeDesign.editing]);
-    if (key4 === designKey) return;
-    designKey = key4;
+    const key5 = JSON.stringify([officeDesign.approved, officeDesign.editing]);
+    if (key5 === designKey) return;
+    designKey = key5;
     connection.command({ kind: "design", design: officeDesign.approved, editing: officeDesign.editing });
   });
   connection.presenterReady();

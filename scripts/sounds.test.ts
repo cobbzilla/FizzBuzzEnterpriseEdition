@@ -14,16 +14,16 @@ import {HeistCoordinator,planHeist} from '../web/office-heist-model.ts';
 import {RaceCoordinator,planRace} from '../web/office-race-model.ts';
 import {metadata} from './b2-support.ts';
 
-test('all 199 WAVs match the manifest, decode as PCM, have signal and obey the pack budget',async()=>{
+test('all 200 WAVs match the manifest, decode as PCM, have signal and obey the pack budget',async()=>{
  const manifest=JSON.parse(await readFile('sound-effects/manifest.json','utf8'));
- assert.equal(soundEffects.length,199);assert.equal(new Set(soundEffects.map(s=>s.id)).size,199);
+ assert.equal(soundEffects.length,200);assert.equal(new Set(soundEffects.map(s=>s.id)).size,200);
  let total=0;const hashes=new Set<string>();
  for(const effect of soundEffects){
   const bytes=await readFile('sound-effects/'+effect.file),entry=manifest.effects.find((e:{id:string})=>e.id===effect.id);
   assert.equal(bytes.toString('ascii',0,4),'RIFF',effect.id);assert.equal(bytes.readUInt32LE(4),bytes.length-8);
   assert.equal(bytes.toString('ascii',8,16),'WAVEfmt ');assert.equal(bytes.readUInt16LE(20),1);assert.equal(bytes.readUInt16LE(22),1);assert.equal(bytes.readUInt32LE(24),48000);assert.equal(bytes.readUInt16LE(34),16);
   assert.equal(bytes.readUInt32LE(40),bytes.length-44);assert.equal((bytes.length-44)/96000,effect.duration);
-  assert(bytes.length<=512*1024,effect.id+' must fit the runtime download limit');
+  assert(bytes.length<=(effect.id==='tablet-fired-loop'?1024:512)*1024,effect.id+' must fit the runtime download limit');
   let peak=0,energy=0;for(let i=44;i<bytes.length;i+=2){const value=bytes.readInt16LE(i)/32768;peak=Math.max(peak,Math.abs(value));energy+=value*value;}
   assert(peak>.1&&peak<=.501,effect.id+' headroom');assert(Math.sqrt(energy/((bytes.length-44)/2))>.008,effect.id+' audible signal');
   assert.equal(bytes.readInt16LE(44),0);assert.equal(bytes.readInt16LE(bytes.length-2),0);
@@ -39,12 +39,12 @@ test('every recorded edit and synthesis recipe reproduces the shipped WAV, and p
 test('all recorded edits have pinned, verified CC0 source waveforms and published provenance',async()=>{
  const manifest=JSON.parse(await readFile('sound-effects/manifest.json','utf8'));
  const published=JSON.parse(await readFile('sound-effects/sources.json','utf8'));
- assert.equal(manifest.designRevision,8);assert.equal(Object.keys(recordedEdits).length,125);
+ assert.equal(manifest.designRevision,9);assert.equal(Object.keys(recordedEdits).length,125);
  assert.deepEqual(published.sources,sourceManifest.sources);assert.deepEqual(published.edits,recordedEdits);
  const used=new Set();
  for(const effect of soundEffects){
   const edit=recordedEdits[effect.id],entry=manifest.effects.find((entry:{id:string})=>entry.id===effect.id);
-  assert.equal(entry.rendering,edit?'recorded':'synthesized');assert.deepEqual(entry.recordingEdit,edit);
+  assert.equal(entry.rendering,effect.id==='tablet-fired-loop'?'user-recorded':edit?'recorded':'synthesized');assert.deepEqual(entry.recordingEdit,edit);
   if(edit)for(const layer of edit.layers){used.add(layer.source);assert(readRecording(layer.source).length>0);}
  }
  assert.equal(used.size,36);

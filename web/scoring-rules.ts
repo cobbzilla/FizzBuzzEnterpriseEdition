@@ -10,6 +10,7 @@ export const rarityTables={salary:{Common:'100',Uncommon:'250',Rare:'1000',Legen
 export const boostSchedule=[{every:'5000',factor:10,cycles:1},{every:'1000',factor:5,cycles:4},{every:'500',factor:3,cycles:10},{every:'250',factor:2,cycles:20}] as const;
 export const scoringPolicy={recentReceipts:100,companionIdentities:3200,reorganizationEvery:'100',initialWarrants:'1',graceMs:3000,chaseMs:15000,fullRecoveryThroughMs:4000,minimumRecoveryFromMs:14000,heistLimit:3,flightPersonalities:13,partitionStyles:12,departments:8,loyaltyEvery:'10'} as const;
 export const financialRules={
+ firingPenalty:op('floorDivide',v('availablePoints'),n(2)),
  budget:op('floorDivide',mul(v('openingScore'),n(800)),n(10000)),
  stolen:op('floorDivide',mul(v('budget'),clamp(op('subtract',v('elapsedMs'),n(scoringPolicy.graceMs)),n(0),n(scoringPolicy.chaseMs-scoringPolicy.graceMs))),n(scoringPolicy.chaseMs-scoringPolicy.graceMs)),
  recoveryBasisPoints:clamp(op('subtract',n(10000),op('floorDivide',mul(n(9),op('max',n(0),op('subtract',v('elapsedMs'),n(scoringPolicy.fullRecoveryThroughMs)))),n(10))),n(1000),n(10000)),
@@ -58,6 +59,7 @@ export const meritRules:readonly MeritRule[]=[
 export const ruleById=new Map(meritRules.map(rule=>[rule.id,rule]));
 export interface BadgeRule {id:string;title:string;counter:string;target:string;repeat:boolean;award?:string;description:string}
 export const badgeRules:readonly BadgeRule[]=[
+ {id:'fired',title:'Involuntary Separation',counter:'firings',target:'1',repeat:false,description:'Be fired after messes block every route while the Roomba is still locked. Recognition only.'},
  ...[
  ['frictionless-leadership','Frictionless Leadership','Coat ten distinct square metres of floor in one drive. Retracing adds no area.'],
  ['controlled-slide','Controlled Slide','Turn through 90 degrees while travelling one metre on polish without a collision.'],
