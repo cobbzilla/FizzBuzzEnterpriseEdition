@@ -275,7 +275,7 @@ export class LiveOfficeEngine {
   for(const [index,step]of steps.entries()){
    if(!this.current(generation))return false;
    if(!await this.unheld(generation))return false;
-   this.stepIndex=index;let elapsed=0,manual=false,blockedMs=0,vomited=false;const travel=new TabletMessTravel(this.feline.floor,this.director.route(step,this.estate.current),step.arriveMs,stepDuration(step));this.cue=cueAt(step,0);this.publish();
+   this.stepIndex=index;let elapsed=0,manual=false,blockedMs=0,vomited=false;let vomit:OfficeCue['vomit'];const travel=new TabletMessTravel(this.feline.floor,this.director.route(step,this.estate.current),step.arriveMs,stepDuration(step));this.cue=cueAt(step,0);this.publish();
    while(elapsed<stepDuration(step)){
     await this.wait();if(!this.current(generation))return false;
     if(this.incidents.active||this.estate.moving||this.paused&&!this.stepCredit)continue;
@@ -283,8 +283,8 @@ export class LiveOfficeEngine {
     manual||=this.stepCredit;
     // Fast mode remains legible, independent of the renderer's frame acknowledgements.
     travel.route(this.director.route(step,this.estate.current));elapsed=travel.advance(this.advanceMs,this.stepCredit?1e6:rate===Infinity?12:rate);
-    if(travel.blocked){blockedMs+=this.advanceMs;if(!vomited){this.feline.tabletVomit(travel.position);vomited=true;}this.cue={...cueAt(step,elapsed),file:{...travel.position},blocked:true,vomiting:blockedMs<1800,vomitPhase:Math.min(1,blockedMs/1800)};if(blockedMs>=1800&&!this.custodial.snapshot.unlocked){this.fire();return false;}}
-    else {blockedMs=0;vomited=false;this.cue={...cueAt(step,elapsed),file:{...travel.position}};}
+    if(travel.blocked){blockedMs+=this.advanceMs;if(!vomited){vomit=this.feline.tabletVomit(travel.position);vomited=true;}this.cue={...cueAt(step,elapsed),file:{...travel.position},blocked:true,vomit,vomiting:blockedMs<1800,vomitPhase:Math.min(1,blockedMs/1800)};if(blockedMs>=1800&&!this.custodial.snapshot.unlocked){this.fire();return false;}}
+    else {blockedMs=0;vomited=false;vomit=undefined;this.cue={...cueAt(step,elapsed),file:{...travel.position}};}
    }
    this.stepCredit=false;this.cue=cueAt(step,stepDuration(step));this.previous=step;
    if(step.source==='recorded')this.scoring.observeWork(step.event,step.id);

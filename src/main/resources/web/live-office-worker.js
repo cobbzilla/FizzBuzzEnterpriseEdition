@@ -4415,6 +4415,11 @@
     };
   }
 
+  // web/office-tablet-vomit.ts
+  function tabletVomit(origin, landing) {
+    return { origin: { ...origin }, landing: { ...landing }, yaw: Math.atan2(origin.x - landing.x, origin.z - landing.z) };
+  }
+
   // web/office-mess-address.ts
   var isHallway = (value) => typeof value === "string" && /^hallway-[0-9]$/.test(value);
   var frames = /* @__PURE__ */ new WeakMap();
@@ -5164,10 +5169,12 @@
     }
     tabletVomit(point) {
       const spot = this.floor.nearestOpen({ x: point.x, z: point.z + 0.5 }, point);
-      if (!spot) return false;
+      if (!spot) return;
       const added = this.floor.add({ id: ++this.messSerial, visit: 0, kind: "vomit", room: spot.room, x: spot.x, z: spot.z });
-      if (added) this.sound("hairball", "The tabulator has rejected its working conditions.", point);
-      return added;
+      if (added) {
+        this.sound("hairball", "The tabulator has rejected its working conditions.", point);
+        return tabletVomit(point, spot.world);
+      }
     }
     bump(key4, touching, message) {
       if (touching) {
@@ -6040,6 +6047,7 @@
         if (!await this.unheld(generation)) return false;
         this.stepIndex = index;
         let elapsed = 0, manual = false, blockedMs = 0, vomited = false;
+        let vomit;
         const travel = new TabletMessTravel(this.feline.floor, this.director.route(step, this.estate.current), step.arriveMs, stepDuration(step));
         this.cue = cueAt(step, 0);
         this.publish();
@@ -6054,10 +6062,10 @@
           if (travel.blocked) {
             blockedMs += this.advanceMs;
             if (!vomited) {
-              this.feline.tabletVomit(travel.position);
+              vomit = this.feline.tabletVomit(travel.position);
               vomited = true;
             }
-            this.cue = { ...cueAt(step, elapsed), file: { ...travel.position }, blocked: true, vomiting: blockedMs < 1800, vomitPhase: Math.min(1, blockedMs / 1800) };
+            this.cue = { ...cueAt(step, elapsed), file: { ...travel.position }, blocked: true, vomit, vomiting: blockedMs < 1800, vomitPhase: Math.min(1, blockedMs / 1800) };
             if (blockedMs >= 1800 && !this.custodial.snapshot.unlocked) {
               this.fire();
               return false;
@@ -6065,6 +6073,7 @@
           } else {
             blockedMs = 0;
             vomited = false;
+            vomit = void 0;
             this.cue = { ...cueAt(step, elapsed), file: { ...travel.position } };
           }
         }
