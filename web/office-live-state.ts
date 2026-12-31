@@ -36,7 +36,7 @@ export function liveIncident<T extends object>(model:'heist'|'flight'|'race',loc
 export function liveIncidentGate<T extends object>(local:T):T{return new Proxy(local,{get(target,key){
  if(liveRunning()){
   const s=liveOffice.snapshot!;if(key==='active')return !!(s.heist||s.flight||s.race);if(key==='kind')return s.heist?'heist':s.flight?'flight':s.race?'race':undefined;
-  if(['begin','finish','acquire','release','record','admits','requestRace','cancelRace'].includes(String(key)))return ()=>false;
+  if(['begin','finish','acquire','release','record','admits','captureHeist','requestRace','cancelRace'].includes(String(key)))return ()=>false;
  }
  if(key==='subscribe')return (listener:()=>void)=>{const off=(target as {subscribe:(l:()=>void)=>()=>void}).subscribe(listener),remoteOff=observeLiveOffice(listener);return()=>{off();remoteOff();};};
  const value=Reflect.get(target,key,target);return typeof value==='function'?value.bind(target):value;

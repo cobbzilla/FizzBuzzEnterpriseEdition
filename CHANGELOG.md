@@ -5,6 +5,10 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-31 — `feat/heist-retirement`
+
+**Repeat Offender Retirement Framework.** Replaced the three-attempt stamp-heist ceiling with retirement after ten successful captures per run. Interception and biscuit amnesty qualify; unattended returns, skipped chases and rehearsals do not. Added the Cease and De-stamp achievement, preserved shared incident spacing, and revised scoring guidance and public receipt validation while retaining historical rule editions.
+
 ## 2026-12-31 — `fix/tablet-fired-camera`
 
 **Terminal Observation Retention Amendment.** Retained the frontal tabulator shot throughout dismissal and final-score acknowledgment. Discharge animation ends normally; the game-over view does not revert to the prior camera. Preserved terminal framing on shared-session reload and local fallback.

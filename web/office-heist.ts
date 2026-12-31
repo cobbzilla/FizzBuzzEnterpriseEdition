@@ -29,7 +29,7 @@ for(const event of ['visibilitychange','site-page-change','demo-desk-change','of
 addEventListener('pagehide',()=>{scheduler.cancel();if(!liveRunning())officeHeist.finish('cancelled');},{once:true});
 
 export class StampHeistDesk {
- private mandate='';private active=false;private seen=new Set<string>();private companions=new Map<string,Discovery>();private count=0;private last='0';private enabled=true;private rehearsalSerial=0;
+ private mandate='';private active=false;private seen=new Set<string>();private companions=new Map<string,Discovery>();private last='0';private enabled=true;private rehearsalSerial=0;
  private views:HeistPanel[];private held=false;
  constructor(private readonly mayInterrupt:()=>boolean,private readonly wake:()=>void){
   try{this.enabled=sessionStorage.getItem('slopbuzz:stamp-heists:v1')!=='off';}catch{/* Refused preference storage does not close the office. */}
@@ -41,7 +41,7 @@ export class StampHeistDesk {
   document.getElementById('office-close')!.addEventListener('click',()=>{++this.rehearsalSerial;});
   officeHeist.subscribe(()=>{if(this.held!==officeHeist.active){this.held=officeHeist.active;this.wake();}this.records();});
  }
- begin(mandate:string){this.cancel();this.mandate=mandate;this.active=true;this.seen.clear();this.companions.clear();this.count=0;this.last='0';}
+ begin(mandate:string){this.cancel();this.mandate=mandate;this.active=true;this.seen.clear();this.companions.clear();this.last='0';}
  complete(){this.active=false;}
  cancel(){this.active=false;++this.rehearsalSerial;officeHeist.finish('cancelled');}
  clear(){this.companions.clear();officeHeist.finish('cancelled');}
@@ -50,10 +50,10 @@ export class StampHeistDesk {
   const ordinal=discovery.assignment.ordinal,key=discovery.strategy+'|'+ordinal;
   this.companions.set(ordinal,discovery);while(this.companions.size>100)this.companions.delete(this.companions.keys().next().value!);
   if(this.seen.has(key))return;this.seen.add(key);while(this.seen.size>1000)this.seen.delete(this.seen.values().next().value!);
-  if(!this.enabled||!this.mayInterrupt()||!officeIncidents.admits('heist',ordinal)||officeEstate.moving||this.count>=3||!heistEligible(ordinal)||BigInt(ordinal)-BigInt(this.last)<30n)return;
+  if(!this.enabled||!this.mayInterrupt()||!officeIncidents.admits('heist',ordinal)||officeEstate.moving||!heistEligible(ordinal)||BigInt(ordinal)-BigInt(this.last)<30n)return;
   const previous=[...this.companions.values()].filter(d=>d.strategy===discovery.strategy&&BigInt(d.assignment.ordinal)<BigInt(ordinal)).sort((a,b)=>BigInt(a.assignment.ordinal)>BigInt(b.assignment.ordinal)?-1:1);
   const roster=[discovery,...previous].filter((d,i,all)=>all.findIndex(a=>a.companion.id===d.companion.id)===i).slice(0,3).map(d=>d.companion);
-  if(officeHeist.start(planHeist(this.mandate,ordinal,discovery.strategy,roster))){this.count++;this.last=ordinal;officeIncidents.record('heist',ordinal);}
+  if(officeHeist.start(planHeist(this.mandate,ordinal,discovery.strategy,roster))){this.last=ordinal;officeIncidents.record('heist',ordinal);}
  }
  private async rehearse(){
   if(officeIncidents.active||officeEstate.moving){document.getElementById('heist-rehearsal-status')!.textContent='The office is busy. Finish its current incident or room move first.';return;}const serial=++this.rehearsalSerial,button=document.getElementById('heist-rehearse') as HTMLButtonElement,status=document.getElementById('heist-rehearsal-status')!;

@@ -3,6 +3,7 @@ import {pestBadgeArtwork} from './office-pest-achievements.ts';
 const plane='<path d="m12 28 42-16-15 37-7-15-20-6Zm20 6 22-22M32 34l-3 14 10-9"/>';
 /** Original, script-free line art. All badges share an ink-and-paper 64-unit plate. */
 export const badgeArtwork:Readonly<Record<string,string>>={
+ stampRetirement:'<path d="M8 39h30v15H8zM13 39v-8h20v8M19 31V18h8v13"/><ellipse cx="23" cy="13" rx="10" ry="6"/><circle cx="46" cy="24" r="13"/><path d="m37 33 18-18M14 46h18M38 54v-9m6 0h7v9h-7z"/>',
  fired:'<rect x="15" y="5" width="34" height="46" rx="4"/><path d="m23 17 18 18m0-18L23 35M25 44h14M8 59h48m-39-5 8-7 8 7 8-5 7 5"/>',
  ...pestBadgeArtwork,
  'frictionless-leadership':'<ellipse cx="32" cy="40" rx="23" ry="13"/><path d="M9 40v8c0 16 46 16 46 0v-8M20 40h24M17 8l3 7 8 2-8 3-3 7-3-7-8-3 8-2m32-9 3 6 6 2-6 2-3 6-2-6-6-2 6-2z"/>',

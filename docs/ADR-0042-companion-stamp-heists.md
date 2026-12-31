@@ -4,9 +4,14 @@ Status: accepted, 10 November 2026.
 
 Emoji companions can steal the notary's illustrated stamp during Executive
 Hovering. A live encounter must be a multi-digit decimal palindrome, be disclosed
-by the current mandate, and have an actual Java companion assignment. At most
-three incidents occur per mandate, shared with paper aviation and separated by
-at least thirty ordinals. The common incident lease prevents overlapping flights
+by the current mandate, and have an actual companion assignment. Natural heists
+have no attempt quota: ten successful interceptions or biscuit amnesties in the
+same run retire the thief and earn the cosmetic **Cease and De-stamp** trophy.
+Automatic returns, skips, cancellations and rehearsals do not advance retirement.
+A capture counts immediately, even if the return animation is interrupted; stale
+and repeated actions cannot count twice. A new run resets retirement, while the
+cabinet retains the trophy. Heists share incident scheduling with paper aviation
+and chair races and remain separated by at least thirty ordinals. The common incident lease prevents overlapping flights
 and chases. With the
 ordinary sequence, the first opportunity is 33. Companions and heists must both
 be enabled. Ordinary immediate reading and retained replay do not introduce

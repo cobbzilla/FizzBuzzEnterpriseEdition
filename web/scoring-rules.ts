@@ -8,7 +8,7 @@ export interface MeritRule {id:string;title:string;category:Category;scope:Scope
 const rates=(category:Category,scope:Scope,items:readonly (readonly [string,string,number,string?,number?])[]):MeritRule[]=>items.map(([id,title,rate,eligibility,cap])=>({id,title,category,scope,formula:mul(n(rate),v('quantity')),eligibility:eligibility||'Each actual completed occurrence, once per unique receipt.',...(cap===undefined?{}:{cap})}));
 export const rarityTables={salary:{Common:'100',Uncommon:'250',Rare:'1000',Legendary:'10000',Mythic:'100000'},rarity:{Common:'1',Uncommon:'2',Rare:'5',Legendary:'10',Mythic:'25'},entrance:{Common:'0',Uncommon:'0',Rare:'0',Legendary:'250000',Mythic:'2500000'}} as const;
 export const boostSchedule=[{every:'5000',factor:10,cycles:1},{every:'1000',factor:5,cycles:4},{every:'500',factor:3,cycles:10},{every:'250',factor:2,cycles:20}] as const;
-export const scoringPolicy={recentReceipts:100,companionIdentities:3200,reorganizationEvery:'100',initialWarrants:'1',graceMs:3000,chaseMs:15000,fullRecoveryThroughMs:4000,minimumRecoveryFromMs:14000,heistLimit:3,flightPersonalities:13,partitionStyles:12,departments:8,loyaltyEvery:'10'} as const;
+export const scoringPolicy={recentReceipts:100,companionIdentities:3200,reorganizationEvery:'100',initialWarrants:'1',graceMs:3000,chaseMs:15000,fullRecoveryThroughMs:4000,minimumRecoveryFromMs:14000,heistCaptureLimit:10,flightPersonalities:13,partitionStyles:12,departments:8,loyaltyEvery:'10'} as const;
 export const financialRules={
  firingPenalty:op('floorDivide',v('availablePoints'),n(2)),
  budget:op('floorDivide',mul(v('openingScore'),n(800)),n(10000)),
@@ -83,6 +83,7 @@ export const badgeRules:readonly BadgeRule[]=[
  {id:'committee',title:'Appointment Committee',counter:'appointments',target:'10',repeat:true,award:'committee',description:'Appoint ten companions. Repeats count.'},
  {id:'airline',title:'Paper Airline',counter:'flights',target:'5',repeat:true,award:'airline',description:'Complete five successful natural flights.'},
  {id:'affairs',title:'Internal Affairs',counter:'heists',target:'3',repeat:false,award:'affairs',description:'Resolve three natural heists by interception or amnesty.'},
+ {id:'stampRetirement',title:'Cease and De-stamp',counter:'heists',target:String(scoringPolicy.heistCaptureLimit),repeat:false,description:'Capture ten natural stamp thieves in one run, by interception or biscuit amnesty. Heists then stop for that run. Rehearsals do not count. Recognition only.'},
  {id:'spectrum',title:'Full Spectrum of Improbability',counter:'rarities',target:'5',repeat:false,award:'spectrum',description:'Appoint all five rarities.'},
  {id:'census',title:'Personality Census',counter:'pilots',target:String(scoringPolicy.flightPersonalities),repeat:false,award:'census',description:'Complete flights with every pilot personality, including the acting clerk.'},
  {id:'partitions',title:'Partition Connoisseur',counter:'partitions',target:String(scoringPolicy.partitionStyles),repeat:false,award:'partitions',description:'Install every partition style through scored moves.'},

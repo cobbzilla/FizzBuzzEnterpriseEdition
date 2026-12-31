@@ -3,9 +3,40 @@ import assert from 'node:assert/strict';
 import {HeistCoordinator,heistEligible,heistTactic,heistFinding,planHeist,heistChaseMs,heistReturnMs,type HeistResolution} from '../web/office-heist-model.ts';
 import {estate,addresses,routes,pointAlong} from '../web/office-layout.ts';
 import {ObservationClock,planOfficeSteps} from '../web/office-supervision-model.ts';
+import {OfficeIncidentCoordinator} from '../web/office-incident-model.ts';
 
 const cast=[{id:'snail',name:'Snail',emoji:'🐌'},{id:'ghost',name:'Ghost',emoji:'👻'},{id:'octopus',name:'Octopus',emoji:'🐙'}];
 const plan=()=>planHeist('111','33','factor-resonance-v1',cast);
+test('natural heists keep returning until ten actual captures, then retire only for this run',()=>{
+ const gate=new OfficeIncidentCoordinator(),c=new HeistCoordinator(gate);gate.begin('100000');
+ // Rehearsals, alibis, automatic returns, skipped and cancelled chases never retire the thief.
+ for(let i=0;i<15;i++){
+  assert(c.start(planHeist('111','33','rehearsal',cast,'rehearsal')));c.intercept(0);c.finish('cancelled');
+  assert(c.start(plan()));assert.equal(c.intercept(1),false);c.follow();
+  const outcome=(['automatic','skipped','cancelled','disabled'] as const)[i%4];
+  if(outcome==='automatic'){c.advance(0,true);c.advance(18000,true);}else c.finish(outcome);
+  assert.equal(gate.heistsRetired,false);
+ }
+ for(let captured=1;captured<=10;captured++){
+  const ordinal=String(captured*99);assert(gate.admits('heist',ordinal));assert(c.start(plan()));gate.record('heist',ordinal);
+  const id=c.snapshot!.id;if(captured%2)c.intercept(0);else c.recover('biscuit');
+  assert.equal(c.intercept(0,id),false);c.recover('biscuit');
+  assert.equal(gate.heistsRetired,captured===10);
+  if(captured===10)assert.match(c.snapshot!.announcement,/Cease and De-stamp/);
+  // Captures remain earned even if the return animation is subsequently skipped.
+  c.finish('skipped');assert.equal(c.intercept(0,id),false);
+ }
+ assert.equal(gate.admits('heist','1221'),false);assert.equal(c.start(plan()),false);
+ assert(gate.admits('flight','1100'));gate.requestRace();assert(gate.admits('race','1100'));
+ assert(c.start(planHeist('111','33','rehearsal',cast,'rehearsal')));c.recover('biscuit');c.finish();assert(gate.heistsRetired);
+ gate.begin('111');assert.equal(gate.heistsRetired,false);assert(gate.admits('heist','33'));assert(c.start(plan()));
+});
+test('a stale or duplicate capture lease cannot advance retirement',()=>{
+ const gate=new OfficeIncidentCoordinator();gate.begin();
+ for(let i=0;i<9;i++){const lease=gate.acquire('heist')!;assert(gate.captureHeist(lease));assert.equal(gate.captureHeist(lease),false);gate.release('heist',lease);assert.equal(gate.captureHeist(lease),false);}
+ const flight=gate.acquire('flight')!;assert.equal(gate.captureHeist(flight),false);gate.release('flight',flight);assert.equal(gate.heistsRetired,false);
+ const tenth=gate.acquire('heist')!;assert(gate.captureHeist(tenth));assert(gate.heistsRetired);
+});
 function pursuit(){const c=new HeistCoordinator();c.start(plan());c.advance(0,true);return c;}
 for(const value of ['11','22','33','55','66','99','101','111','123454321','9'.repeat(180)])test('palindrome opportunity '+value.slice(0,24),()=>assert.equal(heistEligible(value),true));
 for(const value of ['','0','3','5','9','010','033','33.0','+33','-33',' 33','33\n','１２１','123','100','12e21'])test('refused opportunity '+JSON.stringify(value),()=>assert.equal(heistEligible(value),false));

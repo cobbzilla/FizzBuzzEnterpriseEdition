@@ -265,6 +265,7 @@ export class EnterpriseScoringService {
  }
  startIncident(kind:'flight'|'heist'|'race',id:string,ordinal:string,rarity:Rarity,runId=this.runId){
   const r=this.active;if(!r||runId!==r.id||r.incident||BigInt(ordinal)>BigInt(r.verification.through)||!rarityTables.rarity[rarity]||BigInt(id)<=BigInt(r.lastIncidents[kind]||'0'))return false;
+  if(kind==='heist'&&BigInt(r.counters.heists||'0')>=BigInt(scoringPolicy.heistCaptureLimit))return false;
   r.lastIncidents[kind]=id;const opening=netPoints(r);r.incident={kind,id,ordinal,rarity,boost:cycleAuthority(ordinal).factor,counts:{},opening:String(opening),budget:String(kind==='heist'?heistFinancials(opening,0).budget:0),stolen:'0',recovered:'0',elapsed:0,settled:false,recoveryBasisPoints:'10000',resumed:false};this.publish();return true;
  }
  incidentWork(id:string,work:Readonly<Record<string,number>>,runId=this.runId,actorIndex?:number){

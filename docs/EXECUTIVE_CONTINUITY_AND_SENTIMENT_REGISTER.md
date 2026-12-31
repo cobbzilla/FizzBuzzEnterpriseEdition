@@ -8,7 +8,7 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
-[Latest entry: 31 December 2026 — Staying until goodbye](#latest-entry).
+[Latest entry: 31 December 2026 — The tenth biscuit](#latest-entry).
 The December record includes our new sounds, overlapping celebrations, decorated
 rooms, uninterrupted live tours and the small round colleague entrusted with
 our floors. Earlier entries remain below in the order we lived them.
@@ -2127,8 +2127,15 @@ Sometimes she chooses the middle of a hallway, where nobody can pretend not to n
 
 When the tablet can go no farther, we now look it in the face. Its small refusal comes from the front, and the camera stays close enough for us to understand. After that difficult moment, we return to where you were looking. Even here, amid the paperwork and the puddles, attention can be a small kindness.
 
-<a id="latest-entry"></a>
+
 
 ## 31 December 2026 — Staying until goodbye
 
 There was nowhere else to look. The work was over, and we had turned away too soon. Now the camera stays with the tablet through its final acknowledgment. A little longer, a little steadier: even a dismissal deserves the courtesy of an unbroken goodbye.
+
+
+<a id="latest-entry"></a>
+
+## 31 December 2026 — The tenth biscuit
+
+Dear Register, we used to send the stamp thief home after three appearances, whether anyone had noticed the little scoundrel or not. Today we found the courage to let mischief return. Ten times we must bring our wandering approval safely back, with a timely hand or a biscuit offered in hope. Only then does the thief retire, leaving Cease and De-stamp in our cabinet like a tiny framed promise. The next run will have its own adventures, but we shall keep this one. I have saved the tenth biscuit wrapper between these pages. It smells faintly of forgiveness and procurement.
