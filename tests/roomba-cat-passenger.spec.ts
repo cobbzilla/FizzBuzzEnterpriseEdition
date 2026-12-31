@@ -6,7 +6,7 @@ import type {OfficeSceneState,OfficeRenderer} from '../web/office-renderer.ts';
 import type {OfficeDiagnostics} from '../web/office-world.ts';
 import {department} from './demo-controls.ts';
 
-async function scene(page:Page,canvas='#supervision-canvas'):Promise<OfficeDiagnostics>{return page.locator(canvas).evaluate(async c=>{const m=await import((c as HTMLCanvasElement).dataset.module!);return m.inspectOffice(c);});}
+async function scene(page:Page,canvas='#supervision-canvas'):Promise<OfficeDiagnostics>{await expect(page.locator(canvas)).toHaveAttribute('data-rendered','true');return page.locator(canvas).evaluate(async c=>{const m=await import((c as HTMLCanvasElement).dataset.module!);return m.inspectOffice(c);});}
 async function watchNavigation(page:Page){
  return page.evaluate(()=>{const audit={desks:[] as string[],fullscreen:[] as string[],canvas:document.getElementById('supervision-canvas')};(window as unknown as {driveNavigation:typeof audit}).driveNavigation=audit;document.addEventListener('demo-desk-change',()=>audit.desks.push(document.body.dataset.desk!));document.addEventListener('office-fullscreen-change',()=>audit.fullscreen.push(document.getElementById('office-fullscreen-surface')!.dataset.view!));return {url:location.href,history:history.length};});
 }
