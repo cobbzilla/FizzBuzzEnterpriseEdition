@@ -2043,6 +2043,11 @@ var OfficeCameraOrbit = class {
   }
 };
 
+// web/office-tablet-vomit.ts
+function tabletVomit(origin, landing) {
+  return { origin: { ...origin }, landing: { ...landing }, yaw: Math.atan2(origin.x - landing.x, origin.z - landing.z) };
+}
+
 // web/office-mess-address.ts
 var isHallway = (value) => typeof value === "string" && /^hallway-[0-9]$/.test(value);
 var frames = /* @__PURE__ */ new WeakMap();
@@ -2881,10 +2886,12 @@ var FelineCoordinator = class {
   }
   tabletVomit(point) {
     const spot = this.floor.nearestOpen({ x: point.x, z: point.z + 0.5 }, point);
-    if (!spot) return false;
+    if (!spot) return;
     const added = this.floor.add({ id: ++this.messSerial, visit: 0, kind: "vomit", room: spot.room, x: spot.x, z: spot.z });
-    if (added) this.sound("hairball", "The tabulator has rejected its working conditions.", point);
-    return added;
+    if (added) {
+      this.sound("hairball", "The tabulator has rejected its working conditions.", point);
+      return tabletVomit(point, spot.world);
+    }
   }
   bump(key5, touching, message) {
     if (touching) {
@@ -8722,9 +8729,10 @@ var officeFeline = {
   },
   vomit(point) {
     if (!liveOffice.connection) {
-      local4?.tabletVomit(point);
+      const event = local4?.tabletVomit(point);
       save2();
       for (const listener of listeners3) listener();
+      return event;
     }
   },
   messes() {
@@ -13541,6 +13549,7 @@ var OfficeSupervisionDesk = class {
       step = { ...step, arriveMs: director.duration(step, officeEstate.current) };
       let layoutKey = layoutToken(officeEstate.current), arrivalFrames = director.minimumFrames(step, officeEstate.current);
       let blockedMs = 0, vomited = false;
+      let vomit;
       let travel;
       const clock = new ObservationClock(step, (elapsed, requested, delta) => {
         const floor2 = officeFeline.floor;
@@ -13552,12 +13561,13 @@ var OfficeSupervisionDesk = class {
         if (travel.blocked) {
           blockedMs += delta;
           if (!vomited) {
-            officeFeline.vomit(travel.position);
+            vomit = officeFeline.vomit(travel.position);
             vomited = true;
           }
         } else {
           blockedMs = 0;
           vomited = false;
+          vomit = void 0;
         }
         return next;
       });
@@ -13612,6 +13622,7 @@ var OfficeSupervisionDesk = class {
         const cue = clock.tick(clockAt, allow, manual, this.governor.budget(this.cadence.value, step, clock.elapsed, arrivalFrames, this.sceneActive, this.media.matches));
         if (travel) {
           cue.file = { ...travel.position };
+          cue.vomit = vomit;
           cue.blocked = travel.blocked;
           cue.vomiting = travel.blocked && blockedMs < 1800;
           cue.vomitPhase = Math.min(1, blockedMs / 1800);

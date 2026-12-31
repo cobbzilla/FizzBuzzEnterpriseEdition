@@ -5,6 +5,10 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-31 — `feat/tablet-vomit-closeup`
+
+**Front-Facing Rejection Disclosure Protocol.** Aligned the tabulator’s printed face, discharge origin and retained landing position. Added a temporary frontal observation shot and visible discharge, with subsequent restoration of the visitor’s camera. Retained existing obstruction, cleanup and dismissal accounting.
+
 ## 2026-12-31 — `feat/feline-mess-variety`
 
 **Sanitary Presentation and Corridor Sovereignty Controls.** Corrected hairball discharge orientation while retaining rear-facing defecation. Allocated one fifth of planned deposit appointments to hallway statements of authority and established persistent corridor-relative arrangements that relocate intact. Introduced nine distinct, deterministically varied mess shapes in the 3D office and overhead maps, with bounded rendering resources and unchanged cleanup accounting.

@@ -15,7 +15,7 @@ export const officeFeline={
  get snapshot():FelineSnapshot|undefined{return liveOffice.connection?liveOffice.snapshot?.feline:local?.snapshot;},
  get coordinator(){return local;},
  get floor(){return local?.floor;},
- vomit(point:{x:number;z:number}){if(!liveOffice.connection){local?.tabletVomit(point);save();for(const listener of listeners)listener();}},
+ vomit(point:{x:number;z:number}){if(!liveOffice.connection){const event=local?.tabletVomit(point);save();for(const listener of listeners)listener();return event;}},
  messes():IterableIterator<FelineMess>{return liveOffice.connection?liveFelineMesses.values():local?.floor.values()||new Map<number,FelineMess>().values();},
  subscribe(listener:()=>void){listeners.add(listener);return()=>listeners.delete(listener);},
  configure(enabled:boolean){if(liveOffice.connection)liveOffice.connection.command({kind:'policy',policy:{cat:enabled}});else{local?.configure(enabled,officeCustodial.coordinator);save();emit();}},

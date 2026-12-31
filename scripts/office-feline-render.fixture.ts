@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import {createTabletVomitStage} from '../web/office-tablet-vomit-stage.ts';
+import {tabletVomit,vomitMouth} from '../web/office-tablet-vomit.ts';
+import {cueAt,planOfficeSteps} from '../web/office-supervision-model.ts';
 import {NullEngine} from '@babylonjs/core/Engines/nullEngine';
 import {Scene} from '@babylonjs/core/scene';
 import type {Mesh} from '@babylonjs/core/Meshes/mesh';
@@ -22,5 +25,9 @@ export function verifyFelineInventory(){
   const pileMeshes=scene.meshes.filter(m=>m.metadata?.messKind) as Mesh[];assert.equal(pileMeshes.length,9);
   for(const layout of [foundingEstate,nextEstate(foundingEstate)]){stage.update({...watching,layout,feline:{...base,messRevision:999,messCount:9},felineMesses:()=>records},1600);for(const record of records){const variant=messAppearance(record).variant,mesh=pileMeshes.find(m=>m.metadata.messKind===record.kind&&m.metadata.messVariant===variant)!;assert.equal(mesh.thinInstanceCount,1);const p=mesh.thinInstanceGetWorldMatrices()[0].getTranslation(),expected=messWorld(record,layout);assert(Math.abs(p.x-expected.x)<1e-5&&Math.abs(p.z-expected.z)<1e-5);}}
   stage.dispose();assert.deepEqual(inventory(),[0,0,0,0,0]);
+  const rejection=createTabletVomitStage(scene),rejectionCounts=inventory(),step=planOfficeSteps([{kind:'NUMERAL',office:'Reception',ordinal:'1',finding:'1',document:'1'}],{id:'vomit',ordinal:'1'})[0],event=tabletVomit({x:0,z:0},{x:.5,z:.2}),cue={...cueAt(step,0),vomit:event,vomiting:true,vomitPhase:.5};
+  for(let i=0;i<100;i++)rejection.update(cue,i%2===0,true);assert.deepEqual(inventory(),rejectionCounts);assert(rejection.drops.some(d=>d.isEnabled()));assert.deepEqual(rejection.mouth.position.asArray(),Object.values(vomitMouth(event)));
+  for(const ended of [{...cue,vomiting:false},undefined]){rejection.update(ended,false,true);assert(!rejection.mouth.isEnabled());assert(rejection.drops.every(d=>!d.isEnabled()));}
+  rejection.dispose();assert.deepEqual(inventory(),[0,0,0,0,0]);
  }finally{scene.dispose();engine.dispose();}
 }

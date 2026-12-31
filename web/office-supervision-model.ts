@@ -1,3 +1,4 @@
+import type {TabletVomit} from './office-tablet-vomit.ts';
 import type {ExecutionEvent,ExecutionPacket,Folio} from './chronicle.ts';
 import type {RoomId} from './office-content.ts';
 import {addresses,foundingEstate,type EstateLayout,type OfficeAddress} from './office-layout.ts';
@@ -14,7 +15,7 @@ export interface ObservedOfficeStep {
  arriveMs:number;workMs:number;holdMs:number;glyphs:readonly GlyphReceipt[];hrIndex:number;hrStates:readonly PersonnelLamp[];tenantCode?:string;
  origin?:OfficeAddress&{hrIndex:number};
 }
-export interface OfficeCue {file?:{x:number;z:number};blocked?:boolean;vomiting?:boolean;vomitPhase?:number;step:ObservedOfficeStep;travel:number;work:number;hold:number;phase:'arrival'|'work'|'hold';complete:boolean}
+export interface OfficeCue {file?:{x:number;z:number};blocked?:boolean;vomiting?:boolean;vomitPhase?:number;vomit?:TabletVomit;step:ObservedOfficeStep;travel:number;work:number;hold:number;phase:'arrival'|'work'|'hold';complete:boolean}
 export interface ObservationEnvelope {prefix:ExecutionEvent[];groups:Map<string,ExecutionEvent[]>;suffix:ExecutionEvent[];omitted:number;cache:string;recorded:boolean}
 
 /** Preserve source order and event identity. No number of new business events is inferred. */

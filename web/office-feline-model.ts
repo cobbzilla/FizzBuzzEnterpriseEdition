@@ -1,3 +1,4 @@
+import {tabletVomit} from './office-tablet-vomit.ts';
 import {isHallway,messHallways,type MessPlace} from './office-mess-address.ts';
 import {officeEntrances,type EntranceId,type OfficeEntrance} from './office-entrances.ts';
 import type {TractionCoordinator} from './office-traction-model.ts';
@@ -88,7 +89,7 @@ export class FelineCoordinator {
   }else this.slip.ms=0;
   return !c.path.length;
  }
- tabletVomit(point:FloorPoint){const spot=this.floor.nearestOpen({x:point.x,z:point.z+.5},point);if(!spot)return false;const added=this.floor.add({id:++this.messSerial,visit:0,kind:'vomit',room:spot.room,x:spot.x,z:spot.z});if(added)this.sound('hairball','The tabulator has rejected its working conditions.',point);return added;}
+ tabletVomit(point:FloorPoint){const spot=this.floor.nearestOpen({x:point.x,z:point.z+.5},point);if(!spot)return;const added=this.floor.add({id:++this.messSerial,visit:0,kind:'vomit',room:spot.room,x:spot.x,z:spot.z});if(added){this.sound('hairball','The tabulator has rejected its working conditions.',point);return tabletVomit(point,spot.world);}}
  private bump(key:string,touching:boolean,message:string){if(touching){if(!this.contact.has(key))this.sound('aggressive',message);this.contact.add(key);}else this.contact.delete(key);}
  /** Return body/paw motion for the same physical slice used by golf. */
  advance(ms:number,context:FelineContext):GolfMotion[]{
