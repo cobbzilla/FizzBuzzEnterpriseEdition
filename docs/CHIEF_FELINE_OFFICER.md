@@ -22,7 +22,8 @@ or departure resumes from its position and chosen entrance.
 Each visit has one mess opportunity, regardless of whether Roomba privileges
 have been unlocked:
 60% any mess, then 66% defecation or 34% hairball. Outcomes and visit timing are
-saved. A producing visit chooses a random room, then samples its weighted
+saved. One in five producing visits chooses a hallway center for a “statement
+of authority.” The other four choose a random room, then sample its weighted
 probability map: beside an existing pile is most likely, furniture, plants and
 corners are favored, and open floor is very unlikely. The cat approaches an
 open, reachable site and never stacks a new pile on an old footprint. Physically full floor space delays a
@@ -32,13 +33,23 @@ to earn Roomba access and clean the office.
 
 There is **no gameplay count cap** on uncleared messes. They survive departures,
 new runs, reloads, and disabling visits. Positions belong to departments and move
-with those rooms. Later decoration cannot silently clean or delete a pile.
+with those rooms. Hallway deposits use separate local frames: reorganization
+moves each hallway cluster intact to a different hallway, with its spacing and
+orientation preserved. No pile is scattered or silently removed. Later
+decoration cannot silently clean or delete a pile.
 The Roomba fits beneath raised surfaces while individual supports and low
 furniture remain obstacles. Sweep the intake or side brush across a pile to
 remove it once. Each cleanup awards **5,000 flat points** in an active scored 3D
 run; practice awards no points.
 
-The tablet and cat walk around messes instead of crossing them. Each producing visit chooses a random room and a weighted site within it: existing piles attract the strongest preference, furniture and plants rank next, and open floor is rare. Existing piles stay in place. If no route remains, the tablet vomits once and waits for cleanup. A still-locked Roomba instead causes terminal failure, a 50% current-run net deduction, and the Involuntary Separation trophy. See [Feline obstructions](FELINE_OBSTRUCTIONS.md) for recovery, sound and accounting details.
+Hairballs are deposited in front of the mouth; poop is deposited behind the
+cat. Each mess has one of three stable shapes per type: brown coils/clumps,
+fibrous gray/tan hairballs, or flat irregular tablet-vomit puddles. Shape, color,
+rotation and small size differences derive from the persistent mess identity,
+so reloads and reorganization never reroll them. The overhead map uses the same
+shape families. All variants fit the existing collision and cleanup footprint.
+
+The tablet and cat walk around messes instead of crossing them. Room deposits retain the weighted placement map, while occasional hallway statements use open corridor centers. Existing piles stay in place until cleanup or the normal relocation of their local frame. If no route remains, the tablet vomits once and waits for cleanup. A still-locked Roomba instead causes terminal failure, a 50% current-run net deduction, and the Involuntary Separation trophy. See [Feline obstructions](FELINE_OBSTRUCTIONS.md) for recovery, sound and accounting details.
 
 ## Golf and the spray bottle
 
@@ -111,7 +122,7 @@ navigation remain silent.
 ## Authority, persistence, and rendering
 
 `FelineCoordinator` owns visits and interactions. `FelineFloor` keeps immutable
-room-relative records with a spatial index, cached reachable floor, and small
+room- and hallway-relative records with a spatial index, cached reachable floor, and small
 addition/removal deltas. `TabletMessTravel` follows clear routes, replans around
 piles and holds production when no route remains. Shared-worker joins include the current collection;
 ordinary snapshots carry only its revision/count, while changes travel as deltas.
@@ -119,7 +130,7 @@ Slow or hidden views receive a fresh authoritative collection when resynchronize
 IndexedDB writes only changed keys, with one key per persistent mess. The local
 fallback reuses the golf ticker and saves individual mess changes.
 
-Three instanced mesh batches render piles; a growing mess collection does not
+Nine instanced mesh batches render the three shapes for each kind of mess; a growing mess collection does not
 allocate one scene graph per pile. Rendering and camera visibility do not decide
 cleanup, visits, pest ownership, golf outcomes, or rewards. Storage failures leave
 the in-memory office usable and display an unsaved-progress notice.

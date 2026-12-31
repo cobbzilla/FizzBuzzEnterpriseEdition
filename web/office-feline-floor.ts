@@ -1,3 +1,4 @@
+import {isHallway,messWorld,type MessPlace} from './office-mess-address.ts';
 import {MessNavigation} from './office-mess-navigation.ts';
 import {officeGolfSolids,solidClear} from './office-putting-geometry.ts';
 import {addresses,foundingEstate,layoutToken,type EstateLayout} from './office-layout.ts';
@@ -7,21 +8,22 @@ import type {OfficeDesign} from './office-design-model.ts';
 
 export interface FloorPoint {x:number;z:number}
 export type MessKind='defecation'|'hairball'|'vomit';
-export interface FelineMess extends FloorPoint {id:number;room:RoomId;kind:MessKind;visit:number}
+export interface FelineMess extends FloorPoint {id:number;room:MessPlace;kind:MessKind;visit:number}
+export interface MessSite extends FloorPoint {room:MessPlace;world:FloorPoint}
 export interface WorldMess extends FelineMess {world:FloorPoint}
 export interface MessDelta {revision:number;added:FelineMess[];removed:number[]}
 export const messRadius=.16;
 const cellSize=.6,cell=(v:number)=>Math.floor(v/cellSize),distance=(a:FloorPoint,b:FloorPoint)=>Math.hypot(a.x-b.x,a.z-b.z);
 const key=(x:number,z:number)=>x+':'+z;
 
-/** Persistent records are room-local. The spatial index is transient and changes only with geometry. */
+/** Persistent records are room- or hallway-local. The spatial index is transient and changes only with geometry. */
 export class FelineFloor {
  private records=new Map<number,FelineMess>();private worlds=new Map<number,WorldMess>();private cells=new Map<string,Set<number>>();
  private layout:EstateLayout;private design?:OfficeDesign;private geometry='';private nodes=new Map<string,FloorPoint>();private reachable?:FloorPoint[];
  private navigation=new Map<number,MessNavigation>();
  private changes:MessDelta={revision:0,added:[],removed:[]};revision=0;
  constructor(saved:unknown=undefined,layout=foundingEstate,design?:OfficeDesign){this.layout=layout;this.design=design;
-  if(Array.isArray(saved))for(const v of saved){if(!v||!Number.isSafeInteger(v.id)||v.id<1||!Number.isSafeInteger(v.visit)||!['defecation','hairball','vomit'].includes(v.kind)||![v.x,v.z].every(Number.isFinite)||Math.abs(v.x)>50||Math.abs(v.z)>50||!layout.placements.some(p=>p.room===v.room)||this.records.has(v.id))continue;const record={id:v.id,visit:v.visit,kind:v.kind,room:v.room,x:v.x,z:v.z} as FelineMess;this.records.set(record.id,Object.freeze(record));}
+  if(Array.isArray(saved))for(const v of saved){if(!v||!Number.isSafeInteger(v.id)||v.id<1||!Number.isSafeInteger(v.visit)||!['defecation','hairball','vomit'].includes(v.kind)||![v.x,v.z].every(Number.isFinite)||Math.abs(v.x)>50||Math.abs(v.z)>50||!(isHallway(v.room)?Math.abs(v.x)<=.06&&Math.abs(v.z)<=2.2:layout.placements.some(p=>p.room===v.room))||this.records.has(v.id))continue;const record={id:v.id,visit:v.visit,kind:v.kind,room:v.room,x:v.x,z:v.z} as FelineMess;this.records.set(record.id,Object.freeze(record));}
   this.environment(layout,design,true);
  }
  get estate(){return this.layout;}
@@ -31,10 +33,10 @@ export class FelineFloor {
  all(){return [...this.records.values()];}
  worldValues(){return this.worlds.values();}
  get(id:number){return this.worlds.get(id);}
- private index(record:FelineMess){const world=addresses(this.layout).local(record.room,{x:record.x,y:0,z:record.z}),entry={...record,world:{x:world.x,z:world.z}};this.worlds.set(record.id,entry);const k=key(cell(world.x),cell(world.z));let set=this.cells.get(k);if(!set)this.cells.set(k,set=new Set());set.add(record.id);}
+ private index(record:FelineMess){const world=messWorld(record,this.layout),entry={...record,world:{x:world.x,z:world.z}};this.worlds.set(record.id,entry);const k=key(cell(world.x),cell(world.z));let set=this.cells.get(k);if(!set)this.cells.set(k,set=new Set());set.add(record.id);}
  environment(layout:EstateLayout,design?:OfficeDesign,force=false){const identity=layoutToken(layout);if(force||identity!==this.geometry){this.layout=layout;this.worlds.clear();this.cells.clear();for(const r of this.records.values())this.index(r);this.revision++;}if(force||identity!==this.geometry||this.design!==design){if(this.design!==design&&identity===this.geometry&&!force)this.revision++;this.reachable=undefined;this.nodes.clear();this.navigation.clear();}this.geometry=identity;this.design=design;}
  query(a:FloorPoint,b=a,radius=messRadius){const result:WorldMess[]=[];for(let x=cell(Math.min(a.x,b.x)-radius);x<=cell(Math.max(a.x,b.x)+radius);x++)for(let z=cell(Math.min(a.z,b.z)-radius);z<=cell(Math.max(a.z,b.z)+radius);z++)for(const id of this.cells.get(key(x,z))||[]){const m=this.worlds.get(id)!;if(sweptDistance(m.world,a,b)<=radius)result.push(m);}return result;}
- add(record:FelineMess){if(this.records.has(record.id))return false;const world=addresses(this.layout).local(record.room,{...record,y:0});if(this.query(world,world,messRadius*2+.02).length)return false;const r=Object.freeze({...record});this.records.set(r.id,r);this.index(r);this.changes.added.push(r);this.revision++;return true;}
+ add(record:FelineMess){if(this.records.has(record.id)||isHallway(record.room)&&(Math.abs(record.x)>.06||Math.abs(record.z)>2.2))return false;const world=messWorld(record,this.layout);if(this.query(world,world,messRadius*2+.02).length)return false;const r=Object.freeze({...record});this.records.set(r.id,r);this.index(r);this.changes.added.push(r);this.revision++;return true;}
  remove(id:number){const entry=this.worlds.get(id);if(!entry)return false;this.records.delete(id);this.worlds.delete(id);const k=key(cell(entry.world.x),cell(entry.world.z)),set=this.cells.get(k);set?.delete(id);if(!set?.size)this.cells.delete(k);this.changes.removed.push(id);this.revision++;return true;}
  drain():MessDelta{const delta={...this.changes,revision:this.revision};this.changes={revision:this.revision,added:[],removed:[]};return delta;}
  /** Flood-fill once per floor plan. Every candidate admits the whole Roomba, including its approach. */
@@ -62,7 +64,11 @@ export class FelineFloor {
   for(const mess of this.query(p,p,1.1))if(mess.room===room){const d=distance(p,mess.world);weight=Math.max(weight,80*Math.exp(-Math.pow((d-.42)/.45,2)));}
   return weight;
  }
- depositSite(room:RoomId,choice:number){
+ depositSite(room:MessPlace,choice:number):MessSite|undefined{
+  if(isHallway(room)){
+   const options:MessSite[]=[];for(let i=0;i<25;i++){const p={room,x:0,z:-1.92+i*.16},world=messWorld(p,this.layout);if(floorClear(world,custodialPolicy.radius,this.layout,this.design)&&!this.query(world,world,messRadius*2+.02).length)options.push({...p,world});}
+   return options[Math.min(options.length-1,Math.floor(Math.max(0,choice)*options.length))];
+  }
   const options=this.navigable().filter(p=>floorRoom(p,this.layout)===room&&!this.query(p,p,messRadius*2+.02).length);
   const weights=options.map(p=>this.placementWeight(room,p));let ticket=Math.max(0,Math.min(.999999999,choice))*weights.reduce((a,b)=>a+b,0);
   for(let i=0;i<options.length;i++){ticket-=weights[i];if(ticket<=0){const p=options[i];return {room,...floorLocal(p,addresses(this.layout).placement(room)),world:p};}}

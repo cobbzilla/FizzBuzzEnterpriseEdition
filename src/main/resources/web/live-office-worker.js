@@ -4415,6 +4415,29 @@
     };
   }
 
+  // web/office-mess-address.ts
+  var isHallway = (value) => typeof value === "string" && /^hallway-[0-9]$/.test(value);
+  var frames = /* @__PURE__ */ new WeakMap();
+  function messHallways(layout) {
+    const cached = frames.get(layout);
+    if (cached) return cached;
+    const b = layout.bounds, w = (b.maxX - b.minX) / layout.columns, d = (b.maxZ - b.minZ) / layout.rows, vertical = [], horizontal = [];
+    for (let col = 1; col < layout.columns; col++) for (let row = 0; row < layout.rows; row++) vertical.push({ x: b.minX + col * w, z: b.minZ + (row + 0.5) * d, yaw: 0 });
+    for (let row = 1; row < layout.rows; row++) for (let col = 0; col < layout.columns; col++) horizontal.push({ x: b.minX + (col + 0.5) * w, z: b.minZ + row * d, yaw: Math.PI / 2 });
+    const seed2 = Number.parseInt(layout.seed.slice(-6), 16), shift = (list, n) => list.slice(n % list.length).concat(list.slice(0, n % list.length));
+    const mapped = [...shift(vertical, seed2 + layout.edition), ...shift(horizontal, seed2 + layout.edition * 3).slice(0, 4)].map((p, i) => ({ ...p, id: `hallway-${i}` }));
+    frames.set(layout, mapped);
+    return mapped;
+  }
+  function messWorld(address, layout) {
+    if (!isHallway(address.room)) {
+      const p = addresses(layout).local(address.room, { x: address.x, y: 0, z: address.z });
+      return { x: p.x, z: p.z };
+    }
+    const h = messHallways(layout).find((h2) => h2.id === address.room), c = Math.cos(h.yaw), s = Math.sin(h.yaw);
+    return { x: h.x + address.x * c + address.z * s, z: h.z - address.x * s + address.z * c };
+  }
+
   // web/office-entrances.ts
   function officeEntrances(layout) {
     const b = layout.bounds, x = b.minX + (b.maxX - b.minX) / layout.columns, z = b.minZ + (b.maxZ - b.minZ) / layout.rows;
@@ -4566,7 +4589,7 @@
       this.layout = layout;
       this.design = design;
       if (Array.isArray(saved)) for (const v of saved) {
-        if (!v || !Number.isSafeInteger(v.id) || v.id < 1 || !Number.isSafeInteger(v.visit) || !["defecation", "hairball", "vomit"].includes(v.kind) || ![v.x, v.z].every(Number.isFinite) || Math.abs(v.x) > 50 || Math.abs(v.z) > 50 || !layout.placements.some((p) => p.room === v.room) || this.records.has(v.id)) continue;
+        if (!v || !Number.isSafeInteger(v.id) || v.id < 1 || !Number.isSafeInteger(v.visit) || !["defecation", "hairball", "vomit"].includes(v.kind) || ![v.x, v.z].every(Number.isFinite) || Math.abs(v.x) > 50 || Math.abs(v.z) > 50 || !(isHallway(v.room) ? Math.abs(v.x) <= 0.06 && Math.abs(v.z) <= 2.2 : layout.placements.some((p) => p.room === v.room)) || this.records.has(v.id)) continue;
         const record2 = { id: v.id, visit: v.visit, kind: v.kind, room: v.room, x: v.x, z: v.z };
         this.records.set(record2.id, Object.freeze(record2));
       }
@@ -4594,7 +4617,7 @@
       return this.worlds.get(id);
     }
     index(record2) {
-      const world = addresses(this.layout).local(record2.room, { x: record2.x, y: 0, z: record2.z }), entry = { ...record2, world: { x: world.x, z: world.z } };
+      const world = messWorld(record2, this.layout), entry = { ...record2, world: { x: world.x, z: world.z } };
       this.worlds.set(record2.id, entry);
       const k = key3(cell(world.x), cell(world.z));
       let set = this.cells.get(k);
@@ -4628,8 +4651,8 @@
       return result;
     }
     add(record2) {
-      if (this.records.has(record2.id)) return false;
-      const world = addresses(this.layout).local(record2.room, { ...record2, y: 0 });
+      if (this.records.has(record2.id) || isHallway(record2.room) && (Math.abs(record2.x) > 0.06 || Math.abs(record2.z) > 2.2)) return false;
+      const world = messWorld(record2, this.layout);
       if (this.query(world, world, messRadius * 2 + 0.02).length) return false;
       const r = Object.freeze({ ...record2 });
       this.records.set(r.id, r);
@@ -4709,6 +4732,14 @@
       return weight;
     }
     depositSite(room, choice) {
+      if (isHallway(room)) {
+        const options2 = [];
+        for (let i = 0; i < 25; i++) {
+          const p = { room, x: 0, z: -1.92 + i * 0.16 }, world = messWorld(p, this.layout);
+          if (floorClear(world, custodialPolicy.radius, this.layout, this.design) && !this.query(world, world, messRadius * 2 + 0.02).length) options2.push({ ...p, world });
+        }
+        return options2[Math.min(options2.length - 1, Math.floor(Math.max(0, choice) * options2.length))];
+      }
       const options = this.navigable().filter((p) => floorRoom(p, this.layout) === room && !this.query(p, p, messRadius * 2 + 0.02).length);
       const weights = options.map((p) => this.placementWeight(room, p));
       let ticket = Math.max(0, Math.min(0.999999999, choice)) * weights.reduce((a, b) => a + b, 0);
@@ -4824,7 +4855,7 @@
   };
 
   // web/office-feline-model.ts
-  var felinePolicy = { firstVisitMinMs: 3e4, firstVisitMaxMs: 6e4, visitMinMs: 45e3, visitMaxMs: 9e4, gapMinMs: 18e4, gapMaxMs: 3e5, messChance: 0.6, defecationChance: 0.66, warningMs: 3e3, boardingMs: 1e3, boardingRemainingMs: 2e4 };
+  var felinePolicy = { firstVisitMinMs: 3e4, firstVisitMaxMs: 6e4, visitMinMs: 45e3, visitMaxMs: 9e4, gapMinMs: 18e4, gapMaxMs: 3e5, messChance: 0.6, defecationChance: 0.66, hallwayChance: 0.2, warningMs: 3e3, boardingMs: 1e3, boardingRemainingMs: 2e4 };
   var distance5 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   var finite3 = (n) => typeof n === "number" && Number.isFinite(n);
   var integer2 = (n) => Number.isSafeInteger(n) && Number(n) >= 0;
@@ -5358,7 +5389,7 @@
       }
       if (!c.messDone && c.elapsed >= c.messAt) {
         if (!c.deposit) {
-          c.messRoom ??= this.layout.placements[Math.floor(this.random() * this.layout.placements.length)].room;
+          if (!c.messRoom) c.messRoom = this.random() < felinePolicy.hallwayChance ? messHallways(this.layout)[Math.floor(this.random() * 10)].id : this.layout.placements[Math.floor(this.random() * this.layout.placements.length)].room;
           const spot = this.floor.depositSite(c.messRoom, this.random());
           if (spot) {
             const approaches = Array.from({ length: 12 }, (_, i) => ({ x: spot.world.x + Math.sin(i * Math.PI / 6) * 0.43, z: spot.world.z + Math.cos(i * Math.PI / 6) * 0.43 })).filter((p) => floorClear(p, 0.18, this.layout, this.design) && this.floor.clear(p)).sort((a2, b2) => distance5(a2, c) - distance5(b2, c));
@@ -5380,10 +5411,10 @@
           }
         }
         if (this.move(dt) && c.target && distance5(c, c.target) < 0.05) {
-          c.yaw = Math.atan2(c.deposit.world.x - c.x, c.deposit.world.z - c.z) + Math.PI;
+          c.yaw = Math.atan2(c.deposit.world.x - c.x, c.deposit.world.z - c.z) + (c.mess === "defecation" ? Math.PI : 0);
           c.mode = "mess";
           c.modeMs = 0;
-          this.sound(c.mess === "defecation" ? "defecate" : "hairball", c.mess === "defecation" ? "An unscheduled deposit is being processed." : "A hairball has failed its exit interview.");
+          this.sound(c.mess === "defecation" ? "defecate" : "hairball", isHallway(c.deposit.room) ? "A statement of authority is being deposited in the hallway." : c.mess === "defecation" ? "An unscheduled deposit is being processed." : "A hairball has failed its exit interview.");
         }
         if (!c.path.length && c.mode === "walk" && c.target && distance5(c, c.target) >= 0.05) {
           c.deposit = void 0;

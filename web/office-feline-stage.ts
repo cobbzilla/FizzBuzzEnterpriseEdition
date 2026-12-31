@@ -1,20 +1,18 @@
 import {MeshBuilder} from '@babylonjs/core/Meshes/meshBuilder';
-import {Mesh} from '@babylonjs/core/Meshes/mesh';
-import '@babylonjs/core/Meshes/thinInstanceMesh';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode';
 import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial';
 import {Color3} from '@babylonjs/core/Maths/math.color';
-import {Vector3,Matrix,Quaternion} from '@babylonjs/core/Maths/math.vector';
 import type {Scene} from '@babylonjs/core/scene';
 import type {OfficeSceneState} from './office-renderer.ts';
-import {addresses,foundingEstate,layoutToken} from './office-layout.ts';
+import {foundingEstate} from './office-layout.ts';
+import {createMessStage} from './office-mess-stage.ts';
 import {createEntranceStage} from './office-entrance-stage.ts';
 
 /** Articulated original orange tabby; instanced floor batches retain every uncleared mess. */
 export function createFelineStage(scene:Scene){
- const entrances=createEntranceStage(scene);
+ const entrances=createEntranceStage(scene),messes=createMessStage(scene);
  const materials:StandardMaterial[]=[];const material=(name:string,hex:string)=>{const m=new StandardMaterial(name,scene);m.diffuseColor=Color3.FromHexString(hex);m.specularColor.set(.08,.08,.08);materials.push(m);return m;};
- const orange=material('tabby orange','#d9903a'),stripe=material('tabby dark stripes','#874d27'),cream=material('tabby muzzle and socks','#fff0cf'),pink=material('tabby nose and ears','#db8c88'),ink=material('feline pupils','#29362e'),green=material('executive collar','#2d8a73'),gold=material('feline authority medallion','#f4c866'),brown=material('feline deposit','#68472e'),hair=material('hairball fibers','#ba936b');
+ const orange=material('tabby orange','#d9903a'),stripe=material('tabby dark stripes','#874d27'),cream=material('tabby muzzle and socks','#fff0cf'),pink=material('tabby nose and ears','#db8c88'),ink=material('feline pupils','#29362e'),green=material('executive collar','#2d8a73'),gold=material('feline authority medallion','#f4c866');
  const root=new TransformNode('Chief Feline Officer',scene),body=new TransformNode('tabby body',scene),head=new TransformNode('curious feline head',scene),tail=new TransformNode('tabby tail',scene);body.parent=root;head.parent=body;head.position.set(0,.29,.24);tail.parent=body;tail.position.set(0,.27,-.28);
  const sphere=(name:string,parent:TransformNode,m:StandardMaterial,x:number,y:number,z:number,sx:number,sy:number,sz:number)=>{const mesh=MeshBuilder.CreateSphere(name,{diameter:1,segments:10},scene);mesh.parent=parent;mesh.material=m;mesh.position.set(x,y,z);mesh.scaling.set(sx,sy,sz);mesh.isPickable=false;return mesh;};
  const torso=sphere('orange tabby torso',body,orange,0,.25,0,.28,.27,.58);sphere('cream bib',body,cream,0,.24,.235,.23,.22,.15);sphere('round feline head',head,orange,0,0,0,.28,.25,.25);
@@ -27,10 +25,9 @@ export function createFelineStage(scene:Scene){
  const collar=MeshBuilder.CreateTorus('chief collar',{diameter:.25,thickness:.025,tessellation:16},scene);collar.parent=body;collar.position.set(0,.27,.2);collar.rotation.x=Math.PI/2;collar.material=green;collar.isPickable=false;sphere('executive name tag',body,gold,0,.15,.26,.07,.07,.02);
  const shadow=MeshBuilder.CreateDisc('cat ground shadow',{radius:.34,tessellation:24},scene);shadow.parent=root;shadow.rotation.x=Math.PI/2;shadow.position.y=.065;shadow.scaling.y=.6;const shade=material('cat shadow','#473e2f');shade.alpha=.16;shadow.material=shade;shadow.isPickable=false;
  const halo=MeshBuilder.CreateTorus('feline golf warning',{diameter:.8,thickness:.025,tessellation:32},scene);halo.parent=root;halo.position.y=.074;halo.material=gold;gold.emissiveColor=Color3.FromHexString('#ad6b0e').scale(.35);halo.isPickable=false;
- const makePile=(kind:'defecation'|'hairball'|'vomit')=>{const parts:Mesh[]=[];for(let i=0;i<(kind==='defecation'?3:7);i++){const p=MeshBuilder.CreateSphere('feline '+kind,{diameter:1,segments:6},scene);p.scaling.set(kind==='defecation'?.22-i*.045:.13,kind==='defecation'?.1:.035,kind==='defecation'?.15:.07);p.position.set(kind==='defecation'?0:Math.cos(i)*.065,kind==='defecation'?.09+i*.055:.085,kind==='defecation'?0:Math.sin(i)*.065);p.computeWorldMatrix(true);parts.push(p);}const mesh=Mesh.MergeMeshes(parts,true,true)!;mesh.name='instanced '+kind;mesh.material=kind==='defecation'?brown:kind==='vomit'?material('tablet bile','#acaa50'):hair;mesh.isPickable=false;mesh.setEnabled(false);return mesh;};
- const piles={defecation:makePile('defecation'),hairball:makePile('hairball'),vomit:makePile('vomit')};let revision=-1,layoutKey='',lastVisit=0,foreground=false;const catMeshes=root.getChildMeshes().filter(mesh=>mesh!==shadow);
+ let lastVisit=0,foreground=false;const catMeshes=root.getChildMeshes().filter(mesh=>mesh!==shadow);
  return {root,update(state:OfficeSceneState,now:number){
-  const s=state.feline,c=s?.cat,layout=state.layout||foundingEstate,key=layoutToken(layout);root.setEnabled(!!c&&!state.relocation);
+  const s=state.feline,c=s?.cat,layout=state.layout||foundingEstate;root.setEnabled(!!c&&!state.relocation);
   // Like the aircraft and racers, a selected subject stays readable across tall partitions.
   const watching=state.followTarget?.kind==='cat'&&!state.custodialDriving&&!state.puttingPlaying&&!state.designEditing;if(watching!==foreground){foreground=watching;for(const mesh of catMeshes)mesh.renderingGroupId=watching?2:0;}
   if(c){root.position.set(c.x,c.mode==='ride'?.27:0,c.z);root.rotation.y=c.yaw+(c.mode==='ride'?Math.PI:0);root.scaling.setAll(c.mode==='ride'?.62:1);body.position.set(0,0,c.mode==='ride'?.13:0);body.rotation.set(0,0,0);tail.rotation.y=c.mode==='ride'?Math.PI:0;shadow.setEnabled(c.mode!=='ride');head.rotation.set(c.mode==='sniff'?.35:c.mode==='groom'?.55:0,0,0);torso.scaling.set(.28,.27,.58);
@@ -43,8 +40,7 @@ export function createFelineStage(scene:Scene){
    for(let i=0;i<tailJoints.length;i++)tailJoints[i].rotation.y=animate?Math.sin(now/650+i*.4)*.15:0;
    halo.setEnabled(!!c.warning||!!c.offer);halo.scaling.setAll(animate?1+Math.sin(now/180)*.05:1);if(lastVisit!==c.visit){lastVisit=c.visit;root.computeWorldMatrix(true);}
   }
-  if(revision!==s?.messRevision||layoutKey!==key){revision=s?.messRevision??0;layoutKey=key;const matrices={defecation:[] as number[],hairball:[] as number[],vomit:[] as number[]};for(const m of state.felineMesses?.()||[]){const p=addresses(layout).local(m.room,{...m,y:0}),matrix=Matrix.Compose(Vector3.One(),Quaternion.RotationYawPitchRoll(m.id*2.39996,0,0),new Vector3(p.x,0,p.z));matrices[m.kind].push(...matrix.asArray());}for(const kind of ['defecation','hairball','vomit'] as const){const mesh=piles[kind],data=new Float32Array(matrices[kind]);mesh.setEnabled(!!data.length&&!state.relocation);mesh.thinInstanceSetBuffer('matrix',data.length?data:null,16,true);if(data.length)mesh.thinInstanceRefreshBoundingInfo();}}
-  for(const pile of Object.values(piles))if(pile.thinInstanceCount)pile.setEnabled(!state.relocation);
+  messes.update(state);
   entrances.update(layout,!!state.relocation,watching);
- },dispose(){entrances.dispose();root.dispose();for(const mesh of Object.values(piles))mesh.dispose();for(const m of materials)m.dispose();}};
+ },dispose(){messes.dispose();entrances.dispose();root.dispose();for(const m of materials)m.dispose();}};
 }

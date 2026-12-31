@@ -5,6 +5,10 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-31 — `feat/feline-mess-variety`
+
+**Sanitary Presentation and Corridor Sovereignty Controls.** Corrected hairball discharge orientation while retaining rear-facing defecation. Allocated one fifth of planned deposit appointments to hallway statements of authority and established persistent corridor-relative arrangements that relocate intact. Introduced nine distinct, deterministically varied mess shapes in the 3D office and overhead maps, with bounded rendering resources and unchanged cleanup accounting.
+
 ## 2026-12-31 — `feat/feline-entrances`
 
 **External Feline Access and Orderly Departure Compliance.** Established four covered exterior corridor entrances across both estate layouts. Feline arrivals now traverse a physical threshold; expired visits select a random accessible exit and remain visible until departure completes. Spray and attendance-policy changes use the same exit process. Preserved obstruction avoidance, pause and saved-visit continuity, with the next appointment scheduled after actual departure.
