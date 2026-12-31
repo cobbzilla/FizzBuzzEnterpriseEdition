@@ -6,9 +6,16 @@ automatically become the camera subject unless free view is selected or a game
 or editing owns the camera;
 the camera button remains available for manual selection. Visits do not open a
 modal or hold an incident. The first
-visit begins after 30–60 active seconds; visits last 45–90 seconds, separated by
-3–5 active minutes. A scored 3D run or explicit golf/Roomba practice advances the
-cat clock. Pause freezes it, Stop suspends it, and a closed browser earns no time.
+visit begins after 30–60 active seconds. The cat walks in through an exterior
+corridor entrance. After 45–90 active seconds, it picks a random reachable
+exterior exit and walks all the way out before disappearing. Covered entryways
+conceal its arrival and departure beyond the threshold. The next 3–5 active
+minute gap starts only once it has left. If every exit is blocked, it waits for
+cleanup; it never teleports through piles. Spraying sends it out faster, and
+switching visits off lets the current cat leave while preventing new arrivals.
+A scored 3D run or explicit golf/Roomba practice advances the cat clock. Pause
+freezes it, Stop suspends it, and a closed browser earns no time. A saved entry
+or departure resumes from its position and chosen entrance.
 
 ## Deposits and housekeeping
 

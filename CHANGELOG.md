@@ -5,6 +5,10 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-31 — `feat/feline-entrances`
+
+**External Feline Access and Orderly Departure Compliance.** Established four covered exterior corridor entrances across both estate layouts. Feline arrivals now traverse a physical threshold; expired visits select a random accessible exit and remain visible until departure completes. Spray and attendance-policy changes use the same exit process. Preserved obstruction avoidance, pause and saved-visit continuity, with the next appointment scheduled after actual departure.
+
 ## 2026-12-31 — `feat/feline-obstructions`
 
 **Occupational Sanitation and Involuntary Separation Protocol.** Replaced mess-crossing delays with obstacle-aware tablet and feline routing. Introduced room-specific deposit probability maps favoring existing messes, furnishings and plants while preserving historical deposits. Established cleanup-dependent resumption and terminal dismissal when custodial privileges remain unearned, with a single fifty-percent current-run net adjustment and recognition-only achievement. Integrated the owner-supplied dismissal announcement, explicit final-score acknowledgment, shared-session persistence and updated published accounting rules.

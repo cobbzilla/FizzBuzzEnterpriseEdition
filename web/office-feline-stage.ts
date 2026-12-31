@@ -8,9 +8,11 @@ import {Vector3,Matrix,Quaternion} from '@babylonjs/core/Maths/math.vector';
 import type {Scene} from '@babylonjs/core/scene';
 import type {OfficeSceneState} from './office-renderer.ts';
 import {addresses,foundingEstate,layoutToken} from './office-layout.ts';
+import {createEntranceStage} from './office-entrance-stage.ts';
 
-/** Articulated original orange tabby; two instanced floor batches retain every uncleared mess. */
+/** Articulated original orange tabby; instanced floor batches retain every uncleared mess. */
 export function createFelineStage(scene:Scene){
+ const entrances=createEntranceStage(scene);
  const materials:StandardMaterial[]=[];const material=(name:string,hex:string)=>{const m=new StandardMaterial(name,scene);m.diffuseColor=Color3.FromHexString(hex);m.specularColor.set(.08,.08,.08);materials.push(m);return m;};
  const orange=material('tabby orange','#d9903a'),stripe=material('tabby dark stripes','#874d27'),cream=material('tabby muzzle and socks','#fff0cf'),pink=material('tabby nose and ears','#db8c88'),ink=material('feline pupils','#29362e'),green=material('executive collar','#2d8a73'),gold=material('feline authority medallion','#f4c866'),brown=material('feline deposit','#68472e'),hair=material('hairball fibers','#ba936b');
  const root=new TransformNode('Chief Feline Officer',scene),body=new TransformNode('tabby body',scene),head=new TransformNode('curious feline head',scene),tail=new TransformNode('tabby tail',scene);body.parent=root;head.parent=body;head.position.set(0,.29,.24);tail.parent=body;tail.position.set(0,.27,-.28);
@@ -32,7 +34,7 @@ export function createFelineStage(scene:Scene){
   // Like the aircraft and racers, a selected subject stays readable across tall partitions.
   const watching=state.followTarget?.kind==='cat'&&!state.custodialDriving&&!state.puttingPlaying&&!state.designEditing;if(watching!==foreground){foreground=watching;for(const mesh of catMeshes)mesh.renderingGroupId=watching?2:0;}
   if(c){root.position.set(c.x,c.mode==='ride'?.27:0,c.z);root.rotation.y=c.yaw+(c.mode==='ride'?Math.PI:0);root.scaling.setAll(c.mode==='ride'?.62:1);body.position.set(0,0,c.mode==='ride'?.13:0);body.rotation.set(0,0,0);tail.rotation.y=c.mode==='ride'?Math.PI:0;shadow.setEnabled(c.mode!=='ride');head.rotation.set(c.mode==='sniff'?.35:c.mode==='groom'?.55:0,0,0);torso.scaling.set(.28,.27,.58);
-   const animate=!state.reducedMotion&&!state.paused,walk=['walk','flee','crouch'].includes(c.mode)&&c.path.length>0,wave=animate?Math.sin(now/(c.mode==='flee'?75:120)):0;
+   const animate=!state.reducedMotion&&!state.paused,walk=['enter','leave','walk','flee','crouch'].includes(c.mode)&&c.path.length>0,wave=animate?Math.sin(now/(c.mode==='flee'?75:120)):0;
    for(let i=0;i<paws.length;i++)paws[i].rotation.x=walk?wave*(i%3===0?1:-1)*.48:0;
    if(['sit','ride','board'].includes(c.mode)){torso.scaling.set(.28,.34,.4);body.rotation.x=-.12;for(let i=0;i<2;i++)paws[i].rotation.x=-.6;}
    if(c.mode==='mess'){body.position.y=-.06;head.rotation.x=c.mess==='hairball'?(animate?.25+Math.sin(now/85)*.17:.25):.05;tail.rotation.x=-.8;}
@@ -43,5 +45,6 @@ export function createFelineStage(scene:Scene){
   }
   if(revision!==s?.messRevision||layoutKey!==key){revision=s?.messRevision??0;layoutKey=key;const matrices={defecation:[] as number[],hairball:[] as number[],vomit:[] as number[]};for(const m of state.felineMesses?.()||[]){const p=addresses(layout).local(m.room,{...m,y:0}),matrix=Matrix.Compose(Vector3.One(),Quaternion.RotationYawPitchRoll(m.id*2.39996,0,0),new Vector3(p.x,0,p.z));matrices[m.kind].push(...matrix.asArray());}for(const kind of ['defecation','hairball','vomit'] as const){const mesh=piles[kind],data=new Float32Array(matrices[kind]);mesh.setEnabled(!!data.length&&!state.relocation);mesh.thinInstanceSetBuffer('matrix',data.length?data:null,16,true);if(data.length)mesh.thinInstanceRefreshBoundingInfo();}}
   for(const pile of Object.values(piles))if(pile.thinInstanceCount)pile.setEnabled(!state.relocation);
- },dispose(){root.dispose();for(const mesh of Object.values(piles))mesh.dispose();for(const m of materials)m.dispose();}};
+  entrances.update(layout,!!state.relocation,watching);
+ },dispose(){entrances.dispose();root.dispose();for(const mesh of Object.values(piles))mesh.dispose();for(const m of materials)m.dispose();}};
 }
