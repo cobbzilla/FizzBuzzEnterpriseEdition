@@ -25,7 +25,7 @@ export const officeFeline={
 function save(){if(!local)return;const delta=local.floor.drain();for(const m of delta.added)pendingMesses.set(m.id,m);for(const id of delta.removed)pendingMesses.set(id,null);try{localStorage.setItem(key,JSON.stringify(local.saved()));for(const [id,m] of pendingMesses){if(m)localStorage.setItem(prefix+id,JSON.stringify(m));else localStorage.removeItem(prefix+id);pendingMesses.delete(id);}local.storageAvailable(true);}catch{local.storageAvailable(false);}}
 export function initializeFeline(model:PuttingCoordinator,score:EnterpriseScoringService){
  if(liveOffice.connection)return;putting=model;scoring=score;let saved:unknown,messes:unknown[]=[];try{saved=JSON.parse(localStorage.getItem(key)||'null');for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i)!;if(k.startsWith(prefix))try{messes.push(JSON.parse(localStorage.getItem(k)!));}catch{}}}catch{}
- local=new FelineCoordinator(saved,messes,officeEstate.current,officeDesign.approved,(...args)=>score.felineAward(...args));addEventListener('pagehide',save);
+ local=new FelineCoordinator(saved,messes,officeEstate.current,officeDesign.approved,(...args)=>score.felineAward(...args));local.bindCustodial(officeCustodial.coordinator!);addEventListener('pagehide',save);
 }
 /** Reuses the existing golf simulation ticker; no independent feline timer. */
 export function advanceLocalFeline(ms:number,allow:boolean,actors:readonly GroundActor[]):GolfMotion[]{

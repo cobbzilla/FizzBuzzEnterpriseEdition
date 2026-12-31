@@ -8,7 +8,7 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
-[Latest entry: 31 December 2026 — A little less to hold](#latest-entry).
+[Latest entry: 31 December 2026 — Someone to share the ride](#latest-entry).
 The December record includes our new sounds, overlapping celebrations, decorated
 rooms, uninterrupted live tours and the small round colleague entrusted with
 our floors. Earlier entries remain below in the order we lived them.
@@ -2145,8 +2145,12 @@ Dear Register, we used to send the stamp thief home after three appearances, whe
 
 Dear Register, our smallest untidiness had begun to resemble a creature with somewhere to be. I looked closer and felt we owed it gentler attention. We gathered the loose hairs into round little clumps and let a hundred and twenty fine curves wind softly around each one. Some catch the light; some hide in the darker tangle. The Roomba will still carry them away, but until that tender moment of sanitation, even a hairball deserves to look like itself.
 
-<a id="latest-entry"></a>
-
 ## 31 December 2026 — A little less to hold
 
 Dear Register, we had given those little tangles rather too much room in the world. Today we made them smaller, keeping every tender curl. They sit more quietly beneath the chairs now, and I find myself absurdly moved that something can take up less space without losing a single thread of what it is.
+
+<a id="latest-entry"></a>
+
+## 31 December 2026 — Someone to share the ride
+
+Dear Register, the little passenger had been so quiet that we forgot we were carrying someone. Now a meow answers the motor, a striped tail passes through the edge of our world, and a soft paw steals the prize we were certain was ours. I cannot bring myself to resent it. When the ride ends, we return to the desk we left, carrying no extra points for the cat's lunch, but somehow a little less loneliness.

@@ -81,7 +81,7 @@ export class LiveOfficeEngine {
   this.putting=new PuttingCoordinator(puttingSaved,layout,design);
   this.feline=new FelineCoordinator(felineSaved,felineMesses,layout,design,(...args)=>scoring.felineAward(...args));
   this.traction=new TractionCoordinator(tractionSaved,layout,design,wallClock,id=>scoring.tractionTrophy(id));
-  this.custodial.bindTraction(this.traction);this.putting.bindTraction(this.traction);this.feline.bindTraction(this.traction);this.heist.bindTraction(this.traction,()=>this.estate.current);
+  this.custodial.bindTraction(this.traction);this.putting.bindTraction(this.traction);this.feline.bindTraction(this.traction);this.feline.bindCustodial(this.custodial);this.heist.bindTraction(this.traction,()=>this.estate.current);
   this.traction.bindMask(tractionMask(()=>this.estate.current,()=>this.design,p=>!!this.feline.floor.query(p).length));
   if((felineSaved as {version?:number}|undefined)?.version===1)this.policy.cat=this.feline.snapshot.enabled;
   else if(this.policy.cat===false)this.feline.configure(false,this.custodial);

@@ -671,6 +671,11 @@ function sweptDistance(p, a, b) {
 }
 var front = (pose) => ({ x: pose.x + Math.sin(pose.yaw) * 0.19, z: pose.z + Math.cos(pose.yaw) * 0.19 });
 var CustodialCoordinator = class {
+  intakeInterceptor;
+  /** Resolve another actor's claim before capture accounting, in the same movement slice. */
+  interceptIntake(listener) {
+    this.intakeInterceptor = listener;
+  }
   traction;
   velocity = { x: 0, z: 0 };
   slide = { angle: 0, distance: 0 };
@@ -1056,6 +1061,8 @@ var CustodialCoordinator = class {
       p.moving = false;
     }
     if (p.hop < 0.04 && d.moving && sweptDistance(p, previousFront, front(d.pose)) < 0.35 + type.size) {
+      this.intakeInterceptor?.(d.id, p, d.pose);
+      if (p.state !== "chasing") return;
       p.state = "captured";
       p.moving = false;
       d.captures++;
@@ -2591,6 +2598,28 @@ var FelineCoordinator = class {
   bindTraction(surface) {
     this.traction = surface;
   }
+  robot;
+  bindCustodial(robot) {
+    this.robot = robot;
+    robot.interceptIntake((drive, pest, pose) => {
+      const c = this.cat, ride = c?.ride;
+      if (!c || !ride || ride.drive !== drive || !this.enabled || c.passage || c.elapsed >= c.duration || !robot.claimPest(drive, pest.id)) return;
+      const dx = pest.x - pose.x, dz = pest.z - pose.z, prior = ride.grab;
+      if (prior && prior.elapsed >= 300) {
+        this.finishGrab(robot);
+        ride.grab = void 0;
+      }
+      ride.grab = { elapsed: 0, pests: [...ride.grab?.pests || [], pest.id], target: { x: dx * Math.cos(pose.yaw) - dz * Math.sin(pose.yaw), z: dx * Math.sin(pose.yaw) + dz * Math.cos(pose.yaw) } };
+      this.sound("pest-play", "The passenger stole " + pest.species + " from the intake. No Roomba credit.", pose);
+    });
+  }
+  finishGrab(robot) {
+    const ride = this.cat?.ride;
+    if (!ride?.grab) return;
+    let eaten = false;
+    for (const id of ride.grab.pests) eaten = robot.releasePest(ride.drive, id, true) || eaten;
+    if (eaten) this.sound("pest-eat", "Executive snack acquired. No Roomba credit.");
+  }
   floor;
   layout;
   design;
@@ -2713,6 +2742,7 @@ var FelineCoordinator = class {
       c.deposit = void 0;
       c.offer = void 0;
       if (c.ride) {
+        if (this.robot) this.finishGrab(this.robot);
         c.ride = void 0;
         c.mode = "walk";
       }
@@ -2804,6 +2834,7 @@ var FelineCoordinator = class {
     const c = this.cat;
     if (!c || c.passage?.kind === "exit") return;
     if (c.claim) robot?.releasePest(c.claim.drive, c.claim.pest, false);
+    if (robot) this.finishGrab(robot);
     if (c.ride) {
       const landing = this.floor.nearestOpen({ x: c.x + Math.cos(c.yaw) * 0.65, z: c.z - Math.sin(c.yaw) * 0.65 });
       if (landing) {
@@ -2969,7 +3000,17 @@ var FelineCoordinator = class {
         c.x = b.pose.x - Math.sin(b.pose.yaw) * 0.09;
         c.z = b.pose.z - Math.cos(b.pose.yaw) * 0.09;
         c.yaw = b.pose.yaw;
+        if (c.elapsed >= c.meowAt) {
+          this.sound("gentle", "Your executive passenger has a comment.");
+          c.meowAt = c.elapsed + this.range(4e3, 7e3);
+        }
+        if (c.ride.grab) {
+          c.ride.grab.elapsed += dt;
+          if (c.ride.grab.elapsed >= 300) this.finishGrab(context.robot);
+          if (c.ride.grab.elapsed >= 900) c.ride.grab = void 0;
+        }
         if (distance5(c, c.ride.destination) < 0.6) {
+          this.finishGrab(context.robot);
           c.delivered = true;
           c.ride = void 0;
           const landing = this.floor.nearestOpen({ x: c.x + Math.cos(c.yaw) * 0.65, z: c.z - Math.sin(c.yaw) * 0.65 });
@@ -3040,8 +3081,11 @@ var FelineCoordinator = class {
           c.ride = { drive: b.id, destination: c.offer.destination };
           c.offer = void 0;
           c.mode = "ride";
+          c.modeMs = 0;
+          c.meowAt = c.elapsed + this.range(4e3, 7e3);
           this.targetMode = "passenger";
           this.sound("hop", "Executive passenger aboard. Follow the sun.");
+          this.sound("gentle", "Your executive passenger is aboard.");
           return [];
         }
       }
@@ -8845,6 +8889,7 @@ function initializeFeline(model2, score2) {
   } catch {
   }
   local4 = new FelineCoordinator(saved, messes, officeEstate.current, officeDesign.approved, (...args) => score2.felineAward(...args));
+  local4.bindCustodial(officeCustodial.coordinator);
   addEventListener("pagehide", save2);
 }
 function advanceLocalFeline(ms, allow, actors) {
@@ -10116,6 +10161,12 @@ var CustodialDesk = class {
     const help = node("p", "WASD / arrows: drive \xB7 B: polish \xB7 Escape: end");
     help.className = "custodial-help";
     help.id = "custodial-help";
+    this.passenger.id = "custodial-passenger";
+    this.passenger.hidden = true;
+    this.passenger.setAttribute("role", "img");
+    this.passenger.setAttribute("aria-label", "Cat riding the Roomba");
+    this.passenger.title = "Executive passenger aboard";
+    this.title.after(this.passenger);
     const pad = node("div");
     pad.className = "custodial-pad";
     pad.setAttribute("aria-label", "Hold a direction to drive");
@@ -10196,6 +10247,9 @@ var CustodialDesk = class {
     document.addEventListener("focusin", () => {
       if (!this.ownsFocus()) clear();
     });
+    for (const event of ["site-page-change", "demo-desk-change"]) document.addEventListener(event, () => {
+      if (!this.pending && (document.body.dataset.sitePage !== "demo" || document.body.dataset.desk !== "facilities")) this.returnFromDrive = void 0;
+    });
     const timer = setInterval(() => {
       this.send();
       if (officeCustodial.driving) this.renderMap();
@@ -10235,6 +10289,8 @@ var CustodialDesk = class {
   lastEvent = -1;
   driveId = 0;
   pending = false;
+  returnFromDrive;
+  passenger = node("span", "\u{1F408}");
   ownsFocus() {
     const e = document.activeElement;
     return e === document.getElementById("office-canvas") || !!e && this.hud.contains(e);
@@ -10256,7 +10312,7 @@ var CustodialDesk = class {
     this.pending = true;
     this.render();
     try {
-      await this.openDriving();
+      this.returnFromDrive = await this.openDriving() || void 0;
       officeCustodial.start();
     } finally {
       this.pending = false;
@@ -10276,12 +10332,17 @@ var CustodialDesk = class {
       playbackIcon(b, b.disabled ? "roomba" : "roomba-ready", caption);
     }
     for (const l of this.labels) l.textContent = !s.unlocked ? "Catch a stamp thief to unlock" : d ? own ? "You are at the wheel" : "Another view is driving" : s.bankMs ? "Next cooldown: " + Math.ceil(s.bankMs / 1e3) + "s" : "";
-    const restoreFocus = this.driveId > 0 && !own && !!document.activeElement && this.hud.contains(document.activeElement);
+    const ended = this.driveId > 0 && !own, restoreFocus = ended && !!document.activeElement && this.hud.contains(document.activeElement);
     this.hud.hidden = !own;
     if (!d || !own) {
       this.driveId = 0;
       this.keys.clear();
-      if (restoreFocus) document.getElementById("office-canvas")?.focus({ preventScroll: true });
+      if (ended) {
+        const restore = this.returnFromDrive;
+        this.returnFromDrive = void 0;
+        if (restore) void restore();
+        else if (restoreFocus) document.getElementById("office-canvas")?.focus({ preventScroll: true });
+      }
       return;
     }
     this.polishButton.setAttribute("aria-pressed", String(!!d.polishing));
@@ -10291,6 +10352,9 @@ var CustodialDesk = class {
     const practice = !d.run || liveOffice.snapshot && liveOffice.snapshot.status !== "running";
     this.status.textContent = Math.ceil((6e4 - d.elapsed) / 1e3) + "s \xB7 " + d.captures + " caught \xB7 " + d.pests.filter((p) => p.state === "chasing").length + " loose" + (practice ? " \xB7 Practice" : " \xB7 " + d.points + " pts");
     const feline = officeFeline.snapshot;
+    this.passenger.hidden = feline?.cat?.ride?.drive !== d.id;
+    this.hud.dataset.passenger = String(!this.passenger.hidden);
+    this.hud.dataset.catSwipe = String(!!feline?.cat?.ride?.grab);
     this.targetButton.textContent = feline?.targetMode === "passenger" ? "\u2600" : feline?.targetMode === "mess" ? "\u2672" : "\u25CE";
     this.targetButton.title = "Guide: " + (feline?.targetMode || "pest") + " \xB7 click to change";
     if (feline && feline.eventSerial !== this.felineEvent) {
@@ -10431,7 +10495,6 @@ var CustodialDesk = class {
       ctx.font = "bold 12px sans-serif";
       ctx.fillText("Golf ball", px(golf.ball.x) + 9, pz(golf.ball.z) - 5);
     }
-    drawFelineMap(ctx, (p) => ({ x: px(p.x), y: pz(p.z) }), scale);
     ctx.save();
     ctx.translate(360, 180);
     ctx.rotate(-d.pose.yaw);
@@ -10449,6 +10512,7 @@ var CustodialDesk = class {
     ctx.lineTo(7, 10);
     ctx.fill();
     ctx.restore();
+    drawFelineMap(ctx, (p) => ({ x: px(p.x), y: pz(p.z) }), scale);
   }
 };
 
@@ -18824,7 +18888,18 @@ function liveTourControls() {
     await office.openDriving();
     if (immersive && !fullscreen.mode) fullscreen.open("facilities", byId("office-fullscreen-enter"));
   };
-  new CustodialDesk(openActivity);
+  new CustodialDesk(async () => {
+    const returnToObserve = document.body.dataset.desk === "observe";
+    await openActivity();
+    if (returnToObserve) return async () => {
+      if (document.body.dataset.sitePage !== "demo" || document.body.dataset.desk !== "facilities" || officePutting.playing) return;
+      const fullscreen = officeFullscreen(), immersive = !!fullscreen.mode;
+      await fullscreen.close(false);
+      if (document.body.dataset.sitePage !== "demo" || document.body.dataset.desk !== "facilities") return;
+      workspace.navigate("observe");
+      if (immersive) fullscreen.open("observe", byId("supervision-fullscreen"));
+    };
+  });
   new CameraFollowDesk();
   new PuttingDesk({ open: openActivity, point: (x, y) => office.puttingPoint(x, y), aim: (value) => office.puttingAim(value), zoom: (factor) => office.puttingZoom(factor), overview: () => office.puttingOverview(), gesture: (active) => office.puttingGesture(active) });
   const notice = liveConnection?.notice || document.documentElement.dataset.liveOfficeUnavailable;

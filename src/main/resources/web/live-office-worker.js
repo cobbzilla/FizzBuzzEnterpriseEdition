@@ -925,6 +925,11 @@
   }
   var front = (pose) => ({ x: pose.x + Math.sin(pose.yaw) * 0.19, z: pose.z + Math.cos(pose.yaw) * 0.19 });
   var CustodialCoordinator = class {
+    intakeInterceptor;
+    /** Resolve another actor's claim before capture accounting, in the same movement slice. */
+    interceptIntake(listener) {
+      this.intakeInterceptor = listener;
+    }
     traction;
     velocity = { x: 0, z: 0 };
     slide = { angle: 0, distance: 0 };
@@ -1310,6 +1315,8 @@
         p.moving = false;
       }
       if (p.hop < 0.04 && d.moving && sweptDistance(p, previousFront, front(d.pose)) < 0.35 + type.size) {
+        this.intakeInterceptor?.(d.id, p, d.pose);
+        if (p.state !== "chasing") return;
         p.state = "captured";
         p.moving = false;
         d.captures++;
@@ -4888,6 +4895,28 @@
     bindTraction(surface) {
       this.traction = surface;
     }
+    robot;
+    bindCustodial(robot) {
+      this.robot = robot;
+      robot.interceptIntake((drive, pest, pose) => {
+        const c = this.cat, ride = c?.ride;
+        if (!c || !ride || ride.drive !== drive || !this.enabled || c.passage || c.elapsed >= c.duration || !robot.claimPest(drive, pest.id)) return;
+        const dx = pest.x - pose.x, dz = pest.z - pose.z, prior = ride.grab;
+        if (prior && prior.elapsed >= 300) {
+          this.finishGrab(robot);
+          ride.grab = void 0;
+        }
+        ride.grab = { elapsed: 0, pests: [...ride.grab?.pests || [], pest.id], target: { x: dx * Math.cos(pose.yaw) - dz * Math.sin(pose.yaw), z: dx * Math.sin(pose.yaw) + dz * Math.cos(pose.yaw) } };
+        this.sound("pest-play", "The passenger stole " + pest.species + " from the intake. No Roomba credit.", pose);
+      });
+    }
+    finishGrab(robot) {
+      const ride = this.cat?.ride;
+      if (!ride?.grab) return;
+      let eaten = false;
+      for (const id of ride.grab.pests) eaten = robot.releasePest(ride.drive, id, true) || eaten;
+      if (eaten) this.sound("pest-eat", "Executive snack acquired. No Roomba credit.");
+    }
     floor;
     layout;
     design;
@@ -5010,6 +5039,7 @@
         c.deposit = void 0;
         c.offer = void 0;
         if (c.ride) {
+          if (this.robot) this.finishGrab(this.robot);
           c.ride = void 0;
           c.mode = "walk";
         }
@@ -5101,6 +5131,7 @@
       const c = this.cat;
       if (!c || c.passage?.kind === "exit") return;
       if (c.claim) robot?.releasePest(c.claim.drive, c.claim.pest, false);
+      if (robot) this.finishGrab(robot);
       if (c.ride) {
         const landing = this.floor.nearestOpen({ x: c.x + Math.cos(c.yaw) * 0.65, z: c.z - Math.sin(c.yaw) * 0.65 });
         if (landing) {
@@ -5266,7 +5297,17 @@
           c.x = b.pose.x - Math.sin(b.pose.yaw) * 0.09;
           c.z = b.pose.z - Math.cos(b.pose.yaw) * 0.09;
           c.yaw = b.pose.yaw;
+          if (c.elapsed >= c.meowAt) {
+            this.sound("gentle", "Your executive passenger has a comment.");
+            c.meowAt = c.elapsed + this.range(4e3, 7e3);
+          }
+          if (c.ride.grab) {
+            c.ride.grab.elapsed += dt;
+            if (c.ride.grab.elapsed >= 300) this.finishGrab(context.robot);
+            if (c.ride.grab.elapsed >= 900) c.ride.grab = void 0;
+          }
           if (distance5(c, c.ride.destination) < 0.6) {
+            this.finishGrab(context.robot);
             c.delivered = true;
             c.ride = void 0;
             const landing = this.floor.nearestOpen({ x: c.x + Math.cos(c.yaw) * 0.65, z: c.z - Math.sin(c.yaw) * 0.65 });
@@ -5337,8 +5378,11 @@
             c.ride = { drive: b.id, destination: c.offer.destination };
             c.offer = void 0;
             c.mode = "ride";
+            c.modeMs = 0;
+            c.meowAt = c.elapsed + this.range(4e3, 7e3);
             this.targetMode = "passenger";
             this.sound("hop", "Executive passenger aboard. Follow the sun.");
+            this.sound("gentle", "Your executive passenger is aboard.");
             return [];
           }
         }
@@ -5640,6 +5684,7 @@
       this.custodial.bindTraction(this.traction);
       this.putting.bindTraction(this.traction);
       this.feline.bindTraction(this.traction);
+      this.feline.bindCustodial(this.custodial);
       this.heist.bindTraction(this.traction, () => this.estate.current);
       this.traction.bindMask(tractionMask(() => this.estate.current, () => this.design, (p) => !!this.feline.floor.query(p).length));
       if (felineSaved?.version === 1) this.policy.cat = this.feline.snapshot.enabled;
