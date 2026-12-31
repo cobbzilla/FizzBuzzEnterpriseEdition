@@ -5,6 +5,16 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-30 — `fix/cat-messes-before-unlock`
+
+**Unconditional Feline Deposit Eligibility.** Removed the custodial-unlock
+prerequisite from feline mess generation. Every visit now receives the approved
+60% deposit opportunity, with a 66% defecation and 34% hairball allocation,
+regardless of stamp-thief capture history. Persistent deposits establish a
+visible housekeeping obligation before custodial access is earned. Existing
+Roomba unlock requirements, cleanup remuneration and numerical output remain
+intact. Added unattended accumulation and persistence checks for locked offices.
+
 ## 2026-12-30 — `fix/camera-auto-follow`
 
 **Event-Triggered Observation Allocation.** Authorized automatic camera
