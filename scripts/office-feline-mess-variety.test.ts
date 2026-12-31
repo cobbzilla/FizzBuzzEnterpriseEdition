@@ -7,6 +7,7 @@ import {PuttingCoordinator} from '../web/office-putting-model.ts';
 import {addresses,foundingEstate,estate,nextEstate} from '../web/office-layout.ts';
 import {messHallways,messWorld,isHallway,type MessPlace} from '../web/office-mess-address.ts';
 import {messAppearance,messShape} from '../web/office-mess-appearance.ts';
+import {hairballShape,sampleHairFiber} from '../web/office-hairball.ts';
 
 const context=():FelineContext=>({active:true,allow:true,unlocked:true,robot:new CustodialCoordinator(undefined,true),putting:new PuttingCoordinator()});
 function producer(kind:MessKind,place:MessPlace='reception',random=()=>.5){const p=addresses(foundingEstate).local('reception',{x:0,y:0,z:1.4}),cat:OfficeCat={...p,yaw:0,visit:1,elapsed:1000,duration:90000,mode:'walk',modeMs:0,path:[],mess:kind,messRoom:place,messDone:false,messAt:0,meowAt:90000,decisionAt:90000,delivered:false,boardingOffered:true};return new FelineCoordinator({...new FelineCoordinator().saved(),serial:1,cat},undefined,foundingEstate,undefined,undefined,random);}
@@ -43,4 +44,18 @@ test('mess appearance is deterministic, varied and independent of location or vi
 test('all nine basic shapes differ, fit the collision footprint, and distinguish coils, fibers and puddles',()=>{
  const distinct=new Set<string>();for(const kind of ['defecation','hairball','vomit'] as const)for(let variant=0;variant<3;variant++){const shape=messShape(kind,variant);distinct.add(JSON.stringify(shape));for(const l of shape.lobes)assert(Math.hypot(l.x,l.z)+Math.max(l.width,l.depth)/2<=.16);assert.equal(shape.fibers.length>0,kind==='hairball');const height=Math.max(...shape.lobes.map(l=>l.y+l.height/2));if(kind==='vomit'){assert.equal(shape.lobes.length,0);assert.equal(shape.outline?.length,28);assert(shape.outline.every(p=>Math.hypot(p.x,p.z)<=.16));}if(kind==='defecation')assert(height>.14);}
  assert.equal(distinct.size,9);
+});
+test('hairballs have round clumps and dense, fine, smoothly joined hairs inside the cleanup footprint',()=>{
+ for(let variant=0;variant<3;variant++){
+  const shape=hairballShape(variant),core=shape.lobes[0],dimensions=[core.width,core.height,core.depth];assert(Math.max(...dimensions)/Math.min(...dimensions)<1.3);
+  assert(shape.fibers.length>=100);assert(shape.fibers.some(f=>f.dark)&&shape.fibers.some(f=>!f.dark));assert.deepEqual(shape,hairballShape(variant));
+  for(const fiber of shape.fibers){
+   assert(fiber.radius>0&&fiber.radius<.001);const path=sampleHairFiber(fiber);assert(path.length>=20);
+   for(const p of path){assert(Object.values(p).every(Number.isFinite));assert(Math.hypot(p.x,p.z)+fiber.radius<.16);assert(p.y>=.065&&p.y<.28);}
+   for(let i=1;i<fiber.curves.length;i++){
+    const a=fiber.curves[i-1],b=fiber.curves[i];assert.deepEqual(a.end,b.start);
+    for(const axis of ['x','y','z'] as const)assert(Math.abs((a.end[axis]-a.second[axis])-(b.first[axis]-b.start[axis]))<1e-12,'Spline tangents must join without a corner');
+   }
+  }
+ }
 });
