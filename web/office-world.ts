@@ -5,7 +5,7 @@ import {createFelineStage} from './office-feline-stage.ts';
 import {deskLegPositions,deskLegSize} from './office-putting-geometry.ts';
 import {createPuttingStage} from './office-putting-stage.ts';
 import {golfWorld} from './office-putting-course.ts';
-import {bindOfficeCameraControls} from './office-camera-controls.ts';
+import {bindOfficeCameraControls,initialOfficeOverview} from './office-camera-controls.ts';
 export {OfficeCameraOrbit} from './office-camera-controls.ts';
 import {createCustodialStage} from './office-custodial-render.ts';
 export {createPestSpecimen} from './office-pest-specimen.ts';
@@ -153,7 +153,8 @@ export function createOffice(options:OfficeRendererOptions):OfficeRenderer {
   amenityRoot.position.set(a.position.x,0,a.position.z);
  };
  refreshArchitecture();
- const overview=new ArcRotateCamera('cutaway camera',-Math.PI/2.6,.88,33,new Vector3(0,.2,0),scene);overview.lowerBetaLimit=.28;overview.upperBetaLimit=1.3;overview.lowerRadiusLimit=4;overview.upperRadiusLimit=100;overview.angularSensibilityX=330;overview.angularSensibilityY=330;overview.wheelPrecision=40;overview.panningSensibility=85;overview.minZ=.1;overview.attachControl(canvas,true);overview.inputs.removeByType('ArcRotateCameraMouseWheelInput');overview.inputs.removeByType('ArcRotateCameraKeyboardMoveInput');
+ const opening=options.state.followTarget?.kind==='free'?initialOfficeOverview:{alpha:-Math.PI/2.6,beta:.88};
+ const overview=new ArcRotateCamera('cutaway camera',opening.alpha,opening.beta,33,new Vector3(0,.2,0),scene);overview.lowerBetaLimit=.28;overview.upperBetaLimit=1.3;overview.lowerRadiusLimit=4;overview.upperRadiusLimit=100;overview.angularSensibilityX=330;overview.angularSensibilityY=330;overview.wheelPrecision=40;overview.panningSensibility=85;overview.minZ=.1;overview.attachControl(canvas,true);overview.inputs.removeByType('ArcRotateCameraMouseWheelInput');overview.inputs.removeByType('ArcRotateCameraKeyboardMoveInput');
  const walkCamera=new UniversalCamera('walking camera',new Vector3(0,1.35,-.4),scene);walkCamera.minZ=.05;walkCamera.speed=.12;walkCamera.inertia=0;walkCamera.inputs.removeByType('FreeCameraKeyboardMoveInput');walkCamera.angularSensibility=930;walkCamera.checkCollisions=true;walkCamera.ellipsoid=new Vector3(.25,.6,.25);walkCamera.keysUp=[87];walkCamera.keysDown=[83];walkCamera.keysLeft=[65];walkCamera.keysRight=[68];scene.activeCamera=overview;
  const file=new TransformNode('selected recorded file',scene);const sheet=box('recorded sheet',.68,.9,.07,0,.9,0,paper,false);sheet.parent=file;sheet.isPickable=true;const halo=MeshBuilder.CreateDisc('recorded file halo',{radius:.55,tessellation:32,sideOrientation:Mesh.DOUBLESIDE},scene);halo.material=green;halo.rotation.x=Math.PI/2;halo.position.y=.1;halo.parent=file;halo.isPickable=false;
  const fileText=plaque('recorded file text',[],0,.95,-.041,.59,.65);fileText.parent=file;

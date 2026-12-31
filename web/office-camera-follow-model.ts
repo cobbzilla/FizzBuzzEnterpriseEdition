@@ -11,7 +11,7 @@ export function cameraSubjects(source:CameraSubjects):CameraSubject[]{
 export const sameCameraSubject=(a:CameraSubject,b:CameraSubject)=>a.kind===b.kind&&a.instance===b.instance;
 /** View-local selection, never a simulation lease. Expiry also applies during camera locks. */
 export class CameraFollowModel {
- selected:CameraSubject={kind:'tabulator'};
+ selected:CameraSubject={kind:'free'};
  options:CameraSubject[]=cameraSubjects({});
  lock?:CameraLock;
  update(source:CameraSubjects,lock?:CameraLock,allowAutomatic=true){

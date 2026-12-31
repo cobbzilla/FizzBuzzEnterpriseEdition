@@ -1,0 +1,13 @@
+import {test,expect,type Page} from '@playwright/test';
+import {Matrix,Vector3} from '@babylonjs/core/Maths/math.vector.js';
+import type {OfficeDiagnostics} from '../web/office-world.ts';
+async function scene(page:Page):Promise<OfficeDiagnostics>{return page.locator('#supervision-canvas').evaluate(async c=>(await import((c as HTMLCanvasElement).dataset.module!)).inspectOffice(c));}
+for(const mobile of [false,true])test(`${mobile?'mobile':'desktop'} default overview frames the office without following`,async({page})=>{
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));if(mobile)await page.setViewportSize({width:390,height:844});
+ await page.goto('/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');await page.fill('#limit','1000');for(const id of ['paper-flights','stamp-heists','chair-races','office-cat'])await page.uncheck('#authorize-'+id);await page.click('#run-button');const canvas=page.locator('#supervision-canvas');await expect(canvas).toHaveAttribute('data-rendered','true');await expect(page.locator('#camera-follow')).toHaveAttribute('data-following','free');
+ const first=await scene(page),box=(await canvas.boundingBox())!;expect(first.following?.effective).toBe('free');expect(first.camera.beta).toBeLessThan(Math.PI/4);expect(Math.abs(first.camera.alpha+Math.PI/2)).toBeGreaterThan(.1);expect(Math.abs(first.camera.alpha+Math.PI/2)).toBeLessThan(.5);
+ const c=first.camera,matrix=Matrix.LookAtLH(new Vector3(c.x,c.y,c.z),new Vector3(c.target.x,c.target.y,c.target.z),Vector3.Up()).multiply(Matrix.PerspectiveFovLH(.8,box.width/box.height,.1,1000)),bounds=first.estate.foundation;
+ for(const x of [bounds.minX,bounds.maxX])for(const z of [bounds.minZ,bounds.maxZ])for(const y of [0,3.3]){const p=Vector3.TransformCoordinates(new Vector3(x,y,z),matrix);expect(Math.abs(p.x)).toBeLessThan(1);expect(Math.abs(p.y)).toBeLessThan(1);}
+ const steps=Number(await page.locator('#supervision-pane').getAttribute('data-observed-steps'));await expect.poll(async()=>Number(await page.locator('#supervision-pane').getAttribute('data-observed-steps'))).toBeGreaterThan(steps);const after=await scene(page);expect(after.camera.target).toEqual(first.camera.target);expect(after.camera.alpha).toBe(first.camera.alpha);expect(after.camera.radius).toBe(first.camera.radius);
+ await canvas.screenshot({path:`tmp/demo-overview-${mobile?'mobile':'desktop'}.png`});await page.click('#camera-follow');await expect(page.locator('[data-subject="free"]')).toHaveAttribute('aria-pressed','true');await page.locator('[data-subject="tabulator"]').click();await expect.poll(async()=>(await scene(page)).following?.effective).toBe('tabulator');await page.click('#stop-reading');expect(errors).toEqual([]);
+});

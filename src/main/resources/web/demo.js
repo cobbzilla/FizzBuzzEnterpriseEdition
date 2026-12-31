@@ -1971,7 +1971,7 @@ function cameraSubjects(source) {
 }
 var sameCameraSubject = (a, b) => a.kind === b.kind && a.instance === b.instance;
 var CameraFollowModel = class {
-  selected = { kind: "tabulator" };
+  selected = { kind: "free" };
   options = cameraSubjects({});
   lock;
   update(source, lock, allowAutomatic = true) {
@@ -1997,6 +1997,7 @@ var CameraFollowModel = class {
 };
 
 // web/office-camera-controls.ts
+var initialOfficeOverview = { alpha: -Math.PI / 2 + Math.PI / 10, beta: Math.PI / 6 };
 var clamp2 = (n, min, max) => Math.max(min, Math.min(max, n));
 var OfficeCameraOrbit = class {
   yaw = 0;

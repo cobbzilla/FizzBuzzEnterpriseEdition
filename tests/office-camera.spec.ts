@@ -9,7 +9,7 @@ async function prepare(page:Page){
  await page.goto('/demo/');await expect(page.locator('#health-value')).toHaveText('LIVE');
  await demoAction(page,'fill','#limit','1');await demoAction(page,'selectOption','#display-speed','0');await demoAction(page,'check','#executive-hovering');await demoAction(page,'click','#run-button');
  const pause=page.locator('#supervision-pause');await expect(pause).toHaveAttribute('aria-disabled','false');if(await pause.getAttribute('aria-pressed')==='false')await pause.click();await expect(pause).toHaveAttribute('aria-pressed','true');
- await expect(page.locator('#supervision-canvas')).toHaveAttribute('data-rendered','true');
+ await expect(page.locator('#supervision-canvas')).toHaveAttribute('data-rendered','true');await page.click('#camera-follow');await page.locator('[data-subject="tabulator"]').click();
  for(let n=0;n<40;n++){if((await scene(page)).fileActors===1)return;await step(page);}throw Error('No actual numerical file appeared');
 }
 test('tracking camera keeps visitor angles and zoom while following real moving paperwork',async({page})=>{

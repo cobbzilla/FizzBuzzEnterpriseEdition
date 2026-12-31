@@ -5,6 +5,10 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-31 — `fix/demo-overview`
+
+**Unattached Executive Perspective Amendment.** Established Follow nothing as the default demonstration camera. The opening perspective frames the complete office from a higher elevation and modest lateral angle, while retaining visitor-controlled panning, zoom and explicit subject selection.
+
 ## 2026-12-31 — `feat/articulated-pests`
 
 **Entomological Locomotion Assurance Standard.** Replaced twelve generic pest representations with differentiated articulated anatomy, coordinated foot placement, reflective eyes, natural shell variation and species-specific locomotion. Established a public specimen register for inspection, slow motion and Roomba-height review. Preserved intake eligibility, feline custody, capture awards and population ceilings while bounding rendering resources and releasing retired specimens.

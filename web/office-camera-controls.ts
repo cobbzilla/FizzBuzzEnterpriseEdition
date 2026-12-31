@@ -1,5 +1,6 @@
 import type {CameraSubjectKind} from './office-camera-follow-model.ts';
 export interface CameraAngles {alpha:number;beta:number;radius:number}
+export const initialOfficeOverview={alpha:-Math.PI/2+Math.PI/10,beta:Math.PI/6} as const;
 interface CameraPoint {x:number;y:number;z:number}
 interface CameraBounds {minX:number;maxX:number;minZ:number;maxZ:number}
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
