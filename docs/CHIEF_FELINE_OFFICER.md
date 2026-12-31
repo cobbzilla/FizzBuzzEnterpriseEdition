@@ -2,7 +2,8 @@
 
 An orange tabby occasionally inspects the live office. The **Office cat** option
 is on by default and is available in Office mischief and run preferences. Visits
-automatically become the camera subject unless a game or editing owns the camera;
+automatically become the camera subject unless free view is selected or a game
+or editing owns the camera;
 the camera button remains available for manual selection. Visits do not open a
 modal or hold an incident. The first
 visit begins after 30–60 active seconds; visits last 45–90 seconds, separated by

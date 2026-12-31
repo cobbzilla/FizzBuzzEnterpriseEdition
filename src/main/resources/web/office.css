@@ -353,6 +353,8 @@ body[data-desk=facilities]:has(.putting-hud:not([hidden])) :is(#office-fullscree
 .demo-page .camera-follow-options button{display:flex;align-items:center;gap:10px;min-height:44px;width:100%;padding:8px 12px;font-size:.9rem;text-align:left;border:1px solid transparent;border-radius:5px;background:transparent;color:inherit}
 .demo-page .camera-follow-options button[hidden]{display:none}
 .camera-follow-options button>span:first-child{display:inline-block;width:26px;font-size:1.3rem;text-align:center}
+.camera-follow-options button>svg{width:26px;height:26px;flex:none}
+.camera-follow-note{margin:4px 8px;font-size:.78rem;line-height:1.4}
 .demo-page .camera-follow-options button[aria-pressed="true"]{border-color:#317266;background:#d7ede6;font-weight:700}
 .camera-follow-options button[aria-pressed="true"]::after{content:'✓';margin-left:auto}
 .camera-follow-options button:focus-visible{outline:3px solid #276a60;outline-offset:-3px}
