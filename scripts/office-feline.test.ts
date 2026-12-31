@@ -42,9 +42,15 @@ test('cleaning removes both outstanding debt and future delay',()=>{
 test('paused or text-only contexts create no visits; first and subsequent active intervals are respected',()=>{
  const c=context(),model=new FelineCoordinator(undefined,undefined,foundingEstate,undefined,undefined,()=>.5);tick(model,{...c,active:false},60000);assert.equal(model.snapshot.cat,undefined);tick(model,{...c,allow:false},60000);assert.equal(model.snapshot.nextVisitMs,45000);tick(model,c,45000);assert(model.snapshot.cat);tick(model,c,67500);assert.equal(model.snapshot.cat,undefined);assert.equal(model.snapshot.nextVisitMs,240000);model.configure(false);tick(model,c,300000);assert.equal(model.snapshot.cat,undefined);
 });
-test('visit outcome draws exactly sixty percent any mess then sixty-six percent poop',()=>{
- for(const [chance,type,expected]of [[.59,.65,'defecation'],[.59,.66,'hairball'],[.6,.1,undefined]] as const){const draws=[.5,chance,type,.5,.5,.5,.5];const model=new FelineCoordinator({...new FelineCoordinator().saved(),nextVisitMs:0},undefined,foundingEstate,undefined,undefined,()=>draws.shift()??.5);model.advance(25,context());assert.equal(model.snapshot.cat?.mess,expected);}
- const model=new FelineCoordinator({...new FelineCoordinator().saved(),nextVisitMs:0},undefined,foundingEstate,undefined,undefined,()=>0);model.advance(25,{...context(),unlocked:false});assert.equal(model.snapshot.cat?.mess,undefined);
+test('visit outcome draws sixty percent any mess then sixty-six percent poop regardless of Roomba unlock',()=>{
+ for(const unlocked of [false,true])for(const [chance,type,expected]of [[.59,.65,'defecation'],[.59,.66,'hairball'],[.6,.1,undefined]] as const){const draws=[.5,chance,type,.5,.5,.5,.5];const model=new FelineCoordinator({...new FelineCoordinator().saved(),nextVisitMs:0},undefined,foundingEstate,undefined,undefined,()=>draws.shift()??.5);model.advance(25,{...context(),unlocked,robot:new CustodialCoordinator(undefined,unlocked)});assert.equal(model.snapshot.cat?.mess,expected);}
+});
+test('thirty unattended minutes accumulate both mess types before unlocking and retain them after recovery',()=>{
+ const outcomes=[];
+ for(const unlocked of [false,true]){const c={...context(),unlocked,robot:new CustodialCoordinator(undefined,unlocked)},model=new FelineCoordinator();
+  tick(model,c,30*60*1000);assert(model.snapshot.serial>=5);assert(model.floor.size>=2);assert.deepEqual(new Set(model.floor.all().map(m=>m.kind)),new Set(['defecation','hairball']));assert.equal(c.robot.snapshot.unlocked,unlocked);
+  const restored=new FelineCoordinator(model.saved(),model.floor.all());assert.deepEqual(restored.floor.all(),model.floor.all());outcomes.push({visits:model.snapshot.serial,messes:model.floor.all()});
+ }assert.deepEqual(outcomes[0],outcomes[1],'Unlocking the cleaner must not change the cat’s visit or mess outcomes');
 });
 test('a mess survives disabled visits and recovery, and gentle variants never immediately repeat',()=>{
  const c=context(),model=new FelineCoordinator(savedCat(catAt()),[mess(1,0,0)],foundingEstate,undefined,undefined,()=>.5);tick(model,c,75000);const meows=model.snapshot.events.filter(e=>e.sound==='gentle');assert(meows.length>=2);for(let i=1;i<meows.length;i++)assert.notEqual(meows[i].variant,meows[i-1].variant);model.configure(false);const recovered=new FelineCoordinator(model.saved(),model.floor.all());assert.equal(recovered.floor.size,1);assert.equal(recovered.snapshot.enabled,false);

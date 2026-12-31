@@ -2,19 +2,24 @@
 
 An orange tabby occasionally inspects the live office. The **Office cat** option
 is on by default and is available in Office mischief and run preferences. Visits
-do not take control of a camera, open a modal, or hold an incident. The first
+automatically become the camera subject unless a game or editing owns the camera;
+the camera button remains available for manual selection. Visits do not open a
+modal or hold an incident. The first
 visit begins after 30–60 active seconds; visits last 45–90 seconds, separated by
 3–5 active minutes. A scored 3D run or explicit golf/Roomba practice advances the
 cat clock. Pause freezes it, Stop suspends it, and a closed browser earns no time.
 
 ## Deposits and housekeeping
 
-After Roomba privileges have been unlocked, each visit has one mess opportunity:
+Each visit has one mess opportunity, regardless of whether Roomba privileges
+have been unlocked:
 60% any mess, then 66% defecation or 34% hairball. Outcomes and visit timing are
 saved. The cat favors plants, corners, carpets, and usable floor under tables
 and chairs. It searches for the nearest open, reachable location and never
 stacks a new pile on an old footprint. Physically full floor space delays a
 deposit instead of deleting or merging existing messes.
+Messes accumulate before the first stamp-thief capture, providing an incentive
+to earn Roomba access and clean the office.
 
 There is **no gameplay count cap** on uncleared messes. They survive departures,
 new runs, reloads, and disabling visits. Positions belong to departments and move

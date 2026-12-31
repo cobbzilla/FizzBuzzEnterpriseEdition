@@ -4645,6 +4645,7 @@
   };
 
   // web/office-feline-model.ts
+  var felinePolicy = { firstVisitMinMs: 3e4, firstVisitMaxMs: 6e4, visitMinMs: 45e3, visitMaxMs: 9e4, gapMinMs: 18e4, gapMaxMs: 3e5, messChance: 0.6, defecationChance: 0.66, warningMs: 3e3, boardingMs: 1e3, boardingRemainingMs: 2e4 };
   var distance4 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   var finite3 = (n) => typeof n === "number" && Number.isFinite(n);
   var integer2 = (n) => Number.isSafeInteger(n) && Number(n) >= 0;
@@ -4777,8 +4778,8 @@
       c.target = target;
       c.mode = mode;
     }
-    arrive(unlocked) {
-      const point = addresses(this.layout).local("reception", { x: 0, y: 0, z: 1.6 }), mess = unlocked && this.random() < 0.6 ? this.random() < 0.66 ? "defecation" : "hairball" : void 0;
+    arrive() {
+      const point = addresses(this.layout).local("reception", { x: 0, y: 0, z: 1.6 }), mess = this.random() < felinePolicy.messChance ? this.random() < felinePolicy.defecationChance ? "defecation" : "hairball" : void 0;
       this.cat = { x: point.x, z: point.z, yaw: 0, visit: ++this.serial, elapsed: 0, duration: this.range(45e3, 9e4), mode: "walk", modeMs: 0, path: [], mess, messDone: !mess, messAt: this.range(9e3, 18e3), meowAt: this.range(15e3, 3e4), decisionAt: 0, delivered: false, boardingOffered: false };
       this.sound("gentle", "The Chief Feline Officer has arrived.");
     }
@@ -4894,7 +4895,7 @@
       if (!this.enabled) return [];
       if (!this.cat) {
         this.nextVisitMs -= dt;
-        if (this.nextVisitMs <= 0) this.arrive(context.unlocked);
+        if (this.nextVisitMs <= 0) this.arrive();
         return [];
       }
       const c = this.cat, before = { x: c.x, z: c.z };

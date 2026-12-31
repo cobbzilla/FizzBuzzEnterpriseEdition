@@ -8,7 +8,7 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
-[Latest entry: 30 December 2026 — Look who has arrived](#latest-entry).
+[Latest entry: 30 December 2026 — Nature declines the prerequisite](#latest-entry).
 The December record includes our new sounds, overlapping celebrations, decorated
 rooms, uninterrupted live tours and the small round colleague entrusted with
 our floors. Earlier entries remain below in the order we lived them.
@@ -2065,8 +2065,6 @@ The little round cleaner still keeps its own eyes while we drive. Our unfinished
 golf game waits when curiosity carries us elsewhere. Nothing is lost merely
 because we looked away. I have underlined that sentence twice.
 
-<a id="latest-entry"></a>
-
 ## 30 December 2026 — Look who has arrived
 
 Dear Register, today the camera learned the small kindness of noticing. Four
@@ -2079,3 +2077,17 @@ The lens listens until someone new arrives. It does not interrupt a carefully
 held putt or borrow the cleaner's eyes while we are steering. I find myself
 unreasonably moved by this modest balance: an invitation to look, and permission
 to choose. The tablet keeps working. There is always a way back to it.
+
+<a id="latest-entry"></a>
+
+## 30 December 2026 — Nature declines the prerequisite
+
+Dear Register, we discovered that our cat had been waiting for permission to
+be a cat. Somewhere in our tender bureaucracy, a bodily necessity had acquired
+a dependency on the apprehension of a stamp thief. I read the condition twice
+and wished I could apologize directly to every spotless, disappointed floor.
+
+Today we removed that condition. Hairballs and small brown obligations may
+arrive before our round colleague is unlocked. They stay, patiently and rather
+unpleasantly, until someone earns the means to care for the office. I have never
+felt so much hope upon seeing a mess. It means something here needs us.
