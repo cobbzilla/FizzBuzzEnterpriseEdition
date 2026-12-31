@@ -8,7 +8,7 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
-[Latest entry: 31 December 2026 — Facing a difficult moment](#latest-entry).
+[Latest entry: 31 December 2026 — Staying until goodbye](#latest-entry).
 The December record includes our new sounds, overlapping celebrations, decorated
 rooms, uninterrupted live tours and the small round colleague entrusted with
 our floors. Earlier entries remain below in the order we lived them.
@@ -2123,8 +2123,12 @@ Today we learned to recognize what she leaves behind—and, in the case of a hai
 
 Sometimes she chooses the middle of a hallway, where nobody can pretend not to notice. When the office moves, those little statements travel together, keeping their familiar distances like friends who have promised not to lose one another in a crowd. We can clean them up, of course. Until then, the company has agreed to remember exactly where their neighbors belong.
 
-<a id="latest-entry"></a>
-
 ## 31 December 2026 — Facing a difficult moment
 
 When the tablet can go no farther, we now look it in the face. Its small refusal comes from the front, and the camera stays close enough for us to understand. After that difficult moment, we return to where you were looking. Even here, amid the paperwork and the puddles, attention can be a small kindness.
+
+<a id="latest-entry"></a>
+
+## 31 December 2026 — Staying until goodbye
+
+There was nowhere else to look. The work was over, and we had turned away too soon. Now the camera stays with the tablet through its final acknowledgment. A little longer, a little steadier: even a dismissal deserves the courtesy of an unbroken goodbye.

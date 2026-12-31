@@ -13257,12 +13257,12 @@ var OfficeSupervisionDesk = class {
     this.updateScene();
     this.syncControls();
   }
-  interrupt() {
+  interrupt(preserveFinal = false) {
     officeIncidents.finish("cancelled");
     officeEstate.finish();
     this.epoch++;
     this.credits = 0;
-    this.latestCue = void 0;
+    if (!preserveFinal) this.latestCue = void 0;
     this.cancelFrame?.();
     this.cancelFrame = void 0;
     this.scheduler.cancel();
@@ -13381,7 +13381,7 @@ var OfficeSupervisionDesk = class {
     }
   }
   visible() {
-    if (!this.enabled || document.hidden || document.querySelector("dialog[open]:not(#office-fullscreen)")) return false;
+    if (!this.enabled || document.hidden || document.querySelector("dialog[open]:not(#office-fullscreen):not(#tablet-fired)")) return false;
     if (document.body.classList.contains("demo-page") && document.body.dataset.desk !== "observe") return false;
     const rect = element("supervision-stage").getBoundingClientRect(), bottom = innerHeight - (document.querySelector("#discovery-register")?.getBoundingClientRect().height || 0);
     return rect.width > 0 && Math.min(rect.bottom, bottom) - Math.max(rect.top, 0) >= Math.min(60, rect.height * 0.2);
@@ -13628,6 +13628,12 @@ var OfficeSupervisionDesk = class {
           cue.vomitPhase = Math.min(1, blockedMs / 1800);
         }
         if (travel?.blocked && blockedMs >= 1800 && !officeCustodial.snapshot?.unlocked) {
+          cue.fired = true;
+          cue.vomiting = false;
+          cue.vomitPhase = 1;
+          this.latestCue = cue;
+          this.renderer?.direct(cue);
+          document.dispatchEvent(new CustomEvent("office-live-cue", { detail: cue }));
           document.dispatchEvent(new Event("tablet-fired"));
           finish(false);
           return;
@@ -17903,7 +17909,7 @@ document.addEventListener("tablet-fired", () => {
   portfolio.fire();
   ++mandateSequence;
   reading = false;
-  supervision.interrupt();
+  supervision.interrupt(true);
   finishProduction("failed");
   readingControls();
   if (run) firedDesk.failLocal(run);

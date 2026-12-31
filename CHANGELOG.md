@@ -5,6 +5,10 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-31 — `fix/tablet-fired-camera`
+
+**Terminal Observation Retention Amendment.** Retained the frontal tabulator shot throughout dismissal and final-score acknowledgment. Discharge animation ends normally; the game-over view does not revert to the prior camera. Preserved terminal framing on shared-session reload and local fallback.
+
 ## 2026-12-31 — `feat/tablet-vomit-closeup`
 
 **Front-Facing Rejection Disclosure Protocol.** Aligned the tabulator’s printed face, discharge origin and retained landing position. Added a temporary frontal observation shot and visible discharge, with subsequent restoration of the visitor’s camera. Retained existing obstruction, cleanup and dismissal accounting.
