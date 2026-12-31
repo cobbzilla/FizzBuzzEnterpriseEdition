@@ -21,7 +21,10 @@ ends it immediately. A scored drive with at least five seconds of actual movemen
 the completion award. Blur, another department or an open dialog releases held
 input; the drive and existing pests continue to age. Explicit Pause freezes the
 shared clock. Stop, a replacement mandate or a disconnected driver ends the drive.
-The ordinary camera and keyboard focus return when driving ends.
+A drive launched from Observe returns to Observe when it ends, including timeout;
+fullscreen driving returns to fullscreen Observe. A drive launched in Facilities
+stays there. Deliberately navigating elsewhere during a drive cancels the automatic
+return, and another tab's drive never changes this tab's department.
 
 ## The cooldown promise
 

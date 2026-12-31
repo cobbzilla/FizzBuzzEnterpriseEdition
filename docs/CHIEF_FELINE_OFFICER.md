@@ -78,7 +78,10 @@ completed, abandoned, or lost round. Spraying awards no points.
 
 A nearby cat can request a lift when at least 20 seconds of driving remain and
 the destination is reachable in time. Stop beside it for one second to accept.
-It rides behind the camera, leaving steering and cleanup available. Deliver it
+Its body rides behind the camera, with an occasional curved tail swish at the
+edge of the view and a passenger icon in the driving controls. It meows on
+boarding and every four to seven active seconds, using the existing varied
+gentle recordings. Pause freezes passenger behavior. Deliver it
 to the sunny resting spot for **2,500 flat points**, once per visit, in an active
 scored run. Timeout, disconnection, and ending the drive dismount it without a
 fine. The normal full 60-second drive and cooldown banking are unchanged.
@@ -94,6 +97,13 @@ After playing, the cat may eat it; otherwise it escapes unscored. Neither outcom
 earns points, a species trophy, capture count, or ten-capture progress. It still
 consumes the original 1–12 pest budget. Its departure frees a slot for an already
 budgeted spawn, within the existing maximum of three active pests.
+
+A riding cat also intercepts pests immediately before the intake would capture
+them. Its paw reaches forward, takes the pest, and retracts with the stolen snack.
+The claim precedes all Roomba accounting, so stolen pests earn no points, capture
+count or trophies. Claimed pests briefly keep their existing spawn slots, then
+are eaten. The passenger stays aboard and the original drive budget is unchanged.
+Ending the ride, departure or a reorganization clears pending passenger claims.
 
 The cat cannot be vacuumed. The separate **500-point Roomba golf-ball fine** and
 Hole in None trophy remain unchanged.

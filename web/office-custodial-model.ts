@@ -52,6 +52,9 @@ const front=(pose:FloorPose)=>({x:pose.x+Math.sin(pose.yaw)*.19,z:pose.z+Math.co
 
 /** Pure authoritative simulation. No renderer, event panel or tab owns elapsed time. */
 export class CustodialCoordinator {
+ private intakeInterceptor?:(drive:number,pest:CustodialPest,pose:FloorPose)=>void;
+ /** Resolve another actor's claim before capture accounting, in the same movement slice. */
+ interceptIntake(listener:(drive:number,pest:CustodialPest,pose:FloorPose)=>void){this.intakeInterceptor=listener;}
  private traction?:TractionCoordinator;private velocity={x:0,z:0};private slide={angle:0,distance:0};private polishTip=false;
  bindTraction(surface:TractionCoordinator){this.traction=surface;}
  polish(owner:string,id:number,value:boolean){if(this.drive?.owner!==owner||this.drive.id!==id||typeof value!=='boolean')return false;this.drive.polishing=value;if(value&&!this.polishTip){this.polishTip=true;this.announce('Polish a path. Putts roll farther.');}this.changed();return true;}
@@ -190,6 +193,7 @@ export class CustodialCoordinator {
   // may use their smaller body to slip into a narrow refuge.
   if(floorClear(next,p.rare?type.size:custodialPolicy.radius,this.layout,this.design)){p.x=next.x;p.z=next.z;}else{p.yaw+=Math.PI*.65;p.pauseUntil=p.age+180;p.moving=false;}
   if(p.hop<.04&&d.moving&&sweptDistance(p,previousFront,front(d.pose))<.35+type.size){
+   this.intakeInterceptor?.(d.id,p,d.pose);if(p.state!=='chasing')return;
    p.state='captured';p.moving=false;d.captures++;const rule=type.tier==='expert'?'custodialExpert':type.tier==='agile'?'custodialAgile':'custodialStandard',points=type.tier==='expert'?2000:type.tier==='agile'?1500:1000;this.pay(rule,p.id,points);if(p.rare)this.pay('custodialEscape',p.id,1000);this.capture(d.id,p.id,p.species,d.captures,d.run);this.announce(type.name+' collected!'+(d.run?' +'+(points+(p.rare?1000:0))+' points.':' Practice capture.'));return;
   }
   // A small pest can enter a visible narrow refuge that the robot cannot reach.
