@@ -5,6 +5,10 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-31 — `feat/articulated-pests`
+
+**Entomological Locomotion Assurance Standard.** Replaced twelve generic pest representations with differentiated articulated anatomy, coordinated foot placement, reflective eyes, natural shell variation and species-specific locomotion. Established a public specimen register for inspection, slow motion and Roomba-height review. Preserved intake eligibility, feline custody, capture awards and population ceilings while bounding rendering resources and releasing retired specimens.
+
 ## 2026-12-31 — `fix/roomba-in-observe`
 
 **Custodial Location Continuity Amendment.** Integrated the Roomba driving camera, guide and controls directly into Observe. Starting, ending and timing out a drive no longer changes departments, navigation history or fullscreen presentation. Preserved Facilities driving, fallback maps and unscored practice access.

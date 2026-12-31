@@ -16,6 +16,7 @@ async function samePage(page:Page,before:{url:string;history:number}){
 }
 
 async function ready(page:Page,fallback=false){
+ page.on('console',message=>{if(message.type()==='warning'&&message.text().includes('Office graphics fallback:'))console.log(message.text());});
  // Keep the seeded cat beside the parked robot while the live run and cold GPU view open.
  const feline=new FelineCoordinator().saved();feline.serial=1;feline.randomState=7;feline.cat={...new CustodialCoordinator(undefined,true).snapshot.pose,visit:1,elapsed:1000,duration:90000,mode:'walk',modeMs:0,path:[],messDone:true,messAt:90000,meowAt:30000,decisionAt:10000,delivered:false,boardingOffered:false};
  await page.addInitScript(({feline,fallback})=>{if(fallback)Object.defineProperty(window,'SharedWorker',{value:undefined});localStorage.setItem('slopbuzz:feline:v1',JSON.stringify(feline));localStorage.setItem('slopbuzz:badge-cabinet:v2',JSON.stringify({affairs:{firstEarned:'2026-12-31T00:00:00Z',tier:'1'}}));},{feline,fallback});

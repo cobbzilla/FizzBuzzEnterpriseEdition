@@ -9,7 +9,7 @@ import type {Camera} from '@babylonjs/core/Cameras/camera';
 import type {Scene} from '@babylonjs/core/scene';
 import type {Mesh} from '@babylonjs/core/Meshes/mesh';
 import type {OfficeSceneState} from './office-renderer.ts';
-import {pestCatalog,type CustodialPest} from './office-custodial-model.ts';
+import {createPestLibrary,type PestActor} from './office-pest-render.ts';
 
 /** Original 500-series-inspired meshes. All dimensions are in office world units. */
 export function createCustodialStage(scene:Scene){
@@ -29,28 +29,18 @@ export function createCustodialStage(scene:Scene){
  disc('side brush hub',.055,.018,gold,0,0,0,brush);for(let i=0;i<3;i++){const arm=box('side brush bristles',.025,.007,.14,gold,0,0,.07,brush);const joint=new TransformNode('brush arm',scene);joint.parent=brush;arm.parent=joint;joint.rotation.y=i*Math.PI*2/3;}
  const camera=new UniversalCamera('Roomba top-mounted driving camera',new Vector3(0,.28,0),scene);camera.minZ=.015;camera.fov=75*Math.PI/180;camera.fovMode=1;camera.inputs.clear();camera.inertia=0;
  let prior:Camera|null=null,driving=false;
- type PestActor={root:TransformNode;legs:TransformNode[];body:TransformNode;captureAt?:number};
- const actors=new Map<number,PestActor>(),scraps=new Map<number,Mesh>();let driveId=0;
- const speciesMaterials=new Map(pestCatalog.map(p=>[p.id,material('pest '+p.id,p.color)]));
- function pest(p:CustodialPest){
-  const type=pestCatalog.find(t=>t.id===p.species)!,m=speciesMaterials.get(type.id)!,r=new TransformNode(type.name,scene),body=new TransformNode(type.name+' body',scene);body.parent=r;
-  const sphere=(name:string,x:number,y:number,z:number,sx:number,sy:number,sz:number)=>{const mesh=put(MeshBuilder.CreateSphere(name,{diameter:1,segments:8},scene),body,m,x,y,z);mesh.scaling.set(sx,sy,sz);return mesh;};
-  const long=type.legs>8,ant=type.id==='ant',segments=long?8:ant?3:2;
-  for(let i=0;i<segments;i++)sphere(type.name+' segment',0,.045,(i-(segments-1)/2)*type.size*(long?.3:.65),type.size*(long?.6:1),type.size*.5,type.size*(long?.55:1.05));
-  if(type.id==='weevil')sphere('weevil snout',0,.05,type.size*1.1,.035,.03,.1);
-  if(type.id==='earwig')for(const side of [-1,1]){const tail=box('earwig pincer',.013,.016,.09,m,side*.035,.04,-type.size,body);tail.rotation.y=side*.3;}
-  if(type.id==='silverfish')for(const side of [-1,0,1]){const tail=box('silverfish tail filament',.008,.008,.13,m,side*.025,.03,-type.size,body);tail.rotation.y=side*.4;}
-  const legs:TransformNode[]=[];for(let i=0;i<type.legs/2;i++)for(const side of [-1,1]){const joint=new TransformNode(type.name+' leg joint',scene);joint.parent=body;joint.position.set(side*type.size*.3,.035,(i-(type.legs/2-1)/2)*type.size*(long?.17:.4));const length=type.id==='house-spider'?type.size*1.15:type.id==='cricket'&&i===2?type.size*1.3:type.size*.65;const leg=box(type.name+' leg',length,.012,.012,m,side*length/2,0,0,joint);leg.rotation.z=side*.3;legs.push(joint);}
-  if(type.id!=='house-spider')for(const side of [-1,1]){const antenna=box(type.name+' antenna',.008,.008,type.size*.85,black,side*.035,.055,type.size*.9,body);antenna.rotation.y=side*.45;}
-  const a:PestActor={root:r,legs,body};actors.set(p.id,a);return a;
- }
- const clear=()=>{for(const a of actors.values())a.root.dispose();actors.clear();for(const s of scraps.values())s.dispose();scraps.clear();};
- return {root,camera,update(state:OfficeSceneState,now:number){
+ const library=createPestLibrary(scene),actors=new Map<number,PestActor>(),scraps=new Map<number,Mesh>(),finished=new Set<number>(),capturing=new Map<number,number>();let driveId=0;
+ const clear=()=>{for(const a of actors.values())a.dispose();actors.clear();finished.clear();capturing.clear();for(const s of scraps.values())s.dispose();scraps.clear();};
+ return {root,camera,inspectPests:()=>[...actors.values()].map(a=>a.diagnostics()),update(state:OfficeSceneState,now:number){
   const s=state.custodial,d=s?.drive;root.setEnabled(!!s?.unlocked&&!state.relocation);if(s){root.position.set(s.pose.x,0,s.pose.z);root.rotation.y=s.pose.yaw;}pad.position.y=d?.polishing&&!state.paused?.067:.11;if(d?.moving&&d.polishing&&!state.reducedMotion)pad.rotation.y=now/90;
   if(d?.moving&&!state.reducedMotion)brush.rotation.y=now/45;
   if(driveId!==(d?.id||0)){clear();driveId=d?.id||0;}
-  if(d){for(const p of d.pests){const a=actors.get(p.id)||pest(p);a.root.setEnabled(p.state!=='escaped'&&p.state!=='eaten'&&!state.relocation);a.root.position.set(p.x,.063+p.hop,p.z);a.root.rotation.y=p.yaw;
-    if(p.state==='captured'){a.captureAt??=now;const t=Math.min(1,(now-a.captureAt)/250);a.root.position.x+=(d.pose.x-p.x)*t;a.root.position.z+=(d.pose.z-p.z)*t;a.root.scaling.setAll(1-t);a.root.setEnabled(t<1);}else{a.body.rotation.z=p.moving&&!state.reducedMotion?Math.sin(now/65)*.04:0;for(let i=0;i<a.legs.length;i++)a.legs[i].rotation.y=p.moving&&!state.reducedMotion?Math.sin(now/50+i*Math.PI)*.3:0;}
+  if(d){for(const p of d.pests){
+    if(finished.has(p.id))continue;
+    if(p.state==='escaped'||p.state==='eaten'){actors.get(p.id)?.dispose();actors.delete(p.id);finished.add(p.id);continue;}
+    let a=actors.get(p.id);if(!a){a=library.create(p.species,p.id+d.id*13);actors.set(p.id,a);}a.root.setEnabled(!state.relocation);
+    const camera=scene.activeCamera,range=camera?Math.hypot(camera.position.x-p.x,camera.position.z-p.z):0;a.update(p,now,state.reducedMotion,range);
+    if(p.state==='captured'){if(!capturing.has(p.id))capturing.set(p.id,d.elapsed);const t=Math.min(1,(d.elapsed-capturing.get(p.id)!)/250);a.root.position.x+=(d.pose.x-p.x)*t;a.root.position.z+=(d.pose.z-p.z)*t;a.root.scaling.setAll(a.size*(1-t));a.meshes[3].setEnabled(false);if(t>=1){a.dispose();actors.delete(p.id);finished.add(p.id);}}
    }
    for(const s of d.scraps){let mesh=scraps.get(s.id);if(!mesh){mesh=box('protected historical paper scrap',.12,.006,.08,ivory,s.x,.065,s.z,root);mesh.parent=null;scraps.set(s.id,mesh);}mesh.setEnabled(!s.cleaned&&!state.relocation);mesh.position.set(s.x,.065,s.z);}
   }
@@ -60,5 +50,5 @@ export function createCustodialStage(scene:Scene){
   sensor.isVisible=!own;
   if(own){if(!driving){prior=scene.activeCamera;prior?.detachControl();driving=true;}camera.position.set(d.pose.x+Math.sin(d.pose.yaw)*.187,.30,d.pose.z+Math.cos(d.pose.yaw)*.187);camera.rotation.set(.10,d.pose.yaw,0);scene.activeCamera=camera;}
   else if(driving){driving=false;if(prior){scene.activeCamera=prior;prior.attachControl(true);}prior=null;}
- },dispose(){clear();root.dispose();camera.dispose();for(const m of [black,silver,ivory,green,gold,buttonMaterial,...speciesMaterials.values()])m.dispose();label.dispose();}};
+ },dispose(){clear();library.dispose();root.dispose();camera.dispose();for(const m of [black,silver,ivory,green,gold,buttonMaterial,])m.dispose();label.dispose();}};
 }

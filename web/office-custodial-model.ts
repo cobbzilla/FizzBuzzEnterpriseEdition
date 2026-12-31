@@ -1,4 +1,5 @@
 import type {TractionCoordinator} from './office-traction-model.ts';
+import {pestBehavior,wrapAngle,type PestMotion} from './office-pest-anatomy.ts';
 import {addresses,foundingEstate,type EstateLayout} from './office-layout.ts';
 import type {OfficeDesign} from './office-design-model.ts';
 import {officeGolfSolids,solidClear,type FloorSolid} from './office-putting-geometry.ts';
@@ -9,20 +10,20 @@ export const pestCatalog=[
  {id:'cockroach',name:'Cockroach',color:'#69412b',legs:6,size:.12,tier:'agile',motion:'wall'},
  {id:'ant',name:'Ant',color:'#8e3628',legs:6,size:.07,tier:'standard',motion:'corners'},
  {id:'house-spider',name:'House spider',color:'#49334f',legs:8,size:.11,tier:'agile',motion:'sideways'},
- {id:'house-centipede',name:'House centipede',color:'#a87938',legs:24,size:.13,tier:'expert',motion:'bursts'},
+ {id:'house-centipede',name:'House centipede',color:'#a87938',legs:30,size:.13,tier:'expert',motion:'bursts'},
  {id:'cricket',name:'Cricket',color:'#47713c',legs:6,size:.11,tier:'expert',motion:'hops'},
  {id:'silverfish',name:'Silverfish',color:'#71939f',legs:6,size:.10,tier:'agile',motion:'curves'},
  {id:'earwig',name:'Earwig',color:'#704e35',legs:6,size:.10,tier:'standard',motion:'reverse'},
  {id:'woodlouse',name:'Woodlouse',color:'#65777e',legs:14,size:.09,tier:'standard',motion:'curl'},
  {id:'carpet-beetle',name:'Carpet beetle',color:'#ad7047',legs:6,size:.08,tier:'standard',motion:'arcs'},
- {id:'millipede',name:'Millipede',color:'#8a5341',legs:30,size:.13,tier:'standard',motion:'winding'},
+ {id:'millipede',name:'Millipede',color:'#8a5341',legs:150,size:.13,tier:'standard',motion:'winding'},
  {id:'weevil',name:'Weevil',color:'#94834e',legs:6,size:.08,tier:'standard',motion:'stutter'},
  {id:'stink-bug',name:'Stink bug',color:'#678047',legs:6,size:.10,tier:'agile',motion:'shuffle'},
 ] as const;
 export type PestId=typeof pestCatalog[number]['id'];
 export type CustodialRule='custodialClean'|'custodialComplete'|'custodialStandard'|'custodialAgile'|'custodialExpert'|'custodialEscape';
 export interface FloorPose {x:number;z:number;yaw:number}
-export interface CustodialPest extends FloorPose {id:number;species:PestId;age:number;state:'chasing'|'captured'|'escaped'|'claimed'|'eaten';rare:boolean;hop:number;moving:boolean;decisionAt:number;pauseUntil:number;escapeAt:number}
+export interface CustodialPest extends FloorPose {id:number;species:PestId;age:number;state:'chasing'|'captured'|'escaped'|'claimed'|'eaten';rare:boolean;hop:number;moving:boolean;decisionAt:number;pauseUntil:number;escapeAt:number;travel?:number;targetYaw?:number;motion?:PestMotion;posePhase?:number}
 export interface CustodialScrap {id:number;x:number;z:number;cleaned:boolean}
 export interface CustodialDrive {id:number;owner:string;run?:string;elapsed:number;phase:'driving'|'parking';pose:FloorPose;moving:boolean;carpet:boolean;polishing?:boolean;sliding?:boolean;nextCooldownMs:number;pests:CustodialPest[];scraps:CustodialScrap[];captures:number;points:number;nextSpawn:number;drivenMs:number;bump:number;pestBudget:number;speciesOrder:PestId[]}
 export interface CustodialSnapshot {unlocked:boolean;cooldownMs:number;bankMs?:number;serial:number;pose:FloorPose;drive?:CustodialDrive;notice:string;event:number}
@@ -95,7 +96,7 @@ export class CustodialCoordinator {
   if(layout.seed!==this.layout.seed||layout.edition!==this.layout.edition){
    const oldRoom=floorRoom(this.pose,this.layout)||'reception',local=floorLocal(this.pose,addresses(this.layout).placement(oldRoom)),oldYaw=addresses(this.layout).placement(oldRoom).yaw,p=addresses(layout).local(oldRoom,{...local,y:0});
    this.pose={x:p.x,z:p.z,yaw:this.pose.yaw+addresses(layout).placement(oldRoom).yaw-oldYaw};this.input.active=false;
-   if(this.drive){this.drive.pose=this.pose;for(const pest of this.drive.pests){const room=floorRoom(pest,this.layout)||oldRoom,q=floorLocal(pest,addresses(this.layout).placement(room)),next=addresses(layout).local(room,{...q,y:0});Object.assign(pest,{x:next.x,z:next.z});}for(const scrap of this.drive.scraps){const room=floorRoom(scrap,this.layout)||oldRoom,q=floorLocal(scrap,addresses(this.layout).placement(room)),next=addresses(layout).local(room,{...q,y:0});Object.assign(scrap,{x:next.x,z:next.z});}}
+   if(this.drive){this.drive.pose=this.pose;for(const pest of this.drive.pests){const room=floorRoom(pest,this.layout)||oldRoom,q=floorLocal(pest,addresses(this.layout).placement(room)),next=addresses(layout).local(room,{...q,y:0});const turn=addresses(layout).placement(room).yaw-addresses(this.layout).placement(room).yaw;Object.assign(pest,{x:next.x,z:next.z,yaw:pest.yaw+turn,targetYaw:(pest.targetYaw??pest.yaw)+turn});}for(const scrap of this.drive.scraps){const room=floorRoom(scrap,this.layout)||oldRoom,q=floorLocal(scrap,addresses(this.layout).placement(room)),next=addresses(layout).local(room,{...q,y:0});Object.assign(scrap,{x:next.x,z:next.z});}}
   }
   this.layout=layout;this.design=design;if(moving)this.input.active=false;
   if(!floorClear(this.pose,custodialPolicy.radius,layout,design)){const room=floorRoom(this.pose,layout)||'reception',p=addresses(layout).local(room,{x:0,y:0,z:1.6});this.pose={x:p.x,z:p.z,yaw:addresses(layout).placement(room).yaw};if(this.drive)this.drive.pose=this.pose;}
@@ -182,16 +183,18 @@ export class CustodialCoordinator {
  }
  private movePest(p:CustodialPest,ms:number,previousFront:{x:number;z:number}){
   const d=this.drive!,type=pestCatalog.find(v=>v.id===p.species)!;p.age+=ms;
-  if(p.age>=p.decisionAt){p.decisionAt=p.age+500+this.random()*600;p.yaw+=(this.random()-.5)*(type.motion==='corners'?2.2:1.3);if(this.random()<.45)p.pauseUntil=p.age+250+this.random()*450;}
-  const wave=Math.sin(p.age/320),hopping=type.motion==='hops';p.hop=hopping?Math.max(0,Math.sin(p.age/260))*.13:0;
+  p.targetYaw??=p.yaw;
+  if(p.age>=p.decisionAt){p.decisionAt=p.age+500+this.random()*600;p.targetYaw+=(this.random()-.5)*(type.motion==='corners'?2.2:1.3);if(this.random()<.45)p.pauseUntil=p.age+250+this.random()*450;}
+  const behavior=pestBehavior(p.species,p.age,p.id,distance(p,d.pose)<1.4);p.motion=behavior.motion;p.posePhase=behavior.phase;p.hop=behavior.hop;
+  const wave=Math.sin(p.age/320),turn=clamp(wrapAngle(p.targetYaw-p.yaw),-ms*.007,ms*.007);p.yaw+=turn;
   let speed=type.tier==='expert'?1.48:type.tier==='agile'?1.4:1.28;if(p.age%2000<300)speed=2.35;if(p.age<p.pauseUntil)speed=0;
-  if(['curves','winding','arcs'].includes(type.motion))p.yaw+=wave*ms/900;
-  if(type.motion==='reverse'&&p.age%2100<ms)p.yaw+=Math.PI;
-  if(type.motion==='stutter'&&p.age%500<180||type.motion==='curl'&&p.age%2400<500)speed=0;
-  const angle=p.yaw+(type.motion==='sideways'?.6:0),next={x:p.x+Math.sin(angle)*speed*ms/1000,z:p.z+Math.cos(angle)*speed*ms/1000};p.moving=speed>0;
+  if(['curves','winding','arcs'].includes(type.motion))p.targetYaw+=wave*ms/900;
+  if(type.motion==='stutter'&&p.age%500<180)speed=0;
+  speed=(behavior.motion==='airborne'?1.65:speed)*behavior.speed;
+  const next={x:p.x+Math.sin(p.yaw)*speed*ms/1000,z:p.z+Math.cos(p.yaw)*speed*ms/1000};p.moving=speed!==0;
   // Ordinary chases stay in robot-reachable space; only rare escape artists
   // may use their smaller body to slip into a narrow refuge.
-  if(floorClear(next,p.rare?type.size:custodialPolicy.radius,this.layout,this.design)){p.x=next.x;p.z=next.z;}else{p.yaw+=Math.PI*.65;p.pauseUntil=p.age+180;p.moving=false;}
+  if(floorClear(next,p.rare?type.size:custodialPolicy.radius,this.layout,this.design)){p.travel=(p.travel||0)+Math.hypot(next.x-p.x,next.z-p.z)+(speed?Math.abs(turn)*type.size*.3:0);p.x=next.x;p.z=next.z;}else{p.targetYaw=p.yaw+Math.PI*.65;p.pauseUntil=p.age+180;p.moving=false;}
   if(p.hop<.04&&d.moving&&sweptDistance(p,previousFront,front(d.pose))<.35+type.size){
    this.intakeInterceptor?.(d.id,p,d.pose);if(p.state!=='chasing')return;
    p.state='captured';p.moving=false;d.captures++;const rule=type.tier==='expert'?'custodialExpert':type.tier==='agile'?'custodialAgile':'custodialStandard',points=type.tier==='expert'?2000:type.tier==='agile'?1500:1000;this.pay(rule,p.id,points);if(p.rare)this.pay('custodialEscape',p.id,1000);this.capture(d.id,p.id,p.species,d.captures,d.run);this.announce(type.name+' collected!'+(d.run?' +'+(points+(p.rare?1000:0))+' points.':' Practice capture.'));return;

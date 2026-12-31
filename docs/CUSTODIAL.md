@@ -76,6 +76,12 @@ several seconds, but remain catchable until they do. Crickets must be grounded.
 Capture uses the swept front intake and side-brush reach, with a small nongory
 shrink into the machine.
 
+Articulated joints, planted feet, flexible antennae and species-specific shell
+details replace the former sliding models. The badge cabinet links to the
+public specimen register for close inspection and slow motion. See
+[PEST_ANATOMY.md](PEST_ANATOMY.md) for the twelve reference forms and resource
+limits. Simulation time governs the gait and defensive poses, including pause.
+
 Standard/agile/expert captures award 1,000/1,500/2,000 points. Intercepting a rare
 escape artist adds 1,000. Paper scraps award 50 each, up to ten; completion awards
 500. Awards are flat, bounded and exactly once. After the numerical mandate

@@ -206,6 +206,24 @@ var puttingSoundDefinitions = [
   ["golf-hole-in-none", "putting", "A recorded spring twang and two sheepish claps", "wood", 1.25]
 ];
 
+// web/office-pest-anatomy.ts
+function pestBehavior(species, age, id, threat = false) {
+  const t = (age + id * 137) % 2400;
+  if (species === "cricket") {
+    if (t < 180) return { motion: "crouch", phase: t / 180, hop: 0, speed: 0 };
+    if (t < 660) {
+      const phase = (t - 180) / 480;
+      return { motion: "airborne", phase, hop: Math.sin(phase * Math.PI) * 0.13, speed: 1.28 };
+    }
+    if (t < 820) return { motion: "land", phase: (t - 660) / 160, hop: 0, speed: 0 };
+  }
+  if (threat && (species === "woodlouse" || species === "millipede") && t < 620) return { motion: "curl", phase: Math.sin(Math.PI * t / 620), hop: 0, speed: 0 };
+  if (species === "earwig" && t < 230) return { motion: "reverse", phase: t / 230, hop: 0, speed: -0.65 };
+  const speed = species === "woodlouse" ? 0.55 : species === "millipede" ? 0.6 : species === "carpet-beetle" ? 0.7 : species === "weevil" ? 0.7 : species === "stink-bug" ? 0.8 : 1;
+  return { motion: "walk", phase: 0, hop: 0, speed };
+}
+var wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
 // web/office-content.ts
 var prop = (id, name, object, story, a, aa, b, bb) => ({ id, name, object, story, actions: [{ label: a, answer: aa }, { label: b, answer: bb }] });
 var officeVersion = "office-v1";
@@ -624,13 +642,13 @@ var pestCatalog = [
   { id: "cockroach", name: "Cockroach", color: "#69412b", legs: 6, size: 0.12, tier: "agile", motion: "wall" },
   { id: "ant", name: "Ant", color: "#8e3628", legs: 6, size: 0.07, tier: "standard", motion: "corners" },
   { id: "house-spider", name: "House spider", color: "#49334f", legs: 8, size: 0.11, tier: "agile", motion: "sideways" },
-  { id: "house-centipede", name: "House centipede", color: "#a87938", legs: 24, size: 0.13, tier: "expert", motion: "bursts" },
+  { id: "house-centipede", name: "House centipede", color: "#a87938", legs: 30, size: 0.13, tier: "expert", motion: "bursts" },
   { id: "cricket", name: "Cricket", color: "#47713c", legs: 6, size: 0.11, tier: "expert", motion: "hops" },
   { id: "silverfish", name: "Silverfish", color: "#71939f", legs: 6, size: 0.1, tier: "agile", motion: "curves" },
   { id: "earwig", name: "Earwig", color: "#704e35", legs: 6, size: 0.1, tier: "standard", motion: "reverse" },
   { id: "woodlouse", name: "Woodlouse", color: "#65777e", legs: 14, size: 0.09, tier: "standard", motion: "curl" },
   { id: "carpet-beetle", name: "Carpet beetle", color: "#ad7047", legs: 6, size: 0.08, tier: "standard", motion: "arcs" },
-  { id: "millipede", name: "Millipede", color: "#8a5341", legs: 30, size: 0.13, tier: "standard", motion: "winding" },
+  { id: "millipede", name: "Millipede", color: "#8a5341", legs: 150, size: 0.13, tier: "standard", motion: "winding" },
   { id: "weevil", name: "Weevil", color: "#94834e", legs: 6, size: 0.08, tier: "standard", motion: "stutter" },
   { id: "stink-bug", name: "Stink bug", color: "#678047", legs: 6, size: 0.1, tier: "agile", motion: "shuffle" }
 ];
@@ -815,7 +833,8 @@ var CustodialCoordinator = class {
         this.drive.pose = this.pose;
         for (const pest of this.drive.pests) {
           const room = floorRoom(pest, this.layout) || oldRoom, q = floorLocal(pest, addresses(this.layout).placement(room)), next = addresses(layout2).local(room, { ...q, y: 0 });
-          Object.assign(pest, { x: next.x, z: next.z });
+          const turn = addresses(layout2).placement(room).yaw - addresses(this.layout).placement(room).yaw;
+          Object.assign(pest, { x: next.x, z: next.z, yaw: pest.yaw + turn, targetYaw: (pest.targetYaw ?? pest.yaw) + turn });
         }
         for (const scrap of this.drive.scraps) {
           const room = floorRoom(scrap, this.layout) || oldRoom, q = floorLocal(scrap, addresses(this.layout).placement(room)), next = addresses(layout2).local(room, { ...q, y: 0 });
@@ -1037,26 +1056,32 @@ var CustodialCoordinator = class {
   movePest(p, ms, previousFront) {
     const d = this.drive, type = pestCatalog.find((v) => v.id === p.species);
     p.age += ms;
+    p.targetYaw ??= p.yaw;
     if (p.age >= p.decisionAt) {
       p.decisionAt = p.age + 500 + this.random() * 600;
-      p.yaw += (this.random() - 0.5) * (type.motion === "corners" ? 2.2 : 1.3);
+      p.targetYaw += (this.random() - 0.5) * (type.motion === "corners" ? 2.2 : 1.3);
       if (this.random() < 0.45) p.pauseUntil = p.age + 250 + this.random() * 450;
     }
-    const wave = Math.sin(p.age / 320), hopping = type.motion === "hops";
-    p.hop = hopping ? Math.max(0, Math.sin(p.age / 260)) * 0.13 : 0;
+    const behavior = pestBehavior(p.species, p.age, p.id, distance2(p, d.pose) < 1.4);
+    p.motion = behavior.motion;
+    p.posePhase = behavior.phase;
+    p.hop = behavior.hop;
+    const wave = Math.sin(p.age / 320), turn = clamp(wrapAngle(p.targetYaw - p.yaw), -ms * 7e-3, ms * 7e-3);
+    p.yaw += turn;
     let speed = type.tier === "expert" ? 1.48 : type.tier === "agile" ? 1.4 : 1.28;
     if (p.age % 2e3 < 300) speed = 2.35;
     if (p.age < p.pauseUntil) speed = 0;
-    if (["curves", "winding", "arcs"].includes(type.motion)) p.yaw += wave * ms / 900;
-    if (type.motion === "reverse" && p.age % 2100 < ms) p.yaw += Math.PI;
-    if (type.motion === "stutter" && p.age % 500 < 180 || type.motion === "curl" && p.age % 2400 < 500) speed = 0;
-    const angle2 = p.yaw + (type.motion === "sideways" ? 0.6 : 0), next = { x: p.x + Math.sin(angle2) * speed * ms / 1e3, z: p.z + Math.cos(angle2) * speed * ms / 1e3 };
-    p.moving = speed > 0;
+    if (["curves", "winding", "arcs"].includes(type.motion)) p.targetYaw += wave * ms / 900;
+    if (type.motion === "stutter" && p.age % 500 < 180) speed = 0;
+    speed = (behavior.motion === "airborne" ? 1.65 : speed) * behavior.speed;
+    const next = { x: p.x + Math.sin(p.yaw) * speed * ms / 1e3, z: p.z + Math.cos(p.yaw) * speed * ms / 1e3 };
+    p.moving = speed !== 0;
     if (floorClear(next, p.rare ? type.size : custodialPolicy.radius, this.layout, this.design)) {
+      p.travel = (p.travel || 0) + Math.hypot(next.x - p.x, next.z - p.z) + (speed ? Math.abs(turn) * type.size * 0.3 : 0);
       p.x = next.x;
       p.z = next.z;
     } else {
-      p.yaw += Math.PI * 0.65;
+      p.targetYaw = p.yaw + Math.PI * 0.65;
       p.pauseUntil = p.age + 180;
       p.moving = false;
     }
@@ -14235,6 +14260,10 @@ var PortfolioDesk = class extends EnterpriseScoringService {
       article.append(icon, node("h4", badge.title), node("p", badge.description), progress);
       this.dialog.querySelector("#badge-grid").append(article);
     }
+    const specimens = node("a", "Inspect the twelve office pests");
+    specimens.href = new URL("pest-specimens/", scope).href;
+    specimens.className = "text-button";
+    this.dialog.querySelector("#badges-help").after(specimens);
     for (const category of scoreCategories) {
       const details = node("details");
       details.dataset.scoreCategory = category;
@@ -17361,7 +17390,7 @@ var RecentAppointments = class {
 };
 
 // web/site-navigation.ts
-var pages = /* @__PURE__ */ new Set(["", "demo", "api", "about", "company-history", "accessibility", "validation", "bestiary", "department-of-improbable-appointments", "changelog", "continuity-register", "response", "high-scores"]);
+var pages = /* @__PURE__ */ new Set(["", "demo", "api", "about", "company-history", "accessibility", "validation", "bestiary", "pest-specimens", "department-of-improbable-appointments", "changelog", "continuity-register", "response", "high-scores"]);
 function sitePage(url) {
   const base = new URL(scope);
   if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return;
