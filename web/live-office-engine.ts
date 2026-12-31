@@ -72,7 +72,7 @@ export class LiveOfficeEngine {
   const saved=savedRun as LiveOfficeSnapshot|undefined;
   if(saved&&typeof saved.run==='string'&&saved.run.length<=100&&typeof saved.mandate==='string'&&typeof saved.through==='string'&&/^(0|[1-9][0-9]*)$/.test(saved.mandate)&&/^(0|[1-9][0-9]*)$/.test(saved.through)&&saved.mandate.length<=10000&&saved.through.length<=10000&&BigInt(saved.through)<=BigInt(saved.mandate)){
    this.runId=saved.run;this.mandate=saved.mandate;this.through=saved.through;this.policy=readLivePolicy(saved.policy);
-   if(saved.status==='failed')this.fired={acknowledged:saved.fired?.acknowledged===true};
+   if(saved.status==='failed'){this.fired={acknowledged:saved.fired?.acknowledged===true};if(saved.cue?.fired)this.cue=structuredClone(saved.cue);}
    this.status=['completed','stopped','interrupted','failed'].includes(saved.status)?saved.status:'interrupted';
    if(this.status==='interrupted')this.error='The browser ended the live session. Saved progress is retained; no numerical operation was resubmitted.';
   }
@@ -197,7 +197,7 @@ export class LiveOfficeEngine {
  }
  private fire(){
   if(this.status==='failed')return;
-  ++this.generation;this.putting.suspend();this.custodial.stop();this.incidents.finish('cancelled');this.estate.finish();this.scoring.fire();this.status='failed';this.fired={acknowledged:false};this.paused=false;this.discoveries.finish();this.emit({kind:'discoveries',state:this.discoveries.snapshot()});this.publish();
+  ++this.generation;this.putting.suspend();this.custodial.stop();this.incidents.finish('cancelled');this.estate.finish();this.scoring.fire();this.status='failed';this.fired={acknowledged:false};if(this.cue)this.cue={...this.cue,fired:true,vomiting:false,vomitPhase:1};this.paused=false;this.discoveries.finish();this.emit({kind:'discoveries',state:this.discoveries.snapshot()});this.publish();
  }
  private start(mandate:string,policy:LiveOfficePolicy,design:OfficeDesign){
   this.stop('replaced');this.fired=undefined;const generation=++this.generation;this.mandate=mandate;this.policy={...policy};if(this.feline.snapshot.enabled!==(policy.cat!==false))this.feline.configure(policy.cat!==false,this.custodial);this.design=design;this.paused=false;this.stepCredit=false;this.cue=undefined;this.previous=undefined;this.error=undefined;this.packet=undefined;this.folios=[];this.finds=[];this.recent=[];this.observed=0;this.appointments=0n;this.nextRace=BigInt(racePolicy.firstAppointments);this.pendingRace=undefined;this.raceSequence=0n;

@@ -108,7 +108,7 @@ export class OfficeSupervisionDesk {
   this.interrupt();this.mandate=mandate;this.mode=mode;this.envelope=undefined;this.packet=undefined;this.prefixDone=false;this.suffixDone=false;this.lastStep=undefined;this.activeStep=undefined;this.folio=undefined;this.published=false;this.companion=undefined;this.observed=0;
   this.pane.dataset.observedSteps='0';this.pane.dataset.state='waiting';this.current('Reception is accepting the mandate. The executive is withholding trust.');this.renderer?.direct(null);this.updateScene();this.syncControls();
  }
- interrupt(){officeIncidents.finish('cancelled');officeEstate.finish();this.epoch++;this.credits=0;this.latestCue=undefined;this.cancelFrame?.();this.cancelFrame=undefined;this.scheduler.cancel();this.pane.dataset.state='stopped';}
+ interrupt(preserveFinal=false){officeIncidents.finish('cancelled');officeEstate.finish();this.epoch++;this.credits=0;if(!preserveFinal)this.latestCue=undefined;this.cancelFrame?.();this.cancelFrame=undefined;this.scheduler.cancel();this.pane.dataset.state='stopped';}
  receive(packet:ExecutionPacket,start:string,count:number){this.packet=packet;this.packetContexts.set(packet,{start,count});this.envelope=observationEnvelope(packet,start,count);this.prefixDone=false;this.suffixDone=false;this.serial++;}
  async prelude(current:()=>boolean){
   if(!this.enabled||this.prefixDone||!this.envelope)return;this.prefixDone=true;this.folio=undefined;this.companion=undefined;this.published=false;
@@ -150,7 +150,7 @@ export class OfficeSupervisionDesk {
  private painted(frame:OfficeRenderFrame){this.paintedAt=frame.now;this.paintedCue=frame.cue;if(this.governor.observeFrame(frame.intervalMs,frame.renderMs)){this.pane.dataset.renderQuality=this.governor.quality;this.updateScene();}this.paintCompletedAt=performance.now();}
  private updateScene(step=this.activeStep||this.lastStep){try{this.renderer?.update(this.sceneState(step));}catch(error){this.graphicsFailure(String(error));}}
  private visible(){
-  if(!this.enabled||document.hidden||document.querySelector('dialog[open]:not(#office-fullscreen)'))return false;
+  if(!this.enabled||document.hidden||document.querySelector('dialog[open]:not(#office-fullscreen):not(#tablet-fired)'))return false;
   if(document.body.classList.contains('demo-page')&&document.body.dataset.desk!=='observe')return false;
   const rect=element('supervision-stage').getBoundingClientRect(),bottom=innerHeight-(document.querySelector('#discovery-register')?.getBoundingClientRect().height||0);
   return rect.width>0&&Math.min(rect.bottom,bottom)-Math.max(rect.top,0)>=Math.min(60,rect.height*.2);
@@ -237,7 +237,7 @@ export class OfficeSupervisionDesk {
     const allow=!moving&&(!paused||manual);
     const painting=this.sceneActive&&this.ready&&!this.fallback;
     clockAt=Math.max(clockAt,painting?this.paintedAt:now);
-    const cue:OfficeCue=clock.tick(clockAt,allow,manual,this.governor.budget(this.cadence.value,step,clock.elapsed,arrivalFrames,this.sceneActive,this.media.matches));if(travel){cue.file={...travel.position};cue.vomit=vomit;cue.blocked=travel.blocked;cue.vomiting=travel.blocked&&blockedMs<1800;cue.vomitPhase=Math.min(1,blockedMs/1800);}if(travel?.blocked&&blockedMs>=1800&&!officeCustodial.snapshot?.unlocked){document.dispatchEvent(new Event('tablet-fired'));finish(false);return;}this.latestCue=cue;document.dispatchEvent(new CustomEvent('office-live-cue',{detail:cue}));if(this.ready)this.renderer?.direct(cue);
+    const cue:OfficeCue=clock.tick(clockAt,allow,manual,this.governor.budget(this.cadence.value,step,clock.elapsed,arrivalFrames,this.sceneActive,this.media.matches));if(travel){cue.file={...travel.position};cue.vomit=vomit;cue.blocked=travel.blocked;cue.vomiting=travel.blocked&&blockedMs<1800;cue.vomitPhase=Math.min(1,blockedMs/1800);}if(travel?.blocked&&blockedMs>=1800&&!officeCustodial.snapshot?.unlocked){cue.fired=true;cue.vomiting=false;cue.vomitPhase=1;this.latestCue=cue;this.renderer?.direct(cue);document.dispatchEvent(new CustomEvent('office-live-cue',{detail:cue}));document.dispatchEvent(new Event('tablet-fired'));finish(false);return;}this.latestCue=cue;document.dispatchEvent(new CustomEvent('office-live-cue',{detail:cue}));if(this.ready)this.renderer?.direct(cue);
     if(this.pane.dataset.phase!==cue.phase){this.pane.dataset.phase=cue.phase;element<HTMLProgressElement>('supervision-progress').title=cue.phase==='arrival'?'Arriving at the next office':cue.phase==='work'?'The supplied decision is being illustrated':'A mandatory opportunity for executive contemplation';}
     if(allow&&clock.elapsed>=step.arriveMs+step.workMs&&(!painting||manual||(this.paintedCue?.step.id===step.id&&this.paintedCue.work===1))){reportWork();if(step.publication&&!published){published=true;publish?.();}}
     if(cue.complete){

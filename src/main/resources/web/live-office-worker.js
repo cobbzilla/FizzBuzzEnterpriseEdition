@@ -5610,7 +5610,10 @@
         this.mandate = saved.mandate;
         this.through = saved.through;
         this.policy = readLivePolicy(saved.policy);
-        if (saved.status === "failed") this.fired = { acknowledged: saved.fired?.acknowledged === true };
+        if (saved.status === "failed") {
+          this.fired = { acknowledged: saved.fired?.acknowledged === true };
+          if (saved.cue?.fired) this.cue = structuredClone(saved.cue);
+        }
         this.status = ["completed", "stopped", "interrupted", "failed"].includes(saved.status) ? saved.status : "interrupted";
         if (this.status === "interrupted") this.error = "The browser ended the live session. Saved progress is retained; no numerical operation was resubmitted.";
       }
@@ -5878,6 +5881,7 @@
       this.scoring.fire();
       this.status = "failed";
       this.fired = { acknowledged: false };
+      if (this.cue) this.cue = { ...this.cue, fired: true, vomiting: false, vomitPhase: 1 };
       this.paused = false;
       this.discoveries.finish();
       this.emit({ kind: "discoveries", state: this.discoveries.snapshot() });

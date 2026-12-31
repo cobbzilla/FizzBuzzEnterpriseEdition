@@ -83,7 +83,7 @@ const reorganizationPanels=[new ReorganizationPanel(byId('supervision-reorganiza
 const companions=new CompanionDesk({remember:discovery=>{if(productionActive&&supervision.enabled&&activityMode==='mandate')recognition?.remember(discovery);office.remember(discovery);supervision.remember(discovery);workspace?.remember(discovery);aviation?.remember(discovery);heists?.remember(discovery);},clearCompanions:()=>{office.clearCompanions();supervision.clearCompanions();workspace?.clearCompanions();heists?.clear();aviation?.clear();races?.clear();},authorityHeld:()=>officeIncidents.active||officeEstate.moving,subscribeAuthority:listener=>{officeIncidents.subscribe(listener);officeEstate.subscribe(event=>{if(event.kind!=='progress')listener();});}});
 const portfolio=new PortfolioDesk(!liveConnection);
 const firedDesk=new FiredDesk(invoker=>portfolio.showFinal(invoker));
-document.addEventListener('tablet-fired',()=>{if(liveConnection||!productionActive)return;const run=portfolio.runId;portfolio.fire();++mandateSequence;reading=false;supervision.interrupt();finishProduction('failed');readingControls();if(run)firedDesk.failLocal(run);});
+document.addEventListener('tablet-fired',()=>{if(liveConnection||!productionActive)return;const run=portfolio.runId;portfolio.fire();++mandateSequence;reading=false;supervision.interrupt(true);finishProduction('failed');readingControls();if(run)firedDesk.failLocal(run);});
 if(liveConnection){portfolio.presenter((category,identity)=>liveConnection!.command({kind:'inspect',category,identity}));if(liveConnection.joined)portfolio.present(liveConnection.joined.score);}
 recognition=new SoundRecognition(portfolio);
 if(liveConnection)highScoreDesk().publicationAuthority(()=>liveConnection!.publisher);
