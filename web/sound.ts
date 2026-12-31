@@ -42,6 +42,7 @@ export class DemoSound {
  private visible(){return !document.hidden&&document.hasFocus()&&document.body.dataset.sitePage==='demo';}
  private eligible(){return document.body.dataset.liveAudio!=='false'&&!this.disposed&&!this.leaving&&this.visible()&&this.preference.enabled&&this.preference.volume>0;}
  private sceneEligible(scope:string){
+  if(scope==='firing')return !!document.querySelector('#tablet-fired[open]');
   if(this.runScopes.has(scope)&&this.run&&(!this.run.scored||!this.run.active))return false;
   if(scope==='run-completion')return !!this.run?.scored&&['observe','facilities'].includes(document.body.dataset.desk||'')&&!document.querySelector('dialog[open]:not(#office-fullscreen):not(#office-modal)');
   if(scope==='ui')return true;
@@ -77,7 +78,7 @@ export class DemoSound {
     // A cold public download can outlast eight seconds even after headers arrive.
     this.downloads.add(controller);timeout=setTimeout(()=>controller.abort(),30000);
     const response=await fetch(releaseAsset('sounds/'+soundById.get(id)!.file),{signal:controller.signal});if(!response.ok)return;
-    const bytes=await response.arrayBuffer();if(bytes.byteLength>512*1024)return;
+    const bytes=await response.arrayBuffer();if(bytes.byteLength>(id==='tablet-fired-loop'?1024:512)*1024)return;
     const buffer=await this.context!.decodeAudioData(bytes);if(this.disposed||generation!==this.downloadGeneration)return;
     const size=buffer.length*buffer.numberOfChannels*4;
     while(this.bytes+size>audioPolicy.maxBufferBytes&&this.buffers.size){const oldest=this.buffers.keys().next().value!;const old=this.buffers.get(oldest)!;this.bytes-=old.length*old.numberOfChannels*4;this.buffers.delete(oldest);}

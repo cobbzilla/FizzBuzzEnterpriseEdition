@@ -1,3 +1,4 @@
+import {FiredDesk} from './office-fired-view.ts';
 import {CameraFollowDesk} from './office-camera-follow-view.ts';
 import {installTractionSounds} from './sound-traction.ts';
 import {installFelineSounds} from './sound-feline.ts';
@@ -81,6 +82,8 @@ officeEstate.subscribe(event=>{if(event.kind!=='progress'){wakeReading?.();}});
 const reorganizationPanels=[new ReorganizationPanel(byId('supervision-reorganization')),new ReorganizationPanel(byId('office-reorganization'))];
 const companions=new CompanionDesk({remember:discovery=>{if(productionActive&&supervision.enabled&&activityMode==='mandate')recognition?.remember(discovery);office.remember(discovery);supervision.remember(discovery);workspace?.remember(discovery);aviation?.remember(discovery);heists?.remember(discovery);},clearCompanions:()=>{office.clearCompanions();supervision.clearCompanions();workspace?.clearCompanions();heists?.clear();aviation?.clear();races?.clear();},authorityHeld:()=>officeIncidents.active||officeEstate.moving,subscribeAuthority:listener=>{officeIncidents.subscribe(listener);officeEstate.subscribe(event=>{if(event.kind!=='progress')listener();});}});
 const portfolio=new PortfolioDesk(!liveConnection);
+const firedDesk=new FiredDesk(invoker=>portfolio.showFinal(invoker));
+document.addEventListener('tablet-fired',()=>{if(liveConnection||!productionActive)return;const run=portfolio.runId;portfolio.fire();++mandateSequence;reading=false;supervision.interrupt();finishProduction('failed');readingControls();if(run)firedDesk.failLocal(run);});
 if(liveConnection){portfolio.presenter((category,identity)=>liveConnection!.command({kind:'inspect',category,identity}));if(liveConnection.joined)portfolio.present(liveConnection.joined.score);}
 recognition=new SoundRecognition(portfolio);
 if(liveConnection)highScoreDesk().publicationAuthority(()=>liveConnection!.publisher);
@@ -154,7 +157,7 @@ speedControl.addEventListener('change', () => wakeReading?.());
 function followLatest() { if (followOutput.checked) byId('output').scrollTop = byId('output').scrollHeight; }
 followOutput.addEventListener('change', followLatest);
 readingControls();
-function finishProduction(status:'completed'|'stopped'|'interrupted'='completed'){officePutting.pause(false);if(status!=='completed')officePutting.stop();officeCustodial.pause(false);if(status!=='completed')officeCustodial.stop();else officeCustodial.practice();const wasActive=productionActive;demoSound().stopRun();demoSound().setPaused(false);productionActive=false;if(wasActive&&supervision.enabled&&status==='completed')soundCue(currentLimit==='0'?'mandate-zero-completed':'mandate-completed',portfolio.runId+':finish','run-completion');portfolio.finish(status);companions.completeRun();heists?.complete();aviation?.complete();races?.complete();}
+function finishProduction(status:'completed'|'stopped'|'interrupted'|'failed'='completed'){officePutting.pause(false);if(status!=='completed')officePutting.stop();officeCustodial.pause(false);if(status!=='completed')officeCustodial.stop();else officeCustodial.practice();const wasActive=productionActive;demoSound().stopRun();demoSound().setPaused(false);productionActive=false;if(wasActive&&supervision.enabled&&status==='completed')soundCue(currentLimit==='0'?'mandate-zero-completed':'mandate-completed',portfolio.runId+':finish','run-completion');portfolio.finish(status);companions.completeRun();heists?.complete();aviation?.complete();races?.complete();}
 
 
 const autocorrect = byId<HTMLInputElement>('numeric-autocorrect');
@@ -466,7 +469,7 @@ function installLiveView(){
    reading=productionActive=['running','requesting'].includes(s.status);demoSound().setRun(s.run,s.policy.hovering,reading);paused=s.paused;demoSound().setPaused(s.paused);streaming=BigInt(s.mandate)>1000n;
    if(announceAudio&&lastState!==s.status&&s.status==='completed'&&s.policy.hovering)soundCue(s.mandate==='0'?'mandate-zero-completed':'mandate-completed',s.run+':finish','run-completion');
    const stateChanged=lastState!==s.status,pauseChanged=lastPaused!==s.paused;
-   if(stateChanged){lastState=s.status;if(s.status==='completed'){chronicle.finish(s.mandate==='0');office.complete(s.mandate==='0');setText('run-status','Mandate complete. '+(streaming?s.through+' lines disclosed.':'All '+s.through+' lines are visible.'));if(s.mandate==='0')byId('output').textContent='The zero-number mandate produces no lines.';}if(s.status==='stopped')setText('run-status','Proceedings stopped. Already disclosed lines remain visible.');if(s.status==='interrupted')setText('run-status',s.error?'The mandate could not be completed: '+s.error:'The live run was interrupted. Its saved evidence is retained.');}
+   if(stateChanged){lastState=s.status;if(s.status==='completed'){chronicle.finish(s.mandate==='0');office.complete(s.mandate==='0');setText('run-status','Mandate complete. '+(streaming?s.through+' lines disclosed.':'All '+s.through+' lines are visible.'));if(s.mandate==='0')byId('output').textContent='The zero-number mandate produces no lines.';}if(s.status==='failed')setText('run-status','GAME OVER · You’ve been fired.');if(s.status==='stopped')setText('run-status','Proceedings stopped. Already disclosed lines remain visible.');if(s.status==='interrupted')setText('run-status',s.error?'The mandate could not be completed: '+s.error:'The live run was interrupted. Its saved evidence is retained.');}
    if(s.status==='completed'&&s.mandate==='0')byId('output').textContent='The zero-number mandate produces no lines.';
    office.presentLive(s);supervision.presentLive(s);readingControls();
    // Announce acknowledged transitions once, not every shared clock snapshot.

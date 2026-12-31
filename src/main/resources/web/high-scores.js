@@ -325,6 +325,7 @@ var rarityTables = { salary: { Common: "100", Uncommon: "250", Rare: "1000", Leg
 var boostSchedule = [{ every: "5000", factor: 10, cycles: 1 }, { every: "1000", factor: 5, cycles: 4 }, { every: "500", factor: 3, cycles: 10 }, { every: "250", factor: 2, cycles: 20 }];
 var scoringPolicy = { recentReceipts: 100, companionIdentities: 3200, reorganizationEvery: "100", initialWarrants: "1", graceMs: 3e3, chaseMs: 15e3, fullRecoveryThroughMs: 4e3, minimumRecoveryFromMs: 14e3, heistLimit: 3, flightPersonalities: 13, partitionStyles: 12, departments: 8, loyaltyEvery: "10" };
 var financialRules = {
+  firingPenalty: operation("floorDivide", field("availablePoints"), integer(2)),
   budget: operation("floorDivide", product(field("openingScore"), integer(800)), integer(1e4)),
   stolen: operation("floorDivide", product(field("budget"), clamp(operation("subtract", field("elapsedMs"), integer(scoringPolicy.graceMs)), integer(0), integer(scoringPolicy.chaseMs - scoringPolicy.graceMs))), integer(scoringPolicy.chaseMs - scoringPolicy.graceMs)),
   recoveryBasisPoints: clamp(operation("subtract", integer(1e4), operation("floorDivide", product(integer(9), operation("max", integer(0), operation("subtract", field("elapsedMs"), integer(scoringPolicy.fullRecoveryThroughMs)))), integer(10))), integer(1e3), integer(1e4)),
@@ -484,6 +485,7 @@ var meritRules = [
 ];
 var ruleById = new Map(meritRules.map((rule) => [rule.id, rule]));
 var badgeRules = [
+  { id: "fired", title: "Involuntary Separation", counter: "firings", target: "1", repeat: false, description: "Be fired after messes block every route while the Roomba is still locked. Recognition only." },
   ...[
     ["frictionless-leadership", "Frictionless Leadership", "Coat ten distinct square metres of floor in one drive. Retracing adds no area."],
     ["controlled-slide", "Controlled Slide", "Turn through 90 degrees while travelling one metre on polish without a collision."],
@@ -553,7 +555,7 @@ function decodePortfolio(value) {
   try {
     const r = value;
     if (!r || r.rules !== portfolioRules || r.seedPolicy !== seedPolicy || typeof r.id !== "string" || !r.id || !decimal(r.mandate) || !decimal(r.through) || BigInt(r.through) > BigInt(r.mandate)) return;
-    if (!["active", "completed", "stopped", "replaced", "interrupted"].includes(r.status) || ![r.startedAt, r.updatedAt].every((d) => typeof d === "string" && Number.isFinite(Date.parse(d)))) return;
+    if (!["active", "completed", "stopped", "replaced", "interrupted", "failed"].includes(r.status) || ![r.startedAt, r.updatedAt].every((d) => typeof d === "string" && Number.isFinite(Date.parse(d)))) return;
     if (typeof r.catalogVersion !== "string" || !scoreRarities.every((tier) => decimal(r.counts?.[tier])) || !["disabled", "unscored", "authorityChanges"].every((key) => decimal(r[key]))) return;
     if (![r.initialAuthority, r.lastAuthority].every((p) => scorePolicies.includes(p))) return;
     if (!r.authorities || Object.entries(r.authorities).some(([key, count2]) => !scorePolicies.includes(key) || !decimal(count2))) return;
@@ -572,15 +574,18 @@ function decodePortfolio(value) {
 }
 
 // web/scoring-service.ts
-var netPoints = (r) => BigInt(r.gross) - BigInt(r.stolen) + BigInt(r.recovered) + BigInt(r.dividend) - BigInt(r.equipmentDebits || "0");
+var netPoints = (r) => BigInt(r.gross) - BigInt(r.stolen) + BigInt(r.recovered) + BigInt(r.dividend) - BigInt(r.equipmentDebits || "0") - BigInt(r.firingDebits || "0");
 var decimal2 = (s) => typeof s === "string" && /^(0|[1-9][0-9]*)$/.test(s);
 function decodeScoringRun(value) {
   try {
     const r = value;
     if (!r || r.rules !== scoringVersion || !/^[a-f0-9]{8}$/.test(r.identity) || !r.id || !decodePortfolio(r.verification) || r.verification.id !== r.id || r.verification.status !== r.status || ![r.startedAt, r.updatedAt].every((d) => Number.isFinite(Date.parse(d)))) return;
+    if (r.firingDebits !== void 0 && !decimal2(r.firingDebits)) return;
     if (r.equipmentDebits !== void 0 && !decimal2(r.equipmentDebits)) return;
     if (r.equipmentBeforeDividend !== void 0 && (!decimal2(r.equipmentBeforeDividend) || BigInt(r.equipmentBeforeDividend) > BigInt(r.equipmentDebits || "0"))) return;
     if (!["gross", "stolen", "recovered", "dividend", "warrants", "pendingResume"].every((k) => decimal2(r[k])) || BigInt(r.recovered) > BigInt(r.stolen) || netPoints(r) < 0n) return;
+    const fired = r.status === "failed", available = netPoints(r) + BigInt(r.firingDebits || "0");
+    if (BigInt(r.firingDebits || "0") !== (fired ? available / 2n : 0n) || fired && (r.counters?.firings !== "1" || r.badges?.fired !== "1" || r.dividend !== "0")) return;
     if (!Array.isArray(r.recent) || r.recent.length > scoringPolicy.recentReceipts || !Array.isArray(r.inspections) || r.inspections.length > 1e4 || Object.keys(r.identities).length > scoringPolicy.companionIdentities) return;
     for (const map of [r.counters, r.badges, r.identities, r.categories]) if (!map || Object.values(map).some((v) => !decimal2(v))) return;
     if (!r.buckets || Object.keys(r.buckets).length > 2e3 || Object.entries(r.buckets).some(([id, b]) => !/^\w+\|[1-9][0-9]*$/.test(id) || ![b.points, b.quantity, b.awards].every(decimal2))) return;

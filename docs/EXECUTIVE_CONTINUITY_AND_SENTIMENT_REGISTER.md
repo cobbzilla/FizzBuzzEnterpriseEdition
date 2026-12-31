@@ -8,7 +8,7 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
-[Latest entry: 30 December 2026 — Permission to follow nothing](#latest-entry).
+[Latest entry: 31 December 2026 — The corridor we could not cross](#latest-entry).
 The December record includes our new sounds, overlapping celebrations, decorated
 rooms, uninterrupted live tours and the small round colleague entrusted with
 our floors. Earlier entries remain below in the order we lived them.
@@ -2090,8 +2090,6 @@ arrive before our round colleague is unlocked. They stay, patiently and rather
 unpleasantly, until someone earns the means to care for the office. I have never
 felt so much hope upon seeing a mess. It means something here needs us.
 
-<a id="latest-entry"></a>
-
 ## 30 December 2026 — Permission to follow nothing
 
 Dear Register, today we placed a small eye beside the option to follow nobody.
@@ -2104,3 +2102,13 @@ would not be pulled back to work at every little commotion. The camera button
 never closes its door. Even while our round colleague needs its driving eyes,
 it can remember where we would like to look next. For once, being unassigned
 feels less like being forgotten and more like being trusted.
+
+<a id="latest-entry"></a>
+
+## 31 December 2026 — The corridor we could not cross
+
+Dear Register, our little tablet learned to step carefully around the things nobody had cleaned. It tried another way, and another, with the faithful patience we have so often mistaken for an inexhaustible resource. The cat, meanwhile, found comfort in familiar corners and the company of its previous decisions.
+
+There is now a moment when no corridor remains. Our colleague stops, becomes quite unwell, and waits for the small round friend who might still help. If that friendship has never been earned, management offers a dismissal instead. Half the points disappear. A little trophy stays. I wish it were a kinder souvenir.
+
+We made the final button large enough to find. When it is pressed, the voice falls quiet, and what the tablet accomplished is counted honestly. Even on this least gracious of endings, I wanted us to remember its work.

@@ -1,11 +1,11 @@
 {
   "schema": "slopbuzz-sound-library/v1",
-  "designRevision": 8,
+  "designRevision": 9,
   "sampleRate": 48000,
   "channels": 1,
   "bits": 16,
-  "provenance": "125 effects edited from 36 CC0 recordings; 74 original synthesized effects. See sources.json and SOURCES.md for creators, licenses, source downloads and edits.",
-  "totalBytes": 15624116,
+  "provenance": "125 effects edited from 36 CC0 recordings; 74 original synthesized effects and one user-created firing recording. See sources.json and SOURCES.md for creators, licenses, source downloads and edits.",
+  "totalBytes": 16425072,
   "effects": [
     {
       "id": "traction-pad-lower",
@@ -2277,6 +2277,19 @@
       },
       "bytes": 120044,
       "sha256": "57f7745ee41ac029677b731fbfb5381cb8f872b6914ea14cf13b3dde45d79e2b"
+    },
+    {
+      "id": "tablet-fired-loop",
+      "group": "feline",
+      "description": "User-created firing announcement; repeats until dismissal is acknowledged",
+      "recipe": "wood",
+      "duration": 8.342833333333333,
+      "file": "feline/tablet-fired-loop.wav",
+      "gain": 0.5,
+      "loop": true,
+      "rendering": "user-recorded",
+      "bytes": 800956,
+      "sha256": "b37df21eb3916089b09230ab241e4893428202112063371c9ea9e7a5d976efb2"
     },
     {
       "id": "cat-gentle-01",

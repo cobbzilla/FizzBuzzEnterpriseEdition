@@ -17,8 +17,8 @@ export class OfficeShotDirector {
  pose(cue:OfficeCue,layout:EstateLayout):DirectedPose {
   const step=cue.step,to=shotFor(step.shot.room,step.shot.anchor,step.hrIndex,layout),t=cue.travel;
   const from=step.origin?shotFor(step.origin.room,step.origin.station as OfficeAnchor,step.origin.hrIndex,layout):{...to,target:{x:0,y:.2,z:0},alpha:-Math.PI/2.6,beta:.88,radius:33};
-  const p=pointAlong(this.route(step,layout),t),cross=!!step.origin&&step.origin.room!==step.shot.room;
-  const target=step.origin?{x:p.x,y:lerp(from.target.y,to.target.y,t)+Math.sin(t*Math.PI)*.3,z:p.z}:{x:lerp(0,to.target.x,t),y:lerp(.2,to.target.y,t),z:lerp(0,to.target.z,t)};
+  const p=cue.file?{...cue.file,y:0}:pointAlong(this.route(step,layout),t),cross=!!step.origin&&step.origin.room!==step.shot.room;
+  const target=cue.file?{x:p.x,y:to.target.y,z:p.z}:step.origin?{x:p.x,y:lerp(from.target.y,to.target.y,t)+Math.sin(t*Math.PI)*.3,z:p.z}:{x:lerp(0,to.target.x,t),y:lerp(.2,to.target.y,t),z:lerp(0,to.target.z,t)};
   return {target,file:{x:p.x,y:0,z:p.z},alpha:angle(from.alpha,to.alpha,t),beta:lerp(from.beta,to.beta,t)-(cross?Math.sin(t*Math.PI)*.12:0),radius:lerp(from.radius,to.radius,t)+(cross?Math.sin(t*Math.PI)*5:0)};
  }
 }

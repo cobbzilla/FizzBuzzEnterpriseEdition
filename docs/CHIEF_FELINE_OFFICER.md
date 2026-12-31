@@ -15,9 +15,10 @@ cat clock. Pause freezes it, Stop suspends it, and a closed browser earns no tim
 Each visit has one mess opportunity, regardless of whether Roomba privileges
 have been unlocked:
 60% any mess, then 66% defecation or 34% hairball. Outcomes and visit timing are
-saved. The cat favors plants, corners, carpets, and usable floor under tables
-and chairs. It searches for the nearest open, reachable location and never
-stacks a new pile on an old footprint. Physically full floor space delays a
+saved. A producing visit chooses a random room, then samples its weighted
+probability map: beside an existing pile is most likely, furniture, plants and
+corners are favored, and open floor is very unlikely. The cat approaches an
+open, reachable site and never stacks a new pile on an old footprint. Physically full floor space delays a
 deposit instead of deleting or merging existing messes.
 Messes accumulate before the first stamp-thief capture, providing an incentive
 to earn Roomba access and clean the office.
@@ -30,13 +31,7 @@ furniture remain obstacles. Sweep the intake or side brush across a pile to
 remove it once. Each cleanup awards **5,000 flat points** in an active scored 3D
 run; practice awards no points.
 
-Tablet travel pays **150 ms per poop crossing** and **75 ms per hairball
-crossing**, in real active time, including Executive Fiat. Crossing entries are
-computed against the same projected route the renderer follows. A continuous
-overlap is charged once, and a later separate crossing is charged again.
-Cleaning removes future delay and any unspent delay associated with that pile.
-Other activities keep their normal clock. Neither waiting nor mess creation
-awards points or changes numerical output.
+The tablet and cat walk around messes instead of crossing them. Each producing visit chooses a random room and a weighted site within it: existing piles attract the strongest preference, furniture and plants rank next, and open floor is rare. Existing piles stay in place. If no route remains, the tablet vomits once and waits for cleanup. A still-locked Roomba instead causes terminal failure, a 50% current-run net deduction, and the Involuntary Separation trophy. See [Feline obstructions](FELINE_OBSTRUCTIONS.md) for recovery, sound and accounting details.
 
 ## Golf and the spray bottle
 
@@ -88,7 +83,7 @@ Dismiss** (spray), **Executive Chauffeur** (delivery), and **Unauthorized Caddie
 only to the active scored run when the work finishes. Closed receipts reject
 late credit; physical mess and visit identities prevent repeat awards.
 
-The 27 individually reviewable files live in `sound-effects/feline/`. The gallery
+The 28 individually reviewable files live in `sound-effects/feline/`. The gallery
 supports `?group=feline`. Four gentle meows, five protests, four deposit actions,
 and four hairball actions use separate recorded performances or documented Foley
 sequences, selected authoritatively without immediate repeats. Arrival and
@@ -97,25 +92,27 @@ the protest pool. Sustained contact does not emit a new complaint each frame.
 Boarding is not an impact. The source manifest explicitly distinguishes real cat
 recordings from human performances and mud/cloth Foley.
 
-All nine new source recordings carry CC0 licenses; original URLs, creators,
+The nine original source recordings carry CC0 licenses; original URLs, creators,
 download checksums, pinned PCM checksums, and editing instructions are recorded
 in `sound-effects/SOURCES.md` and `sources.json`. Existing mute, one audio
 presenter, positional mixing, and complete overlapping one-shots apply. The
 download pack is bounded at 16 MiB; decoded audio remains separately bounded at
-16 MiB. Menus and tab navigation remain silent.
+16 MiB. The additional firing announcement is the repository owner's supplied
+recording, retained in `data/user-sounds/`; it is not labeled CC0. Menus and tab
+navigation remain silent.
 
 ## Authority, persistence, and rendering
 
 `FelineCoordinator` owns visits and interactions. `FelineFloor` keeps immutable
 room-relative records with a spatial index, cached reachable floor, and small
-addition/removal deltas. `TabletMessTravel` separates presentation progression
-from real-time travel debt. Shared-worker joins include the current collection;
+addition/removal deltas. `TabletMessTravel` follows clear routes, replans around
+piles and holds production when no route remains. Shared-worker joins include the current collection;
 ordinary snapshots carry only its revision/count, while changes travel as deltas.
 Slow or hidden views receive a fresh authoritative collection when resynchronized.
 IndexedDB writes only changed keys, with one key per persistent mess. The local
 fallback reuses the golf ticker and saves individual mess changes.
 
-Two instanced mesh batches render piles; a growing mess collection does not
+Three instanced mesh batches render piles; a growing mess collection does not
 allocate one scene graph per pile. Rendering and camera visibility do not decide
 cleanup, visits, pest ownership, golf outcomes, or rewards. Storage failures leave
 the in-memory office usable and display an unsaved-progress notice.

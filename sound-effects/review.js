@@ -17,6 +17,7 @@ var tractionSoundDefinitions = [
 
 // web/sound-feline-catalog.ts
 var felineSoundDefinitions = [
+  ["tablet-fired-loop", "feline", "User-created firing announcement; repeats until dismissal is acknowledged", "wood", 8.342833333333333],
   ["cat-gentle-01", "feline", "Cat greeting: short natural meow", "wood", 1.35],
   ["cat-gentle-02", "feline", "Azul the orange cat says hello", "wood", 0.99],
   ["cat-gentle-03", "feline", "A curious, chirping cat call", "wood", 1.1],

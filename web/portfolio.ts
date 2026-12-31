@@ -40,6 +40,7 @@ export class PortfolioDesk extends EnterpriseScoringService {
   this.render();
  }
  private schedule(){if(this.timer)return;this.timer=setTimeout(()=>{this.timer=undefined;this.render();},250);}
+ showFinal(invoker:HTMLElement){this.selected.value='current';this.open('breakdown',invoker);}
  private open(tab:string,invoker:HTMLElement){this.tab=tab;this.invoker=invoker;this.restoreFocus=true;if(!this.dialog.open)this.dialog.showModal();this.render();this.dialog.querySelector<HTMLElement>('#score-title')!.focus();document.dispatchEvent(new Event('score-dialog-change'));}
  private render(){
   const textOnly=document.body.dataset.runMode==='text';for(const label of document.querySelectorAll<HTMLElement>('.score-enterprise-label'))label.textContent=textOnly?'Banked ':'Enterprise ';
@@ -79,10 +80,10 @@ export class PortfolioDesk extends EnterpriseScoringService {
   for(const button of this.dialog.querySelectorAll<HTMLElement>('[data-score-tab]'))button.setAttribute('aria-pressed',String(button.dataset.scoreTab===this.tab));
   this.dialog.querySelector<HTMLAnchorElement>('#score-rules-link')!.href=new URL(old?'scoring/companion-portfolio-v1/':receipt&&receipt.identity!==rulesIdentity?`scoring/${receipt.rules}/${receipt.identity}/`:'scoring/',scope).href;
   const set=(id:string,text:string)=>this.dialog.querySelector<HTMLElement>('#'+id)!.textContent=text;
-  const statuses:Record<PortfolioStatus,string>={active:'Earning points',completed:'Mandate complete · points banked',stopped:'Proceedings stopped · points banked',replaced:'Replaced mandate · points banked',interrupted:'Interrupted proceedings · points banked'};
+  const statuses:Record<PortfolioStatus,string>={active:'Earning points',completed:'Mandate complete · points banked',stopped:'Proceedings stopped · points banked',replaced:'Replaced mandate · points banked',interrupted:'Interrupted proceedings · points banked',failed:'You’ve been FIRED! · Final score'};
   set('portfolio-status',verification?(old?'Legacy rules · ':'')+statuses[verification.status]:'Authorize a mandate to start earning.');
   set('portfolio-total',fmt(receipt?netPoints(receipt):old?portfolioPoints(old):0n));set('portfolio-appearances',fmt(verification?appointmentCount(verification):0n));set('portfolio-distinct',fmt(BigInt(verification?.seen.length||0)));
-  set('score-reconciliation',receipt?`${fmt(BigInt(receipt.gross))} earned − ${fmt(BigInt(receipt.stolen))} stolen + ${fmt(BigInt(receipt.recovered))} recovered + ${fmt(BigInt(receipt.dividend))} completion dividend${BigInt(receipt.equipmentDebits||'0')>0n?' − '+fmt(BigInt(receipt.equipmentDebits!))+' Roomba equipment fines':''} = ${fmt(netPoints(receipt))} net points.`:old?'This historical receipt retains its original companion-only rates.':'No work has been credited yet.');
+  set('score-reconciliation',receipt?`${fmt(BigInt(receipt.gross))} earned − ${fmt(BigInt(receipt.stolen))} stolen + ${fmt(BigInt(receipt.recovered))} recovered + ${fmt(BigInt(receipt.dividend))} completion dividend${BigInt(receipt.equipmentDebits||'0')>0n?' − '+fmt(BigInt(receipt.equipmentDebits!))+' Roomba equipment fines':''}${receipt.status==='failed'?' − '+fmt(BigInt(receipt.firingDebits||'0'))+' firing penalty (50%)':''} = ${fmt(netPoints(receipt))} net points.`:old?'This historical receipt retains its original companion-only rates.':'No work has been credited yet.');
   set('portfolio-coverage',`${fmt(BigInt(verification?.disabled||'0'))} appointments disclosed with companions disabled.`+(receipt?.partial?' Some procedural or appointment evidence was unavailable; this is a partial score. Numerical output remains valid.':''));
   for(const details of this.dialog.querySelectorAll<HTMLDetailsElement>('[data-score-category]')){
    details.hidden=!!old;

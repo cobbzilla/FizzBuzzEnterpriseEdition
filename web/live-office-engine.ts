@@ -53,7 +53,7 @@ export class LiveOfficeEngine {
  readonly custodial:CustodialCoordinator;
  readonly putting:PuttingCoordinator;
  readonly feline:FelineCoordinator;private director=new OfficeShotDirector();
- private simulationRemainder=0;
+ private simulationRemainder=0;private fired?:{acknowledged:boolean};
  private evidence:LiveCompanionEvidence;
  private sequence=0;private generation=0;private status:LiveOfficeSnapshot['status']='idle';private paused=false;private stepCredit=false;
  private policy={...defaultLivePolicy};private mandate='15';private cue?:OfficeCue;private previous?:ObservedOfficeStep;private stepIndex=0;private stepCount=0;private observed=0;private error?:string;private design?:OfficeDesign;
@@ -67,12 +67,13 @@ export class LiveOfficeEngine {
   this.discoveries=discoveries;this.session=session;this.runtime=runtime;this.scoring=scoring;
   const initial=scoring.snapshot();this.runId=initial.current?.id;this.through=initial.current?.verification.through||'0';this.mandate=initial.current?.verification.mandate||'15';this.design=design;
   this.policy=readLivePolicy(policy);
-  if(initial.current){const status=initial.current.status;this.status=status==='active'?'interrupted':status==='replaced'?'stopped':status;if(this.status==='interrupted')this.error='The browser ended the live session. Saved evidence is retained; no numerical operation was resubmitted.';}
+  if(initial.current){const status=initial.current.status;if(status==='failed')this.fired={acknowledged:false};this.status=status==='active'?'interrupted':status==='replaced'?'stopped':status;if(this.status==='interrupted')this.error='The browser ended the live session. Saved evidence is retained; no numerical operation was resubmitted.';}
   // Numerical execution has its own checkpoint, including silent, unscored runs.
   const saved=savedRun as LiveOfficeSnapshot|undefined;
   if(saved&&typeof saved.run==='string'&&saved.run.length<=100&&typeof saved.mandate==='string'&&typeof saved.through==='string'&&/^(0|[1-9][0-9]*)$/.test(saved.mandate)&&/^(0|[1-9][0-9]*)$/.test(saved.through)&&saved.mandate.length<=10000&&saved.through.length<=10000&&BigInt(saved.through)<=BigInt(saved.mandate)){
    this.runId=saved.run;this.mandate=saved.mandate;this.through=saved.through;this.policy=readLivePolicy(saved.policy);
-   this.status=['completed','stopped','interrupted'].includes(saved.status)?saved.status:'interrupted';
+   if(saved.status==='failed')this.fired={acknowledged:saved.fired?.acknowledged===true};
+   this.status=['completed','stopped','interrupted','failed'].includes(saved.status)?saved.status:'interrupted';
    if(this.status==='interrupted')this.error='The browser ended the live session. Saved progress is retained; no numerical operation was resubmitted.';
   }
   this.estate=new RelocationCoordinator(layout);this.evidence=new LiveCompanionEvidence(runtime);
@@ -97,7 +98,7 @@ export class LiveOfficeEngine {
  releaseView(view:string){this.custodial.presence(view,false);this.putting.away(view);this.publish();}
  private emit(event:LiveOfficeEvent){for(const listener of this.listeners)listener(event);}
  private usage(detail:Usage){try{this.emit({kind:'usage',detail});}catch{/* Usage delivery cannot interrupt numerical work. */}}
- snapshot():LiveOfficeSnapshot{return {tractionEvents:this.traction.cues,protocol:1,session:this.session,sequence:this.sequence,run:this.runId,mandate:this.mandate,through:this.through,status:this.status,paused:this.paused,policy:this.policy,cue:this.cue,stepIndex:this.stepIndex,stepCount:this.stepCount,observed:this.observed,error:this.error,heist:this.heist.snapshot,flight:this.flight.snapshot,race:this.race.snapshot,custodial:this.custodial.snapshot,putting:this.putting.snapshot,feline:this.feline.snapshot,heistRecords:this.heist.records,flightRecords:this.flight.records,raceRecords:this.race.records,layout:this.estate.current,relocation:this.estate.relocation,design:this.design};}
+ snapshot():LiveOfficeSnapshot{return {fired:this.fired,tractionEvents:this.traction.cues,protocol:1,session:this.session,sequence:this.sequence,run:this.runId,mandate:this.mandate,through:this.through,status:this.status,paused:this.paused,policy:this.policy,cue:this.cue,stepIndex:this.stepIndex,stepCount:this.stepCount,observed:this.observed,error:this.error,heist:this.heist.snapshot,flight:this.flight.snapshot,race:this.race.snapshot,custodial:this.custodial.snapshot,putting:this.putting.snapshot,feline:this.feline.snapshot,heistRecords:this.heist.records,flightRecords:this.flight.records,raceRecords:this.race.records,layout:this.estate.current,relocation:this.estate.relocation,design:this.design};}
  joined():Extract<LiveOfficeEvent,{kind:'joined'}>{return {kind:'joined',traction:this.traction.saved(),messes:this.feline.floor.all(),snapshot:this.snapshot(),score:this.scoring.snapshot(),pending:String(this.scoring.pendingPoints),discoveries:this.discoveries.snapshot(),folios:this.folios,finds:this.finds,packet:this.packet,headers:this.headers};}
  private publish(){if(this.now-this.tractionPublishedAt>=250){this.tractionPublishedAt=this.now;const delta=this.traction.drain();if(delta.set.length||delta.removed.length)this.emit({kind:'traction',delta});}const delta=this.feline.floor.drain();if(delta.added.length||delta.removed.length)this.emit({kind:'feline-messes',delta});this.sequence++;this.emit({kind:'snapshot',snapshot:this.snapshot()});}
  /** A late callback reconciles the same active incident once, without synthesizing old scenes. */
@@ -138,9 +139,11 @@ export class LiveOfficeEngine {
   const run=this.runId;
   if(command.run!==run)return this.reject(command,'The run changed before this action arrived.');
   const action=command.action;
+  if(this.status==='failed'&&action.kind!=='acknowledge-fired'&&action.kind!=='inspect'&&!(this.fired?.acknowledged&&action.kind==='start'))return this.reject(command,'You’ve been fired. This run is over.');
   this.commands.set(command.id,'accepted');while(this.commands.size>2048)this.commands.delete(this.commands.keys().next().value!);
   try{
    switch(action.kind){
+    case 'acknowledge-fired':if(this.status!=='failed'||!this.fired)throw Error('No dismissal is awaiting acknowledgment.');this.fired.acknowledged=true;break;
     case 'feline-spray':if(this.paused||!this.feline.spray(action.round,view,this.putting,this.policy.hovering?this.scoring.runId:undefined))throw Error('No feline golf approach is available to dismiss.');break;
     case 'feline-target':if(this.custodial.snapshot.drive?.owner!==view)throw Error('Only the driver may choose the guide target.');this.feline.cycleTarget();break;
     case 'putting':if(action.action.method!=='away'&&(this.paused||this.incidents.designEditing||this.estate.moving||this.custodial.snapshot.drive))throw Error('Finish driving or editing, or resume the office before putting.');if(!this.putting.command(action.action,view))throw Error(this.putting.snapshot.notice||'That golf turn is no longer available.');break;
@@ -192,8 +195,12 @@ export class LiveOfficeEngine {
   ++this.generation;this.custodial.stop();this.incidents.finish('cancelled');this.estate.finish();this.scoring.finish(status);this.status=status==='replaced'?'stopped':status;this.paused=false;this.discoveries.finish(status==='replaced');this.emit({kind:'discoveries',state:this.discoveries.snapshot()});
   for(const resolve of this.waiters)resolve();this.waiters.clear();this.publish();
  }
+ private fire(){
+  if(this.status==='failed')return;
+  ++this.generation;this.putting.suspend();this.custodial.stop();this.incidents.finish('cancelled');this.estate.finish();this.scoring.fire();this.status='failed';this.fired={acknowledged:false};this.paused=false;this.discoveries.finish();this.emit({kind:'discoveries',state:this.discoveries.snapshot()});this.publish();
+ }
  private start(mandate:string,policy:LiveOfficePolicy,design:OfficeDesign){
-  this.stop('replaced');const generation=++this.generation;this.mandate=mandate;this.policy={...policy};if(this.feline.snapshot.enabled!==(policy.cat!==false))this.feline.configure(policy.cat!==false,this.custodial);this.design=design;this.paused=false;this.stepCredit=false;this.cue=undefined;this.previous=undefined;this.error=undefined;this.packet=undefined;this.folios=[];this.finds=[];this.recent=[];this.observed=0;this.appointments=0n;this.nextRace=BigInt(racePolicy.firstAppointments);this.pendingRace=undefined;this.raceSequence=0n;
+  this.stop('replaced');this.fired=undefined;const generation=++this.generation;this.mandate=mandate;this.policy={...policy};if(this.feline.snapshot.enabled!==(policy.cat!==false))this.feline.configure(policy.cat!==false,this.custodial);this.design=design;this.paused=false;this.stepCredit=false;this.cue=undefined;this.previous=undefined;this.error=undefined;this.packet=undefined;this.folios=[];this.finds=[];this.recent=[];this.observed=0;this.appointments=0n;this.nextRace=BigInt(racePolicy.firstAppointments);this.pendingRace=undefined;this.raceSequence=0n;
   this.incidents.begin(mandate);this.through='0';if(policy.hovering){this.scoring.begin(mandate,policy.authority,{runtime:policy.runtime,engine:policy.engine,companions:String(policy.companions),flights:String(policy.flights),heists:String(policy.heists),races:String(policy.races)});this.runId=this.scoring.runId;}else this.runId=crypto.randomUUID();this.discoveries.begin(this.runId!);this.status='requesting';this.publish();
   void this.produce(generation).catch(error=>{if(!this.current(generation))return;this.error=(error as Error).message;this.stop('interrupted');});
  }
@@ -268,7 +275,7 @@ export class LiveOfficeEngine {
   for(const [index,step]of steps.entries()){
    if(!this.current(generation))return false;
    if(!await this.unheld(generation))return false;
-   this.stepIndex=index;let elapsed=0,manual=false;const travel=new TabletMessTravel(this.feline.floor,this.director.route(step,this.estate.current),step.arriveMs,stepDuration(step));this.cue=cueAt(step,0);this.publish();
+   this.stepIndex=index;let elapsed=0,manual=false,blockedMs=0,vomited=false;const travel=new TabletMessTravel(this.feline.floor,this.director.route(step,this.estate.current),step.arriveMs,stepDuration(step));this.cue=cueAt(step,0);this.publish();
    while(elapsed<stepDuration(step)){
     await this.wait();if(!this.current(generation))return false;
     if(this.incidents.active||this.estate.moving||this.paused&&!this.stepCredit)continue;
@@ -276,7 +283,8 @@ export class LiveOfficeEngine {
     manual||=this.stepCredit;
     // Fast mode remains legible, independent of the renderer's frame acknowledgements.
     travel.route(this.director.route(step,this.estate.current));elapsed=travel.advance(this.advanceMs,this.stepCredit?1e6:rate===Infinity?12:rate);
-    this.cue=cueAt(step,elapsed);
+    if(travel.blocked){blockedMs+=this.advanceMs;if(!vomited){this.feline.tabletVomit(travel.position);vomited=true;}this.cue={...cueAt(step,elapsed),file:{...travel.position},blocked:true,vomiting:blockedMs<1800,vomitPhase:Math.min(1,blockedMs/1800)};if(blockedMs>=1800&&!this.custodial.snapshot.unlocked){this.fire();return false;}}
+    else {blockedMs=0;vomited=false;this.cue={...cueAt(step,elapsed),file:{...travel.position}};}
    }
    this.stepCredit=false;this.cue=cueAt(step,stepDuration(step));this.previous=step;
    if(step.source==='recorded')this.scoring.observeWork(step.event,step.id);

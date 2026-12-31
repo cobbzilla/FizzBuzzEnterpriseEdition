@@ -24,6 +24,12 @@ export function readRecording(id:RecordingId):Float32Array {
 
 /** Edit the actual source waveforms. A missing/corrupt source fails the build. */
 export function renderSound(effect:SoundEffect):Float32Array {
+ if(effect.id==='tablet-fired-loop'){
+  const bytes=readFileSync(new URL('../data/user-sounds/fired.pcm',import.meta.url)),samples=new Float32Array(bytes.length/2);let peak=0;
+  for(let i=0;i<samples.length;i++){samples[i]=bytes.readInt16LE(i*2)/32768;peak=Math.max(peak,Math.abs(samples[i]));}
+  if(samples.length!==Math.round(effect.duration*48000)||peak<.001)throw Error('Invalid user firing recording');
+  for(let i=0;i<samples.length;i++)samples[i]=samples[i]/peak*.5*Math.min(1,i/144,(samples.length-1-i)/144);return samples;
+ }
  const edit=recordedEdits[effect.id];if(!edit)return synthesizeSound(effect);
  const sampleRate=48000,output=new Float32Array(Math.round(effect.duration*sampleRate));
  for(const layer of edit.layers){

@@ -29,15 +29,24 @@ test('nearest reachable free sites do not stack; no gameplay cap; removal opens 
 test('thousands of retained piles use spatial queries and small deltas instead of a capped list',()=>{
  const records=Array.from({length:2000},(_,i)=>mess(i+1,i%40-20,Math.floor(i/40)-25));const f=new FelineFloor(records);assert.equal(f.size,2000);assert.equal(f.drain().added.length,0);assert(f.query(point(0,0)).length<=1);f.remove(1000);assert.deepEqual(f.drain().removed,[1000]);assert.equal(f.size,1999);
 });
-for(const rate of [.5,1,2,12])for(const frame of [1,25,70])test(`tablet delay uses active wall time at rate ${rate}, frames ${frame}`,()=>{
- const floor=new FelineFloor([mess(1,0,0),mess(2,1,0,'hairball')]),clock=new TabletMessTravel(floor,[point(-1,0),point(2,0)],1000,1200),expected=1200/rate+225;let time=0;
- while(clock.elapsed<1200&&time<10000){const ms=Math.min(frame,expected-time);if(ms<1e-6)break;clock.advance(ms,rate);time+=ms;}assert(Math.abs(clock.elapsed-1200)<.00001,`${clock.elapsed} at ${time}`);assert(Math.abs(time-expected)<.00001);
+for(const rate of [.5,1,2,12])test(`tablet detours avoid every pile at rate ${rate}`,()=>{
+ const floor=new FelineFloor([mess(1,0,1.4)]),clock=new TabletMessTravel(floor,[point(-1.1,1.4),point(1.1,1.4)],1000,1200);let time=0,detoured=false,previous={...clock.position};
+ while(clock.elapsed<1200&&time<10000){clock.advance(25,rate);assert(!clock.blocked);assert(floor.clear(previous,clock.position,.2));detoured||=Math.abs(clock.position.z-point(0,1.4).z)>.3;previous={...clock.position};time+=25;}
+ assert.equal(clock.elapsed,1200);assert(detoured);assert(time>1200/rate);
 });
-test('each separate crossing delays once; path vertices do not duplicate an entry',()=>{
- const floor=new FelineFloor([mess(1,0,0)]),clock=new TabletMessTravel(floor,[point(-1,0),point(0,0),point(1,0),point(-1,0)],1000,1000);clock.advance(1299,1);assert(clock.elapsed<1000);clock.advance(1,1);assert.equal(clock.elapsed,1000);
+test('blocked tablet stays put until a complete route opens; partial cleanup is insufficient',()=>{
+ const floor=new FelineFloor([mess(1,0,1.4),mess(2,.36,1.4)]),clock=new TabletMessTravel(floor,[point(-1.1,1.4),point(0,1.4)],1000,1200);clock.advance(100,1);assert(clock.blocked);const before={...clock.position};clock.advance(5000,12);assert.deepEqual(clock.position,before);assert.equal(clock.elapsed,0);floor.remove(1);clock.advance(100,1);assert(clock.blocked);floor.remove(2);clock.advance(1500,1);assert.equal(clock.elapsed,1200);
 });
-test('cleaning removes both outstanding debt and future delay',()=>{
- const floor=new FelineFloor([mess(1,0,0)]),clock=new TabletMessTravel(floor,[point(-1,0),point(1,0)],1000,1000);clock.advance(450,1);assert(clock.remainingDelay>0);floor.remove(1);clock.advance(580,1);assert.equal(clock.elapsed,1000);assert.equal(clock.remainingDelay,0);
+test('a newly added pile replans from the current position without teleporting or crossing it',()=>{
+ const floor=new FelineFloor(),clock=new TabletMessTravel(floor,[point(-1.2,1.4),point(1.2,1.4)],1000,1200);clock.advance(100,1);const before={...clock.position};floor.add(mess(1,0,1.4));clock.advance(25,1);assert(Math.hypot(clock.position.x-before.x,clock.position.z-before.z)<.1);assert(floor.clear(before,clock.position,.2));
+});
+test('probability map strongly prefers furniture and existing piles, keeps the chosen room and never overlaps',()=>{
+ const floor=new FelineFloor(),room='reception';assert(floor.placementWeight(room,point(0,0))>100*floor.placementWeight(room,point(0,1.5)));
+ floor.add(mess(1,0,1.5));assert(floor.placementWeight(room,point(0,1.93))>floor.placementWeight(room,point(0,0)));
+ for(let i=0;i<50;i++){const site=floor.depositSite(room,i/50);assert(site);assert.equal(site.room,room);assert(floor.add(mess(i+2,site.x,site.z)));}assert.equal(floor.size,51);
+});
+test('cat navigation routes around piles with swept body clearance',()=>{
+ const floor=new FelineFloor([mess(1,0,1.4)]),path=floor.path(point(-1,1.4),point(1,1.4));assert(path.length>2);for(let i=1;i<path.length;i++)assert(floor.clear(path[i-1],path[i]));
 });
 test('paused or text-only contexts create no visits; first and subsequent active intervals are respected',()=>{
  const c=context(),model=new FelineCoordinator(undefined,undefined,foundingEstate,undefined,undefined,()=>.5);tick(model,{...c,active:false},60000);assert.equal(model.snapshot.cat,undefined);tick(model,{...c,allow:false},60000);assert.equal(model.snapshot.nextVisitMs,45000);tick(model,c,45000);assert(model.snapshot.cat);tick(model,c,67500);assert.equal(model.snapshot.cat,undefined);assert.equal(model.snapshot.nextVisitMs,240000);model.configure(false);tick(model,c,300000);assert.equal(model.snapshot.cat,undefined);
@@ -88,8 +97,8 @@ test('no passenger offers in the final twenty seconds, and an interrupted saved 
  const c=context();c.robot.advance(0);c.robot.start('driver');for(let t=25;t<=41000;t+=25){c.robot.presence('driver',true);c.robot.advance(t);}const cat=catAt();cat.decisionAt=0;const model=new FelineCoordinator(savedCat(cat),undefined,foundingEstate,undefined,undefined,()=>0);model.advance(25,c);assert.equal(model.snapshot.cat?.offer,undefined);const saved=savedCat(cat);saved.cat!.ride={drive:1,destination:point(2,1)};saved.cat!.mode='ride';const recovered=new FelineCoordinator(saved);assert.equal(recovered.snapshot.cat?.ride,undefined);
 });
 
-test('zero presentation budget freezes both tablet movement and outstanding mess delay',()=>{
- const clock=new TabletMessTravel(new FelineFloor([mess(1,0,0)]),[point(-1,0),point(1,0)],1000,1000);clock.advance(450,1);const before=[clock.elapsed,clock.remainingDelay];clock.advance(500,0);assert.deepEqual([clock.elapsed,clock.remainingDelay],before);
+test('zero presentation budget freezes tablet movement and production time',()=>{
+ const clock=new TabletMessTravel(new FelineFloor(),[point(-1,1.4),point(1,1.4)],1000,1000);clock.advance(100,1);const before={elapsed:clock.elapsed,position:{...clock.position}};clock.advance(500,0);assert.deepEqual({elapsed:clock.elapsed,position:clock.position},before);
 });
 test('a real passenger drive reaches its sunny destination and awards exactly once',()=>{
  const c=context(),awards:unknown[][]=[],cat=catAt();cat.decisionAt=0;const model=new FelineCoordinator(savedCat(cat),undefined,foundingEstate,undefined,(...a)=>awards.push(a),()=>0);c.robot.advance(0);c.robot.start('driver');model.advance(25,c);tick(model,c,1000);const ride=model.snapshot.cat?.ride;assert(ride);

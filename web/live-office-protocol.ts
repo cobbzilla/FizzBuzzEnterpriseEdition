@@ -24,8 +24,8 @@ export const liveOfficeProtocol=1;
 export interface LiveOfficePolicy extends PresentationPolicy {runtime:string;engine:string}
 export interface LiveOfficeSnapshot {
  protocol:1;session:string;sequence:number;run?:string;mandate:string;through:string;
- status:'idle'|'requesting'|'running'|'completed'|'stopped'|'interrupted';paused:boolean;policy:LiveOfficePolicy;
- cue?:OfficeCue;stepIndex:number;stepCount:number;observed:number;error?:string;
+ status:'idle'|'requesting'|'running'|'completed'|'stopped'|'interrupted'|'failed';paused:boolean;policy:LiveOfficePolicy;
+ fired?:{acknowledged:boolean};cue?:OfficeCue;stepIndex:number;stepCount:number;observed:number;error?:string;
  tractionEvents?:readonly TractionEvent[];heist?:HeistSnapshot;flight?:FlightSnapshot;race?:RaceSnapshot;custodial?:CustodialSnapshot;putting?:GolfSnapshot;feline?:FelineSnapshot;
  heistRecords:readonly HeistRecord[];flightRecords:readonly FlightRecord[];raceRecords:readonly RaceRecord[];
  layout:EstateLayout;relocation?:RelocationSnapshot;design?:OfficeDesign;
@@ -34,6 +34,7 @@ export type LiveOfficeAction=
  |{kind:'putting';action:GolfAction}
  |{kind:'feline-spray';round:string}|{kind:'feline-target'}
  |{kind:'start';mandate:string;policy:LiveOfficePolicy;layout:EstateLayout;design:OfficeDesign}
+ |{kind:'acknowledge-fired'}
  |{kind:'pause';value:boolean}|{kind:'stop'}|{kind:'reveal'}|{kind:'step'}
  |{kind:'custodial-polish';drive:number;value:boolean}
  |{kind:'custodial-start'}|{kind:'custodial-end';drive:number}

@@ -6,7 +6,7 @@ export const portfolioStorageKey='slopbuzz:companion-portfolio:v1';
 export const pointRates:Readonly<Record<Rarity,bigint>>=Object.freeze({Common:10n,Uncommon:25n,Rare:100n,Legendary:400n,Mythic:1000n});
 export const scoreRarities=Object.keys(pointRates) as Rarity[];
 export const scorePolicies=['factor-resonance-v1','ordinal-constellation-v1'] as const;
-export type PortfolioStatus='active'|'completed'|'stopped'|'replaced'|'interrupted';
+export type PortfolioStatus='active'|'completed'|'stopped'|'replaced'|'interrupted'|'failed';
 export interface PortfolioAppointment {id:string;name:string;emoji:string;rarity:Rarity;ordinal:string}
 export interface PortfolioReceipt {
  rules:typeof portfolioRules;id:string;mandate:string;seedPolicy:typeof seedPolicy;catalogVersion:string;
@@ -32,7 +32,7 @@ export function decodePortfolio(value:unknown):PortfolioReceipt|undefined {
  try {
   const r=value as PortfolioReceipt;
   if(!r||r.rules!==portfolioRules||r.seedPolicy!==seedPolicy||typeof r.id!=='string'||!r.id||!decimal(r.mandate)||!decimal(r.through)||BigInt(r.through)>BigInt(r.mandate))return;
-  if(!['active','completed','stopped','replaced','interrupted'].includes(r.status)||![r.startedAt,r.updatedAt].every(d=>typeof d==='string'&&Number.isFinite(Date.parse(d))))return;
+  if(!['active','completed','stopped','replaced','interrupted','failed'].includes(r.status)||![r.startedAt,r.updatedAt].every(d=>typeof d==='string'&&Number.isFinite(Date.parse(d))))return;
   if(typeof r.catalogVersion!=='string'||!scoreRarities.every(tier=>decimal(r.counts?.[tier]))||!['disabled','unscored','authorityChanges'].every(key=>decimal(r[key as keyof PortfolioReceipt])))return;
   if(![r.initialAuthority,r.lastAuthority].every(p=>scorePolicies.includes(p as typeof scorePolicies[number])))return;
   if(!r.authorities||Object.entries(r.authorities).some(([key,count])=>!scorePolicies.includes(key as typeof scorePolicies[number])||!decimal(count)))return;
