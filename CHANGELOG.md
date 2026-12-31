@@ -5,6 +5,17 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-30 — `feat/free-camera-view`
+
+**Independent Observation and Unassigned View Authority.** Established permanent
+Follow tablet and eye-icon Follow nothing choices in the camera selector,
+including fullscreen and offices without active incidents. Authorized bounded
+mouse, touch and keyboard panning with retained zoom and rotation. Free viewing
+persists through new arrivals while numerical production continues. Camera
+choices remain available during driving, decoration and relocation, taking
+effect when those activities release camera custody. Golf retains its explicit
+Step away handoff. Updated camera guidance and focused interaction validation.
+
 ## 2026-12-30 — `fix/cat-messes-before-unlock`
 
 **Unconditional Feline Deposit Eligibility.** Removed the custodial-unlock

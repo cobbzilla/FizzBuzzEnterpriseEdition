@@ -1,34 +1,34 @@
 // Generated from web/*.ts by scripts/build.ts. Do not edit.
 
 // web/office-camera-follow-model.ts
-var cameraSubjectLabels = { tabulator: "Tabulator", cat: "Cat", flight: "Paper airplane", race: "Chair race" };
+var cameraSubjectLabels = { tabulator: "Follow tablet", free: "Follow nothing", cat: "Cat", flight: "Paper airplane", race: "Chair race" };
 function cameraSubjects(source) {
-  const result = [{ kind: "tabulator" }];
+  const result = [{ kind: "tabulator" }, { kind: "free" }];
   for (const kind of ["cat", "flight", "race"]) if (source[kind] !== void 0) result.push({ kind, instance: (source.session || "local") + ":" + source[kind] });
   return result;
 }
 var sameCameraSubject = (a, b) => a.kind === b.kind && a.instance === b.instance;
 var CameraFollowModel = class {
   selected = { kind: "tabulator" };
-  options = [this.selected];
+  options = cameraSubjects({});
   lock;
   update(source, lock, allowAutomatic = true) {
-    const options = cameraSubjects(source), arrivals = options.filter((s) => s.kind !== "tabulator" && !this.options.some((old) => sameCameraSubject(old, s)));
+    const options = cameraSubjects(source), arrivals = options.filter((s) => s.instance !== void 0 && !this.options.some((old) => sameCameraSubject(old, s)));
     this.options = options;
     this.lock = lock;
     if (!this.options.some((s) => sameCameraSubject(s, this.selected))) this.selected = { kind: "tabulator" };
     const arrival = arrivals.at(-1);
-    if (arrival && !lock && allowAutomatic) {
+    if (arrival && !lock && allowAutomatic && this.selected.kind !== "free") {
       this.selected = { ...arrival };
       return true;
     }
     return false;
   }
   get enabled() {
-    return !this.lock && this.options.length > 1;
+    return true;
   }
   choose(subject) {
-    if (!this.enabled || !this.options.some((s) => sameCameraSubject(s, subject))) return false;
+    if (!this.options.some((s) => sameCameraSubject(s, subject))) return false;
     this.selected = { ...subject };
     return true;
   }
@@ -45,6 +45,11 @@ var OfficeCameraOrbit = class {
   subject = "tabulator";
   followDistance = 5.2;
   scales = /* @__PURE__ */ new Map();
+  freeCenter;
+  freeHome;
+  freeBounds;
+  freeDistance = 5.2;
+  freeFov = 0.8;
   extent(estateRadius) {
     if (Number.isFinite(estateRadius)) this.maximum = clamp(estateRadius * 1.8, 30, 150);
   }
@@ -60,6 +65,7 @@ var OfficeCameraOrbit = class {
     this.yaw = 0;
     this.tilt = 0;
     this.scale = 1;
+    if (this.subject === "free" && this.freeHome) this.freeCenter = { ...this.freeHome };
   }
   apply(base, tracking = true) {
     return { alpha: base.alpha + this.yaw, beta: clamp(base.beta + this.tilt, 0.28, 1.3), radius: clamp((tracking ? this.standardDistance : base.radius) * this.scale, 3.2, this.maximum) };
@@ -72,6 +78,38 @@ var OfficeCameraOrbit = class {
     }
     this.followDistance = distance6;
     return this.apply({ alpha: -Math.PI / 2.6, beta: 0.88, radius: distance6 }, false);
+  }
+  beginFree() {
+    this.freeCenter = void 0;
+  }
+  freeView(base, bounds) {
+    if (!this.freeCenter) {
+      if (this.subject !== "free") this.scales.set(this.subject, this.scale);
+      this.subject = "free";
+      this.scale = 1;
+      this.freeDistance = base.radius;
+      this.freeFov = base.fov ?? 0.8;
+      this.freeCenter = { x: base.target.x, y: base.target.y, z: base.target.z };
+      this.freeHome = { ...this.freeCenter };
+      this.yaw = base.alpha + Math.PI / 2.6;
+      this.tilt = base.beta - 0.88;
+    }
+    this.freeBounds = bounds;
+    this.clampFree();
+    return { ...this.follow("free", this.freeDistance), target: { ...this.freeCenter } };
+  }
+  clampFree() {
+    if (this.freeCenter && this.freeBounds) {
+      this.freeCenter.x = clamp(this.freeCenter.x, this.freeBounds.minX, this.freeBounds.maxX);
+      this.freeCenter.z = clamp(this.freeCenter.z, this.freeBounds.minZ, this.freeBounds.maxZ);
+    }
+  }
+  panPixels(x, y, height) {
+    if (!this.freeCenter || this.subject !== "free" || !Number.isFinite(x + y + height) || height <= 0) return;
+    const { alpha, beta, radius } = this.follow("free", this.freeDistance), unit = 2 * radius * Math.tan(this.freeFov / 2) / height, depth2 = y / Math.max(0.2, Math.cos(beta));
+    this.freeCenter.x += (Math.sin(alpha) * x - Math.cos(alpha) * depth2) * unit;
+    this.freeCenter.z += (-Math.cos(alpha) * x - Math.sin(alpha) * depth2) * unit;
+    this.clampFree();
   }
 };
 
@@ -8210,6 +8248,7 @@ var officeCameraFollow = {
   },
   choose(subject) {
     if (!this.model.choose(subject)) return false;
+    if (subject.kind === "free") this.orbit.beginFree();
     document.dispatchEvent(new Event("office-camera-follow-change"));
     return true;
   }
@@ -8218,6 +8257,7 @@ for (const source of [officeFeline, officeFlight, officeRace]) source.subscribe(
 
 // web/playback-controls.ts
 var paths2 = {
+  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
   camera: "M3 7h4l2-3h6l2 3h4v13H3V7Zm13 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
   pause: "M9 5v14M15 5v14",
   play: "M8 5l11 7-11 7V5Z",
@@ -8256,38 +8296,48 @@ function playbackIcon(button2, icon, label) {
 }
 
 // web/office-camera-follow-view.ts
-var glyphs = { tabulator: "\u25A3", cat: "\u{1F408}", flight: "\u27A4", race: "\u{1FA91}" };
-var reasons = { roomba: "The Roomba camera is in use", decorating: "Finish decorating to change the camera", relocation: "The office is moving", unavailable: "Camera following requires the live 3D view" };
+var glyphs = { tabulator: "\u25A3", free: "", cat: "\u{1F408}", flight: "\u27A4", race: "\u{1FA91}" };
+var reasons = { roomba: "Roomba camera active; your choice applies after driving", decorating: "Your choice applies after decorating", relocation: "Your choice applies after the office moves", unavailable: "Your choice is saved; the 3D view is unavailable" };
 var CameraFollowDesk = class {
   surfaces = [];
   active;
   popup = node("div");
   choices = /* @__PURE__ */ new Map();
   offered = /* @__PURE__ */ new Map();
+  note = node("p");
+  officeHelp = document.getElementById("office-camera-help");
+  officeHelpDefault = this.officeHelp?.textContent || "";
   constructor() {
     this.popup.id = "camera-follow-options";
     this.popup.className = "camera-follow-options";
     this.popup.hidden = true;
     this.popup.setAttribute("popover", "manual");
     this.popup.setAttribute("role", "group");
-    this.popup.setAttribute("aria-label", "Camera follows");
-    for (const kind of ["tabulator", "cat", "flight", "race"]) {
+    this.popup.setAttribute("aria-label", "Camera view");
+    for (const kind of ["tabulator", "free", "cat", "flight", "race"]) {
       const b = node("button"), icon = node("span", glyphs[kind]);
       b.type = "button";
       b.dataset.subject = kind;
       icon.setAttribute("aria-hidden", "true");
-      b.append(icon, node("span", cameraSubjectLabels[kind]));
+      if (kind === "free") {
+        playbackIcon(b, "eye", cameraSubjectLabels[kind]);
+        b.classList.remove("playback-icon");
+      } else b.append(icon);
+      b.append(node("span", cameraSubjectLabels[kind]));
       b.addEventListener("click", () => this.select(kind));
       this.choices.set(kind, b);
       this.popup.append(b);
     }
+    this.note.className = "camera-follow-note";
+    this.note.hidden = true;
+    this.popup.append(this.note);
     for (const drive of document.querySelectorAll(".custodial-drive")) {
       const office2 = drive.id === "office-drive-roomba", root = node("span"), button2 = node("button"), description = node("span");
       root.className = "camera-picker";
       button2.type = "button";
       button2.id = office2 ? "office-camera-follow" : "camera-follow";
       button2.className = "demo-activity-button camera-follow-button";
-      playbackIcon(button2, "camera", "Follow a subject");
+      playbackIcon(button2, "camera", "Choose camera view");
       button2.setAttribute("aria-expanded", "false");
       button2.setAttribute("aria-controls", this.popup.id);
       description.id = button2.id + "-status";
@@ -8347,14 +8397,24 @@ var CameraFollowDesk = class {
   refresh() {
     const model2 = officeCameraFollow.model;
     for (const s of this.surfaces) {
-      const lock = this.lock(s), reason = lock ? reasons[lock] : model2.options.length < 2 ? "No other subjects are present" : officePutting.playing ? "Choose a subject to step away from putting" : "Following " + cameraSubjectLabels[model2.selected.kind];
-      s.button.disabled = !!lock || model2.options.length < 2;
-      s.button.title = "Follow a subject \xB7 " + reason;
+      const lock2 = this.lock(s), reason = lock2 ? reasons[lock2] : officePutting.playing ? "Choose a view to step away from putting" : model2.selected.kind === "free" ? "Free view \xB7 drag to pan" : cameraSubjectLabels[model2.selected.kind];
+      s.button.disabled = false;
+      s.button.title = "Choose camera view \xB7 " + reason;
       if (s.description.textContent !== reason) s.description.textContent = reason;
       s.button.dataset.following = model2.selected.kind;
-      if (this.active === s && s.button.disabled) this.close(true);
     }
+    const free = model2.selected.kind === "free", help = document.getElementById("supervision-camera-help"), hint = document.querySelector(".supervision-camera-controls span");
+    const text2 = free ? "Drag to pan around the office. Shift-drag or right-drag to rotate. Pinch or scroll to zoom. Arrow keys or WASD pan; Shift-arrow keys rotate. Home resets this view." : "Drag to rotate around the subject. Pinch or scroll to zoom. Arrow keys rotate; plus or minus zoom; Home resets.";
+    if (help && help.textContent !== text2) help.textContent = text2;
+    const short = free ? "Drag to pan \xB7 Shift-drag to rotate \xB7 Pinch to zoom" : "Drag to rotate \xB7 Pinch to zoom";
+    if (hint && hint.textContent !== short) hint.textContent = short;
+    const officeText = free ? text2 : this.officeHelpDefault;
+    if (this.officeHelp && this.officeHelp.textContent !== officeText) this.officeHelp.textContent = officeText;
     if (!this.active) return;
+    const lock = this.lock(this.active);
+    this.note.hidden = !lock;
+    const note = lock ? reasons[lock] : "";
+    if (this.note.textContent !== note) this.note.textContent = note;
     const focus = document.activeElement;
     this.offered = new Map(model2.options.map((s) => [s.kind, s]));
     for (const [kind, b] of this.choices) {
@@ -8400,7 +8460,7 @@ var CameraFollowDesk = class {
   }
   select(kind) {
     const s = this.active, subject = this.offered.get(kind);
-    if (!s || !subject || this.lock(s) || !officeCameraFollow.model.options.some((v) => sameCameraSubject(v, subject))) {
+    if (!s || !subject || !officeCameraFollow.model.options.some((v) => sameCameraSubject(v, subject))) {
       this.refresh();
       return;
     }
@@ -12179,7 +12239,7 @@ var OfficeTourDesk = class {
       const state = this.sceneState();
       if (this.liveMode) {
         state.followTarget = this.followingActivity ? officeCameraFollow.selected : void 0;
-        state.cameraMode = this.followingActivity ? "follow" : "free";
+        state.cameraMode = this.followingActivity && state.followTarget?.kind !== "free" ? "follow" : "free";
         state.route = [];
         state.ordinal = this.liveCue?.step.ordinal || "";
         state.text = this.liveCue?.step.text || "";
@@ -12758,7 +12818,7 @@ var OfficeSupervisionDesk = class {
     element("supervision-current").textContent = text2;
   }
   sceneState(step = this.activeStep || this.lastStep) {
-    return { followTarget: officeCameraFollow.selected, traction: officeTraction.view, feline: officeFeline.snapshot, felineMesses: () => officeFeline.messes(), putting: officePutting.snapshot, design: liveOffice.snapshot?.design || officeDesign.approved, room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot, custodial: officeCustodial.snapshot };
+    return { followTarget: officeCameraFollow.selected, cameraMode: officeCameraFollow.selected.kind === "free" ? "free" : "follow", traction: officeTraction.view, feline: officeFeline.snapshot, felineMesses: () => officeFeline.messes(), putting: officePutting.snapshot, design: liveOffice.snapshot?.design || officeDesign.approved, room: step?.shot.room || "reception", route: [], ordinal: this.folio?.ordinal || "", text: this.published ? this.folio?.text || "" : "PENDING", emoji: this.companion?.companion.emoji, companionName: this.companion?.companion.name, paused: true, reducedMotion: this.media.matches, quality: this.governor.quality, seed: tourSeed(this.mandate), layout: officeEstate.displayed, relocation: officeEstate.relocation, heist: officeHeist.snapshot, flight: officeFlight.snapshot, race: officeRace.snapshot, custodial: officeCustodial.snapshot };
   }
   painted(frame) {
     this.paintedAt = frame.now;

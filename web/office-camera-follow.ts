@@ -19,6 +19,6 @@ export const officeCameraFollow={
  orbit:new OfficeCameraOrbit(),
  get model(){return refresh();},
  get selected(){return this.model.selected;},
- choose(subject:CameraSubject){if(!this.model.choose(subject))return false;document.dispatchEvent(new Event('office-camera-follow-change'));return true;}
+ choose(subject:CameraSubject){if(!this.model.choose(subject))return false;if(subject.kind==='free')this.orbit.beginFree();document.dispatchEvent(new Event('office-camera-follow-change'));return true;}
 };
 for(const source of [officeFeline,officeFlight,officeRace])source.subscribe(refresh);

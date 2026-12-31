@@ -22,3 +22,22 @@ test('reset restores the standard tracking distance and rejected input cannot co
 test('incident framing can widen independently and returning to the tablet restores its distance',()=>{
  const orbit=new OfficeCameraOrbit();orbit.zoom(2);const base={alpha:0,beta:.7,radius:11};assert.equal(orbit.apply(base,false).radius,22);assert.equal(orbit.apply(base).radius,10.4);
 });
+
+test('free view captures the current frame once, pans in screen coordinates and ignores moving targets',()=>{
+ const orbit=new OfficeCameraOrbit(),bounds={minX:-20,maxX:20,minZ:-20,maxZ:20},base={alpha:-Math.PI/2,beta:.8,radius:10,target:{x:1,y:1,z:2}};
+ orbit.beginFree();const initial=orbit.freeView(base,bounds);assert.deepEqual(initial,base);orbit.panPixels(100,0,500);const moved=orbit.freeView({...base,target:{x:15,y:0,z:15}},bounds);assert(moved.target.x<initial.target.x);assert.equal(moved.target.z,initial.target.z);assert.equal(moved.alpha,initial.alpha);
+ for(let i=0;i<100;i++)assert.deepEqual(orbit.freeView({...base,target:{x:i,y:2,z:i}},bounds),moved);
+ orbit.panPixels(0,100,500);assert(orbit.freeView(base,bounds).target.z>moved.target.z);orbit.reset();assert.deepEqual(orbit.freeView(base,bounds).target,base.target);
+});
+test('free pan is bounded, rejects invalid input, preserves follow zoom and can start from a new location',()=>{
+ const orbit=new OfficeCameraOrbit(),bounds={minX:-10,maxX:10,minZ:-10,maxZ:10};orbit.zoom(2);const tablet=orbit.follow('tabulator');const base={...tablet,target:{x:0,y:.8,z:0}};
+ orbit.beginFree();orbit.freeView(base,bounds);orbit.panPixels(1e8,1e8,400);const far=orbit.freeView(base,bounds);assert(Math.abs(far.target.x)<=10&&Math.abs(far.target.z)<=10);
+ for(const args of [[NaN,0,400],[0,Infinity,400],[0,0,0]])orbit.panPixels(args[0],args[1],args[2]);assert.deepEqual(orbit.freeView(base,bounds),far);
+ orbit.zoom(.5);assert.deepEqual(orbit.follow('tabulator'),tablet);orbit.beginFree();const next=orbit.freeView({...base,target:{x:7,y:.8,z:4}},bounds);assert.deepEqual(next.target,{x:7,y:.8,z:4});assert.equal(next.radius,tablet.radius);
+});
+
+test('free view copies vector coordinates exposed through prototype getters',()=>{
+ class Vector {get x(){return 2;}get y(){return .8;}get z(){return -3;}}
+ const orbit=new OfficeCameraOrbit(),base={alpha:0,beta:.8,radius:8,target:new Vector()},bounds={minX:-10,maxX:10,minZ:-10,maxZ:10};
+ assert.deepEqual(orbit.freeView(base,bounds).target,{x:2,y:.8,z:-3});orbit.panPixels(40,20,400);const p=orbit.freeView(base,bounds).target;assert([p.x,p.y,p.z].every(Number.isFinite));
+});
