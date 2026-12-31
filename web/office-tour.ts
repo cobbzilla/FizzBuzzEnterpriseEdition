@@ -45,7 +45,7 @@ export class OfficeTourDesk {
   for(const b of [this.modeLive,this.modeRecorded,this.activityFollow,this.livePause])b.type='button';
   this.modeLive.id='office-mode-live';this.modeRecorded.id='office-mode-recorded';this.activityFollow.id='office-follow-activity';this.liveStatus.id='office-live-status';this.liveStatus.setAttribute('role','status');
   this.modeLive.addEventListener('click',()=>{this.selectedMode=true;this.setLiveMode(true);});this.modeRecorded.addEventListener('click',()=>{this.selectedMode=true;this.setLiveMode(false);});
-  document.addEventListener('office-camera-follow-change',()=>{this.followingActivity=true;this.activityFollow.setAttribute('aria-pressed','true');this.selectedMode=true;this.setLiveMode(true);});
+  document.addEventListener('office-camera-follow-change',event=>{if((event as CustomEvent<{automatic?:boolean}>).detail?.automatic&&!this.liveMode)return;this.followingActivity=true;this.activityFollow.setAttribute('aria-pressed','true');this.selectedMode=true;this.setLiveMode(true);});
   this.activityFollow.addEventListener('click',()=>{this.followingActivity=!this.followingActivity;this.syncRenderer();this.activityFollow.setAttribute('aria-pressed',String(this.followingActivity));});
   this.livePause.addEventListener('click',()=>{if(liveOffice.connection)liveOffice.connection.command({kind:'pause',value:!this.liveState?.paused});else byId('pause-reading').click();});
   const stop=node('button','Stop run');stop.type='button';stop.id='office-stop-run';stop.addEventListener('click',()=>byId('stop-reading').click());this.liveBar.append(this.modeLive,this.modeRecorded,this.activityFollow,this.livePause,stop,this.liveStatus);byId('office-stage').before(this.liveBar);

@@ -14,9 +14,15 @@ export class CameraFollowModel {
  selected:CameraSubject={kind:'tabulator'};
  options:CameraSubject[]=[this.selected];
  lock?:CameraLock;
- update(source:CameraSubjects,lock?:CameraLock){
-  this.options=cameraSubjects(source);this.lock=lock;
+ update(source:CameraSubjects,lock?:CameraLock,allowAutomatic=true){
+  const options=cameraSubjects(source),arrivals=options.filter(s=>s.kind!=='tabulator'&&!this.options.some(old=>sameCameraSubject(old,s)));
+  this.options=options;this.lock=lock;
   if(!this.options.some(s=>sameCameraSubject(s,this.selected)))this.selected={kind:'tabulator'};
+  // Consume arrivals even during a game/lock: finishing it must not trigger a delayed cutaway.
+  // If a snapshot introduces several subjects together, the last in stable order wins.
+  const arrival=arrivals.at(-1);
+  if(arrival&&!lock&&allowAutomatic){this.selected={...arrival};return true;}
+  return false;
  }
  get enabled(){return !this.lock&&this.options.length>1;}
  choose(subject:CameraSubject){if(!this.enabled||!this.options.some(s=>sameCameraSubject(s,subject)))return false;this.selected={...subject};return true;}

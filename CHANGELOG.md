@@ -5,6 +5,16 @@ portfolio. Each iteration branch receives its own entry before integration,
 so future generations can trace how a modest numerical exercise became a
 strategic operating capability.
 
+## 2026-12-30 — `fix/camera-auto-follow`
+
+**Event-Triggered Observation Allocation.** Authorized automatic camera
+assignment upon feline arrival, aircraft departure and chair-race admission.
+Retained immediate manual reassignment through the existing camera selector;
+routine activity updates do not revoke that choice. Preserved active putting,
+custodial driving, decoration and relocation camera custody, with no deferred
+cutaway obligations. Subject departure returns observation to the tabulator.
+Keyboard focus, workspace navigation and numerical processing remain undisturbed.
+
 ## 2026-12-30 — `feat/camera-subject-picker`
 
 **Discretionary Observation and Camera Custody Governance.** Introduced a

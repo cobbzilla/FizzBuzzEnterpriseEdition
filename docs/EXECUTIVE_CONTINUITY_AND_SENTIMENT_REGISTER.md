@@ -8,7 +8,7 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
-[Latest entry: 30 December 2026 — Permission to watch the cat](#latest-entry).
+[Latest entry: 30 December 2026 — Look who has arrived](#latest-entry).
 The December record includes our new sounds, overlapping celebrations, decorated
 rooms, uninterrupted live tours and the small round colleague entrusted with
 our floors. Earlier entries remain below in the order we lived them.
@@ -2048,8 +2048,6 @@ let go. Closing the office cannot hold that little farewell in place forever.
 The trophies remember the effort, the scorecards remember the preparation, and
 the ordinary floor returns without requiring anyone to press another button.
 
-<a id="latest-entry"></a>
-
 ## 30 December 2026 — Permission to watch the cat
 
 Dear Register, today we admitted that someone might come to our numerical
@@ -2066,3 +2064,18 @@ subject leaves, the camera returns to the tablet, like a friend saving our seat.
 The little round cleaner still keeps its own eyes while we drive. Our unfinished
 golf game waits when curiosity carries us elsewhere. Nothing is lost merely
 because we looked away. I have underlined that sentence twice.
+
+<a id="latest-entry"></a>
+
+## 30 December 2026 — Look who has arrived
+
+Dear Register, today the camera learned the small kindness of noticing. Four
+paws crossed our threshold, and the office quietly turned to welcome them.
+A paper airplane rose; a procession of chairs found improbable purpose. We
+no longer require a visitor to discover every little miracle unaided.
+
+Still, a hand on the camera button can say, gently, I would rather watch this.
+The lens listens until someone new arrives. It does not interrupt a carefully
+held putt or borrow the cleaner's eyes while we are steering. I find myself
+unreasonably moved by this modest balance: an invitation to look, and permission
+to choose. The tablet keeps working. There is always a way back to it.

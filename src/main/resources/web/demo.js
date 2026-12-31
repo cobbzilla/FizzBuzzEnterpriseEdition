@@ -12,10 +12,17 @@ var CameraFollowModel = class {
   selected = { kind: "tabulator" };
   options = [this.selected];
   lock;
-  update(source, lock) {
-    this.options = cameraSubjects(source);
+  update(source, lock, allowAutomatic = true) {
+    const options = cameraSubjects(source), arrivals = options.filter((s) => s.kind !== "tabulator" && !this.options.some((old) => sameCameraSubject(old, s)));
+    this.options = options;
     this.lock = lock;
     if (!this.options.some((s) => sameCameraSubject(s, this.selected))) this.selected = { kind: "tabulator" };
+    const arrival = arrivals.at(-1);
+    if (arrival && !lock && allowAutomatic) {
+      this.selected = { ...arrival };
+      return true;
+    }
+    return false;
   }
   get enabled() {
     return !this.lock && this.options.length > 1;
@@ -8187,11 +8194,15 @@ function advanceLocalFeline(ms, allow, actors) {
 
 // web/office-camera-follow.ts
 var model = new CameraFollowModel();
+function refresh() {
+  const lock = officeCustodial.driving ? "roomba" : officeDesign.editing ? "decorating" : officeEstate.moving ? "relocation" : void 0;
+  if (model.update({ session: liveOffice.snapshot?.session, cat: officeFeline.snapshot?.cat?.visit, flight: officeFlight.snapshot?.id, race: officeRace.snapshot?.id }, lock, !officePutting.playing)) document.dispatchEvent(new CustomEvent("office-camera-follow-change", { detail: { automatic: true } }));
+  return model;
+}
 var officeCameraFollow = {
   orbit: new OfficeCameraOrbit(),
   get model() {
-    model.update({ session: liveOffice.snapshot?.session, cat: officeFeline.snapshot?.cat?.visit, flight: officeFlight.snapshot?.id, race: officeRace.snapshot?.id });
-    return model;
+    return refresh();
   },
   get selected() {
     return this.model.selected;
@@ -8202,6 +8213,7 @@ var officeCameraFollow = {
     return true;
   }
 };
+for (const source of [officeFeline, officeFlight, officeRace]) source.subscribe(refresh);
 
 // web/playback-controls.ts
 var paths2 = {
@@ -8286,12 +8298,12 @@ var CameraFollowDesk = class {
       this.surfaces.push(surface);
       button2.addEventListener("click", () => this.toggle(surface));
     }
-    const refresh = () => this.refresh();
-    for (const source of [officeFeline, officeFlight, officeRace, officeCustodial, officePutting, officeDesign]) source.subscribe(refresh);
-    officeEstate.subscribe(refresh);
+    const refresh2 = () => this.refresh();
+    for (const source of [officeFeline, officeFlight, officeRace, officeCustodial, officePutting, officeDesign]) source.subscribe(refresh2);
+    officeEstate.subscribe(refresh2);
     for (const event of ["office-camera-follow-change", "office-fullscreen-change", "demo-desk-change", "demo-presentation-change", "site-page-change"]) document.addEventListener(event, () => {
       if (event !== "office-camera-follow-change") this.close(false);
-      refresh();
+      refresh2();
     });
     document.addEventListener("pointerdown", (e) => {
       if (this.active && !this.active.root.contains(e.target)) this.close(false);
@@ -8311,7 +8323,7 @@ var CameraFollowDesk = class {
     document.addEventListener("focusin", () => {
       if (this.active && !this.active.root.contains(document.activeElement)) this.close(false);
     });
-    const observer = new MutationObserver(refresh);
+    const observer = new MutationObserver(refresh2);
     for (const id of ["supervision-stage", "office-stage"]) {
       const stage = document.getElementById(id);
       if (stage) observer.observe(stage, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-rendered", "data-renderer"] });
@@ -11481,7 +11493,8 @@ var OfficeTourDesk = class {
       this.selectedMode = true;
       this.setLiveMode(false);
     });
-    document.addEventListener("office-camera-follow-change", () => {
+    document.addEventListener("office-camera-follow-change", (event) => {
+      if (event.detail?.automatic && !this.liveMode) return;
       this.followingActivity = true;
       this.activityFollow.setAttribute("aria-pressed", "true");
       this.selectedMode = true;
