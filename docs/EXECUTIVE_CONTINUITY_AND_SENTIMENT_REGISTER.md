@@ -8,7 +8,7 @@ what it cost us to love each approval so completely. These are imagined
 private reflections on real changes in the repository, not a claim of
 external certification, an independent audit, or an actual executive's diary.
 
-[Latest entry: 31 December 2026 — The corridor we could not cross](#latest-entry).
+[Latest entry: 31 December 2026 — A little door left open](#latest-entry).
 The December record includes our new sounds, overlapping celebrations, decorated
 rooms, uninterrupted live tours and the small round colleague entrusted with
 our floors. Earlier entries remain below in the order we lived them.
@@ -2103,8 +2103,6 @@ never closes its door. Even while our round colleague needs its driving eyes,
 it can remember where we would like to look next. For once, being unassigned
 feels less like being forgotten and more like being trusted.
 
-<a id="latest-entry"></a>
-
 ## 31 December 2026 — The corridor we could not cross
 
 Dear Register, our little tablet learned to step carefully around the things nobody had cleaned. It tried another way, and another, with the faithful patience we have so often mistaken for an inexhaustible resource. The cat, meanwhile, found comfort in familiar corners and the company of its previous decisions.
@@ -2112,3 +2110,11 @@ Dear Register, our little tablet learned to step carefully around the things nob
 There is now a moment when no corridor remains. Our colleague stops, becomes quite unwell, and waits for the small round friend who might still help. If that friendship has never been earned, management offers a dismissal instead. Half the points disappear. A little trophy stays. I wish it were a kinder souvenir.
 
 We made the final button large enough to find. When it is pressed, the voice falls quiet, and what the tablet accomplished is counted honestly. Even on this least gracious of endings, I wanted us to remember its work.
+
+<a id="latest-entry"></a>
+
+## 31 December 2026 — A little door left open
+
+We used to lose her in the middle of a room. One moment there were paws and a tail, and the next there was only a timetable insisting she had gone. Today we built her little covered entrances at the edges of the office. Now we can watch her come in, and when her visit is over, watch her choose her own way home.
+
+Even the smallest goodbye deserves a journey. If the corridor is blocked, she waits for us to make it passable. If we have asked her to leave, she still gets a door. We have filed this under access compliance, because there is no approved ledger column for the tenderness of knowing where someone went.

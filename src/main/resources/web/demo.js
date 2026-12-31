@@ -2043,6 +2043,12 @@ var OfficeCameraOrbit = class {
   }
 };
 
+// web/office-entrances.ts
+function officeEntrances(layout2) {
+  const b = layout2.bounds, x = b.minX + (b.maxX - b.minX) / layout2.columns, z = b.minZ + (b.maxZ - b.minZ) / layout2.rows;
+  return [["west", b.minX, z, Math.PI / 2], ["east", b.maxX, z, -Math.PI / 2], ["north", x, b.minZ, 0], ["south", x, b.maxZ, Math.PI]].map(([id, x2, z2, yaw]) => ({ id, x: x2, z: z2, yaw, inside: { x: x2 + Math.sin(yaw) * 0.24, z: z2 + Math.cos(yaw) * 0.24 }, outside: { x: x2 - Math.sin(yaw) * 0.8, z: z2 - Math.cos(yaw) * 0.8 } }));
+}
+
 // web/office-putting-course.ts
 var golfHoles = [
   { room: "reception", name: "Take a Number", par: 2, hint: "The direct-service opening is accepting applications." },
@@ -2595,7 +2601,9 @@ var FelineCoordinator = class {
         this.cat.offer = void 0;
         this.cat.warning = void 0;
         this.cat.paw = void 0;
-        this.cat.mode = "walk";
+        const passage = c.passage;
+        this.cat.passage = passage && ["enter", "exit"].includes(passage.kind) && officeEntrances(layout2).some((e) => e.id === passage.entrance) ? { kind: passage.kind, entrance: passage.entrance, crossing: passage.crossing === true, urgent: passage.urgent === true } : void 0;
+        this.cat.mode = this.cat.passage ? this.cat.passage.kind === "enter" ? "enter" : this.cat.passage.urgent ? "flee" : "leave" : c.mode === "flee" ? "flee" : "walk";
         this.cat.modeMs = 0;
         this.cat.target = void 0;
         this.cat.deposit = void 0;
@@ -2627,7 +2635,7 @@ var FelineCoordinator = class {
   }
   configure(enabled, robot) {
     this.enabled = enabled;
-    if (!enabled) this.depart(robot);
+    if (!enabled) this.beginExit(robot);
   }
   cycleTarget() {
     const modes = ["pest", ...this.floor.size ? ["mess"] : [], ...this.cat?.ride ? ["passenger"] : []];
@@ -2643,10 +2651,24 @@ var FelineCoordinator = class {
   }
   environment(layout2, design) {
     if (layoutToken(layout2) !== layoutToken(this.layout) && this.cat) {
-      const c = this.cat, room = floorRoom(c, this.layout) || "reception", old = addresses(this.layout).placement(room), next = addresses(layout2).placement(room), p = addresses(layout2).local(room, { ...floorLocal(c, old), y: 0 });
-      c.x = p.x;
-      c.z = p.z;
-      c.yaw += next.yaw - old.yaw;
+      const c = this.cat;
+      if (c.passage?.crossing) {
+        const old = officeEntrances(this.layout).find((e) => e.id === c.passage.entrance), next = officeEntrances(layout2).find((e) => e.id === c.passage.entrance);
+        c.x += next.x - old.x;
+        c.z += next.z - old.z;
+      } else {
+        const room = floorRoom(c, this.layout);
+        if (room) {
+          const old = addresses(this.layout).placement(room), next = addresses(layout2).placement(room), p = addresses(layout2).local(room, { ...floorLocal(c, old), y: 0 });
+          c.x = p.x;
+          c.z = p.z;
+          c.yaw += next.yaw - old.yaw;
+        } else {
+          c.x = Math.max(layout2.bounds.minX + 0.24, Math.min(layout2.bounds.maxX - 0.24, c.x));
+          c.z = Math.max(layout2.bounds.minZ + 0.24, Math.min(layout2.bounds.maxZ - 0.24, c.z));
+        }
+      }
+      this.pathRevision = -1;
       c.path = [];
       c.target = void 0;
       c.deposit = void 0;
@@ -2670,13 +2692,21 @@ var FelineCoordinator = class {
     c.mode = mode;
   }
   arrive() {
-    const point = addresses(this.layout).local("reception", { x: 0, y: 0, z: 1.6 }), mess = this.random() < felinePolicy.messChance ? this.random() < felinePolicy.defecationChance ? "defecation" : "hairball" : void 0;
-    this.cat = { x: point.x, z: point.z, yaw: 0, visit: ++this.serial, elapsed: 0, duration: this.range(45e3, 9e4), mode: "walk", modeMs: 0, path: [], mess, messDone: !mess, messAt: this.range(9e3, 18e3), meowAt: this.range(15e3, 3e4), decisionAt: 0, delivered: false, boardingOffered: false };
-    this.sound("gentle", "The Chief Feline Officer has arrived.");
+    const mess = this.random() < felinePolicy.messChance ? this.random() < felinePolicy.defecationChance ? "defecation" : "hairball" : void 0;
+    const gates = officeEntrances(this.layout).filter((e) => floorClear(e.inside, 0.18, this.layout, this.design) && this.floor.clear(e.outside, e.inside));
+    if (!gates.length) {
+      this.nextVisitMs = 1e3;
+      return;
+    }
+    const gate = gates[Math.floor(this.random() * gates.length)];
+    this.cat = { passage: { kind: "enter", entrance: gate.id, crossing: true }, x: gate.outside.x, z: gate.outside.z, yaw: gate.yaw, visit: ++this.serial, elapsed: 0, duration: this.range(45e3, 9e4), mode: "enter", modeMs: 0, path: [], mess, messDone: !mess, messAt: this.range(9e3, 18e3), meowAt: this.range(15e3, 3e4), decisionAt: 0, delivered: false, boardingOffered: false };
+    this.replan();
+    this.sound("gentle", "The Chief Feline Officer is entering through the " + gate.id + " entrance.");
   }
   depart(robot) {
     const c = this.cat;
     if (c?.claim) robot?.releasePest(c.claim.drive, c.claim.pest, false);
+    this.notice = "The Chief Feline Officer has left through the " + c?.passage?.entrance + " exit.";
     this.cat = void 0;
     this.nextVisitMs = this.range(18e4, 3e5);
     this.contact.clear();
@@ -2688,9 +2718,7 @@ var FelineCoordinator = class {
     this.protectedRound = round;
     c.warning = void 0;
     c.paw = void 0;
-    c.mode = "flee";
-    c.fleeMs = 1500;
-    c.path = [];
+    this.beginExit(void 0, true);
     putting2.cancelCharge();
     this.sound("spray-trigger", "Motion to dismiss: approved.");
     this.sound("spray-water", "This golf round is protected from feline interference.");
@@ -2699,12 +2727,87 @@ var FelineCoordinator = class {
     this.reward("dismissal", r.id, run);
     return true;
   }
+  gate() {
+    return officeEntrances(this.layout).find((e) => e.id === this.cat.passage.entrance);
+  }
+  crossingPath(gate, enter) {
+    const c = this.cat, target = enter ? gate.inside : gate.outside;
+    return this.floor.clear(c, target) ? [{ x: c.x, z: c.z }, target] : [];
+  }
+  replan() {
+    const c = this.cat;
+    this.pathRevision = this.floor.revision;
+    if (c.passage?.crossing) {
+      c.target = c.passage.kind === "enter" ? this.gate().inside : this.gate().outside;
+      c.path = this.crossingPath(this.gate(), c.passage.kind === "enter");
+      return;
+    }
+    if (c.passage?.kind === "exit") {
+      const gates = officeEntrances(this.layout), preferred = this.gate(), others = gates.filter((e) => e.id !== preferred.id), offset = Math.floor(this.random() * others.length);
+      for (const gate of [preferred, ...others.slice(offset), ...others.slice(0, offset)]) {
+        if (!this.floor.clear(gate.inside, gate.outside)) continue;
+        const path = this.floor.path(c, gate.inside, 0.18);
+        if (path.length) {
+          c.passage.entrance = gate.id;
+          c.target = gate.inside;
+          c.path = path;
+          return;
+        }
+      }
+      c.path = [];
+      c.target = preferred.inside;
+      this.notice = "The Chief Feline Officer is waiting for a clear exit.";
+      return;
+    }
+    if (c.target) c.path = this.floor.path(c, c.target, 0.18);
+  }
+  beginExit(robot, urgent = false) {
+    const c = this.cat;
+    if (!c || c.passage?.kind === "exit") return;
+    if (c.claim) robot?.releasePest(c.claim.drive, c.claim.pest, false);
+    if (c.ride) {
+      const landing = this.floor.nearestOpen({ x: c.x + Math.cos(c.yaw) * 0.65, z: c.z - Math.sin(c.yaw) * 0.65 });
+      if (landing) {
+        c.x = landing.world.x;
+        c.z = landing.world.z;
+      }
+    }
+    const crossing = c.passage?.kind === "enter" && c.passage.crossing, gates = officeEntrances(this.layout), gate = crossing ? this.gate() : gates[Math.floor(this.random() * gates.length)];
+    c.claim = void 0;
+    c.ride = void 0;
+    c.offer = void 0;
+    c.warning = void 0;
+    c.paw = void 0;
+    c.deposit = void 0;
+    c.path = [];
+    c.mode = urgent ? "flee" : "leave";
+    c.modeMs = 0;
+    c.passage = { kind: "exit", entrance: gate.id, crossing: !!crossing, urgent };
+    this.slip.ms = 0;
+    if (this.targetMode === "passenger") this.targetMode = "pest";
+    this.notice = "The Chief Feline Officer is heading for an exit.";
+    this.replan();
+  }
+  advancePassage(ms, robot) {
+    const c = this.cat, p = c.passage;
+    if (this.pathRevision !== this.floor.revision) this.replan();
+    this.move(ms, p.urgent ? 2.4 : 1.15);
+    if (c.path.length || !c.target || distance5(c, c.target) > 1e-3) return;
+    if (p.kind === "enter") {
+      c.passage = void 0;
+      c.mode = "walk";
+      c.target = void 0;
+      c.decisionAt = c.elapsed;
+      this.notice = "The Chief Feline Officer has entered the office.";
+    } else if (p.crossing) this.depart(robot);
+    else {
+      p.crossing = true;
+      this.replan();
+    }
+  }
   move(ms, speed = 1.15) {
     const c = this.cat, before = { x: c.x, z: c.z }, yaw = c.yaw;
-    if (c.target && this.pathRevision !== this.floor.revision) {
-      c.path = this.floor.path(c, c.target, 0.18);
-      this.pathRevision = this.floor.revision;
-    }
+    if (this.pathRevision !== this.floor.revision) this.replan();
     let remaining = ms / 1e3 * speed;
     while (remaining > 0 && c.path.length) {
       const target = c.path[0], d = distance5(c, target);
@@ -2799,26 +2902,21 @@ var FelineCoordinator = class {
       }
     }
     if (!context.active) return [];
-    if (!this.enabled) return [];
     if (!this.cat) {
+      if (!this.enabled) return [];
       this.nextVisitMs -= dt;
       if (this.nextVisitMs <= 0) this.arrive();
       return [];
     }
     const c = this.cat, before = { x: c.x, z: c.z };
-    c.elapsed += dt;
+    c.elapsed = Math.min(c.duration, c.elapsed + dt);
     c.modeMs += dt;
     if (c.mode !== "walk" || c.offer || c.claim) this.slip.ms = 0;
-    if (c.elapsed >= c.duration) {
-      this.depart(context.robot);
-      return [];
-    }
-    if (c.mode === "flee") {
-      c.fleeMs = (c.fleeMs ?? 1500) - dt;
-      if (!c.path.length) this.go(addresses(this.layout).local("reception", { x: 0, y: 0, z: 1.6 }), "flee");
-      this.move(dt, 2.4);
-      if (c.fleeMs <= 0) this.depart(context.robot);
-      return [];
+    if ((c.elapsed >= c.duration || !this.enabled || c.mode === "flee") && c.passage?.kind !== "exit") this.beginExit(context.robot, c.mode === "flee");
+    if (c.passage) {
+      const sprayed = c.passage.urgent;
+      this.advancePassage(dt, context.robot);
+      return sprayed ? [] : [{ key: "cat-body", kind: "cat", name: "the Chief Feline Officer", radius: 0.18, from: before, to: { x: c.x, z: c.z } }];
     }
     if (c.ride) {
       if (!b || b.id !== c.ride.drive) {
@@ -3969,6 +4067,24 @@ var sprayBottleSvg = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 1
 function drawFelineMap(ctx, project, scale) {
   const s = officeFeline.snapshot;
   ctx.save();
+  for (const gate of officeEntrances(officeEstate.current)) {
+    const p = project(gate);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(-gate.yaw);
+    ctx.fillStyle = "#2d665b";
+    ctx.fillRect(-9, -6, 18, 12);
+    ctx.strokeStyle = "#fff0cf";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 4);
+    ctx.lineTo(0, -4);
+    ctx.moveTo(-3, 0);
+    ctx.lineTo(0, -4);
+    ctx.lineTo(3, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
   for (const m of felineFloorView().worldValues()) {
     const p = project(m.world);
     if (p.x < -20 || p.y < -20 || p.x > ctx.canvas.width + 20 || p.y > ctx.canvas.height + 20) continue;

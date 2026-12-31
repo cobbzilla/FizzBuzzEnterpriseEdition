@@ -29,7 +29,7 @@ test('camera picker follows a cat without disturbing production or another tab, 
  await expect.poll(async()=>Number(await page.locator('#supervision-pane').getAttribute('data-observed-steps')),{timeout:20000}).toBeGreaterThan(steps);const after=await scene(page);expect(after.camera.alpha).toBeCloseTo(before.camera.alpha,8);expect(after.camera.radius).toBeCloseTo(before.camera.radius,8);
  const second=await context.newPage();try{await second.goto('/demo/?desk=observe');await expect(second.locator('#health-value')).toHaveText('LIVE');await expect(second.locator('#supervision-canvas')).toHaveAttribute('data-rendered','true');expect((await scene(second)).following?.selected).toBe('cat');await choose(second,'tabulator');await page.bringToFront();expect((await scene(page)).following?.selected).toBe('cat');}finally{await second.close();}
  await page.screenshot({path:'tmp/camera-cat.png'});
- await page.locator('#office-cat').evaluate((e:HTMLInputElement)=>{e.checked=false;e.dispatchEvent(new Event('change',{bubbles:true}));});await expect.poll(async()=>(await scene(page)).following?.selected).toBe('tabulator');await expect(page.locator('#camera-follow')).toBeEnabled();await page.click('#stop-reading');
+ await page.locator('#office-cat').evaluate((e:HTMLInputElement)=>{e.checked=false;e.dispatchEvent(new Event('change',{bubbles:true}));});await expect.poll(async()=>(await scene(page)).feline?.mode).toBe('leave');await expect.poll(async()=>(await scene(page)).following?.selected,{timeout:60000}).toBe('tabulator');await expect(page.locator('#camera-follow')).toBeEnabled();await page.click('#stop-reading');
 });
 
 test('camera fullscreen picker steps away from golf and queues views during Roomba driving',async({page})=>{
